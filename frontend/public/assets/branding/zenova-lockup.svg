@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="ZENOVA">
+  <title>ZENOVA</title>
+  <g transform="translate(24 24) scale(0.49)">
+    <path fill="#2B2E7F" d="M96 96 H416 V168 L232 416 H416 V488 H96 V416 L280 168 H96 Z"/>
+    <path fill="#F5A623" d="M416 24 L434 78 L488 96 L434 114 L416 168 L398 114 L344 96 L398 78 Z"/>
+  </g>
+  <g fill="#2B2E7F" font-family="'Segoe UI', Arial, sans-serif" font-weight="700" font-size="170" letter-spacing="14">
+    <text x="310" y="212">ZENOVA</text>
+  </g>
+  <rect x="316" y="238" width="560" height="8" fill="#F5A623"/>
+</svg>

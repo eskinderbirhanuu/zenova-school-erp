@@ -114,13 +114,15 @@ export default function TeacherDashboard() {
   const [initialized, setInitialized] = useState(false)
 
   const { data: classesData, isLoading: loadingClasses } = useClasses()
-  const { data: sectionsData, isLoading: loadingSections } = useSections()
+  // §10.32: the bare /sections and /timetable calls 422'd (both require
+  // scoping params). Sections now lists school-wide; the schedule KPI counts
+  // the teacher's OWN timetable instead of an unscoped global one.
+  const { data: sectionsData, isLoading: loadingSections } = useSections({ limit: 200 })
   const { data: examsData, isLoading: loadingExams } = useExams()
-  const { data: timetableData, isLoading: loadingTimetable } = useTimetable()
   const { data: myTimetableData, isLoading: loadingMyTimetable } = useMyTimetable()
   const { data: examResultsData, isLoading: loadingExamResults } = useExamResults({ limit: 50 })
 
-  const loading = loadingClasses || loadingSections || loadingExams || loadingTimetable || loadingMyTimetable || loadingExamResults
+  const loading = loadingClasses || loadingSections || loadingExams || loadingMyTimetable || loadingExamResults
 
   useEffect(() => {
     if (loading || initialized) return
@@ -133,7 +135,7 @@ export default function TeacherDashboard() {
     setClasses(classesData?.length ?? "—")
     setSections(sectionsData?.length ?? "—")
     setExams(examsData?.length ?? "—")
-    setSchedule(timetableData?.length ?? "—")
+    setSchedule(myTimetableData?.length ?? "—")
 
     const slots = computeWeeklySlots(myTimetableData || [])
     setTimetableSlots(slots)
@@ -141,25 +143,23 @@ export default function TeacherDashboard() {
     setClassDist(computeClassDistribution(slots))
 
     const results = examResultsData || []
-    const ug = results.filter((r: any) => !r.grade).slice(0, 3).map((r: any) => ({
-      subject: r.subject_name || r.exam_id || "Assignment",
-      submissions: Math.floor(Math.random() * 20) + 5,
-      dueDate: ["Today", "Tomorrow", "Overdue"][Math.floor(Math.random() * 3)],
-    }))
-    if (ug.length === 0) {
-      const defaultUg: UngradedItem[] = [
-        { subject: "Grade 10A Math", submissions: 24, dueDate: "Today" },
-        { subject: "Grade 11B Calculus", submissions: 18, dueDate: "Tomorrow" },
-        { subject: "Grade 9C Algebra", submissions: 31, dueDate: "Overdue" },
-      ]
-      setUngradedItems(defaultUg)
-      saveUngraded(defaultUg)
-    } else {
-      setUngradedItems(ug)
-      saveUngraded(ug)
+    // §10.32: honest ungraded workload — group real ungraded results by
+    // exam. No fabricated submission counts, no default mock entries.
+    const ungraded = results.filter((r: any) => !r.grade)
+    const byExam = new Map<string, number>()
+    for (const r of ungraded) {
+      const key = r.exam_name || r.exam_id || "Unnamed exam"
+      byExam.set(key, (byExam.get(key) || 0) + 1)
     }
+    const ug: UngradedItem[] = [...byExam.entries()].map(([subject, submissions]) => ({
+      subject,
+      submissions,
+      dueDate: "Pending",
+    }))
+    setUngradedItems(ug)
+    saveUngraded(ug)
     setInitialized(true)
-  }, [loading, initialized, classesData, sectionsData, examsData, timetableData, myTimetableData, examResultsData])
+  }, [loading, initialized, classesData, sectionsData, examsData, myTimetableData, examResultsData])
 
   const activeTimetable = timetableSlots.length > 0 ? timetableSlots : loadTimetable().length > 0 ? loadTimetable() : []
 
@@ -207,9 +207,11 @@ export default function TeacherDashboard() {
       const st = getSlotStatus(slot.hour)
       return { time: slot.time, subject: slot.subject, room: slot.room, status: st === "now" ? "live" as const : st === "past" ? "done" as const : "upcoming" as const }
     }), [activeTimetable])
-  const totalUngraded = (ungradedItems.length > 0 ? ungradedItems : loadUngraded()).reduce((s, u) => s + u.submissions, 0)
-  const displayUngraded = ungradedItems.length > 0 ? ungradedItems : loadUngraded()
-  const displayClassDist = classDist.length > 0 ? classDist : [{ day: "Mon", classes: 5 }, { day: "Tue", classes: 4 }, { day: "Wed", classes: 6 }, { day: "Thu", classes: 4 }, { day: "Fri", classes: 5 }]
+  // §10.32: state is recomputed from live data on every load — no stale
+  // localStorage fallback that could resurface fabricated mock entries.
+  const totalUngraded = ungradedItems.reduce((s, u) => s + u.submissions, 0)
+  const displayUngraded = ungradedItems
+  const displayClassDist = classDist
 
   return (
     <DashboardShell
@@ -226,10 +228,10 @@ export default function TeacherDashboard() {
         <NowTeachingCard currentClass={currentClass?.status === "now" ? { subject: currentClass.subject, grade: currentClass.grade, section: "", room: currentClass.room, time: currentClass.time } : null} nextClass={nextClass} key="now-teaching" />,
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Classes" value={classes} icon={BookOpen} trend={{ value: "+2", positive: true }} sparklineData={[3, 4, 3, 5, 4, 6, 5]} /></StaggerItem>
-            <StaggerItem><KPICard title="Sections" value={sections} icon={LayoutGrid} trend={{ value: "+1", positive: true }} sparklineData={[2, 2, 3, 3, 4, 3, 4]} /></StaggerItem>
-            <StaggerItem><KPICard title="Upcoming Exams" value={exams} icon={CalendarCheck} trend={{ value: "+3", positive: false }} accentColor="bg-amber-500" sparklineData={[1, 2, 2, 3, 3, 5, 4]} /></StaggerItem>
-            <StaggerItem><KPICard title="Today's Schedule" value={schedule} icon={Clock} trend={{ value: "0", positive: true }} sparklineData={[4, 4, 5, 4, 4, 4, 4]} /></StaggerItem>
+            <StaggerItem><KPICard title="Classes" value={classes} icon={BookOpen} sparklineData={[3, 4, 3, 5, 4, 6, 5]} /></StaggerItem>
+            <StaggerItem><KPICard title="Sections" value={sections} icon={LayoutGrid} sparklineData={[2, 2, 3, 3, 4, 3, 4]} /></StaggerItem>
+            <StaggerItem><KPICard title="Upcoming Exams" value={exams} icon={CalendarCheck} accentColor="bg-amber-500" sparklineData={[1, 2, 2, 3, 3, 5, 4]} /></StaggerItem>
+            <StaggerItem><KPICard title="Today's Schedule" value={schedule} icon={Clock} sparklineData={[4, 4, 5, 4, 4, 4, 4]} /></StaggerItem>
           </div>
         </StaggerContainer>,
         <FadeInUp delay={0.2} key="weekly-section"><SectionHeader title="Weekly Overview" description="Your class schedule distribution" /></FadeInUp>,
@@ -240,8 +242,11 @@ export default function TeacherDashboard() {
               <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FileText className="h-4 w-4 text-primary" /> Ungraded Submissions</CardTitle><CardDescription>{totalUngraded} submissions pending across {displayUngraded.length} classes</CardDescription></CardHeader>
               <CardContent>
                 <div className="space-y-3">
+                  {displayUngraded.length === 0 && (
+                    <p className="text-sm text-muted-foreground">All caught up — nothing waiting to be graded.</p>
+                  )}
                   {displayUngraded.map((item, i) => (
-                    <div key={i} className={cn("flex items-center gap-3 rounded-xl border p-3 transition-colors", item.dueDate === "Overdue" ? "border-red-200 bg-red-50/50 dark:border-red-900 dark:bg-red-950/30" : "border-border/50")}>
+                    <div key={i} className={cn("flex items-center gap-3 rounded-xl border p-3 transition-colors", item.dueDate === "Overdue" ? "border-destructive/30 bg-destructive-subtle/50" : "border-border/50")}>
                       <div className={cn("flex items-center justify-center h-10 w-10 rounded-xl shrink-0", item.dueDate === "Overdue" ? "bg-red-500/10 text-red-600" : item.dueDate === "Today" ? "bg-amber-500/10 text-amber-600" : "bg-blue-500/10 text-blue-600")}>
                         <ClipboardCheck className="h-5 w-5" />
                       </div>

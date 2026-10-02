@@ -42,8 +42,8 @@ export default function SuperAdminRevenue() {
               <YAxis />
               <Tooltip />
               <Legend />
-              <Bar dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Revenue" />
-              <Line type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2} name="Trend" />
+              <Bar dataKey="revenue" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} name="Revenue" />
+              <Line type="monotone" dataKey="revenue" stroke="hsl(var(--chart-2))" strokeWidth={2} name="Trend" />
             </ComposedChart>
           </ResponsiveContainer>
         </CardContent>

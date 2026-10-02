@@ -3,7 +3,7 @@
 import { KPICard } from "@/components/ui/kpi-card"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { PageHeader } from "@/components/ui/page-header"
-import { formatCurrency } from "@/lib/currency"
+import { formatCurrency, toNumber } from "@/lib/currency"
 import { useDashboardOverview, useClasses, useSubjects, useTrialBalance } from "@/hooks/queries"
 import Link from "next/link"
 import {
@@ -35,8 +35,8 @@ export default function DirectorDashboard() {
   const classCount = classData.length
   const subjectCount = subjectData.length
   const trialBalance = tb as any
-  const debit = trialBalance?.total_debit ?? trialBalance?.debit ?? 0
-  const credit = trialBalance?.total_credit ?? trialBalance?.credit ?? 0
+  const debit = toNumber(trialBalance?.total_debit ?? trialBalance?.debit)
+  const credit = toNumber(trialBalance?.total_credit ?? trialBalance?.credit)
   const totalRevenue = formatCurrency(debit + credit)
 
   const directorQuickLinks = [

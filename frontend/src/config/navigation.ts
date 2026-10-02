@@ -5,7 +5,7 @@ import {
   Upload, ArrowUp, ArrowRightLeft, QrCode, CreditCard,
   Calendar, ClipboardCheck, FileSpreadsheet, Award,
   MessageSquare, User, Receipt, Wallet, Notebook,
-  TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive,
+  TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Calculator,
   Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
   Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
   Building, type LucideIcon,
@@ -69,6 +69,8 @@ export const ADMIN_NAV: NavSection[] = [
     { href: "/admin/timetable", label: "Timetable Builder", icon: Calendar },
     { href: "/admin/subjects", label: "Subjects", icon: BookOpen },
     { href: "/admin/report-cards", label: "Report Cards", icon: Award },
+    // §10.34: the only exam-management page; unreachable until now (no nav entry).
+    { href: "/academic/exams", label: "Exams", icon: ClipboardCheck },
     { href: "/admin/school", label: "School Profile", icon: Building2 },
   ]},
   { section: "Communication", items: [
@@ -94,6 +96,11 @@ export const DIRECTOR_NAV: NavSection[] = [
     { href: "/director/staff/new", label: "New Staff", icon: Users },
     { href: "/director/registrars", label: "Registrars", icon: UserCheck },
     { href: "/director/registrars/new", label: "New Registrar", icon: UserCheck },
+  ]},
+  // §10.34: exam management lives at /academic/exams; directors hold TEACHER_CREATE
+  // so they can create exams, but the page had no navigation entry before.
+  { section: "Academics", items: [
+    { href: "/academic/exams", label: "Exams", icon: ClipboardCheck },
   ]},
   { section: "Oversight", items: [
     { href: "/director/finance", label: "Finance", icon: DollarSign },
@@ -154,6 +161,8 @@ export const FINANCE_NAV: NavSection[] = [
   { section: "Accounting", items: [
     { href: "/finance/ledger", label: "Ledger", icon: BookOpen },
     { href: "/finance/journal", label: "Journal", icon: Notebook },
+    { href: "/finance/approvals", label: "Approvals", icon: ClipboardCheck },
+    { href: "/finance/ap-aging", label: "AP Aging", icon: Calculator },
     { href: "/finance/expenses", label: "Expenses", icon: TrendingDown },
   ]},
   { section: "HR Finance", items: [
@@ -171,7 +180,10 @@ export const INVENTORY_NAV: NavSection[] = [
     { href: "/inventory/suppliers", label: "Suppliers", icon: Truck },
     { href: "/inventory/transfers", label: "Transfers", icon: ArrowRightLeft },
   ]},
-  { section: "Procurement", items: [{ href: "/inventory/purchases", label: "Purchases", icon: ShoppingCart }] },
+  { section: "Procurement", items: [
+    { href: "/inventory/procurement", label: "Overview", icon: TrendingUp },
+    { href: "/inventory/purchases", label: "Purchases", icon: ShoppingCart },
+  ] },
   { section: "Reports", items: [{ href: "/inventory/reports", label: "Reports", icon: BarChart3 }] },
 ]
 

@@ -146,7 +146,7 @@ export default function RegistrarDashboard() {
           <BarChartCard title="Students by Grade Level" description="Current enrollment across all grades" data={gradeLevelData} xKey="grade" dataKey="count" name="Students" color="hsl(var(--primary))" />
           <FeedCard title="Pending Tasks" description="Items requiring your attention" items={taskItems} icon={Clock} />
         </ChartsGrid>,
-        <FunnelCard title="Admissions Pipeline" description="Enrollment funnel from inquiry to enrollment" stages={funnelStages} icon={BarChart3} showConversion />,
+        <FunnelCard key="admissions-funnel" title="Admissions Pipeline" description="Enrollment funnel from inquiry to enrollment" stages={funnelStages} icon={BarChart3} showConversion />,
       ]}
     />
   )

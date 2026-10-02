@@ -12,7 +12,7 @@ import {
 } from "lucide-react"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
 import { revenueData, recentTransactions, cashFlowFunnel, receivableAging } from "@/config/chart-data"
-import { formatCurrency } from "@/lib/currency"
+import { formatCurrency, toNumber } from "@/lib/currency"
 import DashboardShell from "@/components/dashboard/dashboard-shell"
 import RevenueChartWidget from "@/components/dashboard/widgets/revenue-chart-widget"
 import FeedCard from "@/components/dashboard/feed-card"
@@ -80,8 +80,8 @@ export default function FinanceDashboard() {
   const invoicesList = invoices || []
   const paymentsList = payments || []
   const trialBalance = tb as any
-  const debit = trialBalance?.total_debit ?? 0
-  const credit = trialBalance?.total_credit ?? 0
+  const debit = toNumber(trialBalance?.total_debit)
+  const credit = toNumber(trialBalance?.total_credit)
   const balance = Math.abs(debit - credit).toFixed(2)
   const balanced = debit === credit
   const totalReceivable = receivableAging.reduce((s, a) => s + a.value, 0)

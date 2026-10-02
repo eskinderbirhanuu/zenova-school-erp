@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ZENOVA logo">
+  <title>ZENOVA</title>
+  <!-- Z letterform (light variant for dark backgrounds) -->
+  <path fill="#FFFFFF" d="M96 96 H416 V168 L232 416 H416 V488 H96 V416 L280 168 H96 Z"/>
+  <!-- nova star -->
+  <path fill="#F5A623" d="M416 24 L434 78 L488 96 L434 114 L416 168 L398 114 L344 96 L398 78 Z"/>
+</svg>

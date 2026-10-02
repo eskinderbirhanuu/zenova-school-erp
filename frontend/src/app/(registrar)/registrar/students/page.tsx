@@ -37,7 +37,7 @@ export default function RegistrarStudentsPage() {
       columns={[
         { key: "id", header: "ID", render: (s) => <span className="font-mono text-xs text-muted-foreground">{s.student_id}</span> },
         { key: "name", header: "Name", render: (s) => <span className="font-medium">{s.first_name} {s.last_name}</span> },
-        { key: "class", header: "Class", render: (s) => <span className="text-muted-foreground">{s.grade_id || "-"}</span> },
+        { key: "class", header: "Class", render: (s) => <span className="text-muted-foreground">{s.grade_name || "-"}</span> },
         { key: "status", header: "Status", render: (s) => <StatusBadge status={s.status} /> },
         { key: "actions", header: "", render: (s) => <Link href={`/registrar/students/${s.id}`}><Button variant="ghost" size="sm">View</Button></Link> },
       ]}

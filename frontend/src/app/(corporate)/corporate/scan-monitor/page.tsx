@@ -7,6 +7,8 @@ import { PageHeader } from "@/components/ui/page-header"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/hooks/use-toast"
 import { Scan, Radio, Wifi, WifiOff, User, Clock } from "lucide-react"
+import { getApiUrl, getWsUrl } from "@/lib/runtime-config"
+import api from "@/services/api"
 
 const CARD_COLORS: Record<string, string> = {
   student: "bg-blue-50 border-blue-200 text-blue-700",
@@ -22,10 +24,12 @@ export default function ScanMonitorPage() {
   const eventsRef = useRef<any[]>([])
 
   const connect = useCallback(() => {
-    // WebSocket auth: browser sends cookies automatically with the same-origin
-    // WebSocket connection. The backend ws endpoint reads the access_token cookie.
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
-    const url = `${protocol}//${window.location.host}/api/v1/ws/nfc-scans`
+    // WebSocket auth: the backend WS endpoint reads the httpOnly access_token
+    // cookie, so the socket must target the SAME origin the auth cookies are
+    // scoped to. Derive it from the api client's actual base URL (handles both
+    // an absolute http://localhost:8000/api/v1 and an origin-relative /api/v1
+    // behind nginx / the next-dev proxy); getWsUrl absolutizes + ws-schemes it.
+    const url = `${getWsUrl(api.defaults.baseURL || getApiUrl())}/ws/nfc-scans`
     const ws = new WebSocket(url)
     ws.onopen = () => setConnected(true)
     ws.onclose = () => { setConnected(false); wsRef.current = null }

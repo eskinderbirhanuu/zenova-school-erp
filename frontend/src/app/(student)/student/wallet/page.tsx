@@ -21,8 +21,8 @@ export default function StudentWalletPage() {
       columns={[
         { key: "date", header: "Date", render: (t) => <span className="text-muted-foreground">{t.date}</span> },
         { key: "desc", header: "Description", render: (t) => <span className="font-medium">{t.description}</span> },
-        { key: "amount", header: "Amount", render: (t) => <span className={`font-mono ${t.type === "credit" ? "text-green-600" : "text-red-600"}`}>{t.type === "credit" ? "+" : "-"}${t.amount.toFixed(2)}</span> },
-        { key: "balance", header: "Balance", render: (t) => <span className="font-mono">${t.balance.toFixed(2)}</span> },
+        { key: "amount", header: "Amount", render: (t) => <span className={`font-mono ${t.type === "credit" ? "text-green-600" : "text-red-600"}`}>{t.type === "credit" ? "+" : "-"}Br {t.amount.toFixed(2)}</span> },
+        { key: "balance", header: "Balance", render: (t) => <span className="font-mono">Br {t.balance.toFixed(2)}</span> },
       ]}
       data={normalized} keyExtractor={(t) => t.id}
       loading={loading} emptyTitle="No transactions"

@@ -8,7 +8,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card"
-import { useMe, useStudents } from "@/hooks/queries"
+import { useMe, useStudentPortalDashboard } from "@/hooks/queries"
 import {
   User,
   Mail,
@@ -36,40 +36,29 @@ interface StudentProfile {
   enrollment_date?: string
 }
 
-const FALLBACK_PROFILE: StudentProfile = {
-  id: "1",
-  student_id: "STU-001",
-  first_name: "John",
-  last_name: "Doe",
-  email: "john.doe@example.com",
-  phone: "+1 555-123-4567",
-  date_of_birth: "2008-05-15",
-  gender: "Male",
-  address: "123 School Street, City",
-  class_name: "Grade 10",
-  section_name: "Section A",
-  status: "active",
-  enrollment_date: "2023-09-01",
-}
-
 export default function StudentProfile() {
   const { data: me, isLoading: meLoading, error: meError } = useMe()
-  const { data: students, isLoading: studentsLoading, error: studentsError } = useStudents({ limit: 1 })
+  const { data: portal, isLoading: portalLoading, error: portalError } = useStudentPortalDashboard()
 
-  const loading = meLoading || studentsLoading
+  const loading = meLoading || portalLoading
 
   const profile = useMemo(() => {
-    if (meError || studentsError) return FALLBACK_PROFILE
-    if (!me || !students) return null
-    const student = students.find(
-      (s: any) => s.email === me.email || s.student_id === (me as any).student_id
-    ) || {
-      ...me,
-      student_id: (me as any).student_id || me.id?.slice(0, 8).toUpperCase(),
+    if (meError) return null
+    if (!me) return null
+    const firstLast = ((portal?.student_name as string) || "").split(" ")
+    return {
       id: me.id,
-    }
-    return student as StudentProfile
-  }, [me, students, meError, studentsError])
+      student_id: (portal?.student_id as string) || (me as any).student_id || me.id?.slice(0, 8).toUpperCase(),
+      first_name: firstLast[0] || (me as any).full_name?.split(" ")[0] || "Student",
+      last_name: firstLast.slice(1).join(" ") || (me as any).full_name?.split(" ").slice(1).join(" ") || "",
+      email: me.email,
+      phone: (me as any).phone,
+      class_name: (portal?.grade_name as string) || undefined,
+      section_name: (portal?.section_name as string) || undefined,
+      status: "active" as const,
+      enrollment_date: (portal?.admission_date as string) || undefined,
+    } as StudentProfile
+  }, [me, portal, meError])
 
   if (loading) {
     return (

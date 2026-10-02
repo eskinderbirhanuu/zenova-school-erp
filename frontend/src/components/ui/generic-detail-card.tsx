@@ -1,97 +1,119 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { Button } from "./button"
-import { EmptyState } from "./empty-state"
-import { ArrowLeft, Edit } from "lucide-react"
 import Link from "next/link"
-import { motion } from "framer-motion"
+import { ArrowLeft, Pencil } from "lucide-react"
+import { Button } from "./button"
+import { Card } from "./card"
+import { PageHeader } from "./page-header"
+import { ErrorState } from "./error-state"
+import { PageSkeleton } from "./loading-state"
 
-interface FieldProps {
+export interface DetailField {
   label: string
   value: ReactNode
 }
 
-function Field({ label, value }: FieldProps) {
-  return (
-    <div className="group">
-      <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground group-hover:text-foreground/60 transition-colors">{label}</label>
-      <div className="mt-1 text-sm font-medium">{value || <span className="text-muted-foreground/40">—</span>}</div>
-    </div>
-  )
-}
-
 interface GenericDetailCardProps {
   title: string
+  description?: string
   backHref?: string
   editHref?: string
   loading?: boolean
   error?: string
-  fields: FieldProps[]
-  sections?: { title: string; fields: FieldProps[] }[]
+  onRetry?: () => void
+  fields: DetailField[]
+  sections?: { title: string; fields: DetailField[] }[]
+  /** Header actions (status badges, print, deactivate, …). */
+  actions?: ReactNode
 }
 
-function DetailCard({ title, children }: { title?: string, children: ReactNode }) {
+/** One label/value pair. Uses <dt>/<dd> so screen readers pair them correctly. */
+function Field({ label, value }: DetailField) {
   return (
-    <div className="relative rounded-2xl border border-border/40 bg-card/70 backdrop-blur-xl shadow-sm overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] via-transparent to-primary/[0.01]" />
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-      {title && (
-        <div className="relative px-6 py-4 border-b border-border/30">
-          <span className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
-        </div>
-      )}
-      <div className="relative p-6">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{children}</div>
-      </div>
+    <div className="min-w-0">
+      <dt className="text-caption font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 break-words text-body text-foreground">
+        {value == null ? <span className="text-muted-foreground">—</span> : value}
+      </dd>
     </div>
   )
 }
 
-export function GenericDetailCard({ title, backHref, editHref, loading, error, fields, sections }: GenericDetailCardProps) {
-  if (loading) return <EmptyState variant="loading" title="Loading..." />
-  if (error) return <EmptyState variant="error" title="Error" description={error} />
+function FieldSection({ title, fields }: { title?: string; fields: DetailField[] }) {
+  return (
+    <Card>
+      {title && (
+        <div className="border-b border-border px-4 py-3 sm:px-5">
+          <h2 className="text-body font-semibold">{title}</h2>
+        </div>
+      )}
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
+        {fields.map((field, i) => (
+          <Field key={`${field.label}-${i}`} {...field} />
+        ))}
+      </dl>
+    </Card>
+  )
+}
+
+/**
+ * GenericDetailCard — the canonical record/detail view.
+ *
+ * A detail page answers "what is this record and what state is it in" without
+ * scrolling: identity fields first, then grouped sections. Values render in a
+ * definition list (not a fake form) so the semantics match the content, and
+ * long values wrap instead of truncating — an ERP must never hide data.
+ */
+export function GenericDetailCard({
+  title,
+  description,
+  backHref,
+  editHref,
+  loading,
+  error,
+  onRetry,
+  fields,
+  sections,
+  actions,
+}: GenericDetailCardProps) {
+  if (loading) return <PageSkeleton />
+  if (error) return <ErrorState message={error} onRetry={onRetry} />
 
   return (
     <div className="space-y-5">
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative rounded-2xl border border-border/40 bg-gradient-to-br from-background via-background to-primary/5 p-5 shadow-sm overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--primary)/3%,transparent_60%)]" />
-        <div className="relative flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            {backHref && (
-              <Link href={backHref}>
-                <Button variant="ghost" size="icon" className="rounded-xl hover:bg-primary/10 hover:text-primary transition-colors">
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-              </Link>
-            )}
-            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-          </div>
-          {editHref && (
-            <Link href={editHref}>
-              <Button variant="outline" size="sm" className="rounded-xl">
-                <Edit className="mr-1.5 h-3.5 w-3.5" /> Edit
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          <>
+            {actions}
+            {editHref && (
+              <Button asChild variant="outline" size="sm">
+                <Link href={editHref}>
+                  <Pencil aria-hidden />
+                  Edit
+                </Link>
               </Button>
-            </Link>
-          )}
-        </div>
-      </motion.div>
+            )}
+            {backHref && (
+              <Button asChild variant="ghost" size="sm">
+                <Link href={backHref}>
+                  <ArrowLeft aria-hidden />
+                  Back
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-        <DetailCard>{fields.map((f: any) => <Field key={f.label} label={f.label} value={f.value} />)}</DetailCard>
-      </motion.div>
+      <FieldSection fields={fields} />
 
       {sections?.map((section, i) => (
-        <motion.div key={section.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i + 1) * 0.05 }}>
-          <DetailCard title={section.title}>
-            {section.fields.map((f: any) => <Field key={f.label} label={f.label} value={f.value} />)}
-          </DetailCard>
-        </motion.div>
+        <FieldSection key={`${section.title}-${i}`} title={section.title} fields={section.fields} />
       ))}
     </div>
   )
 }
+

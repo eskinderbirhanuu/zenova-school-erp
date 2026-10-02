@@ -3,37 +3,60 @@
 import { KPICard } from "@/components/ui/kpi-card"
 import { SectionHeader } from "@/components/ui/section-header"
 import { PageHeader } from "@/components/ui/page-header"
-import { useCafeteriaProducts, useCafeteriaOrders } from "@/hooks/queries"
+import { useCafeteriaOrders, useCafeteriaTotals } from "@/hooks/queries"
+import { formatCurrency, toNumber } from "@/lib/currency"
 import { Coffee, ShoppingCart, DollarSign, CheckCircle, BarChart3, Plus, ClipboardCheck, Clock, TrendingUp } from "lucide-react"
 
 import DashboardShell from "@/components/dashboard/dashboard-shell"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
-import BarChartCard from "@/components/dashboard/bar-chart-card"
 import FeedCard from "@/components/dashboard/feed-card"
 import PlaceholderCard from "@/components/dashboard/placeholder-card"
 import QuickActionsWidget from "@/components/dashboard/widgets/quick-actions-widget"
 import ChartsGrid from "@/components/dashboard/charts-grid"
 
-const dailySales = [
-  { day: "Mon", sales: 120 },
-  { day: "Tue", sales: 145 },
-  { day: "Wed", sales: 98 },
-  { day: "Thu", sales: 167 },
-  { day: "Fri", sales: 134 },
-  { day: "Sat", sales: 89 },
-]
+const BADGE_BY_STATUS: Record<string, { text: string; variant: "success" | "warning" | "info" | "purple" | "destructive" | "default" }> = {
+  completed: { text: "Completed", variant: "success" },
+  delivered: { text: "Delivered", variant: "success" },
+  ready: { text: "Ready", variant: "info" },
+  preparing: { text: "Preparing", variant: "purple" },
+  pending: { text: "Pending", variant: "warning" },
+  cancelled: { text: "Cancelled", variant: "destructive" },
+}
 
-const recentOrders = [
-  { item: "Chicken Wrap", qty: 3, amount: "$12.00", time: "10 min ago", badge: "success" as const },
-  { item: "Veggie Burger", qty: 2, amount: "$8.50", time: "25 min ago", badge: "success" as const },
-  { item: "Fruit Salad", qty: 5, amount: "$15.00", time: "1 hour ago", badge: "info" as const },
-  { item: "Smoothie", qty: 1, amount: "$4.25", time: "2 hours ago", badge: "warning" as const },
-  { item: "Pizza Slice", qty: 4, amount: "$10.00", time: "3 hours ago", badge: "purple" as const },
-]
+function timeAgo(iso?: string | null): string {
+  if (!iso) return ""
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return ""
+  const mins = Math.max(0, Math.round((Date.now() - then) / 60000))
+  if (mins < 1) return "just now"
+  if (mins < 60) return `${mins} min ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`
+  const days = Math.floor(hours / 24)
+  return `${days} day${days === 1 ? "" : "s"} ago`
+}
 
 export default function CafeteriaDashboard() {
-  const { data: products } = useCafeteriaProducts({ limit: 1 })
-  const { data: orders } = useCafeteriaOrders({ limit: 1 })
+  // `recent` is the newest 5 orders (window) returned alongside the paginated payload.
+  const { data: orders } = useCafeteriaOrders({ limit: 5, recent: 1 })
+  const { data: totals } = useCafeteriaTotals()
+
+  const feedItems = (orders || []).map((o: any) => {
+    const items = Array.isArray(o.items) ? o.items : []
+    const summary = items.length
+      ? items.map((i: any) => `${i.name || i.product_id} x${i.quantity}`).join(", ")
+      : "Custom order"
+    const badge = BADGE_BY_STATUS[o.status] || { text: o.status || "Pending", variant: "default" as const }
+    return {
+      label: summary,
+      detail: formatCurrency(o.total),
+      time: timeAgo(o.created_at),
+      icon: Coffee,
+      badge,
+    }
+  })
+
+  const revenue = (orders || []).reduce((sum: number, o: any) => sum + toNumber(o.total), 0)
 
   return (
     <DashboardShell
@@ -45,30 +68,23 @@ export default function CafeteriaDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Products" value={products?.length || 0} icon={Coffee} trend={{ value: "+5", positive: true }} /></StaggerItem>
-            <StaggerItem><KPICard title="Today's Orders" value={orders?.length || 0} icon={ShoppingCart} trend={{ value: "+12", positive: true }} /></StaggerItem>
-            <StaggerItem><KPICard title="Revenue" value="$0.00" icon={DollarSign} trend={{ value: "+8%", positive: true }} accentColor="bg-emerald-500" /></StaggerItem>
-            <StaggerItem><KPICard title="POS Status" value="Ready" icon={CheckCircle} trend={{ value: "Online", positive: true }} /></StaggerItem>
+            <StaggerItem><KPICard title="Products" value={totals?.products ?? 0} icon={Coffee} /></StaggerItem>
+            <StaggerItem><KPICard title="Orders" value={totals?.orders ?? 0} icon={ShoppingCart} /></StaggerItem>
+            <StaggerItem><KPICard title="Recent Revenue (5)" value={formatCurrency(revenue)} icon={DollarSign} accentColor="bg-emerald-500" /></StaggerItem>
+            <StaggerItem><KPICard title="POS Status" value="Ready" icon={CheckCircle} /></StaggerItem>
           </div>
         </StaggerContainer>,
-        <FadeInUp delay={0.2} key="section"><SectionHeader title="Sales Analytics" description="Daily sales and revenue trends" /></FadeInUp>,
+        <FadeInUp delay={0.2} key="section"><SectionHeader title="Live Orders" description="Latest transactions from the point of sale" /></FadeInUp>,
         <ChartsGrid key="charts">
-          <BarChartCard title="Daily Sales" description="Orders processed per day" data={dailySales} xKey="day" dataKey="sales" name="Orders" delay={0.3} icon={BarChart3} />
           <FeedCard
             title="Recent Orders"
             description="Latest transactions"
-            items={recentOrders.map((o) => ({
-              label: `${o.item} x${o.qty}`,
-              detail: `${o.amount} — ${o.time}`,
-              icon: Coffee,
-              badge: {
-                text: o.badge === "success" ? "Success" : o.badge === "warning" ? "Pending" : o.badge === "purple" ? "Update" : "Info",
-                variant: o.badge,
-              },
-            }))}
+            items={feedItems}
             icon={ClipboardCheck}
             delay={0.4}
+            emptyMessage="No orders yet — sales will appear here after the first checkout."
           />
+          <PlaceholderCard title="Sales Analytics" description="Daily sales trends (needs historical data)" icon={BarChart3} />
         </ChartsGrid>,
         <ChartsGrid key="more">
           <PlaceholderCard title="Revenue Breakdown" description="By product category" icon={TrendingUp} />

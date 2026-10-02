@@ -77,11 +77,18 @@ export default function ParentPaymentsPage() {
     }
 
     if (paymentMethod === "chapa") {
+      // §10.31: no silent fallback — a bad input must stop the checkout,
+      // not quietly bill the full invoice balance.
+      const amount = parseFloat(paymentAmount);
+      if (Number.isNaN(amount) || amount <= 0) {
+        toast({ title: "Enter a valid payment amount before continuing.", variant: "destructive" });
+        return;
+      }
       try {
         const sessionRes = await api.post("/parent-payments/create-session", null, {
           params: {
             student_id: invoice.student_id,
-            amount: parseFloat(paymentAmount) || invoice.balance,
+            amount,
             payment_method: paymentMethod,
             invoice_id: invoice.id,
           },
@@ -215,7 +222,7 @@ export default function ParentPaymentsPage() {
                       </div>
                       <Dialog>
                         <DialogTrigger asChild>
-                          <Button size="sm" onClick={() => setSelectedInvoice(invoice)}>
+                          <Button size="sm" onClick={() => { setSelectedInvoice(invoice); setPaymentAmount(String(invoice.balance)); }}>
                             Pay Now
                           </Button>
                         </DialogTrigger>
@@ -298,9 +305,20 @@ export default function ParentPaymentsPage() {
                           size="sm"
                           onClick={async () => {
                             try {
-                              const res = await api.get(`/parent-payments/receipts/${payment.receipt_id}/download`);
-                              const receipt = res.data;
-                              toast({ title: `Receipt: ${receipt.receipt_number} - ETB ${receipt.amount}` });
+                              // §10.31: PDF endpoint — download as blob.
+                              const res = await api.get(
+                                `/parent-payments/receipts/${payment.receipt_id}/download`,
+                                { responseType: "blob" },
+                              );
+                              const url = URL.createObjectURL(res.data as Blob);
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = `receipt_${payment.receipt_id}.pdf`;
+                              document.body.appendChild(a);
+                              a.click();
+                              a.remove();
+                              URL.revokeObjectURL(url);
+                              toast({ title: "Receipt downloaded." });
                             } catch {
                               toast({ title: "Failed to download receipt", variant: "destructive" });
                             }
@@ -346,7 +364,7 @@ export default function ParentPaymentsPage() {
                   </div>
                   <Button
                     className="w-full"
-                    onClick={() => router.push(`/parent/payments/${child.id}`)}
+                    onClick={() => router.push("/parent/children")}
                   >
                     View Details
                     <ArrowRight className="h-4 w-4 ml-2" />

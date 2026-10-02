@@ -63,7 +63,7 @@ export default function StudentDetailPage() {
           {
             title: "Academic Info",
             fields: [
-              { label: "Grade", value: student.grade_id || "Not assigned" },
+              { label: "Grade", value: student.grade_name || "Not assigned" },
               { label: "Section", value: student.section_id || "\u2014" },
               { label: "Stream", value: (student as any).stream || "\u2014" },
               { label: "Medical Notes", value: student.medical_notes || "\u2014" },

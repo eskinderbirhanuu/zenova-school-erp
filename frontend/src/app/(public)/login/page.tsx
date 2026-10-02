@@ -46,7 +46,7 @@ function LoginForm() {
   const [mfa, setMfa] = useState<LoginResult | null>(null)
 
   useEffect(() => {
-    fetch(`${BRANDING_API}/api/v1/setup/school-branding`, { cache: "no-store" })
+    fetch(`${BRANDING_API}/setup/school-branding`, { cache: "no-store" })
       .then((r: any) => r.ok ? r.json() : null)
       .then((data: any) => {
         if (data && data.name) setSchool(data)
@@ -97,10 +97,10 @@ function LoginForm() {
   const redirectReason = searchParams.get("reason")
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#f7f9fc] dark:bg-[#0b1220]">
+    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
       {/* Professional subtle background */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#e8eef7_0%,transparent_60%),radial-gradient(ellipse_at_bottom,#eef1f8_0%,transparent_50%)] dark:bg-[radial-gradient(ellipse_at_top,#101b31_0%,transparent_60%),radial-gradient(ellipse_at_bottom,#0d1526_0%,transparent_50%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:32px_32px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,hsl(var(--accent))_0%,transparent_60%),radial-gradient(ellipse_at_bottom,hsl(var(--accent)/0.5)_0%,transparent_50%)] opacity-70" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border)/0.12)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/0.12)_1px,transparent_1px)] bg-[size:32px_32px]" />
 
       <div className="relative z-10 w-full max-w-md px-4 py-12">
         {/* Logo & Title */}
@@ -110,7 +110,7 @@ function LoginForm() {
               <div className="inline-flex mb-5">
                 <div className="relative">
                   {school.logo_url ? (
-                    <div className="w-16 h-16 rounded-xl bg-white dark:bg-gray-800 p-2 flex items-center justify-center shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 overflow-hidden">
+                    <div className="w-16 h-16 rounded-xl bg-card p-2 flex items-center justify-center shadow-sm ring-1 ring-border overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={school.logo_url}
@@ -138,10 +138,10 @@ function LoginForm() {
                   )}
                 </div>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1.5">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground mb-1.5">
                 {school.name}
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Sign in to your account</p>
+              <p className="text-sm text-muted-foreground">Sign in to your account</p>
             </>
           ) : (
             <>
@@ -150,16 +150,16 @@ function LoginForm() {
                   <Logo variant="mark" className="w-9 h-9" />
                 </div>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1.5">Welcome Back</h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Sign in to your ZENOVA account</p>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground mb-1.5">Welcome Back</h1>
+              <p className="text-sm text-muted-foreground">Sign in to your ZENOVA account</p>
             </>
           )}
         </div>
 
         {/* Redirect notice */}
         {redirectReason && (
-          <div className="mb-5 p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300">
+          <div className="mb-5 p-3.5 rounded-lg bg-warning-subtle border border-warning/30">
+            <div className="flex items-center gap-2 text-warning">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span className="text-sm font-medium">Session expired. Please sign in again.</span>
             </div>
@@ -167,18 +167,18 @@ function LoginForm() {
         )}
 
         {/* Login Card */}
-        <Card className="border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-[#0e1626] shadow-xl shadow-gray-200/50 dark:shadow-black/30">
+        <Card className="border border-border bg-card shadow-lg">
           <CardContent className="p-6">
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Mode Toggle */}
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-800/60">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted">
                 <button
                   type="button"
                   onClick={() => setMode("email")}
                   className={`py-2 px-4 rounded-md text-sm font-medium transition-all ${
                     mode === "email"
-                      ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm border border-gray-200 dark:border-gray-600"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                      ? "bg-card text-foreground shadow-sm border border-border"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Email
@@ -188,8 +188,8 @@ function LoginForm() {
                   onClick={() => setMode("employee")}
                   className={`py-2 px-4 rounded-md text-sm font-medium transition-all ${
                     mode === "employee"
-                      ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm border border-gray-200 dark:border-gray-600"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                      ? "bg-card text-foreground shadow-sm border border-border"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   Employee ID
@@ -198,14 +198,14 @@ function LoginForm() {
 
               {/* Identifier Input */}
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                <label className="text-sm font-medium text-foreground/80">
                   {mode === "email" ? "Email Address" : "Employee ID"}
                 </label>
                 <div className="relative">
                   {mode === "email" ? (
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 w-[18px] h-[18px] text-gray-400" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
                   ) : (
-                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400" />
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
                   )}
                   <Input
                     type={mode === "email" ? "email" : "text"}
@@ -213,7 +213,7 @@ function LoginForm() {
                     placeholder={mode === "email" ? "you@school.com" : "ZNV-XXX-XXXX"}
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    className="pl-10 h-11 rounded-lg bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-primary/20"
+                    className="pl-10 h-11 rounded-lg"
                     required
                   />
                 </div>
@@ -221,22 +221,22 @@ function LoginForm() {
 
               {/* Password Input */}
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
+                <label className="text-sm font-medium text-foreground/80">Password</label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
                   <Input
                     type={showPassword ? "text" : "password"}
                     name="password"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 pr-10 h-11 rounded-lg bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-primary/20"
+                    className="pl-10 pr-10 h-11 rounded-lg"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
@@ -246,8 +246,8 @@ function LoginForm() {
 
               {/* Error Message */}
               {error && (
-                <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
-                  <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
+                <div className="p-3.5 rounded-lg bg-destructive-subtle border border-destructive/30">
+                  <div className="flex items-center gap-2 text-destructive">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="text-sm font-medium">{error}</span>
                   </div>
@@ -258,7 +258,7 @@ function LoginForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-primary text-primary-foreground rounded-lg font-semibold shadow-sm hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-11 px-4 bg-primary text-primary-foreground rounded-lg font-semibold shadow-sm hover:bg-primary/90 active:bg-primary/95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <div className="flex items-center justify-center gap-2">
@@ -273,10 +273,10 @@ function LoginForm() {
               {/* Passkey divider */}
               <div className="relative my-4">
                 <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-gray-200 dark:border-gray-700" />
+                  <span className="w-full border-t border-border" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white dark:bg-[#0e1626] px-2 text-gray-400 dark:text-gray-500">or</span>
+                  <span className="bg-card px-2 text-muted-foreground">or</span>
                 </div>
               </div>
 
@@ -285,7 +285,7 @@ function LoginForm() {
                 type="button"
                 onClick={handlePasskeyLogin}
                 disabled={passkeyLoading}
-                className="w-full py-2.5 px-4 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full h-11 px-4 border border-input bg-card text-foreground rounded-lg font-semibold hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {passkeyLoading ? (
                   <div className="flex items-center justify-center gap-2">
@@ -304,7 +304,7 @@ function LoginForm() {
               <div className="text-center pt-1">
                 <a
                   href="/forgot-password"
-                  className="text-sm text-primary hover:opacity-80 font-medium transition-opacity"
+                  className="text-sm text-primary hover:text-primary/80 font-medium transition-colors"
                 >
                   Forgot your password?
                 </a>
@@ -316,7 +316,7 @@ function LoginForm() {
         {/* MFA Card */}
         {mfa?.mfaToken && (
           <div className="mt-5">
-            <Card className="border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-[#0e1626] shadow-xl shadow-gray-200/50 dark:shadow-black/30">
+            <Card className="border border-border bg-card shadow-lg">
               <CardContent className="p-6">
                 <MfaFlow
                   mfaToken={mfa.mfaToken}
@@ -331,7 +331,7 @@ function LoginForm() {
         )}
 
         {/* Footer */}
-        <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-6 flex items-center justify-center gap-1.5">
+        <p className="text-center text-xs text-muted-foreground mt-6 flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5" />
           Protected by enterprise-grade security • {new Date().getFullYear()} {hasSchool ? school.name : "ZENOVA"}
         </p>

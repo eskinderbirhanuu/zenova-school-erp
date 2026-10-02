@@ -85,8 +85,8 @@ export default function DashboardPage() {
             data={journalData}
             xKey="month"
             series={[
-              { dataKey: "debits", name: "Debits", color: "#3b82f6" },
-              { dataKey: "credits", name: "Credits", color: "#10b981" },
+              { dataKey: "debits", name: "Debits", color: "hsl(var(--chart-1))" },
+              { dataKey: "credits", name: "Credits", color: "hsl(var(--chart-2))" },
             ]}
             icon={TrendingUp}
             height={300}

@@ -1,28 +1,31 @@
-import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
 import type { LucideIcon } from "lucide-react"
+import { MetricCard } from "./metric-card"
+import { cn } from "@/lib/utils"
 
 interface StatCardProps {
   label: string
   value: string | number
   icon?: LucideIcon
+  description?: string
+  trend?: { value: string; positive: boolean; label?: string }
   className?: string
 }
 
-export function StatCard({ label, value, icon: Icon, className }: StatCardProps) {
+/**
+ * StatCard — compact secondary metric (counts inside a detail page, totals in a
+ * summary strip). Renders through MetricCard so both share one shape, one
+ * typography scale and one set of semantic colours.
+ */
+export function StatCard({ label, value, icon, description, trend, className }: StatCardProps) {
   return (
-    <Card className={cn("p-4", className)} shadow="default">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="text-2xl font-bold tracking-tight">{value}</p>
-        </div>
-        {Icon && (
-          <div className="rounded-lg bg-primary/5 p-2.5 text-primary">
-            <Icon className="h-5 w-5" />
-          </div>
-        )}
-      </div>
-    </Card>
+    <MetricCard
+      title={label}
+      value={value}
+      icon={icon}
+      description={description}
+      trend={trend}
+      className={cn(className)}
+    />
   )
 }
+

@@ -8,7 +8,7 @@ export default function SchoolTypeSelectPage() {
   const router = useRouter()
 
   return (
-    <div className="min-h-screen bg-[#05080F] flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-installer flex flex-col items-center justify-center p-4">
       <button onClick={() => router.push("/installer")} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white mb-8 transition-colors self-start max-w-md mx-auto w-full">
         <ArrowRight className="w-4 h-4 rotate-180" /> Back
       </button>

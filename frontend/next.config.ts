@@ -23,6 +23,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  outputFileTracingRoot: __dirname,
   typescript: { ignoreBuildErrors: true },
   turbopack: {},
   webpack: (config) => {
@@ -35,6 +36,14 @@ const nextConfig: NextConfig = {
       type: "asset/resource",
     });
     return config
+  },
+  async rewrites() {
+    // Dev-only API proxy: lets `next dev` serve the same "/api/v1" origin-relative
+    // contract that nginx provides in production (compose sets ZENOVA_API_URL for
+    // middleware; browsers here hit the Next server, which forwards to the backend).
+    const target = process.env.ZENOVA_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
+    if (process.env.NODE_ENV === "production") return []
+    return [{ source: "/api/v1/:path*", destination: `${target}/:path*` }]
   },
   async headers() {
     return [

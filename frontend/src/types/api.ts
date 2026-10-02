@@ -41,6 +41,7 @@ export interface Student {
   date_of_birth?: string
   address?: string
   nationality?: string
+  stream?: string
   medical_notes?: string
   blood_group?: string
   emergency_contact?: string
@@ -105,6 +106,11 @@ export interface Subject {
   id: string
   name: string
   code?: string
+  // §10.34: the API returns the owning class; exam creation narrows the subject
+  // picker to the selected class.
+  class_id?: string
+  is_optional?: boolean
+  created_at?: string
 }
 
 export interface AcademicYear {
@@ -126,9 +132,25 @@ export interface Semester {
 export interface Exam {
   id: string
   name: string
+  exam_type_id?: string
   subject_id: string
+  class_id?: string
+  semester_id?: string | null
   exam_date?: string
   max_score?: number
+  created_at?: string
+  // §10.34: display-name enrichment from the list endpoint; the /academic/exams
+  // table rendered raw UUIDs before these were added.
+  exam_type_name?: string
+  subject_name?: string
+  class_name?: string
+}
+
+export interface ExamType {
+  id: string
+  name: string
+  weight?: number | null
+  created_at?: string
 }
 
 export interface ExamResult {
@@ -137,6 +159,14 @@ export interface ExamResult {
   exam_id: string
   score: number
   grade?: string
+  // §10.31/§10.32: display-name enrichment from the list endpoint.
+  exam_name?: string
+  exam_date?: string
+  max_score?: number
+  subject_name?: string
+  student_name?: string
+  remarks?: string
+  created_at?: string
 }
 
 export interface TimetableEntry {
@@ -177,7 +207,10 @@ export interface Invoice {
   id: string
   invoice_number: string
   student_id?: string
-  amount: number
+  student_name?: string
+  amount?: number
+  total_amount?: number
+  paid_amount?: number
   status: string
   due_date?: string
   created_at?: string
@@ -216,11 +249,17 @@ export interface Budget {
 
 export interface JournalEntry {
   id: string
-  account_id: string
-  amount: number
-  type: "debit" | "credit"
-  description?: string
+  entry_number?: string
   entry_date?: string
+  description?: string
+  school_id?: string
+  created_by?: string
+  is_reversed?: boolean
+  approved_by?: string | null
+  created_at?: string | null
+  account_id?: string
+  amount?: number
+  type?: "debit" | "credit"
 }
 
 // ─── HR ────────────────────────────────────────────────
@@ -288,33 +327,270 @@ export interface Supplier {
   email?: string
 }
 
+// ─── Procurement: Purchase Orders ──────────────────────
+export type PurchaseOrderStatus = "draft" | "submitted" | "approved" | "partial" | "received" | "cancelled"
+
+export interface PurchaseOrderItem {
+  id: string
+  purchase_order_id: string
+  /** Inventory item; null for one-off / non-stock purchases. */
+  item_id: string | null
+  description: string
+  quantity: number
+  unit_cost: number
+  quantity_received: number
+  line_total: number
+}
+
+export interface PurchaseOrderReceiptLine {
+  id: string
+  item_id: string | null
+  description: string
+  quantity: number
+  unit_cost: number
+}
+
+/** Goods receipt note (GRN) written per receive event. */
+export interface PurchaseOrderReceipt {
+  id: string
+  gr_number: string
+  received_by: string
+  notes: string | null
+  status: string
+  created_at: string | null
+  /** Entry number of the Dr Inventory / Cr AP journal entry, if posted. */
+  journal_entry_number?: string | null
+  /** True once finance has approved the linked journal entry. */
+  journal_entry_approved?: boolean | null
+  /** Resolved full name of the receiver (raw user id in `received_by`). */
+  received_by_name?: string | null
+  lines: PurchaseOrderReceiptLine[]
+}
+
+export interface PurchaseOrder {
+  id: string
+  po_number: string
+  purchase_request_id?: string | null
+  supplier: string
+  supplier_id?: string | null
+  expected_date?: string | null
+  received_at?: string | null
+  total_amount?: number | null
+  status: PurchaseOrderStatus
+  school_id: string
+  created_by: string
+  created_at?: string | null
+  items: PurchaseOrderItem[]
+  receipts?: PurchaseOrderReceipt[]
+  payments?: SupplierPayment[]
+}
+
+export interface PurchaseOrderItemInput {
+  item_id?: string | null
+  description: string
+  quantity: number
+  unit_cost: number
+}
+
+export interface PurchaseOrderCreateInput {
+  supplier: string
+  supplier_id?: string | null
+  purchase_request_id?: string | null
+  expected_date?: string | null
+  items: PurchaseOrderItemInput[]
+}
+
+/** Per-supplier procurement rollups from GET /purchase-orders/stats. */
+export interface PurchaseOrderSupplierStats {
+  supplier_id: string | null
+  supplier: string
+  total_pos: number
+  open_pos: number
+  received_pos: number
+  cancelled_pos: number
+  outstanding_units: number
+  received_value: number
+  on_time_received: number
+  on_time_eligible: number
+  /** null when the supplier has no received PO with an expected date. */
+  on_time_rate: number | null
+}
+
+/** Per-supplier statement: POs received, payments made, running balance. */
+export interface SupplierStatementEvent {
+  type: "po" | "payment"
+  date: string | null
+  label: string
+  amount: number
+  po_number?: string
+  po_id?: string
+  reference?: string | null
+  payment_id?: string
+  journal_entry_id?: string | null
+}
+
+/** One supplier's open (unsettled) purchase order on the statement. */
+export interface SupplierStatementOpenPo {
+  po_id: string
+  po_number: string
+  received_value: number
+  paid: number
+  outstanding: number
+  received_at: string | null
+}
+
+export interface SupplierStatement {
+  supplier: { id: string; name: string; contact_person: string | null; phone: string | null; email: string | null }
+  events: SupplierStatementEvent[]
+  total_received: number
+  total_paid: number
+  outstanding: number
+  aging: { current: number; d31_60: number; d61_90: number; d90_plus: number }
+  /** POs that a bulk payment can still settle today, oldest first. */
+  open_pos: SupplierStatementOpenPo[]
+  as_of: string
+}
+
+/** A payment made to a supplier; bulk payments span several POs via allocations. */
+export interface SupplierPayment {
+  id: string
+  payment_number: string
+  purchase_order_id?: string | null
+  amount: number
+  payment_method: string
+  payment_date: string
+  reference: string | null
+  journal_entry_id: string | null
+  created_at: string | null
+}
+
+/** Response of POST /suppliers/{id}/payments — one payment, many allocations. */
+export interface SupplierBulkPaymentResponse {
+  id: string
+  payment_number: string
+  supplier_id: string
+  amount: number
+  payment_method: string
+  payment_date: string
+  reference: string | null
+  journal_entry_id: string | null
+  allocations: { purchase_order_id: string; po_number: string | null; amount: number }[]
+  created_at: string | null
+}
+
+/** One unpaid (received, unsettled) purchase order on the procurement overview. */
+export interface UnpaidPo {
+  po_id: string
+  po_number: string
+  supplier: string
+  supplier_id: string | null
+  outstanding: number
+  days_outstanding: number
+}
+
+/** Procurement overview for the inventory dashboard: pipeline counts + values. */
+export interface ProcurementDashboard {
+  open_pos: number
+  received_pos: number
+  on_order_value: number
+  received_value: number
+  total_outstanding: number
+  unpaid_pos: UnpaidPo[]
+  as_of: string
+}
+
+/** Response of POST /suppliers/{id}/payments/{payment_id}/void. */
+export interface SupplierVoidResponse {
+  id: string
+  payment_number: string
+  supplier_id: string
+  amount: number
+  voided_at: string | null
+  reversal_journal_entry: { id: string; entry_number: string }
+  unwound_allocations: { purchase_order_id: string; po_number: string | null; amount: number }[]
+}
+
+/** One supplier's accounts-payable aging row (received, unpaid value). */
+export interface ApAgingRow {
+  supplier_id: string | null
+  supplier: string
+  current: number
+  d31_60: number
+  d61_90: number
+  d90_plus: number
+  total: number
+  po_count: number
+}
+
+export interface ApAgingResponse {
+  rows: ApAgingRow[]
+  totals: { current: number; d31_60: number; d61_90: number; d90_plus: number }
+  grand_total: number
+  as_of: string
+}
+
+/** Low-stock restock suggestion for one supplier group. */
+export interface ReorderSuggestionItem {
+  item_id: string
+  name: string
+  quantity_on_hand: number
+  min_quantity: number
+  suggested_quantity: number
+  unit_cost: number
+}
+
+export interface ReorderSuggestionGroup {
+  supplier_id: string | null
+  supplier_name: string | null
+  items: ReorderSuggestionItem[]
+  estimated_total: number
+}
+
 // ─── Library ───────────────────────────────────────────
+// §10.33 aligned with GET /library/books response (BookResponse schema).
 export interface Book {
   id: string
   title: string
-  author?: string
-  isbn?: string
-  category_id?: string
-  quantity: number
-  available: number
+  author?: string | null
+  isbn?: string | null
+  publisher?: string | null
+  year?: number | null
+  category_id?: string | null
+  total_quantity: number
+  available_quantity: number
+  shelf_location?: string | null
+  school_id: string
+  created_at?: string | null
 }
 
+// §10.33 aligned with GET /library/borrowings response (BorrowingResponse schema).
 export interface Borrowing {
   id: string
   book_id: string
-  book_title?: string
-  member_id: string
+  borrower_type: string
+  borrower_id: string
   borrow_date: string
   due_date: string
-  return_date?: string
+  return_date?: string | null
   status: string
+  fine_amount: string | number
+  school_id: string
+  created_by: string
+  created_at?: string | null
+  // §10.33 enrichment from the list endpoint
+  book_title?: string | null
+  borrower_name?: string | null
 }
 
+// §10.33 aligned with GET /library/members (endpoint builds plain dicts).
 export interface LibraryMember {
   id: string
   name: string
-  membership_type?: string
-  phone?: string
+  email?: string | null
+  member_since?: string | null
+  books_borrowed?: number
+  status?: string
+  created_at?: string | null
 }
 
 // ─── Cafeteria ─────────────────────────────────────────
@@ -416,7 +692,10 @@ export interface CorporateDepartment {
   id: string
   name: string
   code?: string
+  description?: string
+  head_employee_id?: string
   is_active: boolean
+  created_at?: string
 }
 
 // ─── Password Recovery ─────────────────────────────────
@@ -489,10 +768,20 @@ export interface PasswordAuditEntry {
 export interface CorporateEmployee {
   id: string
   employee_id?: string
-  first_name: string
-  last_name: string
+  user_id?: string
+  full_name?: string
+  first_name?: string
+  last_name?: string
   department_id?: string
+  department_name?: string
+  position?: string
+  photo_url?: string
+  status?: string
+  employment_type?: string
+  employment_date?: string
   card_uid?: string
   email?: string
   phone?: string
+  created_at?: string
 }
+

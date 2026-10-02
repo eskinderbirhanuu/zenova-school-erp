@@ -23,14 +23,14 @@ export default function InstallerSelectPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#05080F]">
+      <div className="flex h-screen items-center justify-center bg-installer">
         <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#05080F] flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-installer flex flex-col items-center justify-center p-4">
       <div className="inline-flex mb-6 p-4 rounded-2xl bg-blue-500/10">
         <Logo variant="mark" className="w-12 h-12" />
       </div>

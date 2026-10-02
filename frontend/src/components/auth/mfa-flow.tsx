@@ -36,11 +36,11 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [copied, setCopied] = useState(false)
+  const [setupAttempt, setSetupAttempt] = useState(0)
 
   useEffect(() => {
     if (!setupRequired || phase !== "load") return
     let cancelled = false
-    setLoading(true)
     mfaBootstrapSetup(mfaToken)
       .then((res) => {
         if (cancelled) return
@@ -51,13 +51,10 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
       .catch(() => {
         if (!cancelled) setError("Could not start MFA setup. Please try again.")
       })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
     return () => {
       cancelled = true
     }
-  }, [setupRequired, mfaToken, phase, mfaBootstrapSetup])
+  }, [setupRequired, mfaToken, phase, mfaBootstrapSetup, setupAttempt])
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,8 +104,20 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
   if (phase === "load") {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-8">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Preparing two-factor authentication...</p>
+        {error ? (
+          <>
+            <p role="alert" className="text-sm text-destructive">{error}</p>
+            <Button type="button" onClick={() => { setError(""); setSetupAttempt((attempt) => attempt + 1) }}>
+              Try again
+            </Button>
+          </>
+        ) : (
+          <>
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Preparing two-factor authentication...</p>
+          </>
+        )}
+        {onBack && <Button type="button" variant="ghost" onClick={onBack}>Back to login</Button>}
       </div>
     )
   }
@@ -133,9 +142,15 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
             </code>
           ))}
         </div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button className="w-full" onClick={finish} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continue"}
         </Button>
+        {error && onBack && (
+          <Button type="button" variant="ghost" className="w-full" onClick={onBack} disabled={loading}>
+            Back to login
+          </Button>
+        )}
       </div>
     )
   }

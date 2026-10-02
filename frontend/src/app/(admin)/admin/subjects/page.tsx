@@ -33,6 +33,11 @@ export default function AdminSubjectsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!form.class_id) {
+      // DB requires a class for every subject — validate before hitting the API
+      toast({ title: "Please select a class", variant: "destructive" })
+      return
+    }
     setSaving(true)
     try {
       if (editingId) {

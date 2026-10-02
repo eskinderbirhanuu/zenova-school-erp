@@ -25,7 +25,8 @@ export default function ZenovaLanding() {
   return (
     <div className="zenova-root">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        /* Inter/JetBrains Mono are self-hosted via next/font in the root layout —
+           no external font request (offline-safe). */
         *{box-sizing:border-box;margin:0;padding:0}
         body{margin:0;background:#05080F;font-family:'Inter',sans-serif;overflow-x:hidden}
         .zr{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
