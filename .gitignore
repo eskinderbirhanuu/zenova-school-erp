@@ -41,6 +41,11 @@ frontend/playwright-report/
 
 # Control Center — private keys (NEVER commit)
 control-center/backend/keys/
+
+# Local runtime data files (NEVER commit)
+*.db
+*.sqlite
+*.sqlite3
 control-center/backend/updates/
 control-center/backend/_smoke.db
 
@@ -51,6 +56,7 @@ control-center/frontend/node_modules/
 # Release artifacts
 zenova-*.zip
 zenova-*.tar.gz
+zenova-*.tar
 deploy/*.tar
 
 # Graphify cache (regenerated, not source)
@@ -61,3 +67,16 @@ graphify-out/cache/
 *.vdi
 temp/
 tmp/
+
+# Local scratch / agent tooling / one-off artifacts
+.freebuff/
+.v3code/
+.venv312/
+home/
+dev-server.log
+_tmp_*
+_audit_crosscheck.py
+ssh_status.txt
+*.tsbuildinfo
+test_output*.txt
+backend/app/data/backups/
