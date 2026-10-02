@@ -44,6 +44,10 @@ def _ensure_customer_branding_columns():
         "features": "TEXT DEFAULT '{}'",
         "local_url": "VARCHAR(500) DEFAULT ''",
         "local_url_label": "VARCHAR(255) DEFAULT ''",
+        "school_code": "VARCHAR(50) DEFAULT ''",
+        "school_type": "VARCHAR(20) DEFAULT 'main'",
+        "country": "VARCHAR(100) DEFAULT ''",
+        "city": "VARCHAR(100) DEFAULT ''",
     }
     with engine.begin() as conn:
         for col, ddl in new_columns.items():

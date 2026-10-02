@@ -14,7 +14,8 @@ from app.schemas.customer import (
     SchoolCreateWithLicense,
     SchoolCreateWithLicenseResponse,
 )
-from app.api.v1.endpoints.licenses import generate_secure_license_key
+from app.services.license_server_service import generate_license_on_server
+import asyncio
 
 router = APIRouter()
 
@@ -65,21 +66,33 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
     db.add(school)
     db.flush()
     
-    # Generate license key
-    license_key = generate_secure_license_key()
+    # Generate license key via external license server
+    result = asyncio.run(generate_license_on_server(
+        school_id=str(school.id),
+        license_type=data.license_type,
+        valid_until=data.expires_at,
+        max_users=data.seats,
+        max_branches=1,
+    ))
     
-    # Create license
-    license_type_enum = LicenseType(data.license_type) if data.license_type in [e.value for e in __import__('app.models.license', fromlist=['LicenseType']).LicenseType.__members__] else LicenseType.MAIN
+    if not result:
+        raise HTTPException(status_code=502, detail="Failed to generate license on license server")
     
+    license_key = result["key"]
+    
+    license_type_enum = (
+        LicenseType[data.license_type] if data.license_type in LicenseType.__members__ else LicenseType.MAIN
+    )
+
     lic = License(
         customer_id=school.id,
-        license_key=generate_secure_license_key(),
+        license_key=license_key,
         license_type=license_type_enum,
         plan=data.plan,
         seats=data.seats,
         expires_at=datetime.fromisoformat(data.expires_at.replace("Z", "+00:00")),
         notes=data.notes,
-        status=LicenseStatus.PENDING,
+        status=LicenseStatus.ACTIVE,
     )
     db.add(lic)
     db.commit()

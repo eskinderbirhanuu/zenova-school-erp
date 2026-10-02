@@ -1,5 +1,644 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body { font-family: system-ui, -apple-system, sans-serif; }
+/* =============================================================================
+   DESIGN TOKENS — CSS Custom Properties
+   ============================================================================= */
+
+:root {
+  /* Brand Colors — Indigo primary */
+  --color-brand-50:  #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+  --color-brand-950: #1e1b4b;
+
+  /* Semantic Colors */
+  --color-success-50:  #ecfdf5;
+  --color-success-100: #d1fae5;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
+
+  --color-warning-50:  #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+
+  --color-error-50:  #fef2f2;
+  --color-error-100: #fee2e2;
+  --color-error-500: #ef4444;
+  --color-error-600: #dc2626;
+  --color-error-700: #b91c1c;
+
+  --color-info-50:  #eff6ff;
+  --color-info-100: #dbeafe;
+  --color-info-500: #3b82f6;
+  --color-info-600: #2563eb;
+  --color-info-700: #1d4ed8;
+
+  /* Neutral / Surface */
+  --color-bg-primary:   #f8fafc;
+  --color-bg-secondary: #ffffff;
+  --color-bg-tertiary:  #f1f5f9;
+  --color-bg-hover:     #f1f5f9;
+  --color-bg-active:    #e2e8f0;
+  --color-bg-disabled:  #f8fafc;
+
+  --color-border-primary:   #e2e8f0;
+  --color-border-secondary: #cbd5e1;
+  --color-border-focus:     #6366f1;
+  --color-border-error:     #ef4444;
+
+  --color-text-primary:   #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-tertiary:  #64748b;
+  --color-text-quaternary: #94a3b8;
+  --color-text-inverse:   #ffffff;
+  --color-text-disabled:  #cbd5e1;
+  --color-text-link:      #4f46e5;
+
+  /* Shadow System */
+  --shadow-xs:  0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm:  0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md:  0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+  --shadow-focus: 0 0 0 3px var(--color-brand-500) / 0.25;
+
+  /* Border Radius */
+  --radius-xs:  2px;
+  --radius-sm:  4px;
+  --radius-md:  6px;
+  --radius-lg:  8px;
+  --radius-xl:  12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.25rem;  /* 20px */
+  --space-6: 1.5rem;   /* 24px */
+  --space-8: 2rem;     /* 32px */
+  --space-10: 2.5rem;  /* 40px */
+  --space-12: 3rem;    /* 48px */
+  --space-16: 4rem;    /* 64px */
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
+
+  --text-xs:    0.75rem;  /* 12px */
+  --text-sm:    0.875rem; /* 14px */
+  --text-base:  1rem;     /* 16px */
+  --text-lg:    1.125rem; /* 18px */
+  --text-xl:    1.25rem;  /* 20px */
+  --text-2xl:   1.5rem;   /* 24px */
+  --text-3xl:   1.875rem; /* 30px */
+  --text-4xl:   2.25rem;  /* 36px */
+
+  --font-normal:  400;
+  --font-medium:  500;
+  --font-semibold: 600;
+  --font-bold:    700;
+
+  /* Transitions */
+  --transition-fast: 100ms ease;
+  --transition-normal: 150ms ease;
+  --transition-slow: 250ms ease;
+
+  /* Z-Index Layers */
+  --z-dropdown:   100;
+  --z-sticky:     200;
+  --z-fixed:      300;
+  --z-modal-backdrop: 400;
+  --z-modal:      500;
+  --z-popover:    600;
+  --z-tooltip:    700;
+  --z-toast:      800;
+}
+
+/* Dark Mode Tokens */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg-primary:   #0f172a;
+    --color-bg-secondary: #1e293b;
+    --color-bg-tertiary:  #0f172a;
+    --color-bg-hover:     #1e293b;
+    --color-bg-active:    #334155;
+    --color-bg-disabled:  #1e293b;
+
+    --color-border-primary:   #334155;
+    --color-border-secondary: #475569;
+    --color-border-focus:     #818cf8;
+    --color-border-error:     #ef4444;
+
+    --color-text-primary:   #f1f5f9;
+    --color-text-secondary: #e2e8f0;
+    --color-text-tertiary:  #94a3b8;
+    --color-text-quaternary: #64748b;
+    --color-text-inverse:   #0f172a;
+    --color-text-disabled:  #475569;
+    --color-text-link:      #818cf8;
+
+    --shadow-focus: 0 0 0 3px var(--color-brand-400) / 0.35;
+  }
+}
+
+/* =============================================================================
+   RESET & BASE
+   ============================================================================= */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-primary);
+  min-height: 100vh;
+}
+
+#__next {
+  min-height: 100vh;
+}
+
+/* Focus Visible for Accessibility */
+*:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Selection */
+::selection {
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+@media (prefers-color-scheme: dark) {
+  ::selection {
+    background-color: var(--color-brand-800);
+    color: var(--color-brand-100);
+  }
+}
+
+/* =============================================================================
+   SCROLLBAR
+   ============================================================================= */
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-secondary);
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-bg-primary);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-tertiary); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* =============================================================================
+   TYPOGRAPHY UTILITIES
+   ============================================================================= */
+
+.text-display { @apply text-4xl font-bold tracking-tight; }
+.text-h1 { @apply text-3xl font-bold tracking-tight; }
+.text-h2 { @apply text-2xl font-semibold tracking-tight; }
+.text-h3 { @apply text-xl font-semibold tracking-tight; }
+.text-h4 { @apply text-lg font-semibold; }
+.text-body { @apply text-base leading-relaxed; }
+.text-body-sm { @apply text-sm leading-relaxed; }
+.text-caption { @apply text-xs leading-normal; }
+.text-label { @apply text-xs font-medium uppercase tracking-wider; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Buttons
+   ============================================================================= */
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 font-medium rounded-lg
+         transition-all duration-150 ease-out
+         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+         disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none
+         active:scale-[0.98];
+}
+
+.btn-sm { @apply px-3 py-1.5 text-xs gap-1.5; }
+.btn-md { @apply px-4 py-2 text-sm gap-2; }
+.btn-lg { @apply px-6 py-3 text-base gap-2.5; }
+
+.btn-primary {
+  @apply bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800
+         focus-visible:ring-brand-500 shadow-sm;
+}
+.btn-secondary {
+  @apply bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 active:bg-slate-100
+         focus-visible:ring-slate-400 shadow-sm;
+}
+.btn-tertiary {
+  @apply bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200
+         focus-visible:ring-slate-400;
+}
+.btn-danger {
+  @apply bg-error-600 text-white hover:bg-error-700 active:bg-error-800
+         focus-visible:ring-error-500 shadow-sm;
+}
+.btn-success {
+  @apply bg-success-600 text-white hover:bg-success-700 active:bg-success-800
+         focus-visible:ring-success-500 shadow-sm;
+}
+.btn-ghost {
+  @apply bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200
+         focus-visible:ring-slate-400;
+}
+.btn-outline {
+  @apply border-2 border-brand-600 text-brand-600 bg-transparent hover:bg-brand-50 active:bg-brand-100
+         focus-visible:ring-brand-500;
+}
+
+.btn-icon {
+  @apply p-2 rounded-lg;
+}
+.btn-icon-sm { @apply p-1.5; }
+.btn-icon-lg { @apply p-3; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Inputs & Forms
+   ============================================================================= */
+
+.form-field {
+  @apply w-full;
+}
+
+.form-label {
+  @apply block text-xs font-medium text-slate-700 mb-1.5;
+}
+.dark .form-label { @apply text-slate-300; }
+
+.form-input,
+.form-select,
+.form-textarea {
+  @apply w-full rounded-lg border border-slate-300 bg-white
+         px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400
+         shadow-sm transition-all duration-150
+         focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20
+         disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed
+         dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100
+         dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-400/30;
+}
+
+.form-input { @apply appearance-none; }
+.form-select { @apply appearance-none bg-no-repeat bg-right pr-10; }
+.form-textarea { @apply resize-y min-h-[80px]; }
+
+.form-error {
+  @apply mt-1.5 text-xs text-error-600 dark:text-error-400;
+}
+.form-hint {
+  @apply mt-1.5 text-xs text-slate-500 dark:text-slate-400;
+}
+
+/* =============================================================================
+   COMPONENT CLASSES — Cards & Surfaces
+   ============================================================================= */
+
+.card {
+  @apply bg-white rounded-xl border border-slate-200 shadow-sm
+         dark:bg-slate-800 dark:border-slate-700;
+}
+.card-hover {
+  @apply card transition-shadow duration-200 hover:shadow-md;
+}
+.card-interactive {
+  @apply card-hover cursor-pointer active:shadow-sm active:scale-[0.99];
+}
+
+.card-header {
+  @apply px-5 py-4 border-b border-slate-200 dark:border-slate-700;
+}
+.card-body {
+  @apply p-5;
+}
+.card-footer {
+  @apply px-5 py-4 border-t border-slate-200 bg-slate-50/50 dark:border-slate-700 dark:bg-slate-900/50
+         rounded-b-xl flex items-center gap-3;
+}
+
+/* =============================================================================
+   COMPONENT CLASSES — Tables
+   ============================================================================= */
+
+.table-container {
+  @apply overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700;
+}
+.table {
+  @apply w-full text-left border-collapse;
+}
+.table th {
+  @apply text-xs font-semibold text-slate-500 uppercase tracking-wider
+         px-4 py-3 bg-slate-50 dark:bg-slate-800 dark:text-slate-400
+         border-b border-slate-200 dark:border-slate-700;
+}
+.table td {
+  @apply px-4 py-3 text-sm text-slate-700 dark:text-slate-300
+         border-b border-slate-100 dark:border-slate-700/50;
+}
+.table tbody tr {
+  @apply transition-colors duration-100 hover:bg-slate-50 dark:hover:bg-slate-800/50;
+}
+.table tbody tr:last-child td { @apply border-b-0; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Badges & Status
+   ============================================================================= */
+
+.badge {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+.badge-success { @apply bg-success-50 text-success-700 border border-success-200 dark:bg-success-900/30 dark:text-success-400 dark:border-success-800; }
+.badge-warning { @apply bg-warning-50 text-warning-700 border border-warning-200 dark:bg-warning-900/30 dark:text-warning-400 dark:border-warning-800; }
+.badge-error { @apply bg-error-50 text-error-700 border border-error-200 dark:bg-error-900/30 dark:text-error-400 dark:border-error-800; }
+.badge-info { @apply bg-info-50 text-info-700 border border-info-200 dark:bg-info-900/30 dark:text-info-400 dark:border-info-800; }
+.badge-neutral { @apply bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600; }
+.badge-brand { @apply bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-900/30 dark:text-brand-400 dark:border-brand-800; }
+
+/* Status Badge — specific to license/school status */
+.status-badge {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+.status-active    { @apply bg-success-50 text-success-700 border border-success-200 dark:bg-success-900/30 dark:text-success-400 dark:border-success-800; }
+.status-pending   { @apply bg-warning-50 text-warning-700 border border-warning-200 dark:bg-warning-900/30 dark:text-warning-400 dark:border-warning-800; }
+.status-expired   { @apply bg-error-50 text-error-700 border border-error-200 dark:bg-error-900/30 dark:text-error-400 dark:border-error-800; }
+.status-suspended { @apply bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800; }
+.status-revoked   { @apply bg-error-100 text-error-800 border border-error-300 dark:bg-error-900/30 dark:text-error-400 dark:border-error-800; }
+.status-inactive  { @apply bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-600; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Sidebar
+   ============================================================================= */
+
+.sidebar-nav-item {
+  @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+         transition-all duration-150 ease-out;
+}
+.sidebar-nav-item:hover {
+  @apply bg-white/10 text-white;
+}
+.sidebar-nav-item.active {
+  @apply bg-white/20 text-white shadow-sm;
+}
+.sidebar-nav-item.inactive {
+  @apply text-indigo-200;
+}
+.dark .sidebar-nav-item.inactive { @apply text-slate-400; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Animations
+   ============================================================================= */
+
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideInDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes pulseRing {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.animate-slide-in { animation: slideInUp var(--transition-normal) ease-out; }
+.animate-slide-in-down { animation: slideInDown var(--transition-normal) ease-out; }
+.animate-slide-in-left { animation: slideInLeft var(--transition-normal) ease-out; }
+.animate-slide-in-right { animation: slideInRight var(--transition-normal) ease-out; }
+.animate-fade-in { animation: fadeIn var(--transition-fast) ease-out; }
+.animate-scale-in { animation: scaleIn var(--transition-normal) ease-out; }
+.animate-pulse-ring { animation: pulseRing 2s ease-in-out infinite; }
+.animate-spin { animation: spin 1s linear infinite; }
+
+/* Staggered children animation */
+.animate-stagger > * {
+  animation: slideInUp var(--transition-normal) ease-out both;
+}
+.animate-stagger > *:nth-child(1)  { animation-delay: 0ms; }
+.animate-stagger > *:nth-child(2)  { animation-delay: 40ms; }
+.animate-stagger > *:nth-child(3)  { animation-delay: 80ms; }
+.animate-stagger > *:nth-child(4)  { animation-delay: 120ms; }
+.animate-stagger > *:nth-child(5)  { animation-delay: 160ms; }
+.animate-stagger > *:nth-child(6)  { animation-delay: 200ms; }
+.animate-stagger > *:nth-child(7)  { animation-delay: 240ms; }
+.animate-stagger > *:nth-child(8)  { animation-delay: 280ms; }
+
+/* =============================================================================
+   LAYOUT UTILITIES
+   ============================================================================= */
+
+.layout {
+  @apply flex min-h-screen;
+}
+.layout-main {
+  @apply flex-1 overflow-auto min-w-0;
+}
+.layout-sidebar {
+  @apply w-64 flex-shrink-0 flex flex-col min-h-screen;
+}
+
+/* =============================================================================
+   TOAST / NOTIFICATION (to be used with a portal)
+   ============================================================================= */
+
+.toast {
+  @apply fixed bottom-6 right-6 z-[800] flex items-center gap-3
+         rounded-xl px-4 py-3 shadow-xl
+         animate-slide-in-right
+         max-w-sm w-full;
+}
+.toast-success { @apply bg-success-600 text-white; }
+.toast-error   { @apply bg-error-600 text-white; }
+.toast-warning { @apply bg-warning-600 text-white; }
+.toast-info    { @apply bg-brand-600 text-white; }
+
+/* =============================================================================
+   MODAL / DIALOG
+   ============================================================================= */
+
+.modal-backdrop {
+  @apply fixed inset-0 z-[400] bg-black/50 backdrop-blur-sm animate-fade-in;
+}
+.modal-content {
+  @apply fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[500]
+         w-full max-w-lg rounded-2xl bg-white shadow-2xl
+         dark:bg-slate-800 animate-scale-in;
+}
+.modal-header {
+  @apply flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700;
+}
+.modal-body {
+  @apply p-5 max-h-[60vh] overflow-y-auto;
+}
+.modal-footer {
+  @apply flex items-center justify-end gap-3 px-5 py-4 border-t border-slate-200 bg-slate-50/50
+         dark:border-slate-700 dark:bg-slate-900/50 rounded-b-2xl;
+}
+
+/* =============================================================================
+   DROPDOWN / POPOVER
+   ============================================================================= */
+
+.dropdown {
+  @apply absolute right-0 z-[600] mt-1.5 min-w-[180px] rounded-xl
+         bg-white border border-slate-200 shadow-lg
+         dark:bg-slate-800 dark:border-slate-700 animate-scale-in;
+}
+.dropdown-item {
+  @apply flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700
+         hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-200
+         transition-colors duration-100;
+}
+.dropdown-divider {
+  @apply h-px bg-slate-200 my-1 dark:bg-slate-700;
+}
+
+/* =============================================================================
+   TABS
+   ============================================================================= */
+
+.tabs-list {
+  @apply flex items-center gap-1 bg-slate-100 p-1 rounded-lg dark:bg-slate-800;
+}
+.tab-trigger {
+  @apply px-4 py-2 text-sm font-medium rounded-md
+         text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white
+         transition-colors duration-150;
+}
+.tab-trigger.active {
+  @apply bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400;
+}
+
+/* =============================================================================
+   TOOLTIP
+   ============================================================================= */
+
+.tooltip {
+  @apply absolute z-[700] px-2.5 py-1.5 text-xs font-medium text-white
+         bg-slate-900 rounded-lg shadow-lg
+         animate-fade-in whitespace-nowrap;
+}
+.tooltip::after {
+  content: '';
+  @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-1
+         border-4 border-transparent border-b-slate-900;
+}
+
+/* =============================================================================
+   EMPTY STATE
+   ============================================================================= */
+
+.empty-state {
+  @apply flex flex-col items-center justify-center py-16 px-6 text-center;
+}
+.empty-state-icon {
+  @apply mx-auto h-12 w-12 text-slate-300 mb-4 dark:text-slate-600;
+}
+.empty-state-title {
+  @apply text-base font-medium text-slate-900 mb-1 dark:text-white;
+}
+.empty-state-desc {
+  @apply text-sm text-slate-500 mb-6 dark:text-slate-400 max-w-xs;
+}
+
+/* =============================================================================
+   LOADING STATES
+   ============================================================================= */
+
+.skeleton {
+  @apply bg-slate-200 rounded dark:bg-slate-700 animate-pulse;
+}
+.skeleton-text {
+  @apply h-4 skeleton;
+}
+.skeleton-title {
+  @apply h-6 w-3/4 skeleton;
+}
+.skeleton-avatar {
+  @apply h-10 w-10 rounded-full skeleton;
+}
+.skeleton-card {
+  @apply p-5 space-y-3 skeleton;
+}
+
+/* =============================================================================
+   UTILITIES
+   ============================================================================= */
+
+.truncate-1 { @apply truncate; }
+.truncate-2 { @apply overflow-hidden text-ellipsis whitespace-nowrap; }
+.truncate-3 {
+  @apply overflow-hidden text-ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.visually-hidden {
+  @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
+  clip: rect(0, 0, 0, 0);
+}
+
+/* =============================================================================
+   PRINT STYLES
+   ============================================================================= */
+
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .card { box-shadow: none !important; border-color: #ccc !important; }
+  .btn { border: 1px solid #ccc !important; }
+}

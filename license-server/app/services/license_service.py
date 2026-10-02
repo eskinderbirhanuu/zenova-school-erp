@@ -33,7 +33,8 @@ def zlib_crc32(data: str) -> str:
 
 def create_license(db: Session, school_id: str, license_type: str = "main",
                    valid_until: Optional[str] = None,
-                   max_users: int = 100, max_branches: int = 1) -> SchoolLicense:
+                   max_users: int = 100, max_branches: int = 1,
+                   school_code: Optional[str] = None) -> SchoolLicense:
     key = generate_license_key(school_id, license_type)
     until = None
     if valid_until:
@@ -48,6 +49,7 @@ def create_license(db: Session, school_id: str, license_type: str = "main",
 
     lic = SchoolLicense(
         school_id=school_id,
+        school_code=(school_code or "").strip() or None,
         key=key,
         license_type=license_type,
         status=LicenseStatus.ACTIVE.value,
@@ -62,10 +64,22 @@ def create_license(db: Session, school_id: str, license_type: str = "main",
     return lic
 
 
-def verify_license(db: Session, key: str, machine_fingerprint: Optional[str] = None) -> dict:
+def verify_license(db: Session, key: str, machine_fingerprint: Optional[str] = None,
+                   school_code: Optional[str] = None,
+                   school_id: Optional[str] = None) -> dict:
     lic = db.query(SchoolLicense).filter(SchoolLicense.key == key).first()
     if not lic:
         return {"valid": False, "message": "License key not found"}
+    if school_id is not None and lic.school_id != school_id:
+        return {"valid": False, "message": "License does not belong to this school"}
+
+    # School-binding enforcement — a license bound to a school code must only
+    # be accepted by that same school. Without this check, School A could
+    # activate using School B's license.
+    bound_code = (lic.school_code or "").strip()
+    caller_code = (school_code or "").strip()
+    if bound_code and caller_code and bound_code.lower() != caller_code.lower():
+        return {"valid": False, "message": "License does not belong to this school"}
 
     if lic.status == LicenseStatus.SUSPENDED.value:
         return {"valid": False, "message": "License has been suspended"}
@@ -95,6 +109,7 @@ def verify_license(db: Session, key: str, machine_fingerprint: Optional[str] = N
         "status": lic.status,
         "valid_until": lic.valid_until.isoformat() if lic.valid_until else None,
         "max_users": lic.max_users,
+        "school_code": lic.school_code,
         "message": "License is valid",
     }
 

@@ -8,6 +8,7 @@ from app.database import get_db
 from app.models.models import School
 from app.schemas import LoginRequest, TokenResponse
 from app.core.config import settings
+from app.api.v1.deps import rate_limit_school_login, rate_limit_school_register
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
@@ -82,7 +83,7 @@ def login(data: LoginRequest):
     return TokenResponse(access_token=token)
 
 
-@router.post("/school/login", response_model=TokenResponse)
+@router.post("/school/login", response_model=TokenResponse, dependencies=[Depends(rate_limit_school_login)])
 def school_login(data: LoginRequest, db: Session = Depends(get_db)):
     from app.services.school_service import authenticate_school
     school = authenticate_school(db, data.email, data.password)

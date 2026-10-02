@@ -42,6 +42,9 @@ class SchoolLicense(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     school_id = Column(String(36), nullable=False, index=True)
+    school_code = Column(String(255), nullable=True, index=True,
+                         comment="Public school code (e.g. AAMA-001) the license is bound to. "
+                                 "Enables wrong-school rejection on school-verify.")
     key = Column(String(255), unique=True, nullable=False, index=True)
     license_type = Column(String(50), nullable=False)
     status = Column(String(50), default=LicenseStatus.ACTIVE.value)
@@ -58,6 +61,7 @@ class SchoolLicense(Base):
         return {
             "id": self.id,
             "school_id": self.school_id,
+            "school_code": self.school_code,
             "key": self.key[:8] + "...",
             "license_type": self.license_type,
             "status": self.status,

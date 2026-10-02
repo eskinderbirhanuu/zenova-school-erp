@@ -10,7 +10,8 @@ from app.schemas import (
 from app.services.license_service import (
     create_license, verify_license, activate_license, list_school_licenses,
 )
-from app.api.v1.endpoints.auth import get_current_admin
+from app.api.v1.endpoints.auth import get_current_admin, get_current_school
+from app.api.v1.deps import rate_limit_school_verify
 
 router = APIRouter()
 
@@ -23,27 +24,41 @@ def ping():
 @router.post("/verify", response_model=LicenseVerifyResponse)
 def verify(data: LicenseVerifyRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
     """Admin-protected verify endpoint — used by control center."""
-    result = verify_license(db, data.key, data.machine_fingerprint)
+    result = verify_license(db, data.key, data.machine_fingerprint, school_code=data.school_code)
     return LicenseVerifyResponse(
         valid=result["valid"],
         license_type=result.get("license_type"),
         status=result.get("status"),
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
+        school_code=result.get("school_code"),
         message=result["message"],
     )
 
 
-@router.post("/school-verify", response_model=LicenseVerifyResponse)
-def school_verify(data: LicenseVerifyRequest, db: Session = Depends(get_db)):
-    """Public verify endpoint — called by school servers (no admin token needed)."""
-    result = verify_license(db, data.key, data.machine_fingerprint)
+@router.post("/school-verify", response_model=LicenseVerifyResponse, dependencies=[Depends(rate_limit_school_verify)])
+def school_verify(data: LicenseVerifyRequest, db: Session = Depends(get_db), school_id: str = Depends(get_current_school)):
+    """School-scoped verify endpoint — called by school servers with valid school token.
+
+    The school token (role='school') ensures only registered schools can verify licenses.
+    The school_code in the request must match the authenticated school's ID.
+    """
+    if data.school_code != school_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="school_code does not match authenticated school"
+        )
+    result = verify_license(
+        db, data.key, data.machine_fingerprint,
+        school_code=data.school_code, school_id=school_id,
+    )
     return LicenseVerifyResponse(
         valid=result["valid"],
         license_type=result.get("license_type"),
         status=result.get("status"),
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
+        school_code=result.get("school_code"),
         message=result["message"],
     )
 
@@ -62,8 +77,9 @@ def generate(data: LicenseKeyGenerate, db: Session = Depends(get_db), admin: str
     lic = create_license(
         db, data.school_id, data.license_type,
         data.valid_until, data.max_users, data.max_branches,
+        data.school_code,
     )
-    return {"key": lic.key, "id": lic.id, "license_type": lic.license_type}
+    return {"key": lic.key, "id": lic.id, "license_type": lic.license_type, "school_code": lic.school_code}
 
 
 @router.get("/school/{school_id}")

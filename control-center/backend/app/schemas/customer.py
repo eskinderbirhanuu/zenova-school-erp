@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
 
 class CustomerCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
@@ -47,6 +47,8 @@ class CustomerUpdate(BaseModel):
     city: Optional[str] = None
 
 class CustomerResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     name: str
     domain: str
@@ -71,9 +73,6 @@ class CustomerResponse(BaseModel):
     school_type: str
     country: str
     city: str
-
-    class Config:
-        from_attributes = True
 
 
 class CustomerListResponse(BaseModel):
@@ -107,7 +106,6 @@ class SchoolCreateWithLicense(BaseModel):
     plan: str = "standard"
     seats: int = 500
     expires_at: str
-    notes: str = ""
 
 
 class SchoolCreateWithLicenseResponse(BaseModel):

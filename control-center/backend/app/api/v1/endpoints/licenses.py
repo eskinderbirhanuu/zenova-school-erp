@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 import hashlib
 import uuid
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.v1.endpoints.auth import verify_token
 from app.database import get_db
 from app.models.license import License, LicenseType, LicenseStatus
+from app.models.customer import Customer
 from app.schemas.license import (
     LicenseCreate,
     LicenseResponse,
@@ -18,25 +20,24 @@ from app.schemas.license import (
     LicenseKeyGenerateResponse,
     LicenseUpdate,
 )
+from app.services.license_server_service import generate_license_on_server, verify_license_on_server, verify_license_on_server_public
+from app.config import settings
 
 router = APIRouter()
 
 
 def generate_secure_license_key() -> str:
     """Generate a cryptographically secure license key.
-    
-    Format: ZNV-{type}-{random_base58}-{checksum}
-    Example: ZNV-M-7xK9mP2qR5wX-8F3A
-    
-    Uses cryptographically secure random bytes encoded in base58
-    with a CRC32 checksum for validation.
+
+    Format: ZNV-{24 base58 chars}-{4 char checksum}
+    Example: ZNV-7xK9mP2qR5wXAB12CD345678-8F3A
     """
     # Base58 alphabet (excludes similar-looking characters)
     alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-    
+
     # Generate 24 bytes of cryptographically secure random data
     random_bytes = secrets.token_bytes(24)
-    
+
     # Encode to base58
     n = int.from_bytes(random_bytes, "big")
     chars = []
@@ -44,27 +45,45 @@ def generate_secure_license_key() -> str:
         n, r = divmod(n, 58)
         chars.append(alphabet[r])
     base58 = "".join(reversed(chars))
-    
+
     # Pad to ensure consistent length
     base58 = base58.rjust(34, "1")
-    
+
     # Generate CRC32 checksum (4 chars)
     checksum_data = f"ZNV-{base58}".encode()
     crc = hashlib.md5(checksum_data).hexdigest()[:4].upper()
-    
+
     return f"ZNV-{base58[:24]}-{crc}"
 
 
 def verify_license_key_format(license_key: str) -> bool:
-    """Verify license key format."""
+    """Verify license key format.
+    
+    Accepts:
+    - Control-center format: ZNV-{24 base58 chars}-{4 hex checksum}
+    - License-server format: ZNV-{M|B|O|T}-{base58 43-44 chars}-{CRC32 8 chars}
+    - License-server legacy: ZNV-{M|B|O|T}-{16 hex chars}-{8 hex chars CRC}
+    """
     import re
-    # Format: ZNV-{24 chars}-{4 char checksum}
-    pattern = r"^ZNV-[A-Z0-9]{24}-[A-F0-9]{4}$"
-    return bool(re.match(pattern, license_key))
+    # Control-center format: ZNV-{24 base58 chars}-{4 hex checksum}
+    cc_pattern = r"^ZNV-[A-Za-z0-9]{24}-[A-F0-9]{4}$"
+    # License-server V2 format: ZNV-{M|B|O|T}-{base58 43-44 chars}-{CRC32 8 chars}
+    ls_v2_pattern = r"^ZNV-[MBOT]-[1-9A-HJ-NP-Za-km-z]{43,44}-[A-F0-9]{8}$"
+    # License-server legacy format: ZNV-{M|B|O|T}-{16 hex chars}-{8 hex chars CRC}
+    ls_legacy_pattern = r"^ZNV-[MBOT]-[A-F0-9]{16}-[A-F0-9]{8}$"
+    return (bool(re.match(cc_pattern, license_key)) or 
+            bool(re.match(ls_v2_pattern, license_key)) or 
+            bool(re.match(ls_legacy_pattern, license_key)))
 
 
 @router.get("", response_model=LicenseListResponse)
-def list_licenses(customer_id: int | None = None, skip: int = 0, limit: int = 50, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def list_licenses(
+    customer_id: int | None = None,
+    skip: int = 0,
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
     query = db.query(License)
     if customer_id:
         query = query.filter(License.customer_id == customer_id)
@@ -74,10 +93,14 @@ def list_licenses(customer_id: int | None = None, skip: int = 0, limit: int = 50
 
 
 @router.post("", response_model=LicenseResponse, status_code=201)
-def create_license(data: LicenseCreate, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def create_license(
+    data: LicenseCreate,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
     # Generate secure license key
     license_key = generate_secure_license_key()
-    
+
     lic = License(
         customer_id=data.customer_id,
         license_key=license_key,
@@ -95,10 +118,26 @@ def create_license(data: LicenseCreate, db: Session = Depends(get_db), _admin: d
 
 
 @router.post("/generate-key", response_model=LicenseResponse, status_code=201)
-def generate_license_key_endpoint(data: LicenseKeyGenerateRequest, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
-    """Generate a license key without immediately creating the license record.
-    Useful for pre-generating keys to send to schools."""
-    license_key = generate_secure_license_key()
+def generate_license_key_endpoint(
+    data: LicenseKeyGenerateRequest,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Generate a license key via external license server and create local record."""
+    # Call external license server to generate license
+    import asyncio
+    result = asyncio.run(generate_license_on_server(
+        school_id=str(data.customer_id),
+        license_type=data.license_type.value if hasattr(data.license_type, 'value') else str(data.license_type),
+        valid_until=data.expires_at,
+        max_users=data.seats,
+        max_branches=1,
+    ))
+    
+    if not result:
+        raise HTTPException(status_code=502, detail="Failed to generate license on license server")
+    
+    license_key = result["key"]
     
     lic = License(
         customer_id=data.customer_id,
@@ -108,7 +147,9 @@ def generate_license_key_endpoint(data: LicenseKeyGenerateRequest, db: Session =
         seats=data.seats,
         expires_at=datetime.fromisoformat(data.expires_at.replace("Z", "+00:00")),
         notes=data.notes,
-        status=LicenseStatus.PENDING,
+        status=LicenseStatus.ACTIVE,
+        activated_at=datetime.now(timezone.utc),
+        is_active=True,
     )
     db.add(lic)
     db.commit()
@@ -116,18 +157,12 @@ def generate_license_key_endpoint(data: LicenseKeyGenerateRequest, db: Session =
     return lic
 
 
-@router.get("", response_model=LicenseListResponse)
-def list_licenses(customer_id: int | None = None, skip: int = 0, limit: int = 50, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
-    query = db.query(License)
-    if customer_id:
-        query = query.filter(License.customer_id == customer_id)
-    total = query.count()
-    licenses = query.order_by(License.created_at.desc()).offset(skip).limit(limit).all()
-    return LicenseListResponse(items=licenses, total=total)
-
-
 @router.get("/{license_id}", response_model=LicenseResponse)
-def get_license(license_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def get_license(
+    license_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
@@ -135,18 +170,24 @@ def get_license(license_id: int, db: Session = Depends(get_db), _admin: dict = D
 
 
 @router.patch("/{license_id}", response_model=LicenseResponse)
-def update_license(license_id: int, data: LicenseUpdate, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def update_license(
+    license_id: int,
+    data: LicenseUpdate,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
-    
+
     update_data = data.model_dump(exclude_unset=True)
     if "expires_at" in update_data and update_data["expires_at"]:
-        update_data["expires_at"] = datetime.fromisoformat(update_data["expires_at"].replace("Z", "+00:00"))
+        update_data["expires_at"] = datetime.fromisoformat(
+            update_data["expires_at"].replace("Z", "+00:00")
+        )
     if "status" in update_data and update_data["status"]:
-        from app.models.license import LicenseStatus
         update_data["status"] = LicenseStatus(update_data["status"])
-    
+
     for key, val in update_data.items():
         setattr(lic, key, val)
     db.commit()
@@ -155,34 +196,86 @@ def update_license(license_id: int, data: LicenseUpdate, db: Session = Depends(g
 
 
 @router.post("/validate", response_model=LicenseValidateResponse)
-def validate_license(req: LicenseValidateRequest, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
-    """Validate a license key for a school."""
+def validate_license(
+    req: LicenseValidateRequest,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Validate a license key for a school (admin-auth required)."""
+    return _validate_local_license(req, db)
+
+
+@router.post("/validate-public", response_model=LicenseValidateResponse)
+def validate_license_public(req: LicenseValidateRequest, db: Session = Depends(get_db)):
+    local = _validate_local_license(req, db, record=False)
+    if not local.valid:
+        return local
+
+    lic = db.query(License).filter(License.license_key == req.license_key).one()
+    customer = db.query(Customer).filter(Customer.id == lic.customer_id).one()
+    result = asyncio.run(verify_license_on_server_public(
+        license_key=req.license_key,
+        machine_fingerprint=req.machine_fingerprint,
+        school_code=customer.school_code,
+    ))
+    if result is not None and not result.get("valid"):
+        return LicenseValidateResponse(valid=False, message=result.get("message") or "License invalid")
+
+    lic.last_validated = datetime.now(timezone.utc)
+    db.commit()
+    local.message = (
+        "License is valid (verified by license server)"
+        if result is not None else "License is valid (local fallback)"
+    )
+    return local
+
+
+def _validate_local_license(req: LicenseValidateRequest, db: Session, record: bool = True):
     if not verify_license_key_format(req.license_key):
         return LicenseValidateResponse(valid=False, message="Invalid license key format")
-    
+
     lic = db.query(License).filter(License.license_key == req.license_key).first()
     if not lic:
         return LicenseValidateResponse(valid=False, message="License key not found")
-    
-    if lic.customer_id != int(req.school_id):
+
+    # Accept school_id as string or int — the School ERP sends the customer_id as string
+    try:
+        customer = db.query(Customer).filter(Customer.id == int(req.school_id)).first()
+    except (ValueError, TypeError):
+        customer = db.query(Customer).filter(Customer.school_code == req.school_id).first()
+    if not customer or lic.customer_id != customer.id:
         return LicenseValidateResponse(valid=False, message="License does not belong to this school")
-    
+    if not customer.is_active:
+        return LicenseValidateResponse(valid=False, message="School is deactivated")
+
     if not lic.is_active:
-        return LicenseValidateResponse(valid=False, message="License is deactivated", status=lic.status.value)
-    
-    if datetime.now(timezone.utc) > lic.expires_at:
-        return LicenseValidateResponse(valid=False, message="License has expired", status=LicenseStatus.EXPIRED.value)
-    
-    if lic.status == LicenseStatus.REVOKED:
-        return LicenseValidateResponse(valid=False, message="License has been revoked", status=LicenseStatus.REVOKED.value)
-    
-    if lic.status == LicenseStatus.SUSPENDED:
-        return LicenseValidateResponse(valid=False, message="License is suspended", status=LicenseStatus.SUSPENDED.value)
-    
-    # Update last validated timestamp
-    lic.last_validated = datetime.now(timezone.utc)
-    db.commit()
-    
+        return LicenseValidateResponse(
+            valid=False,
+            message="License is deactivated",
+            status=lic.status.value,
+        )
+
+    now = datetime.now(timezone.utc)
+    expires = lic.expires_at
+    if expires.tzinfo is None:
+        from datetime import timezone as tz
+        expires = expires.replace(tzinfo=tz.utc)
+    if now > expires:
+        return LicenseValidateResponse(
+            valid=False,
+            message="License has expired",
+            status=LicenseStatus.EXPIRED.value,
+        )
+
+    if lic.status != LicenseStatus.ACTIVE:
+        return LicenseValidateResponse(
+            valid=False, message=f"License is {lic.status.value}", status=lic.status.value
+        )
+
+    if record:
+        lic.last_validated = datetime.now(timezone.utc)
+        db.commit()
+
     return LicenseValidateResponse(
         valid=True,
         plan=lic.plan,
@@ -190,21 +283,25 @@ def validate_license(req: LicenseValidateRequest, db: Session = Depends(get_db),
         expires_at=lic.expires_at.isoformat(),
         license_type=lic.license_type.value,
         status=lic.status.value,
-        message="License is valid",
+        message="License is valid (local fallback)",
         issued_at=lic.issued_at.isoformat(),
         activated_at=lic.activated_at.isoformat() if lic.activated_at else "",
         revoked_at=lic.revoked_at.isoformat() if lic.revoked_at else "",
-        seats_used=0,  # TODO: implement seats tracking
+        seats_used=0,
     )
 
 
 @router.post("/{license_id}/activate", response_model=LicenseResponse)
-def activate_license(license_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def activate_license(
+    license_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
     """Activate a license (set status to ACTIVE and set activated_at)."""
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
-    
+
     lic.status = LicenseStatus.ACTIVE
     lic.activated_at = datetime.now(timezone.utc)
     lic.is_active = True
@@ -214,11 +311,15 @@ def activate_license(license_id: int, db: Session = Depends(get_db), _admin: dic
 
 
 @router.post("/{license_id}/suspend", response_model=LicenseResponse)
-def suspend_license(license_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def suspend_license(
+    license_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
-    
+
     lic.status = LicenseStatus.SUSPENDED
     lic.is_active = False
     db.commit()
@@ -227,11 +328,15 @@ def suspend_license(license_id: int, db: Session = Depends(get_db), _admin: dict
 
 
 @router.post("/{license_id}/revoke", response_model=LicenseResponse)
-def revoke_license(license_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def revoke_license(
+    license_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
-    
+
     lic.status = LicenseStatus.REVOKED
     lic.is_active = False
     lic.revoked_at = datetime.now(timezone.utc)
@@ -241,55 +346,15 @@ def revoke_license(license_id: int, db: Session = Depends(get_db), _admin: dict 
 
 
 @router.post("/{license_id}/deactivate")
-def deactivate_license(license_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
-    """Legacy endpoint - sets is_active to False."""
+def deactivate_license(
+    license_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Legacy endpoint — sets is_active to False."""
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
     lic.is_active = False
     db.commit()
     return {"ok": True}
-
-
-@router.post("/validate-public", response_model=LicenseValidateResponse)
-def validate_license_public(req: LicenseValidateRequest, db: Session = Depends(get_db)):
-    """Public license validation endpoint - no auth required, used by School ERP."""
-    if not verify_license_key_format(req.license_key):
-        return LicenseValidateResponse(valid=False, message="Invalid license key format")
-    
-    lic = db.query(License).filter(License.license_key == req.license_key).first()
-    if not lic:
-        return LicenseValidateResponse(valid=False, message="License key not found")
-    
-    if lic.customer_id != int(req.school_id):
-        return LicenseValidateResponse(valid=False, message="License does not belong to this school")
-    
-    if not lic.is_active:
-        return LicenseValidateResponse(valid=False, message="License is deactivated", status=lic.status.value)
-    
-    if datetime.now(timezone.utc) > lic.expires_at:
-        return LicenseValidateResponse(valid=False, message="License has expired", status=LicenseStatus.EXPIRED.value)
-    
-    if lic.status == LicenseStatus.REVOKED:
-        return LicenseValidateResponse(valid=False, message="License has been revoked", status=LicenseStatus.REVOKED.value)
-    
-    if lic.status == LicenseStatus.SUSPENDED:
-        return LicenseValidateResponse(valid=False, message="License is suspended", status=LicenseStatus.SUSPENDED.value)
-    
-    # Update last validated timestamp
-    lic.last_validated = datetime.now(timezone.utc)
-    db.commit()
-    
-    return LicenseValidateResponse(
-        valid=True,
-        plan=lic.plan,
-        seats=lic.seats,
-        expires_at=lic.expires_at.isoformat(),
-        license_type=lic.license_type.value,
-        status=lic.status.value,
-        message="License is valid",
-        issued_at=lic.issued_at.isoformat(),
-        activated_at=lic.activated_at.isoformat() if lic.activated_at else "",
-        revoked_at=lic.revoked_at.isoformat() if lic.revoked_at else "",
-        seats_used=0,
-    )
