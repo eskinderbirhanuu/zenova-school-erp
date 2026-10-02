@@ -1,7 +1,6 @@
 """Tests for sync service — enqueue, dedup, conflict detection."""
-from unittest.mock import MagicMock, patch
 from datetime import datetime
-import pytest
+from unittest.mock import MagicMock, patch
 
 from app.services import sync_service
 

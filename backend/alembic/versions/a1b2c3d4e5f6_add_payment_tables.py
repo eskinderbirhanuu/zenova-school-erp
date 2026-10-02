@@ -5,9 +5,9 @@ Revises: 775f276ecad9
 Create Date: 2026-07-05 15:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = 'a1b2c3d4e5f6'
 down_revision = '775f276ecad9'

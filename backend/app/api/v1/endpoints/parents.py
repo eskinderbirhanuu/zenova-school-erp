@@ -1,15 +1,23 @@
 from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, get_include_deleted
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.user import User
 from app.schemas.parent import (
-    ParentCreate, ParentUpdate, ParentResponse, ParentWithStudents,
-    ParentSearchRequest, ParentSearchResult, LinkStudentRequest, LinkedStudent,
+    LinkedStudent,
+    LinkStudentRequest,
+    ParentCreate,
+    ParentResponse,
+    ParentSearchRequest,
+    ParentSearchResult,
+    ParentUpdate,
+    ParentWithStudents,
 )
 from app.services import parent_service, student_service
-from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
 
 router = APIRouter(tags=["parents"])
 
@@ -40,14 +48,15 @@ def create_parent(
     return ParentResponse.model_validate(parent)
 
 
-@router.post("/parents/search", response_model=list[ParentSearchResult])
+@router.post("/parents/search", response_model=list[ParentSearchResult],
+            dependencies=[require_permission(Permission.PARENT_CREATE)])
 def search_parents(
     data: ParentSearchRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
     """Smart search parents (phone, ID, name)"""
-    include_deleted = current_user.can_include_deleted()
     parents = parent_service.smart_search_parents(db, data.query, current_user.school_id, include_deleted=include_deleted)
     return [
         ParentSearchResult(
@@ -58,15 +67,18 @@ def search_parents(
     ]
 
 
-@router.get("/parents", response_model=list[ParentResponse])
+@router.get("/parents", response_model=list[ParentResponse],
+           dependencies=[require_permission(Permission.PARENT_CREATE)])
 def list_parents(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    q = db.query(type(parent_service.Parent)).filter(
-        type(parent_service.Parent).school_id == current_user.school_id,
+    from app.models.parent import Parent as ParentModel
+
+    q = db.query(ParentModel).filter(
+        ParentModel.school_id == current_user.school_id,
     )
     if current_user.can_include_deleted():
         q = q.execution_options(include_deleted=True)
@@ -169,8 +181,9 @@ def get_parent_id_card(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    from fastapi.responses import HTMLResponse
     from html import escape as _e
+
+    from fastapi.responses import HTMLResponse
     parent = parent_service.get_parent(db, parent_id, current_user.school_id, include_deleted=True)
     if not parent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent not found")

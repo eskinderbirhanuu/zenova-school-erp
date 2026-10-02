@@ -1,34 +1,36 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, rate_limit
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.device_change_request import DeviceChangeRequest
+from app.models.license import License
+from app.models.school import School
+from app.models.user import User
 from app.schemas.license import (
-    LicenseVerifyRequest,
-    LicenseVerifyResponse,
+    DeviceChangeHistoryResponse,
+    DeviceChangeListResponse,
+    DeviceChangeRequestResponse,
+    DeviceChangeReviewRequest,
     LicenseActivateRequest,
     LicenseActivateResponse,
     LicenseCreateRequest,
-    LicenseStatusUpdate,
-    LicenseResponse,
     LicenseListResponse,
+    LicenseResponse,
     LicenseStatusResponse,
-    DeviceChangeRequestResponse,
-    DeviceChangeListResponse,
-    DeviceChangeReviewRequest,
-    DeviceChangeHistoryResponse,
+    LicenseStatusUpdate,
+    LicenseVerifyRequest,
+    LicenseVerifyResponse,
 )
 from app.services import license_service
 from app.services.device_review_service import (
     approve_device_change,
-    reject_device_change,
     auto_approve_expired_requests,
+    reject_device_change,
 )
-from app.api.v1.deps import get_current_user, rate_limit
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.license import License, LicenseStatus
-from app.models.device_change_request import DeviceChangeRequest
-from app.models.school import School
 from app.services.license_crypto import get_short_fingerprint
 
 router = APIRouter(tags=["licenses"])
@@ -139,7 +141,7 @@ def get_license_status(
     days_remaining = None
     is_expired = False
     if license_record.valid_until:
-        remaining = (license_record.valid_until - datetime.now(timezone.utc)).days
+        remaining = (license_record.valid_until - datetime.now(UTC)).days
         days_remaining = max(0, remaining)
         is_expired = remaining <= 0
 

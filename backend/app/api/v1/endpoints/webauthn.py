@@ -1,15 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+import logging
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
+from app.config import settings as _settings
+from app.core.redis_client import get_redis
+from app.database import get_db
 from app.models.user import User
 from app.models.webauthn_credential import WebAuthnCredential
 from app.services import webauthn_service
-from app.config import settings as _settings
-from app.core.redis_client import get_redis
-from datetime import datetime, timezone
-import logging
 
 logger = logging.getLogger(__name__)
 _CHALLENGE_TTL = 300  # 5 minutes
@@ -238,7 +240,7 @@ def webauthn_auth_verify(
     role_name, role_names_str, access_token, refresh_token_str = _generate_tokens(user)
     _set_auth_cookies(response, access_token, refresh_token_str, role_name, role_names_str)
 
-    cred.last_used_at = datetime.now(timezone.utc)
+    cred.last_used_at = datetime.now(UTC)
     db.commit()
 
     return AuthVerifyResponse(

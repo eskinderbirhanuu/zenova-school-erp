@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Date, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -13,7 +15,7 @@ class AcademicYear(Base):
     end_date = Column(Date, nullable=False)
     is_current = Column(Boolean, default=False)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -26,5 +28,5 @@ class Semester(Base):
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
     start_date = Column(Date, nullable=False)
     end_date = Column(Date, nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

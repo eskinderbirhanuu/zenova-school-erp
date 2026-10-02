@@ -1,7 +1,6 @@
 """Tests for archive/restore service."""
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, PropertyMock, patch
-from datetime import datetime, timezone, timedelta
-import pytest
 
 from app.services import archive_service
 
@@ -17,7 +16,7 @@ def _make_mock_row(id="row-1", school_id="school-1", created_at=None):
     row.id = id
     row.school_id = school_id
     if created_at is None:
-        created_at = datetime.now(timezone.utc) - timedelta(days=1000)
+        created_at = datetime.now(UTC) - timedelta(days=1000)
     row.created_at = created_at
 
     cols = [_make_column("id"), _make_column("school_id"), _make_column("created_at")]

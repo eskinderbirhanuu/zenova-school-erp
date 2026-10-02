@@ -8,7 +8,7 @@
 import json
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 from jose import jwt
@@ -124,7 +124,7 @@ def send_push(db: Session, notification: Notification) -> None:
             err = _send_to_fcm(device.token, title, message, ntype)
             if err == "UNREGISTERED":
                 device.is_active = False
-                device.updated_at = datetime.now(timezone.utc)
+                device.updated_at = datetime.now(UTC)
                 logger.info("Pruned stale push token %s... for user %s", device.token[:12], notification.user_id)
         except Exception:
             logger.warning("FCM push failed for user %s", notification.user_id, exc_info=True)

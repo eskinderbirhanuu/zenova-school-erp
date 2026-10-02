@@ -1,9 +1,9 @@
-import json
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
-from unittest.mock import MagicMock, PropertyMock, patch, ANY
+from unittest.mock import MagicMock, patch
+
 import pytest
-from fastapi import HTTPException
+
 from app.core.exceptions import BadRequestException
 
 
@@ -25,6 +25,7 @@ def _make_invoice(paid=Decimal("0"), total=Decimal("100")):
 class TestFix1_AuditParams:
     def test_log_audit_signature_matches_callers(self):
         import inspect
+
         from app.core.audit import log_audit
         sig = inspect.signature(log_audit)
         params = list(sig.parameters.keys())
@@ -108,7 +109,7 @@ class TestFix4_ConcurrencyLock:
         db.query.return_value.filter.return_value.first.return_value = None
         mock_fu = MagicMock()
         db.query.return_value.filter.return_value.with_for_update.return_value = mock_fu
-        mock_fu.first.return_value = None
+        mock_fu.first.return_value = _make_invoice(paid=Decimal("0"), total=Decimal("100"))
         with patch("app.services.finance_service._create_payment_journal_entry") as mock_je:
             mock_je.return_value = MagicMock(id="je-2")
             from app.services.finance_service import record_payment
@@ -120,9 +121,29 @@ class TestFix4_ConcurrencyLock:
             data.amount = 100
             data.payment_method = "cash"
             data.reference = None
-            from app.models.invoice import Invoice
             record_payment(db, "school-1", data, "user-1")
             db.query.return_value.filter.return_value.with_for_update.assert_called_once()
+
+    @patch("app.services.finance_service._next_payment_number", return_value="PAY-2026-00001")
+    def test_payment_on_foreign_invoice_rejected(self, mock_npn):
+        """A foreign invoice id (different school) must be rejected, not
+        silently accepted as a free-floating payment (S12 isolation probe)."""
+        from app.core.exceptions import NotFoundException
+
+        db = _make_db()
+        db.query.return_value.filter.return_value.first.return_value = None
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = None
+        from app.services.finance_service import record_payment
+        data = MagicMock()
+        data.idempotency_key = None
+        data.payment_date = date(2026, 6, 25)
+        data.invoice_id = "inv-foreign"
+        data.student_id = None
+        data.amount = 100
+        data.payment_method = "cash"
+        data.reference = None
+        with pytest.raises(NotFoundException):
+            record_payment(db, "school-1", data, "user-1")
 
 
 class TestFix6_OverPayment:
@@ -195,7 +216,6 @@ class TestFix5_WalletGL:
         wt = MagicMock()
         wt.transaction_type = "top_up"
         wt.amount = Decimal("50.00")
-        from app.models.student import Student
         student = MagicMock()
         student.school_id = "school-1"
         db.query.return_value.filter.return_value.first.side_effect = [None, None, student, None, None]
@@ -211,7 +231,6 @@ class TestFix5_WalletGL:
         wt = MagicMock()
         wt.transaction_type = "withdrawal"
         wt.amount = Decimal("30.00")
-        from app.models.student import Student
         student = MagicMock()
         student.school_id = "school-1"
         db.query.return_value.filter.return_value.first.side_effect = [None, None, student, None, None]
@@ -274,7 +293,7 @@ class TestFix8_ChapaPaymentConcurrency:
         mock_wfu.first.side_effect = [mock_session, existing_payment]
         db.query.return_value.filter.return_value.with_for_update.return_value = mock_wfu
 
-        from app.services.parent_payment_service import process_chapa_payment, PaymentError
+        from app.services.parent_payment_service import PaymentError, process_chapa_payment
         chapa_resp = {"tx_ref": "sess-1", "status": "success", "reference": "chapa-ref-1"}
         with patch("app.services.parent_payment_service._validate_chapa_response", return_value=True):
             with pytest.raises(PaymentError, match="already processed"):
@@ -290,7 +309,7 @@ class TestFix8_ChapaPaymentConcurrency:
         mock_wfu.first.return_value = mock_session
         db.query.return_value.filter.return_value.with_for_update.return_value = mock_wfu
 
-        from app.services.parent_payment_service import process_chapa_payment, PaymentError
+        from app.services.parent_payment_service import PaymentError, process_chapa_payment
         chapa_resp = {"tx_ref": "sess-1", "status": "success", "reference": "chapa-ref-1"}
         with patch("app.services.parent_payment_service._validate_chapa_response", return_value=True):
             with pytest.raises(PaymentError, match="already completed"):
@@ -397,7 +416,7 @@ class TestFix9_RefundConcurrency:
 
         db.query.return_value.filter.return_value.with_for_update.return_value.first.side_effect = [mock_payment, existing_refund]
 
-        from app.services.parent_payment_service import request_refund, PaymentError
+        from app.services.parent_payment_service import PaymentError, request_refund
         with pytest.raises(PaymentError, match="already requested"):
             request_refund(db, "pay-1", Decimal("50.00"), "Test duplicate", "user-1")
 
@@ -432,6 +451,6 @@ class TestFix10_PlatformCommissionConcurrency:
         mock_wfu.first.return_value = mock_inv
         db.query.return_value.filter.return_value.with_for_update.return_value = mock_wfu
 
-        from app.services.platform_commission_service import mark_invoice_paid, PlatformCommissionError
+        from app.services.platform_commission_service import PlatformCommissionError, mark_invoice_paid
         with pytest.raises(PlatformCommissionError, match="already paid"):
             mark_invoice_paid(db, "inv-1", "chapa-ref", "user-1")

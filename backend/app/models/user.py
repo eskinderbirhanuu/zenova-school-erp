@@ -1,9 +1,10 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Text, Integer
-from sqlalchemy.orm import relationship
-from app.database import Base
+from datetime import UTC, datetime
 
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String, Text
+from sqlalchemy.orm import relationship
+
+from app.database import Base
 
 PASSWORD_HISTORY_LIMIT = 5  # prevent reuse of last 5 passwords
 
@@ -14,7 +15,7 @@ class PasswordHistory(Base):
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
     hashed_password = Column(String(255), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
     user = relationship("User", back_populates="password_history")
@@ -41,8 +42,8 @@ class User(Base):
     role_id = Column(String(36), ForeignKey("roles.id"), nullable=True, index=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=True, index=True)
     branch_id = Column(String(36), ForeignKey("branches.id"), nullable=True, index=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
     role = relationship("Role", back_populates="users")

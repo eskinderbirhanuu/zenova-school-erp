@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -13,7 +15,7 @@ class Budget(Base):
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
     total_amount = Column(DECIMAL(15, 2), default=0.00)
     created_by = Column(String(36), ForeignKey("users.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 

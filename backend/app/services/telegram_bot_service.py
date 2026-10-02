@@ -1,16 +1,44 @@
+import hashlib
+import hmac
+import logging
+import secrets
+
 import httpx
 from sqlalchemy.orm import Session
-from app.core.exceptions import NotFoundException, BadRequestException
-from app.models.telegram_bot import SchoolTelegramBot
-from app.models.notification_preference import NotificationPreference
+
 from app.config import settings
+from app.core.exceptions import BadRequestException, NotFoundException
+from app.models.notification_preference import NotificationPreference
+from app.models.telegram_bot import SchoolTelegramBot
 from app.utils.circuit_breaker import CircuitBreaker
-import logging
+
 logger = logging.getLogger(__name__)
 
 
 TELEGRAM_API = "https://api.telegram.org/bot"
 _telegram_breaker = CircuitBreaker("telegram", failure_threshold=5, recovery_timeout=60)
+
+# Generate a secure secret token for webhook signature verification
+def generate_webhook_secret() -> str:
+    """Generate a cryptographically secure secret for Telegram webhook signature."""
+    return secrets.token_urlsafe(32)
+
+
+async def verify_telegram_webhook_signature(payload: bytes, signature: str, secret: str) -> bool:
+    """Verify Telegram webhook signature using HMAC-SHA256 with the secret token.
+    
+    Telegram sends the signature in the X-Telegram-Bot-Api-Signature header
+    as: sha256=<hex_digest>
+    """
+    if not signature or not signature.startswith("sha256="):
+        return False
+    expected = hmac.new(
+        secret.encode(),
+        payload,
+        hashlib.sha256
+    ).hexdigest()
+    provided = signature[7:]  # Remove "sha256=" prefix
+    return hmac.compare_digest(expected, provided)
 
 
 async def _telegram_api(method: str, token: str, payload: dict | None = None) -> dict:
@@ -39,9 +67,13 @@ async def connect_bot(db: Session, school_id: str, bot_token: str) -> SchoolTele
     bot_name = bot_info.get("first_name", "")
 
     base = settings.telegram_webhook_base_url or "http://localhost:8000"
-    webhook_url = f"{base}/api/v1/telegram/webhook/{school_id}"
+    webhook_secret = generate_webhook_secret()
+    webhook_url = f"{base}/api/v1/telegram/webhook/{school_id}?secret={webhook_secret}"
 
-    await _telegram_api("setWebhook", bot_token, {"url": webhook_url})
+    await _telegram_api("setWebhook", bot_token, {
+        "url": webhook_url,
+        "secret_token": webhook_secret,
+    })
 
     bot = SchoolTelegramBot(
         school_id=school_id,
@@ -49,6 +81,7 @@ async def connect_bot(db: Session, school_id: str, bot_token: str) -> SchoolTele
         bot_username=bot_username,
         bot_name=bot_name,
         webhook_url=webhook_url,
+        webhook_secret=webhook_secret,
     )
     db.add(bot)
     db.commit()
@@ -113,8 +146,8 @@ async def handle_webhook(db: Session, school_id: str, payload: dict):
             return
         student_id_str = parts[1]
         password = " ".join(parts[2:])
-        from app.services.auth_service import authenticate_student_parent
         from app.database import SessionLocal
+        from app.services.auth_service import authenticate_student_parent
         with SessionLocal() as session:
             result = authenticate_student_parent(session, student_id_str, password)
             if result.get("valid"):

@@ -1,26 +1,25 @@
 """Receipt generation service for payment confirmations."""
-import uuid
 import io
-from datetime import datetime, timezone
-from decimal import Decimal
-from typing import Optional, List
-from sqlalchemy.orm import Session
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import mm, cm
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
-from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
+import uuid
+from datetime import UTC, datetime
 
-from app.models.receipt import Receipt, ReceiptLine
-from app.models.payment import Payment
-from app.models.invoice import Invoice, InvoiceLine
-from app.models.student import Student
-from app.models.parent import Parent
-from app.models.school import School
-from app.utils.sequence import next_sequence_number as _next_sequence_number
-from app.core.exceptions import NotFoundException, ConflictException
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from sqlalchemy.orm import Session
+
 from app.core.error_codes import ErrorCode
+from app.core.exceptions import ConflictException, NotFoundException
+from app.models.invoice import InvoiceLine
+from app.models.parent import Parent
+from app.models.payment import Payment
+from app.models.receipt import Receipt, ReceiptLine
+from app.models.school import School
+from app.models.student import Student
+from app.utils.sequence import next_sequence_number as _next_sequence_number
 
 
 def generate_receipt_number(db: Session, school_id: str) -> str:
@@ -34,7 +33,7 @@ def create_receipt_from_payment(
     student_id: str,
     parent_id: str,
     school_id: str,
-    invoice_id: Optional[str] = None,
+    invoice_id: str | None = None,
 ) -> Receipt:
     """Create a receipt from a payment record."""
     receipt_number = generate_receipt_number(db, school_id)
@@ -49,7 +48,7 @@ def create_receipt_from_payment(
         school_id=school_id,
         amount_paid=payment.amount,
         payment_method=payment.payment_method,
-        payment_date=datetime.now(timezone.utc),
+        payment_date=datetime.now(UTC),
         transaction_id=payment.reference,
         status="active",
     )

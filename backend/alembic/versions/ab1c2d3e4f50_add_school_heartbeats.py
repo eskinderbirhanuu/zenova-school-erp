@@ -8,8 +8,9 @@ Org-side persistence of every heartbeat received from school servers —
 powers the Schools Overview (online/offline, version, last-seen) and the
 remote-control directives (suspend/force_verify) returned to schools.
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = 'ab1c2d3e4f50'
 down_revision = 'e5f6a7b8c9d0'

@@ -1,33 +1,29 @@
 """Platform Commission API Endpoints — director dashboard, super admin dashboard, invoice payment."""
 import logging
-from decimal import Decimal
-from typing import Optional
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
-from app.database import get_db
+from fastapi import Request
+
 from app.api.v1.deps import get_current_user
-from app.models.user import User
-from app.models.school import School
-from app.models.platform_fee import PlatformFee
+from app.config import settings
+from app.core.payment_gateway import PaymentGatewayFactory
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
 from app.models.monthly_platform_invoice import MonthlyPlatformInvoice
-from app.models.school_transaction import SchoolTransaction
+from app.models.platform_fee import PlatformFee
+from app.models.school import School
+from app.models.user import User
 from app.services.platform_commission_service import (
     get_school_dashboard,
     get_super_admin_dashboard,
     mark_invoice_paid,
-    PlatformCommissionError,
-    PLATFORM_FEE_PER_TRANSACTION,
 )
-from app.core.payment_gateway import PaymentGatewayFactory
-from app.core.audit import log_audit
-from app.core.permissions import require_permission, Permission
-from app.config import settings
-from fastapi import Request
 
 router = APIRouter(tags=["platform-commission"])
 
@@ -46,9 +42,9 @@ def platform_dashboard(
 @router.get("/platform/admin/dashboard")
 def platform_admin_dashboard(
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.AUDIT_VIEW),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Super admin dashboard — platform revenue overview."""
+    """Super admin dashboard — platform revenue overview (super-admin only)."""
     return get_super_admin_dashboard(db)
 
 
@@ -139,10 +135,10 @@ async def platform_invoice_webhook(
 def daily_revenue_report(
     date_str: str | None = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Daily platform revenue report."""
-    from datetime import date as dt_date, datetime
+    """Daily platform revenue report (super-admin only)."""
+    from datetime import date as dt_date
     target = dt_date.fromisoformat(date_str) if date_str else dt_date.today()
 
     fees = db.query(PlatformFee).filter(
@@ -163,13 +159,12 @@ def daily_revenue_report(
 @router.get("/platform/reports/monthly")
 def monthly_revenue_report(
     month: int | None = None,
-    year: Optional[int] = None,
+    year: int | None = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Monthly platform revenue report."""
-    from datetime import datetime
-    now = datetime.now(timezone.utc)
+    """Monthly platform revenue report (super-admin only)."""
+    now = datetime.now(UTC)
     m = month or now.month
     y = year or now.year
 
@@ -196,12 +191,9 @@ def monthly_revenue_report(
 @router.get("/platform/reports/schools")
 def school_revenue_report(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Per-school revenue breakdown."""
-    from datetime import datetime
-    now = datetime.now(timezone.utc)
-
+    """Per-school revenue breakdown (super-admin only)."""
     schools = db.query(School).filter(School.is_active == True).all()
     school_ids = [s.id for s in schools]
 

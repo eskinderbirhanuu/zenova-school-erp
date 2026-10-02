@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, DateTime, Integer, JSON, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text
+
 from app.database import Base
 
 
@@ -15,7 +17,7 @@ class ArchiveJob(Base):
     skipped_count = Column(Integer, default=0)
     status = Column(String(20), default="running")
     error_message = Column(Text, nullable=True)
-    started_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    started_at = Column(DateTime, default=lambda: datetime.now(UTC))
     completed_at = Column(DateTime, nullable=True)
     created_by = Column(String(36), nullable=True)
     deleted_at = Column(DateTime, nullable=True)
@@ -30,5 +32,5 @@ class ArchivedRecord(Base):
     record_id = Column(String(36), nullable=False, index=True)
     school_id = Column(String(36), nullable=True, index=True)
     data = Column(JSON, nullable=False)
-    archived_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    archived_at = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
     deleted_at = Column(DateTime, nullable=True)

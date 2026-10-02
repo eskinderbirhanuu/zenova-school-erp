@@ -10,10 +10,11 @@ response carries control directives derived from the school's license status
 (suspend/force_verify), so org actions (revoke/suspend/renew) reach the school
 within one heartbeat interval instead of the 30-minute verify cache.
 """
-import hmac
 import hashlib
+import hmac
+import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel
@@ -25,7 +26,6 @@ from app.models.heartbeat import SchoolHeartbeat
 from app.models.license import License, LicenseStatus
 from app.models.school import School
 from app.services import license_service
-from app.services.license_crypto import get_short_fingerprint
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +70,59 @@ class HeartbeatResponse(BaseModel):
     status: str
     received_at: str
     control: ControlDirective = ControlDirective()
+
+
+HEARTBEAT_MAX_CLOCK_SKEW = timedelta(minutes=5)
+HEARTBEAT_REPLAY_WINDOW = timedelta(minutes=10)
+
+
+def _verify_hmac(secret: str, payload: HeartbeatPayload, x_server_id: str | None,
+                 x_hmac_signature: str | None) -> bool:
+    """Verify heartbeat authenticity.
+
+    Current scheme (preferred): X-Timestamp + X-HMAC-Signature where the
+    signature covers ``timestamp|server_id|canonical_json(body)`` and the
+    timestamp must be within the replay window.
+
+    Legacy fallback: signature over ``school_code`` only. Accepted for one
+    release cycle so mixed-version fleets keep working, but marked deprecated.
+    """
+    if not x_hmac_signature:
+        return False
+
+    # ── Legacy scheme: HMAC(school_code) — deprecated ──
+    legacy_expected = hmac.new(
+        secret.encode(), payload.school_code.encode(), hashlib.sha256
+    ).hexdigest()
+    if hmac.compare_digest(legacy_expected, x_hmac_signature):
+        logger.warning(
+            "Heartbeat from %s uses LEGACY school_code-only HMAC — upgrade the "
+            "school server to the timestamped scheme (deprecated, will be removed)",
+            x_server_id or payload.server_id,
+        )
+        return True
+
+    # ── Current scheme: timestamp + server_id + body ──
+    if not x_server_id or x_server_id != payload.server_id:
+        return False
+    body_json = json.dumps(payload.model_dump(), sort_keys=True, separators=(",", ":"))
+    ts_header = None
+    # X-Timestamp is delivered via the payload in the current scheme; the sender
+    # also mirrors it in the X-Timestamp header. Prefer the payload value so the
+    # signed message is unambiguous.
+    ts_value = payload.timestamp or ""
+    try:
+        ts = datetime.fromisoformat(ts_value)
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=UTC)
+    except (ValueError, TypeError):
+        return False
+    now = datetime.now(UTC)
+    if abs(now - ts) > HEARTBEAT_MAX_CLOCK_SKEW and (now - ts) > HEARTBEAT_REPLAY_WINDOW:
+        return False
+    message = f"{ts_value}|{x_server_id}|{body_json}".encode()
+    expected = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, x_hmac_signature)
 
 
 def _build_control(db: Session, payload: HeartbeatPayload) -> ControlDirective:
@@ -156,10 +209,7 @@ def license_heartbeat(
     secret = settings.sync_secret or ""
     status = "ok"
     if secret and x_hmac_signature:
-        expected = hmac.new(
-            secret.encode(), payload.school_code.encode(), hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected, x_hmac_signature):
+        if not _verify_hmac(secret, payload, x_server_id, x_hmac_signature):
             logger.warning("Heartbeat rejected: bad HMAC from %s", x_server_id or payload.server_id)
             status = "rejected"
 
@@ -177,7 +227,7 @@ def license_heartbeat(
             license_key=payload.license_key or None,
             ip_address=client_ip,
             status=status,
-            received_at=datetime.now(timezone.utc),
+            received_at=datetime.now(UTC),
         ))
         db.commit()
     except Exception:
@@ -193,6 +243,6 @@ def license_heartbeat(
     )
     return HeartbeatResponse(
         status=status,
-        received_at=datetime.now(timezone.utc).isoformat(),
+        received_at=datetime.now(UTC).isoformat(),
         control=control,
     )

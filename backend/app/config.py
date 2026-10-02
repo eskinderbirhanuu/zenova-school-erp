@@ -1,7 +1,7 @@
 import os
-from pydantic import ValidationError
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from pydantic import ValidationError, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 KNOWN_WEAK_KEYS = frozenset({
     "",
@@ -27,6 +27,16 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     login_rate_limit: int = 5
     login_rate_window_seconds: int = 300
+    mfa_login_rate_limit: int = 10
+    mfa_login_rate_window_seconds: int = 300
+
+    @field_validator("login_rate_limit", "mfa_login_rate_limit", mode="before")
+    @classmethod
+    def _empty_int_to_default(cls, v, info):
+        """Compose env interpolation yields "" for unset vars — treat as unset."""
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return cls.model_fields[info.field_name].default
+        return v
     auth_rate_limit: int = 10
     auth_rate_window_seconds: int = 60
     api_rate_limit: int = 200

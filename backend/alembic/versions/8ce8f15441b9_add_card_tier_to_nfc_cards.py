@@ -7,9 +7,9 @@ Revises: 960fd8c2c236
 Create Date: 2026-07-06 07:25:16.012985
 
 """
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = '8ce8f15441b9'
 down_revision = '960fd8c2c236'

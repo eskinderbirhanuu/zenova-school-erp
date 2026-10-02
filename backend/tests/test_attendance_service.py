@@ -1,9 +1,11 @@
 """Tests for attendance service — mark, bulk, update, get."""
-from unittest.mock import MagicMock, patch, ANY
 from datetime import date
+from unittest.mock import MagicMock
+
 import pytest
-from app.services.hr_service import mark_attendance, bulk_mark_attendance, update_attendance, get_attendance
+
 from app.core.exceptions import BadRequestException, NotFoundException
+from app.services.hr_service import bulk_mark_attendance, get_attendance, mark_attendance, update_attendance
 
 
 class MockAttendanceData:

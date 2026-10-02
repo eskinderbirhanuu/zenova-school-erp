@@ -1,8 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
+
+from app.core.audit import log_audit
 from app.models.parent import Parent
 from app.models.parent_student_link import ParentStudentLink
-from app.core.audit import log_audit
 
 
 def create_parent(
@@ -91,7 +93,7 @@ def update_parent(db: Session, parent_id: str, data: dict, school_id: str = None
         if value is not None and hasattr(parent, key):
             setattr(parent, key, value)
 
-    parent.updated_at = datetime.now(timezone.utc)
+    parent.updated_at = datetime.now(UTC)
     db.commit()
     return parent
 
@@ -149,7 +151,7 @@ def unlink_parent_from_student(db: Session, parent_id: str, student_id: str, sch
     if not link:
         return False
 
-    link.deleted_at = datetime.now(timezone.utc)
+    link.deleted_at = datetime.now(UTC)
     log_audit(
         db=db,
         user_id=user_id or "system",
@@ -189,6 +191,6 @@ def delete_parent(db: Session, parent_id: str, school_id: str = None, include_de
     if not parent:
         return False
 
-    parent.deleted_at = datetime.now(timezone.utc)
+    parent.deleted_at = datetime.now(UTC)
     db.commit()
     return True

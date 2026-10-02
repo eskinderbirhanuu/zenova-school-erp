@@ -1,9 +1,11 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.models.license import License, LicenseStatus
-from app.services.license_crypto import get_environment_grace_days, get_active_environment
+
 from app.core.audit import log_audit
+from app.models.license import License, LicenseStatus
+from app.services.license_crypto import get_active_environment, get_environment_grace_days
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +17,7 @@ def enforce_offline_grace_periods(db: Session) -> int:
     (now - offline_grace_start).days exceeds the environment-aware grace period.
     Returns the count of licenses expired.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expired_count = 0
 
     licenses = db.query(License).filter(
@@ -28,7 +30,7 @@ def enforce_offline_grace_periods(db: Session) -> int:
         max_grace = get_environment_grace_days(env)
         grace_start = lic.offline_grace_start
         if grace_start.tzinfo is None:
-            grace_start = grace_start.replace(tzinfo=timezone.utc)
+            grace_start = grace_start.replace(tzinfo=UTC)
         grace_days = (now - grace_start).days
 
         if grace_days > max_grace:

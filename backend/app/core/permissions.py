@@ -1,9 +1,10 @@
-from typing import Optional
+
 from fastapi import Depends
+
 from app.core.auth_deps import get_current_user
-from app.models.user import User
-from app.core.server_identity import get_server_identity
 from app.core.exceptions import ForbiddenException, ServiceUnavailableException
+from app.core.server_identity import get_server_identity
+from app.models.user import User
 
 
 class Permission:
@@ -57,6 +58,17 @@ _ROLE_PERMISSION_VALUES = [
     if isinstance(v, str) and "." in v
 ]
 
+# Roles entitled to view the school-wide student roster (list/search endpoints).
+# PARENT/STUDENT must use the scoped /parent-portal and /student-portal APIs.
+STAFF_STUDENT_VIEWER_ROLES = {
+    "SUPER_ADMIN", "ADMIN", "DIRECTOR", "REGISTRAR", "TEACHER", "FINANCE",
+    "HR", "INVENTORY", "LIBRARY", "CAFETERIA", "AUDITOR",
+    "ZENOVA_CARD_OFFICER", "ZENOVA_CORPORATE_ADMIN", "ZENOVA_SUPPORT",
+}
+# FINANCE is included: invoicing/payment forms need student name/ID lookup.
+# PARENT and STUDENT are deliberately excluded — they use /parent-portal and
+# /student-portal which return only their own linked records.
+
 ROLE_PERMISSIONS = {
     "SUPER_ADMIN": _ROLE_PERMISSION_VALUES,
     "ADMIN": [
@@ -104,6 +116,9 @@ ROLE_PERMISSIONS = {
         Permission.CORPORATE_DEPARTMENT_MANAGE, Permission.CORPORATE_FINANCE_VIEW,
         Permission.CORPORATE_SETTINGS_MANAGE, Permission.CORPORATE_DEPLOY,
         Permission.AUDIT_VIEW,
+        # The corporate NAV exposes card lifecycle pages (Card Designer, Card
+        # Printing, Bulk Assign, Scan Monitor) — the permissions must follow.
+        Permission.CARD_PRINT, Permission.CARD_PRINT_ASSIGN, Permission.CARD_PRINT_REPRINT,
     ],
     "ZENOVA_SUPPORT": [
         Permission.AUDIT_VIEW, Permission.STUDENT_VIEW,
@@ -114,7 +129,7 @@ ROLE_PERMISSIONS = {
 # ─── Multi-Role Permission Engine ────────────────────────────────
 
 
-def get_role_permissions_from_db(role_name: str) -> Optional[list[str]]:
+def get_role_permissions_from_db(role_name: str) -> list[str] | None:
     """Fetch permissions from role_permissions table with Redis caching.
     
     Uses Redis to cache role permissions for 5 minutes to avoid
@@ -125,7 +140,7 @@ def get_role_permissions_from_db(role_name: str) -> Optional[list[str]]:
     """
     import json
     cache_key = f"role_perms:{role_name}"
-    
+
     # Try Redis cache first
     try:
         from app.core.redis_client import get_redis
@@ -137,7 +152,7 @@ def get_role_permissions_from_db(role_name: str) -> Optional[list[str]]:
             return json.loads(cached)
     except Exception:
         pass  # Redis unavailable, fall through to DB
-    
+
     # Fetch from database
     try:
         from app.database import SessionLocal
@@ -166,7 +181,7 @@ def get_role_permissions_from_db(role_name: str) -> Optional[list[str]]:
         return None
 
 
-def _cache_role_permissions(cache_key: str, perms: Optional[list[str]]):
+def _cache_role_permissions(cache_key: str, perms: list[str] | None):
     """Cache role permissions in Redis with 5-minute TTL."""
     import json
     try:
@@ -251,6 +266,24 @@ def require_permission(*permissions: str):
             if has_permission(current_user, perm):
                 return current_user
         raise ForbiddenException(f"Missing one of: {', '.join(permissions)}")
+    return Depends(_check)
+
+
+def require_staff_viewer():
+    """Dependency: any staff role entitled to view student records.
+
+    PARENT/STUDENT accounts must use the scoped /parent-portal and
+    /student-portal endpoints instead of the school-wide roster.
+    """
+    def _check(current_user: User = Depends(get_current_user)):
+        if current_user.is_superuser:
+            return current_user
+        role_name = getattr(getattr(current_user, "role", None), "name", None)
+        if role_name in STAFF_STUDENT_VIEWER_ROLES:
+            return current_user
+        if has_permission(current_user, Permission.STUDENT_VIEW):
+            return current_user
+        raise ForbiddenException("Not permitted to view the student roster")
     return Depends(_check)
 
 

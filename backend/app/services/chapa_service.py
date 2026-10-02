@@ -1,17 +1,16 @@
 """Chapa Payment Gateway Integration — supports per-school API keys."""
-import os
-import json
 import hashlib
 import hmac
+import os
 from decimal import Decimal
-from typing import Optional, Dict, Any, Callable
-from datetime import datetime, timezone
+from typing import Any
+
 import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.core.exceptions import AppException
 from app.core.error_codes import ErrorCode
+from app.core.exceptions import AppException
 from app.utils.circuit_breaker import CircuitBreaker
 
 CHAPA_API_URL = settings.chapa_api_url
@@ -27,7 +26,7 @@ def _default_chapa_keys() -> tuple[str, str]:
     return os.getenv("CHAPA_SECRET_KEY", ""), os.getenv("CHAPA_PUBLIC_KEY", "")
 
 
-def _get_school_chapa_keys(db: Session, school_id: Optional[str] = None) -> tuple[str, str]:
+def _get_school_chapa_keys(db: Session, school_id: str | None = None) -> tuple[str, str]:
     """Return (secret_key, public_key) for a school, falling back to global env."""
     if school_id and db:
         from app.models.payment_gateway_config import PaymentGatewayConfig
@@ -41,7 +40,7 @@ def _get_school_chapa_keys(db: Session, school_id: Optional[str] = None) -> tupl
     return _default_chapa_keys()
 
 
-def _get_headers(secret_key: str) -> Dict[str, str]:
+def _get_headers(secret_key: str) -> dict[str, str]:
     return {
         "Authorization": f"Bearer {secret_key}",
         "Content-Type": "application/json",
@@ -58,10 +57,10 @@ def initialize_payment(
     callback_url: str,
     return_url: str,
     description: str = "",
-    phone_number: Optional[str] = None,
-    db: Optional[Session] = None,
-    school_id: Optional[str] = None,
-) -> Dict[str, Any]:
+    phone_number: str | None = None,
+    db: Session | None = None,
+    school_id: str | None = None,
+) -> dict[str, Any]:
     secret_key, _ = _get_school_chapa_keys(db, school_id)
     if not secret_key:
         raise ChapaError("Chapa secret key not configured")
@@ -97,9 +96,9 @@ def initialize_payment(
 
 def verify_transaction(
     tx_ref: str,
-    db: Optional[Session] = None,
-    school_id: Optional[str] = None,
-) -> Dict[str, Any]:
+    db: Session | None = None,
+    school_id: str | None = None,
+) -> dict[str, Any]:
     secret_key, _ = _get_school_chapa_keys(db, school_id)
     if not secret_key:
         raise ChapaError("Chapa secret key not configured")
@@ -121,8 +120,8 @@ def verify_transaction(
 def verify_webhook_signature(
     payload: bytes,
     signature: str,
-    db: Optional[Session] = None,
-    school_id: Optional[str] = None,
+    db: Session | None = None,
+    school_id: str | None = None,
 ) -> bool:
     secret_key, _ = _get_school_chapa_keys(db, school_id)
     if not secret_key:

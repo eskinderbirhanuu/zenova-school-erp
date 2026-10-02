@@ -1,7 +1,8 @@
-import ssl
 import smtplib
-from email.mime.text import MIMEText
+import ssl
 from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+
 from app.config import settings
 from app.utils.circuit_breaker import CircuitBreaker
 

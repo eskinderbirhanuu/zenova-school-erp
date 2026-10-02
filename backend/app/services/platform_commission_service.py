@@ -1,17 +1,17 @@
 """Platform Commission Service — records fees, generates monthly invoices, handles payment."""
 import uuid
-from datetime import datetime, timezone, date
+from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Optional, List, Dict
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.models.school import School
-from app.models.payment import Payment
-from app.models.school_transaction import SchoolTransaction
-from app.models.platform_fee import PlatformFee
-from app.models.monthly_platform_invoice import MonthlyPlatformInvoice
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
 from app.core.audit import log_audit
+from app.models.monthly_platform_invoice import MonthlyPlatformInvoice
+from app.models.payment import Payment
+from app.models.platform_fee import PlatformFee
+from app.models.school import School
+from app.models.school_transaction import SchoolTransaction
 from app.utils.sequence import next_sequence_number
 
 PLATFORM_FEE_PER_TRANSACTION = Decimal("5.00")
@@ -30,10 +30,10 @@ def record_transaction(
     school_id: str,
     amount: Decimal,
     payment_method: str,
-    payment_id: Optional[str] = None,
-    student_id: Optional[str] = None,
-    invoice_id: Optional[str] = None,
-    transaction_reference: Optional[str] = None,
+    payment_id: str | None = None,
+    student_id: str | None = None,
+    invoice_id: str | None = None,
+    transaction_reference: str | None = None,
 ) -> SchoolTransaction:
     txn = SchoolTransaction(
         id=str(uuid.uuid4()),
@@ -44,7 +44,7 @@ def record_transaction(
         payment_method=payment_method,
         amount=amount,
         transaction_reference=transaction_reference,
-        payment_date=datetime.now(timezone.utc),
+        payment_date=datetime.now(UTC),
     )
     db.add(txn)
     db.flush()
@@ -130,7 +130,7 @@ def mark_invoice_paid(
 
     inv.status = "paid"
     inv.payment_reference = payment_reference
-    inv.paid_at = datetime.now(timezone.utc)
+    inv.paid_at = datetime.now(UTC)
 
     fees = db.query(PlatformFee).filter(
         PlatformFee.school_id == inv.school_id,
@@ -140,7 +140,7 @@ def mark_invoice_paid(
     ).all()
     for f in fees:
         f.status = "paid"
-        f.paid_at = datetime.now(timezone.utc)
+        f.paid_at = datetime.now(UTC)
 
     db.flush()
 
@@ -153,8 +153,8 @@ def mark_invoice_paid(
     return inv
 
 
-def get_school_dashboard(db: Session, school_id: str) -> Dict:
-    now = datetime.now(timezone.utc)
+def get_school_dashboard(db: Session, school_id: str) -> dict:
+    now = datetime.now(UTC)
     month, year = now.month, now.year
 
     txn_count = db.query(func.count(SchoolTransaction.id)).filter(
@@ -211,8 +211,8 @@ def get_school_dashboard(db: Session, school_id: str) -> Dict:
     }
 
 
-def get_super_admin_dashboard(db: Session) -> Dict:
-    now = datetime.now(timezone.utc)
+def get_super_admin_dashboard(db: Session) -> dict:
+    now = datetime.now(UTC)
     month, year = now.month, now.year
 
     total_txns = db.query(func.count(SchoolTransaction.id)).filter(
@@ -306,8 +306,8 @@ def run_daily_fee_calculation(db: Session) -> int:
     return count
 
 
-def run_monthly_invoice_generation(db: Session) -> List[str]:
-    now = datetime.now(timezone.utc)
+def run_monthly_invoice_generation(db: Session) -> list[str]:
+    now = datetime.now(UTC)
     prev_month = now.month - 1 or 12
     prev_year = now.year if now.month > 1 else now.year - 1
 

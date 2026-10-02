@@ -1,21 +1,21 @@
-from decimal import Decimal
-from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
 from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class AccountCreate(BaseModel):
     account_number: str = Field(max_length=20)
     name: str = Field(max_length=255)
     account_type: str = Field(max_length=20)
-    parent_id: Optional[str] = None
-    description: Optional[str] = None
+    parent_id: str | None = None
+    description: str | None = None
 
 
 class AccountUpdate(BaseModel):
-    name: Optional[str] = None
-    is_active: Optional[bool] = None
-    description: Optional[str] = None
+    name: str | None = None
+    is_active: bool | None = None
+    description: str | None = None
 
 
 class AccountResponse(BaseModel):
@@ -25,18 +25,18 @@ class AccountResponse(BaseModel):
     name: str
     account_type: str
     normal_side: str
-    parent_id: Optional[str] = None
+    parent_id: str | None = None
     school_id: str
     is_active: bool
-    description: Optional[str] = None
-    created_at: Optional[datetime] = None
+    description: str | None = None
+    created_at: datetime | None = None
 
 
 class JournalLineCreate(BaseModel):
     account_id: str
     debit: Decimal = Decimal("0.00")
     credit: Decimal = Decimal("0.00")
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class JournalEntryCreate(BaseModel):
@@ -53,9 +53,9 @@ class JournalEntryResponse(BaseModel):
     school_id: str
     created_by: str
     is_reversed: bool
-    reversed_entry_id: Optional[str] = None
-    approved_by: Optional[str] = None
-    created_at: Optional[datetime] = None
+    reversed_entry_id: str | None = None
+    approved_by: str | None = None
+    created_at: datetime | None = None
 
 
 class JournalLineResponse(BaseModel):
@@ -64,19 +64,19 @@ class JournalLineResponse(BaseModel):
     account_id: str
     debit: Decimal
     credit: Decimal
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class FeeTypeCreate(BaseModel):
     name: str = Field(max_length=100)
     frequency: str = Field(max_length=20)
-    account_id: Optional[str] = None
+    account_id: str | None = None
 
 
 class FeeTypeUpdate(BaseModel):
-    name: Optional[str] = None
-    frequency: Optional[str] = None
-    account_id: Optional[str] = None
+    name: str | None = None
+    frequency: str | None = None
+    account_id: str | None = None
 
 
 class FeeTypeResponse(BaseModel):
@@ -85,25 +85,25 @@ class FeeTypeResponse(BaseModel):
     name: str
     frequency: str
     school_id: str
-    account_id: Optional[str] = None
-    created_at: Optional[datetime] = None
+    account_id: str | None = None
+    created_at: datetime | None = None
 
 
 class FeeStructureCreate(BaseModel):
     fee_type_id: str
-    class_id: Optional[str] = None
+    class_id: str | None = None
     amount: Decimal
-    due_date: Optional[str] = None
+    due_date: str | None = None
 
 
 class FeeStructureResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     fee_type_id: str
-    class_id: Optional[str] = None
+    class_id: str | None = None
     amount: Decimal
-    due_date: Optional[str] = None
-    created_at: Optional[datetime] = None
+    due_date: str | None = None
+    created_at: datetime | None = None
 
 
 class FeeAssignmentCreate(BaseModel):
@@ -122,7 +122,7 @@ class FeeAssignmentResponse(BaseModel):
     amount: Decimal
     academic_year_id: str
     is_waived: bool
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class InvoiceCreate(BaseModel):
@@ -144,46 +144,46 @@ class InvoiceResponse(BaseModel):
     status: str
     school_id: str
     created_by: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class PaymentCreate(BaseModel):
-    invoice_id: Optional[str] = None
-    student_id: Optional[str] = None
+    invoice_id: str | None = None
+    student_id: str | None = None
     amount: Decimal
     payment_method: str = Field(max_length=50)
-    reference: Optional[str] = None
+    reference: str | None = None
     payment_date: date
-    idempotency_key: Optional[str] = None
+    idempotency_key: str | None = None
 
 
 class PaymentResponse(BaseModel):
     id: str
     payment_number: str
-    invoice_id: Optional[str] = None
-    student_id: Optional[str] = None
+    invoice_id: str | None = None
+    student_id: str | None = None
     amount: Decimal
     payment_method: str
-    reference: Optional[str] = None
-    idempotency_key: Optional[str] = None
+    reference: str | None = None
+    idempotency_key: str | None = None
     payment_date: date
     school_id: str
     received_by: str
-    journal_entry_id: Optional[str] = None
-    created_at: Optional[datetime] = None
+    journal_entry_id: str | None = None
+    created_at: datetime | None = None
 
 
 class WalletResponse(BaseModel):
     id: str
     student_id: str
     balance: Decimal
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class WalletTransactionCreate(BaseModel):
     transaction_type: str = Field(max_length=20)
     amount: Decimal
-    reference: Optional[str] = None
+    reference: str | None = None
 
 
 class WalletTransactionResponse(BaseModel):
@@ -193,9 +193,9 @@ class WalletTransactionResponse(BaseModel):
     amount: Decimal
     balance_before: Decimal
     balance_after: Decimal
-    reference: Optional[str] = None
-    journal_entry_id: Optional[str] = None
-    created_at: Optional[datetime] = None
+    reference: str | None = None
+    journal_entry_id: str | None = None
+    created_at: datetime | None = None
 
 
 class ScholarshipCreate(BaseModel):
@@ -212,8 +212,8 @@ class ScholarshipResponse(BaseModel):
     scholarship_type: str
     value: Decimal
     academic_year_id: str
-    approved_by: Optional[str] = None
-    created_at: Optional[datetime] = None
+    approved_by: str | None = None
+    created_at: datetime | None = None
 
 
 class PeriodCreate(BaseModel):
@@ -230,9 +230,9 @@ class PeriodResponse(BaseModel):
     end_date: date
     school_id: str
     is_locked: bool
-    locked_by: Optional[str] = None
-    locked_at: Optional[datetime] = None
-    created_at: Optional[datetime] = None
+    locked_by: str | None = None
+    locked_at: datetime | None = None
+    created_at: datetime | None = None
 
 
 class PayrollRunCreate(BaseModel):
@@ -249,10 +249,10 @@ class PayrollRunResponse(BaseModel):
     period_end: date
     school_id: str
     status: str
-    approved_by: Optional[str] = None
-    journal_entry_id: Optional[str] = None
+    approved_by: str | None = None
+    journal_entry_id: str | None = None
     created_by: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class PayrollItemResponse(BaseModel):
@@ -282,7 +282,7 @@ class BudgetResponse(BaseModel):
     school_id: str
     total_amount: Decimal
     created_by: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class BudgetItemCreate(BaseModel):
@@ -303,39 +303,39 @@ class BudgetItemResponse(BaseModel):
 
 class PurchaseRequestCreate(BaseModel):
     description: str
-    department: Optional[str] = None
-    estimated_amount: Optional[Decimal] = None
+    department: str | None = None
+    estimated_amount: Decimal | None = None
 
 
 class PurchaseRequestResponse(BaseModel):
     id: str
     pr_number: str
     requested_by: str
-    department: Optional[str] = None
+    department: str | None = None
     description: str
-    estimated_amount: Optional[Decimal] = None
+    estimated_amount: Decimal | None = None
     status: str
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
     school_id: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class PurchaseOrderCreate(BaseModel):
-    purchase_request_id: Optional[str] = None
+    purchase_request_id: str | None = None
     supplier: str = Field(max_length=255)
-    total_amount: Optional[Decimal] = None
+    total_amount: Decimal | None = None
 
 
 class PurchaseOrderResponse(BaseModel):
     id: str
     po_number: str
-    purchase_request_id: Optional[str] = None
+    purchase_request_id: str | None = None
     supplier: str
-    total_amount: Optional[Decimal] = None
+    total_amount: Decimal | None = None
     status: str
     school_id: str
     created_by: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class TrialBalanceRow(BaseModel):

@@ -1,10 +1,10 @@
-import time
 import asyncio
-import threading
 import logging
+import threading
+import time
+from collections.abc import Callable
 from enum import Enum
-from functools import wraps
-from typing import Callable, Optional, Any
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ class CircuitBreaker:
                 )
                 self._state = CircuitState.OPEN
 
-    def call(self, func: Callable[[], Any], fallback: Optional[Callable[[], Any]] = None) -> Any:
+    def call(self, func: Callable[[], Any], fallback: Callable[[], Any] | None = None) -> Any:
         with self._lock:
             self._maybe_recover()
             if self._state == CircuitState.OPEN:
@@ -120,7 +120,7 @@ class CircuitBreaker:
                 return fallback()
             raise
 
-    async def call_async(self, func: Callable[[], Any], fallback: Optional[Callable[[], Any]] = None) -> Any:
+    async def call_async(self, func: Callable[[], Any], fallback: Callable[[], Any] | None = None) -> Any:
         with self._lock:
             self._maybe_recover()
             if self._state == CircuitState.OPEN:

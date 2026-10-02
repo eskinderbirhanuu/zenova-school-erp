@@ -1,13 +1,15 @@
-import os
-import time
-import shutil
 import logging
-from datetime import datetime, timezone
+import os
+import shutil
+import time
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy.orm import Session
 from sqlalchemy import text
-from app.database import get_db
+from sqlalchemy.orm import Session
+
 from app.core import server_identity
+from app.database import get_db
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +55,9 @@ def _system_checks() -> dict:
 
 def _sync_status(db: Session) -> dict:
     try:
-        from app.models.sync_queue import SyncQueue
         from sqlalchemy import func
+
+        from app.models.sync_queue import SyncQueue
         pending = db.query(func.count(SyncQueue.id)).filter(
             SyncQueue.status.in_(["pending", "retrying"])
         ).scalar() or 0
@@ -125,7 +128,7 @@ def health_check(db: Session = Depends(get_db)):
     return {
         "status": overall,
         "service": "zenova-erp",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "checks": checks,
     }
 

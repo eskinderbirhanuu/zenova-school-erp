@@ -1,17 +1,30 @@
 """Tests for HR service — contracts, leave, attendance, performance reviews."""
-from unittest.mock import MagicMock, patch, ANY
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
+from unittest.mock import MagicMock
+
 import pytest
+
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.services.hr_service import (
-    create_contract, get_contracts, terminate_contract,
-    create_leave_type, get_leave_types, request_leave,
-    approve_leave, reject_leave, get_leave_requests,
-    init_leave_balance, get_leave_balances,
-    mark_attendance, bulk_mark_attendance, update_attendance, get_attendance,
-    create_performance_review, get_performance_reviews,
+    approve_leave,
+    bulk_mark_attendance,
+    create_contract,
+    create_leave_type,
+    create_performance_review,
+    get_attendance,
+    get_contracts,
+    get_leave_balances,
+    get_leave_requests,
+    get_leave_types,
+    get_performance_reviews,
+    init_leave_balance,
+    mark_attendance,
+    reject_leave,
+    request_leave,
+    terminate_contract,
+    update_attendance,
 )
-from app.core.exceptions import NotFoundException, BadRequestException
 
 
 class TestContracts:

@@ -1,18 +1,29 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, require_licensed_feature
+from app.api.v1.deps import rate_limit as _rate_limit
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.user import User
 from app.schemas.nfc_v2 import (
-    StudentCardResponse, StaffCardResponse, ParentCardResponse, EmployeeCardResponse,
-    NfcAssignRequest, BulkAssignItem, BulkAssignResult,
-    NfcScanRequest, NfcScanResponse,
-    CardPrintRequestCreate, CardPrintRequestResponse, NfcScanLogResponse,
+    BulkAssignItem,
+    BulkAssignResult,
+    CardPrintRequestCreate,
+    CardPrintRequestResponse,
+    EmployeeCardResponse,
+    NfcAssignRequest,
+    NfcScanLogResponse,
+    NfcScanRequest,
+    NfcScanResponse,
+    ParentCardResponse,
+    StaffCardResponse,
+    StudentCardResponse,
 )
 from app.services import nfc_v2_service
-from app.api.v1.deps import get_current_user, require_licensed_feature, rate_limit as _rate_limit
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
 
 logger = logging.getLogger(__name__)
 

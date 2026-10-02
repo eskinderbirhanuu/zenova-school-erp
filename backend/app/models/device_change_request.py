@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone, timedelta
-from sqlalchemy import Column, String, DateTime, Integer, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+
 from app.database import Base
 
 
@@ -20,8 +22,10 @@ class DeviceChangeRequest(Base):
     reviewed_at = Column(DateTime, nullable=True)
     review_note = Column(String(500), nullable=True)
     expires_at = Column(DateTime, nullable=False, comment="24h auto-approve deadline")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
     def is_expired(self) -> bool:
-        return datetime.now(timezone.utc) > self.expires_at
+        from app.core.timeutils import is_past
+
+        return is_past(self.expires_at)

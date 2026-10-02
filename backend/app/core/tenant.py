@@ -19,19 +19,18 @@ Usage in middleware (automatic):
 """
 
 from contextvars import ContextVar
-from typing import Optional
 
-_current_school_id: ContextVar[Optional[str]] = ContextVar('current_school_id', default=None)
-_current_user_id: ContextVar[Optional[str]] = ContextVar('current_user_id', default=None)
+_current_school_id: ContextVar[str | None] = ContextVar('current_school_id', default=None)
+_current_user_id: ContextVar[str | None] = ContextVar('current_user_id', default=None)
 _current_is_superuser: ContextVar[bool] = ContextVar('current_is_superuser', default=False)
 
 
-def get_current_school_id() -> Optional[str]:
+def get_current_school_id() -> str | None:
     """Get the school_id of the current authenticated user."""
     return _current_school_id.get()
 
 
-def get_current_user_id() -> Optional[str]:
+def get_current_user_id() -> str | None:
     """Get the user_id of the current authenticated user."""
     return _current_user_id.get()
 
@@ -41,7 +40,7 @@ def is_superuser() -> bool:
     return _current_is_superuser.get()
 
 
-def set_tenant_context(school_id: Optional[str], user_id: str, superuser: bool = False):
+def set_tenant_context(school_id: str | None, user_id: str, superuser: bool = False):
     """Set the tenant context for the current request."""
     _current_school_id.set(school_id)
     _current_user_id.set(user_id)
@@ -55,7 +54,7 @@ def clear_tenant_context():
     _current_is_superuser.set(False)
 
 
-def require_school_access(resource_school_id: Optional[str], allow_superuser: bool = True):
+def require_school_access(resource_school_id: str | None, allow_superuser: bool = True):
     """Verify the current user has access to a resource's school.
     
     Args:
@@ -66,21 +65,21 @@ def require_school_access(resource_school_id: Optional[str], allow_superuser: bo
         ForbiddenException: If the user doesn't have access.
     """
     from app.core.exceptions import ForbiddenException
-    
+
     current_school_id = get_current_school_id()
-    
+
     # Superusers bypass school isolation (but access is logged)
     if allow_superuser and is_superuser():
         return
-    
+
     # If no school context (e.g., system operations), allow
     if current_school_id is None:
         return
-    
+
     # If resource has no school (global resource), allow
     if resource_school_id is None:
         return
-    
+
     # School isolation check
     if current_school_id != resource_school_id:
         raise ForbiddenException(

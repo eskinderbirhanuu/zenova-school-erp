@@ -8,7 +8,6 @@ cloud license check (`{ZENOVA_LICENSE_SERVER}/api/v1/license/school-verify`)
 404'd against the org — the org backend never served the license-authority
 contract that the standalone license-server project provides.
 """
-import pytest
 from unittest.mock import MagicMock, patch
 
 
@@ -18,8 +17,7 @@ class TestLicenseAuthority:
         assert license_ping() == {"status": "ok"}
 
     def test_school_verify_valid_key(self):
-        from app.api.v1.endpoints.license_authority import license_school_verify
-        from app.api.v1.endpoints.license_authority import SchoolVerifyRequest
+        from app.api.v1.endpoints.license_authority import SchoolVerifyRequest, license_school_verify
 
         db = MagicMock()
         lic = MagicMock()
@@ -42,8 +40,7 @@ class TestLicenseAuthority:
         assert result.max_users == 100
 
     def test_school_verify_invalid_key(self):
-        from app.api.v1.endpoints.license_authority import license_school_verify
-        from app.api.v1.endpoints.license_authority import SchoolVerifyRequest
+        from app.api.v1.endpoints.license_authority import SchoolVerifyRequest, license_school_verify
 
         db = MagicMock()
         db.query.return_value.filter.return_value.first.return_value = None
@@ -56,8 +53,7 @@ class TestLicenseAuthority:
 
     def test_school_verify_uses_license_service(self):
         """The endpoint must delegate to license_service.verify_license."""
-        from app.api.v1.endpoints.license_authority import license_school_verify
-        from app.api.v1.endpoints.license_authority import SchoolVerifyRequest
+        from app.api.v1.endpoints.license_authority import SchoolVerifyRequest, license_school_verify
 
         db = MagicMock()
         lic = MagicMock()
@@ -79,8 +75,7 @@ class TestLicenseAuthority:
         assert result.license_type == "main"
 
     def test_heartbeat_accepts_school_ping(self):
-        from app.api.v1.endpoints.license_authority import license_heartbeat
-        from app.api.v1.endpoints.license_authority import HeartbeatPayload
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
 
         db = MagicMock()
         result = license_heartbeat(
@@ -97,8 +92,7 @@ class TestLicenseAuthority:
         assert result.status == "ok"
 
     def test_heartbeat_rejects_bad_hmac(self):
-        from app.api.v1.endpoints.license_authority import license_heartbeat
-        from app.api.v1.endpoints.license_authority import HeartbeatPayload
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
 
         with patch("app.api.v1.endpoints.license_authority.settings") as m:
             m.sync_secret = "test-secret"
@@ -109,5 +103,104 @@ class TestLicenseAuthority:
                 db=db,
                 x_server_id="SRV-X",
                 x_hmac_signature="deadbeef",
+            )
+        assert result.status == "rejected"
+
+    # ── Timestamped HMAC scheme (SEC-02) ─────────────────────
+
+    @staticmethod
+    def _signed_headers(secret, payload_dict, timestamp, server_id):
+        import hashlib
+        import hmac as hmac_mod
+        import json
+        body_json = json.dumps(payload_dict, sort_keys=True, separators=(",", ":"))
+        msg = f"{timestamp}|{server_id}|{body_json}".encode()
+        sig = hmac_mod.new(secret.encode(), msg, hashlib.sha256).hexdigest()
+        return sig
+
+    def test_heartbeat_accepts_timestamped_hmac(self):
+        import json
+        from datetime import UTC, datetime
+
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
+
+        secret = "test-secret"
+        ts = datetime.now(UTC).isoformat()
+        payload = HeartbeatPayload(
+            server_id="SRV-X", school_code="ETA82444", timestamp=ts,
+            version="1.0.0", license_key="ZNV-M-abc-DEADBEEF",
+        )
+        sig = self._signed_headers(secret, payload.model_dump(), ts, "SRV-X")
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = secret
+            db = MagicMock()
+            result = license_heartbeat(
+                payload, request=MagicMock(), db=db,
+                x_server_id="SRV-X", x_hmac_signature=sig,
+            )
+        assert result.status == "ok"
+
+    def test_heartbeat_timestamped_hmac_rejects_tampered_body(self):
+        import json
+        from datetime import UTC, datetime
+
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
+
+        secret = "test-secret"
+        ts = datetime.now(UTC).isoformat()
+        payload = HeartbeatPayload(server_id="SRV-X", school_code="ETA82444", timestamp=ts)
+        sig = self._signed_headers(secret, payload.model_dump(), ts, "SRV-X")
+
+        # Tamper the body AFTER signing
+        payload.license_key = "ZNV-M-forged-DEADBEEF"
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = secret
+            db = MagicMock()
+            result = license_heartbeat(
+                payload, request=MagicMock(), db=db,
+                x_server_id="SRV-X", x_hmac_signature=sig,
+            )
+        assert result.status == "rejected"
+
+    def test_heartbeat_timestamped_hmac_rejects_stale_timestamp(self):
+        import json
+        from datetime import UTC, datetime, timedelta
+
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
+
+        secret = "test-secret"
+        ts = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
+        payload = HeartbeatPayload(server_id="SRV-X", school_code="ETA82444", timestamp=ts)
+        sig = self._signed_headers(secret, payload.model_dump(), ts, "SRV-X")
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = secret
+            db = MagicMock()
+            result = license_heartbeat(
+                payload, request=MagicMock(), db=db,
+                x_server_id="SRV-X", x_hmac_signature=sig,
+            )
+        assert result.status == "rejected"
+
+    def test_heartbeat_timestamped_hmac_rejects_wrong_server_id(self):
+        import json
+        from datetime import UTC, datetime
+
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
+
+        secret = "test-secret"
+        ts = datetime.now(UTC).isoformat()
+        payload = HeartbeatPayload(server_id="SRV-X", school_code="ETA82444", timestamp=ts)
+        # Signed with server_id "SRV-Y" but presented as "SRV-X"
+        sig = self._signed_headers(secret, payload.model_dump(), ts, "SRV-Y")
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = secret
+            db = MagicMock()
+            result = license_heartbeat(
+                payload, request=MagicMock(), db=db,
+                x_server_id="SRV-X", x_hmac_signature=sig,
             )
         assert result.status == "rejected"

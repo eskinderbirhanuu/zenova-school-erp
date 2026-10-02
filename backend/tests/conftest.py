@@ -1,9 +1,8 @@
-from datetime import date, datetime, timezone, timedelta
+from datetime import UTC, date, datetime
 from decimal import Decimal
-from unittest.mock import MagicMock, PropertyMock, patch, ANY, AsyncMock
-from typing import Optional
-import pytest
+from unittest.mock import MagicMock, patch
 
+import pytest
 
 # ── DB Fixtures ──────────────────────────────────────────────
 
@@ -85,7 +84,7 @@ def make_payment(id="pay-1", amount=Decimal("50"), payment_method="cash",
     pmt.student_id = student_id
     pmt.school_id = school_id
     pmt.payment_date = payment_date or date(2026, 7, 10)
-    pmt.created_at = datetime.now(timezone.utc)
+    pmt.created_at = datetime.now(UTC)
     return pmt
 
 

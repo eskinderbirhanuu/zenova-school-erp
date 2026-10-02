@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone, date
-from sqlalchemy import Column, String, DECIMAL, Date, DateTime, ForeignKey, Text
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, Date, DateTime, ForeignKey, String, Text
+
 from app.database import Base
 
 
@@ -19,5 +21,5 @@ class EmployeeContract(Base):
     status = Column(String(20), default="active")
     notes = Column(Text, nullable=True)
     created_by = Column(String(36), ForeignKey("users.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

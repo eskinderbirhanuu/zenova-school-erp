@@ -1,15 +1,21 @@
 import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.schemas.teacher import (
-    TeacherCreate, TeacherUpdate, TeacherResponse, TeacherListResult,
-    AssignGradeRequest, AssignSectionRequest,
-)
-from app.services import teacher_service, id_service, qr_service, nfc_service
+
 from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
 from app.models.user import User
+from app.schemas.teacher import (
+    AssignGradeRequest,
+    AssignSectionRequest,
+    TeacherCreate,
+    TeacherListResult,
+    TeacherResponse,
+    TeacherUpdate,
+)
+from app.services import id_service, nfc_service, qr_service, teacher_service
 
 router = APIRouter(tags=["teachers"])
 
@@ -203,9 +209,9 @@ def get_my_subjects(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from app.models.subject import Subject
     from app.models.teacher_profile import TeacherProfile
     from app.models.teacher_subject import TeacherSubject
-    from app.models.subject import Subject
     profile = db.query(TeacherProfile).filter(TeacherProfile.user_id == current_user.id).first()
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher profile not found")
@@ -277,9 +283,9 @@ def get_teacher_subjects(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from app.models.subject import Subject
     from app.models.teacher_profile import TeacherProfile
     from app.models.teacher_subject import TeacherSubject
-    from app.models.subject import Subject
     profile = db.query(TeacherProfile).filter(TeacherProfile.teacher_id == teacher_id).first()
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher not found")
@@ -297,14 +303,14 @@ def get_my_students(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    from app.models.teacher_profile import TeacherProfile
-    from app.models.teacher_grade_assignment import TeacherGradeAssignment
-    from app.models.teacher_section_assignment import TeacherSectionAssignment
-    from app.models.teacher_subject import TeacherSubject
-    from app.models.student import Student
     from app.models.class_ import ClassGrade
     from app.models.section import Section
+    from app.models.student import Student
     from app.models.subject import Subject
+    from app.models.teacher_grade_assignment import TeacherGradeAssignment
+    from app.models.teacher_profile import TeacherProfile
+    from app.models.teacher_section_assignment import TeacherSectionAssignment
+    from app.models.teacher_subject import TeacherSubject
     profile = db.query(TeacherProfile).filter(
         TeacherProfile.user_id == current_user.id,
         TeacherProfile.school_id == current_user.school_id,

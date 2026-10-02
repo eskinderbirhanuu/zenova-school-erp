@@ -1,36 +1,28 @@
 """Parent Payment Service - handles all payment operations for parents."""
-import uuid
 import json
-import secrets
-import hashlib
-import hmac
 import logging
-from datetime import datetime, timezone, timedelta
+import secrets
+import uuid
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Optional, List, Dict, Any
+from typing import Any
+
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
 logger = logging.getLogger(__name__)
 
-from app.database import get_db
+from app.core.audit import log_audit
+from app.core.error_codes import ErrorCode
+from app.core.exceptions import AppException
+from app.models.account import Account
 from app.models.invoice import Invoice, InvoiceLine
+from app.models.journal import JournalEntry, JournalLine
+from app.models.parent_student_link import ParentStudentLink
 from app.models.payment import Payment
-from app.models.receipt import Receipt, ReceiptLine
 from app.models.payment_session import PaymentSession
+from app.models.receipt import Receipt, ReceiptLine
 from app.models.refund import Refund
 from app.models.student import Student
-from app.models.parent import Parent
-from app.models.parent_student_link import ParentStudentLink
-from app.models.user import User
-from app.models.wallet import Wallet, WalletTransaction
-from app.models.journal import JournalEntry, JournalLine
-from app.models.account import Account
-from app.models.number_sequence import NumberSequence
-from app.core.audit import log_audit
-from app.core.exceptions import AppException
-from app.core.error_codes import ErrorCode
-from app.config import settings
 from app.utils.sequence import next_sequence_number as _next_sequence_number
 
 
@@ -40,7 +32,7 @@ class PaymentError(AppException):
         super().__init__(detail, status_code=502, code=ErrorCode.SERVICE_UNAVAILABLE)
 
 
-def get_parent_children_invoices(db: Session, parent_id: str, school_id: str) -> List[Dict]:
+def get_parent_children_invoices(db: Session, parent_id: str, school_id: str) -> list[dict]:
     """Get all invoices for children of a parent."""
     links = db.query(ParentStudentLink).filter(ParentStudentLink.parent_id == parent_id).all()
     student_ids = [link.student_id for link in links]
@@ -83,7 +75,7 @@ def get_parent_children_invoices(db: Session, parent_id: str, school_id: str) ->
     ]
 
 
-def get_parent_dashboard(db: Session, parent_id: str, school_id: str) -> Dict:
+def get_parent_dashboard(db: Session, parent_id: str, school_id: str) -> dict:
     """Get parent dashboard data with outstanding balances."""
     links = db.query(ParentStudentLink).filter(
         ParentStudentLink.parent_id == parent_id
@@ -183,7 +175,7 @@ def create_payment_session(
     db: Session,
     parent_id: str,
     student_id: str,
-    invoice_id: Optional[str],
+    invoice_id: str | None,
     amount: Decimal,
     payment_method: str,
     school_id: str
@@ -227,7 +219,7 @@ def create_payment_session(
         payment_method=payment_method,
         gateway=payment_method,  # LPesa, Chapa, etc.
         status="pending",
-        expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+        expires_at=datetime.now(UTC) + timedelta(hours=24),
     )
     db.add(session)
     db.commit()
@@ -239,7 +231,7 @@ def create_payment_session(
 def process_chapa_payment(
     db: Session,
     session_id: str,
-    chapa_response: Dict[str, Any]
+    chapa_response: dict[str, Any]
 ) -> Payment:
     """Process Chapa payment callback."""
     # Concurrency safety: lock the payment session row so two concurrent
@@ -257,6 +249,33 @@ def process_chapa_payment(
     if not _validate_chapa_response(chapa_response):
         raise PaymentError("Invalid Chapa signature")
 
+    # Only successful transactions may settle a session. The webhook route
+    # filters on status == "success" before calling us, but this service is
+    # also reachable directly — a signed "failed" callback must never
+    # complete a session or record a payment.
+    if chapa_response.get("status") not in ("success", "completed"):
+        raise PaymentError(
+            f"Refusing to settle a {chapa_response.get('status')!r} transaction")
+
+    # Bind the callback to the session being settled: the tx_ref in the
+    # payload must be this session's id.
+    payload_tx_ref = chapa_response.get("tx_ref")
+    if payload_tx_ref and payload_tx_ref != session_id:
+        raise PaymentError("Callback tx_ref does not match the payment session")
+
+    # Amount binding: if the provider echoes the amount, it must equal the
+    # session amount (what the parent actually owes). The webhook route
+    # additionally checks the amount returned by server-side verification.
+    payload_amount = chapa_response.get("amount")
+    if payload_amount is not None:
+        try:
+            callback_amount = Decimal(str(payload_amount))
+        except Exception:
+            raise PaymentError("Callback amount is not a valid number")
+        if callback_amount != Decimal(str(session.amount)):
+            raise PaymentError(
+                f"Callback amount {callback_amount} does not match the session amount {session.amount}")
+
     # Idempotency: check if payment already exists for this Chapa reference
     existing = db.query(Payment).filter(
         Payment.reference == chapa_response.get("reference"),
@@ -267,9 +286,9 @@ def process_chapa_payment(
 
     # Update session
     session.status = "completed"
-    session.webhook_received = datetime.now(timezone.utc)
+    session.webhook_received = datetime.now(UTC)
     session.webhook_payload = json.dumps(chapa_response)
-    session.webhook_verified = datetime.now(timezone.utc)
+    session.webhook_verified = datetime.now(UTC)
 
     # Create payment record
     payment = Payment(
@@ -281,7 +300,7 @@ def process_chapa_payment(
         amount=session.amount,
         payment_method="chapa",
         reference=chapa_response.get("reference"),
-        payment_date=datetime.now(timezone.utc).date(),
+        payment_date=datetime.now(UTC).date(),
         school_id=session.school_id,
         received_by="system",  # Webhook is system-initiated
     )
@@ -309,7 +328,7 @@ def process_chapa_payment(
 
     # Record platform commission (log but don't fail the payment on error)
     try:
-        from app.services.platform_commission_service import record_transaction, record_platform_fee
+        from app.services.platform_commission_service import record_platform_fee, record_transaction
         txn = record_transaction(
             db=db,
             school_id=session.school_id,
@@ -340,7 +359,7 @@ def process_chapa_payment(
     return payment
 
 
-def _validate_chapa_response(payload: Dict[str, Any]) -> bool:
+def _validate_chapa_response(payload: dict[str, Any]) -> bool:
     """Validate Chapa response has required fields and a known status (HMAC verified upstream)."""
     required = ["tx_ref", "status", "reference"]
     if not all(k in payload for k in required):
@@ -364,7 +383,7 @@ def _create_receipt(db: Session, payment: Payment, session: PaymentSession) -> R
         school_id=session.school_id,
         amount_paid=payment.amount,
         payment_method=payment.payment_method,
-        payment_date=datetime.now(timezone.utc),
+        payment_date=datetime.now(UTC),
         transaction_id=payment.reference,
         status="active",
     )
@@ -408,7 +427,7 @@ def _create_payment_journal_entry(db: Session, payment: Payment, school_id: str)
     if cash_account and receivable_account:
         entry = JournalEntry(
             id=str(uuid.uuid4()),
-            entry_date=datetime.now(timezone.utc).date(),
+            entry_date=datetime.now(UTC).date(),
             reference=payment.payment_number,
             description=f"Payment received: {payment.payment_number}",
             school_id=school_id,
@@ -499,7 +518,7 @@ def approve_refund(db: Session, refund_id: str, approved_by: str, school_id: str
 
     refund.status = "approved"
     refund.approved_by = approved_by
-    refund.approved_at = datetime.now(timezone.utc)
+    refund.approved_at = datetime.now(UTC)
     db.commit()
     db.refresh(refund)
 
@@ -518,7 +537,7 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
         raise PaymentError("Refund must be approved before processing")
 
     refund.status = "processed"
-    refund.processed_at = datetime.now(timezone.utc)
+    refund.processed_at = datetime.now(UTC)
     refund.processed_by = processed_by
 
     # Cancel associated receipt
@@ -550,7 +569,7 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
     return refund
 
 
-def get_receipt_by_id(db: Session, receipt_id: str, parent_id: str) -> Optional[Receipt]:
+def get_receipt_by_id(db: Session, receipt_id: str, parent_id: str) -> Receipt | None:
     """Get receipt by ID, ensuring parent ownership."""
     receipt = db.query(Receipt).filter(
         Receipt.id == receipt_id,
@@ -559,7 +578,7 @@ def get_receipt_by_id(db: Session, receipt_id: str, parent_id: str) -> Optional[
     return receipt
 
 
-def get_payment_receipts(db: Session, payment_id: str, school_id: str) -> List[Receipt]:
+def get_payment_receipts(db: Session, payment_id: str, school_id: str) -> list[Receipt]:
     """Get all receipts for a payment."""
     return db.query(Receipt).filter(
         Receipt.payment_id == payment_id,

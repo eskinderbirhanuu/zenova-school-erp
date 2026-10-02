@@ -1,6 +1,6 @@
+from datetime import date, datetime, time
+
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
-from datetime import date, time, datetime
 
 
 class AcademicYearCreate(BaseModel):
@@ -10,10 +10,10 @@ class AcademicYearCreate(BaseModel):
 
 
 class AcademicYearUpdate(BaseModel):
-    name: Optional[str] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
-    is_current: Optional[bool] = None
+    name: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    is_current: bool | None = None
 
 
 class AcademicYearResponse(BaseModel):
@@ -24,7 +24,7 @@ class AcademicYearResponse(BaseModel):
     end_date: date
     is_current: bool
     school_id: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class SemesterCreate(BaseModel):
@@ -41,7 +41,7 @@ class SemesterResponse(BaseModel):
     academic_year_id: str
     start_date: date
     end_date: date
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class ClassGradeCreate(BaseModel):
@@ -50,8 +50,8 @@ class ClassGradeCreate(BaseModel):
 
 
 class ClassGradeUpdate(BaseModel):
-    name: Optional[str] = None
-    code: Optional[str] = None
+    name: str | None = None
+    code: str | None = None
 
 
 class ClassGradeResponse(BaseModel):
@@ -60,18 +60,18 @@ class ClassGradeResponse(BaseModel):
     name: str
     code: str
     school_id: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class SectionCreate(BaseModel):
     name: str = Field(max_length=100)
     class_id: str
-    capacity: Optional[int] = None
+    capacity: int | None = None
 
 
 class SectionUpdate(BaseModel):
-    name: Optional[str] = None
-    capacity: Optional[int] = None
+    name: str | None = None
+    capacity: int | None = None
 
 
 class SectionResponse(BaseModel):
@@ -79,21 +79,22 @@ class SectionResponse(BaseModel):
     id: str
     name: str
     class_id: str
-    capacity: Optional[int] = None
-    created_at: Optional[datetime] = None
+    capacity: int | None = None
+    created_at: datetime | None = None
 
 
 class SubjectCreate(BaseModel):
     name: str = Field(max_length=255)
     code: str = Field(max_length=50)
+    # DB column is NOT NULL (every subject belongs to a class)
     class_id: str
     is_optional: bool = False
 
 
 class SubjectUpdate(BaseModel):
-    name: Optional[str] = None
-    code: Optional[str] = None
-    is_optional: Optional[bool] = None
+    name: str | None = None
+    code: str | None = None
+    is_optional: bool | None = None
 
 
 class SubjectResponse(BaseModel):
@@ -103,26 +104,26 @@ class SubjectResponse(BaseModel):
     code: str
     class_id: str
     is_optional: bool
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class ClassroomCreate(BaseModel):
     name: str = Field(max_length=100)
-    capacity: Optional[int] = None
+    capacity: int | None = None
 
 
 class ClassroomUpdate(BaseModel):
-    name: Optional[str] = None
-    capacity: Optional[int] = None
+    name: str | None = None
+    capacity: int | None = None
 
 
 class ClassroomResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     name: str
-    capacity: Optional[int] = None
+    capacity: int | None = None
     school_id: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class TimetableEntryCreate(BaseModel):
@@ -130,18 +131,18 @@ class TimetableEntryCreate(BaseModel):
     start_time: time
     end_time: time
     subject_id: str
-    teacher_id: Optional[str] = None
+    teacher_id: str | None = None
     section_id: str
-    classroom_id: Optional[str] = None
+    classroom_id: str | None = None
 
 
 class TimetableEntryUpdate(BaseModel):
-    day_of_week: Optional[int] = None
-    start_time: Optional[time] = None
-    end_time: Optional[time] = None
-    subject_id: Optional[str] = None
-    teacher_id: Optional[str] = None
-    classroom_id: Optional[str] = None
+    day_of_week: int | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    subject_id: str | None = None
+    teacher_id: str | None = None
+    classroom_id: str | None = None
 
 
 class TimetableEntryResponse(BaseModel):
@@ -151,23 +152,25 @@ class TimetableEntryResponse(BaseModel):
     start_time: time
     end_time: time
     subject_id: str
-    teacher_id: Optional[str] = None
+    teacher_id: str | None = None
     section_id: str
-    classroom_id: Optional[str] = None
-    created_at: Optional[datetime] = None
+    classroom_id: str | None = None
+    created_at: datetime | None = None
+    # §10.32: display-name enrichment (by-teacher endpoint).
+    subject_name: str | None = None
 
 
 class ExamTypeCreate(BaseModel):
     name: str = Field(max_length=100)
-    weight: Optional[float] = None
+    weight: float | None = None
 
 
 class ExamTypeResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     name: str
-    weight: Optional[float] = None
-    created_at: Optional[datetime] = None
+    weight: float | None = None
+    created_at: datetime | None = None
 
 
 class ExamCreate(BaseModel):
@@ -175,15 +178,15 @@ class ExamCreate(BaseModel):
     exam_type_id: str
     subject_id: str
     class_id: str
-    semester_id: Optional[str] = None
-    exam_date: Optional[date] = None
-    max_score: Optional[float] = None
+    semester_id: str | None = None
+    exam_date: date | None = None
+    max_score: float | None = None
 
 
 class ExamUpdate(BaseModel):
-    name: Optional[str] = None
-    exam_date: Optional[date] = None
-    max_score: Optional[float] = None
+    name: str | None = None
+    exam_date: date | None = None
+    max_score: float | None = None
 
 
 class ExamResponse(BaseModel):
@@ -193,22 +196,28 @@ class ExamResponse(BaseModel):
     exam_type_id: str
     subject_id: str
     class_id: str
-    semester_id: Optional[str] = None
-    exam_date: Optional[date] = None
-    max_score: Optional[float] = None
-    created_at: Optional[datetime] = None
+    semester_id: str | None = None
+    exam_date: date | None = None
+    max_score: float | None = None
+    created_at: datetime | None = None
+    # §10.34: display-name enrichment supplied by the list endpoint (dict rows).
+    # The legacy /academic/exams table renders Type/Subject/Class from these;
+    # without them it fell back to printing raw UUIDs.
+    exam_type_name: str | None = None
+    subject_name: str | None = None
+    class_name: str | None = None
 
 
 class ExamResultCreate(BaseModel):
     exam_id: str
     student_id: str
     score: float
-    remarks: Optional[str] = None
+    remarks: str | None = None
 
 
 class ExamResultUpdate(BaseModel):
-    score: Optional[float] = None
-    remarks: Optional[str] = None
+    score: float | None = None
+    remarks: str | None = None
 
 
 class ExamResultResponse(BaseModel):
@@ -217,10 +226,16 @@ class ExamResultResponse(BaseModel):
     exam_id: str
     student_id: str
     score: float
-    grade: Optional[str] = None
-    remarks: Optional[str] = None
-    entered_by: Optional[str] = None
-    created_at: Optional[datetime] = None
+    grade: str | None = None
+    remarks: str | None = None
+    entered_by: str | None = None
+    created_at: datetime | None = None
+    # Display-name enrichment added by the list endpoint (None elsewhere).
+    exam_name: str | None = None
+    exam_date: date | None = None
+    max_score: float | None = None
+    subject_name: str | None = None
+    student_name: str | None = None
 
 
 class PromotionCreate(BaseModel):
@@ -235,8 +250,8 @@ class PromotionResponse(BaseModel):
     from_class_id: str
     to_class_id: str
     academic_year_id: str
-    promoted_by: Optional[str] = None
-    created_at: Optional[datetime] = None
+    promoted_by: str | None = None
+    created_at: datetime | None = None
 
 
 class BulkExamResultCreate(BaseModel):

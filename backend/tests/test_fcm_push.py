@@ -1,14 +1,17 @@
 """Tests for Gap N2 — FCM/APNs push channel (device-token registration + relay)."""
 from unittest.mock import MagicMock, patch
+
 import pytest
 
+from app.api.v1.endpoints.communication import (
+    list_device_tokens,
+    register_device_token,
+    unregister_device_token,
+    update_notification_preferences,
+)
 from app.models.communication import Notification
 from app.services import fcm_relay
-from app.services.fcm_relay import push_enabled, send_push, _send_to_fcm, _get_access_token
-from app.api.v1.endpoints.communication import (
-    register_device_token, list_device_tokens, unregister_device_token,
-    get_notification_preferences, update_notification_preferences,
-)
+from app.services.fcm_relay import _get_access_token, _send_to_fcm, push_enabled, send_push
 
 
 def _make_notification(user_id="parent-1", ntype="finance", title="Fee due", message="Pay now"):

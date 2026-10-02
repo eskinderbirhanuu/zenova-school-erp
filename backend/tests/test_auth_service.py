@@ -1,8 +1,8 @@
 """Tests for auth_service — authentication, token management, user creation, password reset."""
-import time
-from unittest.mock import MagicMock, patch, ANY
-from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock, patch
+
 import pytest
+
 from app.models.user import User
 
 
@@ -171,8 +171,8 @@ class TestPasswordReset:
         db.commit.assert_called_once()
 
     def test_reset_password_weak(self, db):
-        from app.services.auth_service import reset_password
         from app.core.exceptions import BadRequestException
+        from app.services.auth_service import reset_password
         with patch("app.services.auth_service.validate_password_strength", return_value=(False, "Too weak")):
             with pytest.raises(BadRequestException, match="Too weak"):
                 reset_password(db, "user-1", "weak")

@@ -1,9 +1,10 @@
-import json
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func
 from sqlalchemy.orm import Session
-from sqlalchemy import func, text
+
 from app.config import settings
-from app.models.archive import ArchiveJob, ArchivedRecord
+from app.models.archive import ArchivedRecord, ArchiveJob
 
 ARCHIVABLE_TABLES = {
     "attendance": {"retention_days": settings.archive_retention_attendance_days},
@@ -85,7 +86,7 @@ def run_archive(db: Session, table_name: str = None, user_id: str = None) -> dic
 
         pk_col = TABLE_PK_MAP.get(tbl)
         date_col = TABLE_DATE_FILTER.get(tbl)
-        cutoff = datetime.now(timezone.utc) - timedelta(days=cfg["retention_days"])
+        cutoff = datetime.now(UTC) - timedelta(days=cfg["retention_days"])
 
         q = db.query(model_cls)
         if cfg.get("synced_only"):
@@ -126,7 +127,7 @@ def run_archive(db: Session, table_name: str = None, user_id: str = None) -> dic
         job.archived_count = archived
         job.skipped_count = skipped
         job.status = "completed"
-        job.completed_at = datetime.now(timezone.utc)
+        job.completed_at = datetime.now(UTC)
 
         db.commit()
         results.append({
@@ -141,7 +142,6 @@ def run_archive(db: Session, table_name: str = None, user_id: str = None) -> dic
 
 
 def restore_records(db: Session, archive_ids: list[str], force: bool = False) -> dict:
-    import uuid
 
     restored = 0
     errors = []

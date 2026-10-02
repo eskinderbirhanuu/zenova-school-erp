@@ -1,12 +1,14 @@
 import os
 import re
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.api.v1.deps import get_current_user, get_client_ip
+
+from app.api.v1.deps import get_client_ip
 from app.core.audit import log_audit
-from app.core.permissions import require_permission, Permission
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
 from app.models.user import User
 from app.services import backup_service
 
@@ -28,7 +30,7 @@ def _safe_path(filename: str) -> str:
 @router.get("/backups")
 def list_backups(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE, Permission.SETTINGS_MANAGE),
 ):
     return {"backups": backup_service.list_backups()}
 
@@ -36,7 +38,7 @@ def list_backups(
 @router.post("/backups")
 def create_backup(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE, Permission.SETTINGS_MANAGE),
 ):
     try:
         entry = backup_service.create_backup()

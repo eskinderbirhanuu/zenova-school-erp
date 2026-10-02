@@ -1,8 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
+
+from app.core.audit import log_audit
 from app.core.exceptions import NotFoundException
 from app.models.event import Event
-from app.core.audit import log_audit
 
 
 def create_event(db: Session, data, school_id: str, user_id: str):
@@ -50,6 +52,6 @@ def delete_event(db: Session, event_id: str, user_id: str, school_id: str = None
         q = q.filter(Event.school_id == school_id)
     ev = q.first()
     if not ev: raise NotFoundException("Event not found")
-    ev.deleted_at = datetime.now(timezone.utc)
+    ev.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "DELETE", "event", ev.id, f"Event '{ev.title}' deleted", school_id=school_id)
     db.commit()

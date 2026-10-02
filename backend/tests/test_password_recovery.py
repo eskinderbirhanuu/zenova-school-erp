@@ -1,9 +1,11 @@
 """Tests for password recovery — service layer functions."""
 import hashlib
-from unittest.mock import MagicMock, patch
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
+
 import pytest
-from app.models.password_recovery import PasswordResetRequest, RecoveryCode
+
+from app.models.password_recovery import RecoveryCode
 
 
 @pytest.fixture
@@ -70,9 +72,8 @@ class TestAdminGenerateTempPassword:
         assert result is not None
 
     def test_admin_generate_target_not_found(self, db):
-        from app.services.password_recovery_service import admin_generate_temp_password
         from app.core.exceptions import NotFoundException
-        from app.models.user import User
+        from app.services.password_recovery_service import admin_generate_temp_password
         initiator = make_user(id="admin-1", is_superuser=True)
         db.query.return_value.filter.return_value.first.return_value = None
 
@@ -97,7 +98,7 @@ class TestRecoveryCodes:
         rc.code_hash = code_hash
         rc.is_used = False
         rc.user_id = "user-1"
-        rc.expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+        rc.expires_at = datetime.now(UTC) + timedelta(days=30)
         db.query.return_value.filter.return_value.first.return_value = rc
 
         result = verify_recovery_code(db, code=code_value, user_id="user-1", ip_address="10.0.0.1")
@@ -111,11 +112,46 @@ class TestRecoveryCodes:
         result = verify_recovery_code(db, code="invalid-code", user_id="user-1", ip_address="10.0.0.1")
         assert result is False
 
+    def test_list_recovery_codes(self, db):
+        """list_recovery_codes returns masked entries (prefix + usage state)."""
+        from app.services.password_recovery_service import list_recovery_codes
+        user = make_user()
+        entry = MagicMock()
+        entry.id = "rc-1"
+        entry.code_prefix = "ABCD1234"
+        entry.is_used = False
+        entry.created_at = datetime.now(UTC)
+        entry.expires_at = datetime.now(UTC) + timedelta(days=365)
+        db.query.return_value.filter.return_value.order_by.return_value.all.return_value = [entry]
+
+        result = list_recovery_codes(db, user)
+        assert len(result) == 1
+        assert result[0]["prefix"] == "ABCD1234"
+        assert result[0]["is_used"] is False
+        assert result[0]["id"] == "rc-1"
+
+    def test_list_recovery_codes_endpoint(self, db):
+        """GET /auth/recovery/codes returns a ListRecoveryCodesResponse payload."""
+        from app.api.v1.endpoints.password_recovery import list_codes
+        user = make_user()
+        entry = MagicMock()
+        entry.id = "rc-1"
+        entry.code_prefix = "ABCD1234"
+        entry.is_used = False
+        entry.created_at = datetime.now(UTC)
+        entry.expires_at = datetime.now(UTC) + timedelta(days=365)
+        db.query.return_value.filter.return_value.order_by.return_value.all.return_value = [entry]
+
+        resp = list_codes(db=db, current_user=user)
+        assert resp.codes[0].prefix == "ABCD1234"
+        assert resp.codes[0].is_used is False
+        assert resp.codes[0].id == "rc-1"
+
 
 class TestAuditLog:
     def test_list_audit_log(self, db):
-        from app.services.password_recovery_service import list_audit_log
         from app.models.password_recovery import PasswordAudit
+        from app.services.password_recovery_service import list_audit_log
         log_entry = MagicMock(spec=PasswordAudit)
         log_entry.id = "log-1"
         log_entry.action = "password_reset"

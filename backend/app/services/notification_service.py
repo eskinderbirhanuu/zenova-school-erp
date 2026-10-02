@@ -1,14 +1,17 @@
+import logging
+
 from sqlalchemy.orm import Session
+
 from app.models.notification_preference import NotificationPreference
-from app.models.telegram_bot import SchoolTelegramBot
 from app.models.parent import Parent
 from app.models.parent_student_link import ParentStudentLink
 from app.models.student import Student
+from app.models.telegram_bot import SchoolTelegramBot
 from app.models.user import User
 from app.services.communication_service import send_notification as send_inapp
 from app.services.email_service import send_absence_notification_email
 from app.services.telegram_bot_service import send_telegram_message
-import logging
+
 logger = logging.getLogger(__name__)
 
 

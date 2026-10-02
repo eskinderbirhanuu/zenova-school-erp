@@ -1,7 +1,8 @@
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
-from app.core.rate_limit import API_RATE_LIMIT
+
 from app.core.exceptions import TooManyRequestsException
+from app.core.rate_limit import API_RATE_LIMIT
 
 RATE_LIMIT_EXEMPT_PATHS = {
     "/api/v1/auth/login",

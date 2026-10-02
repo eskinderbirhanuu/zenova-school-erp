@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, require_licensed_feature
+from app.api.v1.deps import rate_limit as _rate_limit
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.schemas.qr import QRGenerateRequest, QRResponse, QRValidateResponse, QRHistoryResponse
-from app.services import qr_service
-from app.api.v1.deps import get_current_user, require_licensed_feature, rate_limit as _rate_limit
-from app.core.permissions import require_permission, Permission
 from app.models.user import User
+from app.schemas.qr import QRGenerateRequest, QRHistoryResponse, QRResponse, QRValidateResponse
+from app.services import qr_service
 
 router = APIRouter(tags=["qr"])
 

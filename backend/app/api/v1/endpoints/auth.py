@@ -1,36 +1,41 @@
 import logging
-from datetime import datetime, timedelta, timezone
+import os
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
+
 from app.database import get_db
 
 logger = logging.getLogger("zenova.auth")
+from app.api.v1.deps import (
+    AUTH_RATE_LIMIT,
+    LOGIN_RATE_LIMIT,
+    MFA_LOGIN_RATE_LIMIT,
+    get_client_ip,
+    get_current_user,
+    get_user_agent,
+)
+from app.config import settings as _settings
+from app.models.user import User
 from app.schemas.auth import (
-    LoginRequest,
-    RegisterRequest,
-    TokenResponse,
-    RefreshRequest,
     ForgotPasswordRequest,
-    ResetPasswordRequest,
-    UserResponse,
-    MFASetupResponse,
-    MFAVerifyRequest,
-    MFAVerifyResponse,
-    MFALoginRequest,
-    MFADisableRequest,
+    LoginRequest,
     MFABackupCodesResponse,
     MFABootstrapSetupRequest,
     MFABootstrapVerifyRequest,
+    MFADisableRequest,
+    MFALoginRequest,
+    MFASetupResponse,
+    MFAVerifyRequest,
+    MFAVerifyResponse,
+    RefreshRequest,
+    RegisterRequest,
+    ResetPasswordRequest,
+    TokenResponse,
+    UserResponse,
 )
-from app.services import auth_service
-from app.services import mfa_service
-from app.config import settings as _settings
-from app.api.v1.deps import (
-    get_current_user, get_client_ip, get_user_agent,
-    rate_limit, AUTH_RATE_LIMIT, LOGIN_RATE_LIMIT, API_RATE_LIMIT,
-)
-from app.models.user import User
-from app.schemas.auth import MFASetupResponse
+from app.services import auth_service, mfa_service
 
 _COOKIE_SECURE = _settings.cookie_secure
 
@@ -146,7 +151,7 @@ MAX_CONCURRENT_SESSIONS = 5
 
 def _check_concurrent_sessions(redis, user_id: str) -> None:
     """Check user has not exceeded max concurrent sessions. Prune expired first."""
-    now = int(datetime.now(timezone.utc).timestamp())
+    now = int(datetime.now(UTC).timestamp())
     redis.zremrangebyscore(f"sessions:{user_id}", "-inf", now)
     count = redis.zcard(f"sessions:{user_id}")
     if count is not None and count >= MAX_CONCURRENT_SESSIONS:
@@ -177,15 +182,15 @@ def _unregister_session(redis, user_id: str, jti: str) -> None:
 
 def _blacklist_token(redis, jti: str, exp: int) -> None:
     try:
-        ttl = max(exp - int(datetime.now(timezone.utc).timestamp()), 1)
+        ttl = max(exp - int(datetime.now(UTC).timestamp()), 1)
         redis.setex(f"token:bl:{jti}", ttl, "1")
     except Exception as exc:
         logger.warning("Failed to blacklist token: %s", exc)
 
 
 def _track_device(db: Session, user_id: str, fingerprint: str, ip: str, request: Request) -> None:
+
     from app.models.device_fingerprint import DeviceFingerprint
-    from datetime import date
 
     existing = db.query(DeviceFingerprint).filter(
         DeviceFingerprint.user_id == user_id,
@@ -193,7 +198,7 @@ def _track_device(db: Session, user_id: str, fingerprint: str, ip: str, request:
     ).first()
 
     if existing:
-        existing.last_seen_at = datetime.now(timezone.utc)
+        existing.last_seen_at = datetime.now(UTC)
         existing.ip_address = ip
         db.commit()
         return
@@ -392,8 +397,8 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
             detail="Invalid token type",
         )
 
-    from app.core.redis_client import get_redis
     from app.core.auth_deps import _is_token_blacklisted
+    from app.core.redis_client import get_redis
     redis = get_redis()
     jti = payload.get("jti", "")
     user_id = payload.get("sub")
@@ -526,7 +531,7 @@ def forgot_password(
     db: Session = Depends(get_db),
     _ip: str = Depends(AUTH_RATE_LIMIT),
 ):
-    from app.core.security import create_password_reset_token, validate_password_strength
+    from app.core.security import create_password_reset_token
     ip = get_client_ip(request)
     user = auth_service.get_user_by_email(db, data.email)
     # Always return the same message to avoid user-enumeration via timing or 404.
@@ -552,7 +557,7 @@ def forgot_password(
 
 def _get_base_url() -> str:
     raw = os.getenv("FRONTEND_URL", "http://localhost:3000")
-    allowed = settings.cors_origins if hasattr(settings, "cors_origins") else ["http://localhost:3000"]
+    allowed = [origin.strip() for origin in _settings.allowed_origins.split(",") if origin.strip()] or ["http://localhost:3000"]
     if raw.rstrip("/") in [o.rstrip("/") for o in allowed]:
         return raw.rstrip("/")
     return "http://localhost:3000"
@@ -564,8 +569,8 @@ def reset_password(
     db: Session = Depends(get_db),
     _ip: str = Depends(AUTH_RATE_LIMIT),
 ):
-    from app.core.security import validate_password_strength
     from app.core.redis_client import get_redis
+    from app.core.security import validate_password_strength
     payload = auth_service.decode_token(data.token)
     if payload is None or payload.get("type") != "password_reset" or payload.get("purpose") != "password_reset":
         raise HTTPException(
@@ -693,7 +698,7 @@ def mfa_login(
     response: Response,
     data: MFALoginRequest,
     db: Session = Depends(get_db),
-    ip: str = Depends(LOGIN_RATE_LIMIT),
+    ip: str = Depends(MFA_LOGIN_RATE_LIMIT),
 ):
     """Complete the two-factor login by providing the MFA code.
 

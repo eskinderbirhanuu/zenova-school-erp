@@ -1,20 +1,22 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from pydantic import BaseModel
 from sqlalchemy import func
-from app.database import get_db
+from sqlalchemy.orm import Session
+
 from app.api.v1.deps import get_current_user
-from app.models.user import User
-from app.models.parent_student_link import ParentStudentLink
-from app.models.student import Student
+from app.database import get_db
 from app.models.attendance import Attendance
 from app.models.class_ import ClassGrade
-from app.models.exam import ExamResult, Exam
+from app.models.exam import Exam, ExamResult
 from app.models.invoice import Invoice
+from app.models.parent_student_link import ParentStudentLink
+from app.models.student import Student
 from app.models.subject import Subject
-from app.models.payment import Payment
+from app.models.user import User
 from app.schemas.finance import PaymentCreate
 from app.services import finance_service
-from datetime import datetime, timezone, date as date_type
 
 router = APIRouter(tags=["parent-portal"])
 
@@ -76,7 +78,10 @@ def parent_portal_dashboard(
     if not parent:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User is not linked to a parent profile")
 
-    links = db.query(ParentStudentLink).filter(ParentStudentLink.parent_id == parent.id).all()
+    links = db.query(ParentStudentLink).filter(
+        ParentStudentLink.parent_id == parent.id,
+        ParentStudentLink.deleted_at.is_(None),
+    ).all()
     student_ids = [l.student_id for l in links]
 
     if not student_ids:
@@ -89,7 +94,7 @@ def parent_portal_dashboard(
     student_map = {s.id: s for s in students}
     link_map = {l.student_id: l for l in links}
 
-    class_ids = [s.class_id for s in students if s.class_id]
+    class_ids = [s.grade_id for s in students if s.grade_id]
     class_map = {}
     if class_ids:
         for c in db.query(ClassGrade).filter(ClassGrade.id.in_(class_ids)).all():
@@ -105,11 +110,11 @@ def parent_portal_dashboard(
         if not student:
             continue
         link = link_map.get(sid)
-        parent_class = class_map.get(student.class_id) if student.class_id else None
+        parent_class = class_map.get(student.grade_id) if student.grade_id else None
         a = att_by_student.get(sid, {})
         total = a.get("_total", 0)
         present = a.get("present", 0)
-        attendance_pct = round((present / total * 100)) if total > 0 else 0
+        attendance_pct = round(present / total * 100) if total > 0 else 0
 
         children_data.append({
             "id": student.id,
@@ -141,7 +146,8 @@ def get_linked_student_ids(db: Session, current_user: User) -> list[str]:
     if not parent:
         raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
     links = db.query(ParentStudentLink).filter(
-        ParentStudentLink.parent_id == parent.id
+        ParentStudentLink.parent_id == parent.id,
+        ParentStudentLink.deleted_at.is_(None),
     ).all()
     return [l.student_id for l in links]
 
@@ -188,7 +194,7 @@ def parent_make_payment(
         raise HTTPException(status_code=400, detail="Invoice is already paid")
 
     if not data.idempotency_key:
-        data.idempotency_key = f"parent:{current_user.id}:{invoice.id}:{int(datetime.now(timezone.utc).timestamp() // 60)}"
+        data.idempotency_key = f"parent:{current_user.id}:{invoice.id}:{int(datetime.now(UTC).timestamp() // 60)}"
     payment = finance_service.record_payment(db, current_user.school_id, data, current_user.id)
     return {
         "id": payment.id,
@@ -198,3 +204,72 @@ def parent_make_payment(
         "payment_date": payment.payment_date.isoformat() if payment.payment_date else None,
         "status": "completed",
     }
+
+
+@router.get("/parent-portal/profile")
+def parent_profile(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The signed-in parent's own profile (ownership-scoped)."""
+    from app.services.parent_service import get_parent_for_user
+
+    parent = get_parent_for_user(db, current_user.id, current_user.school_id)
+    if not parent:
+        raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
+    return {
+        "id": parent.id,
+        "parent_id": parent.parent_id,
+        "full_name": parent.full_name,
+        "first_name": parent.full_name.split(" ")[0] if parent.full_name else "",
+        "last_name": " ".join(parent.full_name.split(" ")[1:]) if parent.full_name else "",
+        "email": current_user.email,
+        "phone": parent.phone_1,
+        "phone_2": parent.phone_2,
+        "address": parent.address,
+        "occupation": parent.occupation,
+        "relationship": parent.relationship,
+    }
+
+
+class ParentProfileUpdate(BaseModel):
+    phone: str | None = None
+    phone_2: str | None = None
+    address: str | None = None
+    occupation: str | None = None
+
+
+@router.patch("/parent-portal/profile")
+def parent_update_profile(
+    data: ParentProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Update the signed-in parent's own contact info (ownership-scoped).
+
+    Only contact fields are editable — names/relationship require the school office.
+    """
+    from app.services.parent_service import get_parent_for_user
+    from app.core.audit import log_audit
+
+    parent = get_parent_for_user(db, current_user.id, current_user.school_id)
+    if not parent:
+        raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
+
+    allowed = {"phone": "phone_1", "phone_2": "phone_2", "address": "address", "occupation": "occupation"}
+    changes = {db_field: value for key, db_field in allowed.items()
+               if (value := getattr(data, key)) is not None}
+    if not changes:
+        raise HTTPException(status_code=422, detail="No editable fields provided")
+
+    old = {f: getattr(parent, f) for f in changes}
+    for field, value in changes.items():
+        setattr(parent, field, value)
+    db.flush()
+    log_audit(
+        db, user_id=current_user.id, action="UPDATE", table_name="parents",
+        record_id=parent.id, old_data=old, new_data=changes,
+        school_id=current_user.school_id,
+    )
+    db.commit()
+    return {"ok": True, "updated_fields": list(changes.keys())}

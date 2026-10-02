@@ -1,13 +1,19 @@
 """Tests for teacher service — create, assign, list, update, remove."""
-from unittest.mock import MagicMock, patch, ANY
-from datetime import datetime, timezone
+from unittest.mock import MagicMock, patch
+
 import pytest
-from app.services.teacher_service import (
-    create_teacher, assign_grade, assign_section,
-    remove_grade_assignment, remove_section_assignment,
-    list_teachers, update_teacher_profile, get_teacher_by_user_id,
-)
+
 from app.core.exceptions import ConflictException, NotFoundException
+from app.services.teacher_service import (
+    assign_grade,
+    assign_section,
+    create_teacher,
+    get_teacher_by_user_id,
+    list_teachers,
+    remove_grade_assignment,
+    remove_section_assignment,
+    update_teacher_profile,
+)
 
 
 class TestCreateTeacher:

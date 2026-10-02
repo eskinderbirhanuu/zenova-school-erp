@@ -1,22 +1,24 @@
+from datetime import UTC, datetime
+
+from dateutil.relativedelta import relativedelta
+from sqlalchemy import extract, func
 from sqlalchemy.orm import Session
-from sqlalchemy import func, extract
-from app.models.license import License, LicenseType, LicenseStatus
+
+from app.models.audit_log import AuditLog
+from app.models.branch import Branch
+from app.models.license import License, LicenseStatus
+from app.models.parent import Parent
+from app.models.payment import Payment
 from app.models.school import School
 from app.models.server import ServerIdentity
-from app.models.user import User
-from app.models.student import Student
 from app.models.staff_profile import StaffProfile
+from app.models.student import Student
 from app.models.teacher_profile import TeacherProfile
-from app.models.parent import Parent
-from app.models.branch import Branch
-from app.models.payment import Payment
-from app.models.audit_log import AuditLog
-from datetime import datetime, timezone, timedelta
-from dateutil.relativedelta import relativedelta
+from app.models.user import User
 
 
 def get_iga_summary(db: Session):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     month_ago = now - relativedelta(months=1)
 
     total_schools = db.query(func.count(School.id)).filter(School.deleted_at.is_(None)).scalar() or 0

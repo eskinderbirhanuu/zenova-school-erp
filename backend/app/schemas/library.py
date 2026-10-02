@@ -1,7 +1,7 @@
-from decimal import Decimal
-from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
 from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class BookCategoryCreate(BaseModel):
@@ -9,31 +9,31 @@ class BookCategoryCreate(BaseModel):
 
 
 class BookCategoryResponse(BaseModel):
-    id: str; name: str; school_id: str; created_at: Optional[datetime] = None
+    id: str; name: str; school_id: str; created_at: datetime | None = None
 
 
 class BookCreate(BaseModel):
-    isbn: Optional[str] = None
+    isbn: str | None = None
     title: str = Field(max_length=500)
-    author: Optional[str] = None
-    publisher: Optional[str] = None
-    year: Optional[int] = None
-    category_id: Optional[str] = None
+    author: str | None = None
+    publisher: str | None = None
+    year: int | None = None
+    category_id: str | None = None
     total_quantity: int = 1
-    shelf_location: Optional[str] = None
+    shelf_location: str | None = None
 
 
 class BookUpdate(BaseModel):
-    title: Optional[str] = None; author: Optional[str] = None
-    total_quantity: Optional[int] = None; shelf_location: Optional[str] = None
+    title: str | None = None; author: str | None = None
+    total_quantity: int | None = None; shelf_location: str | None = None
 
 
 class BookResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: str; isbn: Optional[str] = None; title: str; author: Optional[str] = None
-    publisher: Optional[str] = None; year: Optional[int] = None; category_id: Optional[str] = None
-    total_quantity: int; available_quantity: int; shelf_location: Optional[str] = None
-    school_id: str; created_at: Optional[datetime] = None
+    id: str; isbn: str | None = None; title: str; author: str | None = None
+    publisher: str | None = None; year: int | None = None; category_id: str | None = None
+    total_quantity: int; available_quantity: int; shelf_location: str | None = None
+    school_id: str; created_at: datetime | None = None
 
 
 class BorrowingCreate(BaseModel):
@@ -44,5 +44,8 @@ class BorrowingCreate(BaseModel):
 class BorrowingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str; book_id: str; borrower_type: str; borrower_id: str
-    borrow_date: date; due_date: date; return_date: Optional[date] = None
-    status: str; fine_amount: Decimal; school_id: str; created_by: str; created_at: Optional[datetime] = None
+    borrow_date: date; due_date: date; return_date: date | None = None
+    status: str; fine_amount: Decimal; school_id: str; created_by: str; created_at: datetime | None = None
+    # §10.33 enrichment (optional so plain ORM rows still validate)
+    book_title: str | None = None
+    borrower_name: str | None = None

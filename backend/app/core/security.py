@@ -1,10 +1,12 @@
-from datetime import datetime, timedelta, timezone
-from jose import jwt
-from passlib.context import CryptContext
-from app.config import settings
-from app.core.constants import BCRYPT_ROUNDS
 import re
 import secrets
+from datetime import UTC, datetime, timedelta
+
+from jose import jwt
+from passlib.context import CryptContext
+
+from app.config import settings
+from app.core.constants import BCRYPT_ROUNDS
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -46,9 +48,9 @@ def validate_password_strength(password: str) -> tuple[bool, str]:
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
+        expire = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
     to_encode.update({"exp": expire, "type": "access", "jti": secrets.token_hex(16)})
     encoded_jwt = jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
     return encoded_jwt
@@ -56,7 +58,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
 
 def create_refresh_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(days=settings.refresh_token_expire_days)
+    expire = datetime.now(UTC) + timedelta(days=settings.refresh_token_expire_days)
     jti = secrets.token_hex(16)
     to_encode.update({"exp": expire, "type": "refresh", "jti": jti})
     return jwt.encode(to_encode, settings.secret_key, algorithm=settings.algorithm)
@@ -69,7 +71,7 @@ def create_password_reset_token(data: dict, expires_delta: timedelta | None = No
     from app.core.constants import PASSWORD_RESET_TOKEN_TTL_MINUTES
     ttl = expires_delta or timedelta(minutes=PASSWORD_RESET_TOKEN_TTL_MINUTES)
     to_encode.update({
-        "exp": datetime.now(timezone.utc) + ttl,
+        "exp": datetime.now(UTC) + ttl,
         "type": "password_reset",
         "purpose": "password_reset",
         "jti": secrets.token_hex(16),
@@ -90,8 +92,8 @@ def decode_access_token(token: str) -> dict | None:
 # An authenticated admin mints a short-lived code bound to a specific user_id;
 # the public reset endpoint consumes it. Codes are HMAC-signed and TTL-bound.
 
-import hmac as _hmac
 import hashlib as _hashlib
+import hmac as _hmac
 import time as _time
 
 

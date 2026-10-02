@@ -6,7 +6,8 @@ subclassing BasePaymentGateway and registering in PaymentGatewayFactory.
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Optional, Any
+from typing import Any
+
 from sqlalchemy.orm import Session
 
 
@@ -51,7 +52,7 @@ class BasePaymentGateway(ABC):
         first_name: str = "",
         last_name: str = "",
         description: str = "",
-        phone_number: Optional[str] = None,
+        phone_number: str | None = None,
     ) -> PaymentInitResult:
         ...
 
@@ -71,7 +72,7 @@ class BasePaymentGateway(ABC):
 class ChapaPaymentGateway(BasePaymentGateway):
     """Chapa implementation wrapping chapa_service module."""
 
-    def __init__(self, db: Optional[Session] = None, school_id: Optional[str] = None):
+    def __init__(self, db: Session | None = None, school_id: str | None = None):
         self.db = db
         self.school_id = school_id
 
@@ -89,7 +90,7 @@ class ChapaPaymentGateway(BasePaymentGateway):
         first_name: str = "",
         last_name: str = "",
         description: str = "",
-        phone_number: Optional[str] = None,
+        phone_number: str | None = None,
     ) -> PaymentInitResult:
         from app.services import chapa_service
         result = chapa_service.initialize_payment(
@@ -145,8 +146,8 @@ class PaymentGatewayFactory:
     def get_gateway(
         cls,
         gateway_name: str = "chapa",
-        db: Optional[Session] = None,
-        school_id: Optional[str] = None,
+        db: Session | None = None,
+        school_id: str | None = None,
     ) -> BasePaymentGateway:
         provider_cls = cls._providers.get(gateway_name)
         if not provider_cls:
@@ -157,7 +158,7 @@ class PaymentGatewayFactory:
     def get_gateway_from_session(
         cls,
         session: Any,
-        db: Optional[Session] = None,
+        db: Session | None = None,
     ) -> BasePaymentGateway:
         gateway_name = getattr(session, "gateway", "chapa") or "chapa"
         return cls.get_gateway(gateway_name, db=db, school_id=getattr(session, "school_id", None))

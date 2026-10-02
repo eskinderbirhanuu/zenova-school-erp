@@ -1,9 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.models.nfc_card import NFCCard
+
 from app.core.audit import log_audit
-from app.core.exceptions import ConflictException
 from app.core.error_codes import ErrorCode
+from app.core.exceptions import ConflictException
+from app.models.nfc_card import NFCCard
 from app.utils.uid_hash import hash_card_uid
 
 
@@ -54,7 +56,9 @@ def validate_nfc(db: Session, card_uid: str) -> dict:
     if nfc.status != "active":
         return {"valid": False, "message": f"NFC card is {nfc.status}"}
 
-    if nfc.expiry_date and nfc.expiry_date < datetime.now(timezone.utc):
+    from app.core.timeutils import is_past
+
+    if is_past(nfc.expiry_date):
         return {"valid": False, "message": "NFC card has expired"}
 
     return {

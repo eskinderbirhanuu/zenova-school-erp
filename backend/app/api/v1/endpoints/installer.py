@@ -1,22 +1,30 @@
-import uuid
-import secrets
+import hmac
 import logging
+import secrets
+import uuid
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import rate_limit as _rate_limit
+from app.config import settings
+from app.core import server_identity
 from app.database import get_db
 from app.schemas.installer import (
-    InstallerStatusResponse, WhoAmIResponse,
-    InitializeSuperAdminRequest, InitializeSuperAdminResponse,
-    InitializeMainRequest, InitializeMainResponse,
-    InitializeBranchRequest, InitializeBranchResponse,
+    InitializeBranchRequest,
+    InitializeBranchResponse,
+    InitializeMainRequest,
+    InitializeMainResponse,
+    InitializeSuperAdminRequest,
+    InitializeSuperAdminResponse,
+    InstallerStatusResponse,
+    WhoAmIResponse,
 )
 from app.services import license_service
 from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
-from app.core import server_identity
-from app.api.v1.deps import rate_limit as _rate_limit
-from app.config import settings
+from app.services.sync_service import _validate_vps_url_at_connect
 
 logger = logging.getLogger(__name__)
 
@@ -24,15 +32,13 @@ INSTALLER_STATUS_LIMIT = _rate_limit("installer_status", limit=60, window_second
 INSTALLER_INIT_LIMIT = _rate_limit("installer_init", limit=3, window_seconds=3600)
 CONNECT_VPS_LIMIT = _rate_limit("connect_vps", limit=10, window_seconds=300)
 from app.core.security import get_password_hash
-from app.services.watermark import watermark_seed_data, set_school_watermark
-from app.models.server import ServerIdentity, ServerRole
-from app.models.school import School
 from app.models.branch import Branch
-from app.models.license import License, LicenseType, LicenseStatus
-from app.models.user import User
+from app.models.license import License, LicenseStatus, LicenseType
 from app.models.role import Role
-from app.core.security import get_password_hash
-from app.services.watermark import watermark_seed_data, set_school_watermark
+from app.models.school import School
+from app.models.server import ServerIdentity, ServerRole
+from app.models.user import User
+from app.services.watermark import set_school_watermark, watermark_seed_data
 
 _roles_seeded = False
 
@@ -54,57 +60,6 @@ class ConnectVpsRequest(BaseModel):
 class ConnectVpsResponse(BaseModel):
     success: bool
     message: str
-
-
-def _validate_vps_url(url: str) -> bool:
-    """Validate VPS URL to prevent SSRF attacks (including DNS rebinding).
-    
-    Resolves the hostname and checks every returned IP against private/loopback ranges.
-    """
-    from urllib.parse import urlparse
-    
-    try:
-        parsed = urlparse(url)
-        if parsed.scheme not in ("http", "https"):
-            return False
-        
-        hostname = parsed.hostname
-        if not hostname:
-            return False
-        
-        if hostname.lower() in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
-            return False
-        
-        ips = _resolve_non_private_ips(hostname)
-        if ips is None:
-            return False
-        
-        return True
-    except Exception:
-        logger.warning("Hostname reachability check failed", exc_info=True)
-        return False
-
-
-def _resolve_non_private_ips(hostname: str) -> list[str] | None:
-    """Resolve a hostname to IPs. Returns list of public IPs, or None if any IP is private/reserved."""
-    import socket
-    from ipaddress import ip_address, AddressValueError
-    
-    try:
-        addrs = socket.getaddrinfo(hostname, None)
-        resolved = set()
-        for family, _, _, _, sockaddr in addrs:
-            ip = sockaddr[0]
-            resolved.add(ip)
-        
-        for ip_str in resolved:
-            addr = ip_address(ip_str)
-            if addr.is_private or addr.is_loopback or addr.is_reserved or addr.is_multicast:
-                return None
-        
-        return list(resolved)
-    except (socket.gaierror, AddressValueError, ValueError, OSError):
-        return None
 
 
 def _generate_employee_id(db: Session, role_prefix: str) -> str:
@@ -152,7 +107,7 @@ def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(g
     If ZENOVA_LICENSE_SERVER is configured, verifies against Control Center.
     Otherwise, validates locally."""
     license_server_url = settings.license_server_url
-    
+
     # If license server is configured and not localhost, try remote verification first
     if license_server_url and "localhost" not in license_server_url and "127.0.0.1" not in license_server_url:
         try:
@@ -170,7 +125,7 @@ def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(g
                     return LicenseVerifyResponse(**response.json())
         except Exception as e:
             logger.warning(f"Remote license verification failed, falling back to local: {e}")
-    
+
     # Fallback to local verification
     result = license_service.verify_license(db, data.license_key)
     if not result["valid"]:
@@ -178,13 +133,13 @@ def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(g
             valid=False,
             message=result.get("message", "License validation failed"),
         )
-    
+
     # Get license details
     lic = db.query(License).filter(License.key == data.license_key).first()
     school = None
     if lic and lic.school_id:
         school = db.query(School).filter(School.id == lic.school_id).first()
-    
+
     return LicenseVerifyResponse(
         valid=True,
         license_type=result.get("license_type"),
@@ -207,7 +162,9 @@ def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = 
     if not settings.master_setup_key:
         raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED,
                             detail="Master setup key not configured. Set MASTER_SETUP_KEY in .env")
-    if data.master_setup_key != settings.master_setup_key:
+    # Constant-time comparison prevents a remote timing side-channel from
+    # recovering the master setup key character-by-character.
+    if not hmac.compare_digest(data.master_setup_key.encode(), settings.master_setup_key.encode()):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid master setup key")
 
     result = license_service.verify_license(db, data.super_admin_license)
@@ -443,10 +400,12 @@ def installer_whoami():
 
 @router.post("/installer/connect-vps", response_model=ConnectVpsResponse)
 def connect_vps(data: ConnectVpsRequest, db: Session = Depends(get_db), _=Depends(CONNECT_VPS_LIMIT)):
-    if not _validate_vps_url(data.vps_url):
+    try:
+        _validate_vps_url_at_connect(data.vps_url)
+    except RuntimeError as e:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, 
-            detail="Invalid VPS URL. Must be a public http:// or https:// URL."
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
         )
 
     identity = server_identity.get_server_identity()

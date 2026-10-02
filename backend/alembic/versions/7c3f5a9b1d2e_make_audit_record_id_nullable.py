@@ -16,7 +16,6 @@ and keep a populated record_id; the remaining paths degrade gracefully.
 """
 from alembic import op
 
-
 # revision identifiers, used by Alembic.
 revision = '7c3f5a9b1d2e'
 down_revision = '9a4b5c6d7e8f'

@@ -1,8 +1,10 @@
 """Tests for Corporate service — departments, employees, dashboard."""
-from unittest.mock import MagicMock, patch, ANY
+from unittest.mock import MagicMock
+
 import pytest
-from app.services import corporate_service
+
 from app.core.exceptions import ConflictException
+from app.services import corporate_service
 
 
 class TestCreateDepartment:
@@ -28,7 +30,6 @@ class TestCreateEmployee:
     def test_create_employee(self):
         db = MagicMock()
         # _generate_employee_id uses max
-        from sqlalchemy import func
         scalar_mock = MagicMock()
         scalar_mock.scalar.return_value = "ZNV-EMP-000005"
         db.query.return_value = scalar_mock

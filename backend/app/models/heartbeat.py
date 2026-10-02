@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Index
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, Index, String
+
 from app.database import Base
 
 
@@ -24,4 +26,4 @@ class SchoolHeartbeat(Base):
     license_key = Column(String(255), nullable=True, index=True)
     ip_address = Column(String(64), nullable=True)
     status = Column(String(16), nullable=False, default="ok")
-    received_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    received_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False, index=True)

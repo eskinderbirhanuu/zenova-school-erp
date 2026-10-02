@@ -1,15 +1,17 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.schemas.license import BranchWithLicenseRequest, BranchUpdateRequest, BranchResponse
-from app.services import license_service
+
 from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.branch import Branch
 from app.core.audit import log_audit
-from app.core.pagination import paginate, build_paginated_response
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
+from app.models.branch import Branch
+from app.models.user import User
+from app.schemas.license import BranchResponse, BranchUpdateRequest, BranchWithLicenseRequest
+from app.services import license_service
 
 router = APIRouter(tags=["branches"])
 
@@ -134,8 +136,7 @@ def delete_branch(
     branch = q.first()
     if not branch:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
-    from datetime import datetime
-    branch.deleted_at = datetime.now(timezone.utc)
+    branch.deleted_at = datetime.now(UTC)
     log_audit(db, current_user.id, "BRANCH_DELETED", "branch", branch_id, f"Branch '{branch.name}' deleted", school_id=current_user.school_id)
     db.commit()
     return {"message": "Branch deleted successfully"}

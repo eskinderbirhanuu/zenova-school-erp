@@ -1,7 +1,9 @@
 """Receipt model for payment confirmations."""
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, DateTime, ForeignKey, Text
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, String, Text
+
 from app.database import Base
 
 
@@ -31,7 +33,7 @@ class Receipt(Base):
     # Status
     status = Column(String(20), default="active")  # active, cancelled, refunded
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -44,4 +46,4 @@ class ReceiptLine(Base):
     description = Column(String(500), nullable=False)
     amount = Column(DECIMAL(15, 2), nullable=False)
     deleted_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))

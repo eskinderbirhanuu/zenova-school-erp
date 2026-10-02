@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Text
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, Column, DateTime, String, Text
+
 from app.database import Base
 
 
@@ -17,5 +19,5 @@ class SyncInbound(Base):
     payload = Column(Text, nullable=True)
     applied = Column(Boolean, default=False)
     source_version = Column(String(20), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

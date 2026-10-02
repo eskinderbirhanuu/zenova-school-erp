@@ -1,9 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
+
 from sqlalchemy.orm import Session
-from app.core.exceptions import NotFoundException, BadRequestException
-from app.models.inventory import InventoryCategory, InventoryItem, StockMovement, Supplier
+
 from app.core.audit import log_audit
+from app.core.exceptions import BadRequestException, NotFoundException
+from app.models.inventory import InventoryCategory, InventoryItem, StockMovement, Supplier
 
 
 def create_category(db: Session, school_id: str, data, user_id: str):
@@ -149,7 +151,7 @@ def delete_category(db: Session, category_id: str, user_id: str, school_id: str 
     cat = q.first()
     if not cat:
         raise NotFoundException("Category not found")
-    cat.deleted_at = datetime.now(timezone.utc)
+    cat.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "INVENTORY_CATEGORY_DELETED", "inventory_category", category_id, "Category deleted", school_id=school_id)
     db.commit()
 
@@ -184,6 +186,6 @@ def delete_supplier(db: Session, supplier_id: str, user_id: str, school_id: str 
     s = q.first()
     if not s:
         raise NotFoundException("Supplier not found")
-    s.deleted_at = datetime.now(timezone.utc)
+    s.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "SUPPLIER_DELETED", "supplier", supplier_id, "Supplier deleted", school_id=school_id)
     db.commit()

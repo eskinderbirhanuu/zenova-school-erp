@@ -1,13 +1,10 @@
-import os
-import json
 import base64
-from typing import Optional
+import os
 
-from app.models.student import Student
 from app.models.parent import Parent
-from app.models.school import School
+from app.models.student import Student
 
-_WATERMARK_OVERRIDE: Optional[str] = None
+_WATERMARK_OVERRIDE: str | None = None
 
 
 def set_school_watermark(school_id: str, school_name: str = "") -> None:
@@ -30,7 +27,7 @@ def encrypt_watermark(school_id: str) -> str:
     return base64.b64encode(encrypted).decode()
 
 
-def decrypt_watermark(encoded: str) -> Optional[str]:
+def decrypt_watermark(encoded: str) -> str | None:
     try:
         key = get_watermark().encode()
         encrypted = base64.b64decode(encoded)
@@ -66,7 +63,7 @@ def get_honeytokens_for_school(school_id: str) -> dict:
     return HONEYTOKEN_REGISTRY.get(school_id, {})
 
 
-def identify_school_from_honeytoken(token: str) -> Optional[str]:
+def identify_school_from_honeytoken(token: str) -> str | None:
     """Reverse lookup: find school_id from a honeytoken value."""
     for school_id, tokens in HONEYTOKEN_REGISTRY.items():
         if token in tokens.values():
@@ -76,8 +73,6 @@ def identify_school_from_honeytoken(token: str) -> Optional[str]:
 
 def watermark_seed_data(db_session, school_id: str):
     """Insert honeytoken records into seed data for a school."""
-    from app.database import SessionLocal
-    from app.models.student import Student
     import uuid
     from datetime import date
 

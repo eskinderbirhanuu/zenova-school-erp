@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -11,9 +13,9 @@ class Wallet(Base):
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False, index=True)
     student_id = Column(String(36), ForeignKey("students.id"), nullable=False, unique=True)
     balance = Column(DECIMAL(15, 2), default=0.00)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
 
 
 class WalletTransaction(Base):
@@ -28,5 +30,5 @@ class WalletTransaction(Base):
     balance_after = Column(DECIMAL(15, 2), nullable=False)
     reference = Column(String(255), nullable=True)
     journal_entry_id = Column(String(36), ForeignKey("journal_entries.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

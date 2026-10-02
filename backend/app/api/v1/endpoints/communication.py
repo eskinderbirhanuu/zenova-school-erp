@@ -1,22 +1,26 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_current_user
-from app.core.permissions import require_permission, Permission
+
+from app.api.v1.deps import get_current_user, get_db
+from app.config import settings
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
+from app.models.communication import Message, Notification
+from app.models.notification_preference import NotificationPreference
+from app.models.push_device import PushDevice
+from app.models.user import User
 from app.schemas.communication import (
+    MessageCreate,
+    MessageResponse,
     NotificationResponse,
-    MessageCreate, MessageResponse,
 )
 from app.schemas.notification import (
-    NotificationPreferenceResponse, NotificationPreferenceUpdate,
-    PushDeviceRegister, PushDeviceResponse,
+    NotificationPreferenceResponse,
+    NotificationPreferenceUpdate,
+    PushDeviceRegister,
+    PushDeviceResponse,
 )
-from app.core.pagination import paginate, build_paginated_response
-from app.models.communication import Notification, Message
-from app.models.push_device import PushDevice
 from app.services import communication_service
-from app.models.user import User
-from app.models.notification_preference import NotificationPreference
-from app.config import settings
 
 router = APIRouter()
 ADMIN = [require_permission(Permission.SETTINGS_MANAGE)]

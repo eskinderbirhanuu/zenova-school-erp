@@ -1,7 +1,9 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
+
 from sqlalchemy.orm import Session
-from app.models.student import Student
+
 from app.core.audit import log_audit
+from app.models.student import Student
 from app.services.sync_service import enqueue_sync
 
 
@@ -73,8 +75,8 @@ def create_student(
                  {"student_id": student_id, "first_name": first_name, "last_name": last_name, "gender": gender},
                  school_id, branch_id)
 
-    from app.models.user import User
     from app.models.role import Role
+    from app.models.user import User
     from app.services.communication_service import send_notification
     admins = db.query(User).join(Role, User.role_id == Role.id).filter(
         Role.name.in_(["ADMIN", "DIRECTOR"]),
@@ -165,7 +167,7 @@ def update_student(db: Session, student_id: str, data: dict, school_id: str = No
         if value is not None and hasattr(student, key):
             setattr(student, key, value)
 
-    student.updated_at = datetime.now(timezone.utc)
+    student.updated_at = datetime.now(UTC)
     log_audit(
         db=db,
         user_id=user_id or "system",
@@ -191,7 +193,7 @@ def delete_student(db: Session, student_id: str, school_id: str = None, user_id:
     if not student:
         return False
 
-    student.deleted_at = datetime.now(timezone.utc)
+    student.deleted_at = datetime.now(UTC)
     log_audit(
         db=db,
         user_id=user_id or "system",
@@ -220,7 +222,7 @@ def transfer_student(db: Session, student_id: str, grade_id: str, section_id: st
     student.grade_id = grade_id
     if section_id:
         student.section_id = section_id
-    student.updated_at = datetime.now(timezone.utc)
+    student.updated_at = datetime.now(UTC)
     log_audit(
         db=db,
         user_id=user_id or "system",
@@ -301,7 +303,7 @@ def promote_student(db: Session, student_id: str, to_grade_id: str, academic_yea
     old_data = {"grade_id": student.grade_id, "academic_year_id": student.academic_year_id}
     student.grade_id = to_grade_id
     student.academic_year_id = academic_year_id
-    student.updated_at = datetime.now(timezone.utc)
+    student.updated_at = datetime.now(UTC)
     log_audit(
         db=db,
         user_id=user_id or "system",

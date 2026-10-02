@@ -7,16 +7,23 @@ Behaviour:
   This prevents brute-force attacks from succeeding during Redis
   outages while keeping non-sensitive API routes available.
 """
-from fastapi import Request
-from app.core.auth_deps import get_client_ip
-from app.core.exceptions import TooManyRequestsException, ServiceUnavailableException
-from app.core.constants import (
-    AUTH_RATE_LIMIT_COUNT, AUTH_RATE_WINDOW,
-    LOGIN_RATE_LIMIT_COUNT, LOGIN_RATE_WINDOW,
-    API_RATE_LIMIT_COUNT, API_RATE_WINDOW,
-)
-from app.config import settings
 import logging
+
+from fastapi import Request
+
+from app.config import settings
+from app.core.auth_deps import get_client_ip
+from app.core.constants import (
+    API_RATE_LIMIT_COUNT,
+    API_RATE_WINDOW,
+    AUTH_RATE_LIMIT_COUNT,
+    AUTH_RATE_WINDOW,
+    LOGIN_RATE_LIMIT_COUNT,
+    LOGIN_RATE_WINDOW,
+    MFA_LOGIN_RATE_LIMIT_COUNT,
+    MFA_LOGIN_RATE_WINDOW,
+)
+from app.core.exceptions import ServiceUnavailableException, TooManyRequestsException
 
 logger = logging.getLogger(__name__)
 
@@ -84,4 +91,5 @@ def rate_limit(prefix: str, limit: int, window_seconds: int, *, fail_closed: boo
 
 AUTH_RATE_LIMIT = rate_limit("auth", limit=AUTH_RATE_LIMIT_COUNT, window_seconds=AUTH_RATE_WINDOW, fail_closed=True)
 LOGIN_RATE_LIMIT = rate_limit("login", limit=LOGIN_RATE_LIMIT_COUNT, window_seconds=LOGIN_RATE_WINDOW, fail_closed=True)
+MFA_LOGIN_RATE_LIMIT = rate_limit("mfa_login", limit=MFA_LOGIN_RATE_LIMIT_COUNT, window_seconds=MFA_LOGIN_RATE_WINDOW, fail_closed=True)
 API_RATE_LIMIT = rate_limit("api", limit=API_RATE_LIMIT_COUNT, window_seconds=API_RATE_WINDOW, fail_closed=False)

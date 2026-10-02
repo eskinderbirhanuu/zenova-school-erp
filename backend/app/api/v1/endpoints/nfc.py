@@ -1,15 +1,20 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, require_licensed_feature
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.nfc_card import NFCCard
+from app.models.user import User
 from app.schemas.nfc import (
-    NFCAssignRequest, NFCResponse, NFCValidateRequest, NFCValidateResponse,
-    NFCStatusUpdate, NFCHistoryResponse,
+    NFCAssignRequest,
+    NFCHistoryResponse,
+    NFCResponse,
+    NFCStatusUpdate,
+    NFCValidateRequest,
+    NFCValidateResponse,
 )
 from app.services import nfc_service
-from app.api.v1.deps import get_current_user, require_licensed_feature
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.nfc_card import NFCCard
 from app.utils.uid_hash import hash_card_uid
 
 router = APIRouter(tags=["nfc"])

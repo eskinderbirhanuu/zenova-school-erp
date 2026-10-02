@@ -1,19 +1,24 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_auth_context
+
+from app.api.v1.deps import get_auth_context, get_db, get_include_deleted
 from app.core.auth_deps import AuthContext
+from app.core.pagination import build_paginated_response, paginate
 from app.core.permissions import Permission
-from app.core.pagination import paginate, build_paginated_response
-from app.models.recruitment import JobPosting
 from app.models.contract import EmployeeContract
 from app.models.leave import LeaveRequest
 from app.models.performance import PerformanceReview
+from app.models.recruitment import JobPosting
 from app.schemas.hr import (
-    ContractCreate, ContractResponse,
-    LeaveTypeCreate, LeaveTypeResponse,
-    LeaveRequestCreate, LeaveRequestResponse,
+    ContractCreate,
+    ContractResponse,
     LeaveBalanceResponse,
-    PerformanceReviewCreate, PerformanceReviewResponse,
+    LeaveRequestCreate,
+    LeaveRequestResponse,
+    LeaveTypeCreate,
+    LeaveTypeResponse,
+    PerformanceReviewCreate,
+    PerformanceReviewResponse,
 )
 from app.schemas.recruitment import JobPostingResponse
 from app.services import hr_service
@@ -31,10 +36,9 @@ def create_contract(data: ContractCreate, db: Session = Depends(get_db), ctx: Au
 def list_contracts(
     staff_profile_id: str = Query(None),
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted),
 ):
     ctx.require_permission(Permission.HR_MANAGE, Permission.STAFF_CREATE)
-    include_deleted = ctx.can_include_deleted
     q = db.query(EmployeeContract).filter(EmployeeContract.school_id == ctx.school_id)
     if include_deleted:
         q = q.execution_options(include_deleted=True)
@@ -64,9 +68,8 @@ def create_leave_type(data: LeaveTypeCreate, db: Session = Depends(get_db), ctx:
 
 
 @router.get("/leave-types", response_model=list[LeaveTypeResponse])
-def list_leave_types(db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context)):
+def list_leave_types(db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted)):
     ctx.require_permission(Permission.HR_MANAGE, Permission.STAFF_CREATE)
-    include_deleted = ctx.can_include_deleted
     return hr_service.get_leave_types(db, ctx.school_id, include_deleted=include_deleted)
 
 
@@ -80,10 +83,9 @@ def request_leave(data: LeaveRequestCreate, db: Session = Depends(get_db), ctx: 
 def list_leave_requests(
     staff_profile_id: str = Query(None), status: str = Query(None),
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context)
+    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted)
 ):
     ctx.require_permission(Permission.HR_MANAGE, Permission.STAFF_CREATE)
-    include_deleted = ctx.can_include_deleted
     from app.models.staff_profile import StaffProfile
     q = db.query(LeaveRequest).join(
         StaffProfile, LeaveRequest.staff_profile_id == StaffProfile.id
@@ -120,10 +122,9 @@ def reject_leave(request_id: str, db: Session = Depends(get_db), ctx: AuthContex
 @router.get("/leave-balances", response_model=list[LeaveBalanceResponse])
 def get_leave_balances(
     staff_profile_id: str = Query(...), year: int = Query(None),
-    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context)
+    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted)
 ):
     ctx.require_permission(Permission.HR_MANAGE, Permission.STAFF_CREATE)
-    include_deleted = ctx.can_include_deleted
     return hr_service.get_leave_balances(db, ctx.school_id, staff_profile_id, year, include_deleted=include_deleted)
 
 
@@ -137,10 +138,9 @@ def create_review(data: PerformanceReviewCreate, db: Session = Depends(get_db), 
 def list_reviews(
     staff_profile_id: str = Query(None),
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted),
 ):
     ctx.require_permission(Permission.HR_MANAGE, Permission.STAFF_CREATE)
-    include_deleted = ctx.can_include_deleted
     q = db.query(PerformanceReview).filter(PerformanceReview.school_id == ctx.school_id)
     if include_deleted:
         q = q.execution_options(include_deleted=True)
@@ -157,9 +157,9 @@ def list_reviews(
 
 @router.get("/recruitment", response_model=list[JobPostingResponse])
 def list_jobs(skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200),
-              db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context)):
+              db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted)):
     ctx.require_permission(Permission.HR_MANAGE, Permission.STAFF_CREATE)
     q = db.query(JobPosting).filter(JobPosting.school_id == ctx.school_id)
-    if ctx.can_include_deleted:
+    if include_deleted:
         q = q.execution_options(include_deleted=True)
     return q.order_by(JobPosting.created_at.desc()).offset(skip).limit(limit).all()

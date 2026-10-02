@@ -1,11 +1,12 @@
 import io
+
 import qrcode
 from sqlalchemy.orm import Session
 
-from app.models.student_card import StudentCard
-from app.models.staff_card import StaffCard
-from app.models.parent_card import ParentCard
 from app.models.employee_card import EmployeeCard
+from app.models.parent_card import ParentCard
+from app.models.staff_card import StaffCard
+from app.models.student_card import StudentCard
 from app.utils.uid_hash import hash_card_uid
 
 

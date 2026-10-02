@@ -5,9 +5,9 @@ Revises: 931f2054f522
 Create Date: 2026-07-01 17:37:38.630748
 
 """
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = '775f276ecad9'
 down_revision = '931f2054f522'

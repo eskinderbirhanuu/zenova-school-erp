@@ -1,12 +1,13 @@
 """Tests for APU student-portal finance (S1) and documents (S2) endpoints."""
 from unittest.mock import MagicMock
+
 import pytest
 from fastapi import HTTPException
 
 from app.api.v1.endpoints.student_portal import (
-    student_portal_finance,
-    student_portal_documents,
     _get_student_for_user,
+    student_portal_documents,
+    student_portal_finance,
 )
 
 

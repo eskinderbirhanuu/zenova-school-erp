@@ -10,17 +10,16 @@ The TPM seals data to the current machine, so sealed data cannot be
 decrypted on any other machine — even with the same .lic file.
 """
 
+import base64
 import hashlib
 import logging
 import os
 import platform
 import subprocess
-import base64
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-_TPM_AVAILABLE: Optional[bool] = None
+_TPM_AVAILABLE: bool | None = None
 
 
 def is_tpm_available() -> bool:
@@ -66,7 +65,7 @@ def _get_machine_key() -> bytes:
     return hashlib.pbkdf2_hmac("sha256", raw.encode(), b"zenova-tpm-fallback", 100000, 32)
 
 
-def _tpm_seal(data: bytes) -> Optional[bytes]:
+def _tpm_seal(data: bytes) -> bytes | None:
     """Seal data using TPM 2.0."""
     system = platform.system()
     try:
@@ -117,7 +116,6 @@ def _tpm_seal(data: bytes) -> Optional[bytes]:
 
         elif system == "Windows":
             import ctypes
-            from ctypes import wintypes
 
             try:
                 tpm = ctypes.windll.tpmvscmgr
@@ -129,7 +127,7 @@ def _tpm_seal(data: bytes) -> Optional[bytes]:
     return None
 
 
-def _tpm_unseal(sealed: bytes) -> Optional[bytes]:
+def _tpm_unseal(sealed: bytes) -> bytes | None:
     """Unseal data using TPM 2.0."""
     system = platform.system()
     try:
@@ -166,8 +164,8 @@ def seal_license_data(data: str) -> str:
             return "tpm1:" + base64.b64encode(sealed).decode()
 
     key = _get_machine_key()
-    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
     from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
     nonce = os.urandom(12)
     cipher = Cipher(algorithms.AES(key), modes.GCM(nonce), backend=default_backend())
@@ -179,7 +177,7 @@ def seal_license_data(data: str) -> str:
     return "sw1:" + result
 
 
-def unseal_license_data(sealed: str) -> Optional[str]:
+def unseal_license_data(sealed: str) -> str | None:
     """
     Unseal previously sealed license data.
     Returns original data as string, or None if unsealing fails.
@@ -199,8 +197,8 @@ def unseal_license_data(sealed: str) -> Optional[str]:
 
     if prefix == "sw1":
         key = _get_machine_key()
-        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
         from cryptography.hazmat.backends import default_backend
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
         raw = base64.b64decode(payload)
         nonce, tag, ciphertext = raw[:12], raw[12:28], raw[28:]

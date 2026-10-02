@@ -1,21 +1,28 @@
 import uuid
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, get_include_deleted, require_licensed_feature, require_staff_viewer
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.schemas.student import (
-    StudentCreate, StudentUpdate, StudentResponse, TransferRequest, PromoteRequest,
-)
-from app.schemas.student_document import StudentDocumentResponse, StudentDocumentCreate
-from app.services import student_service, qr_service, nfc_service
-from app.api.v1.deps import get_current_user, require_licensed_feature
-from app.core.permissions import require_permission, Permission
-from app.core.pagination import paginate, build_paginated_response
-from app.models.user import User
+from app.models.report_card import PromotionRecord
 from app.models.student import Student
 from app.models.student_document import StudentDocument
-from app.models.report_card import PromotionRecord
-from app.utils.excel import parse_excel, excel_response
+from app.models.user import User
+from app.schemas.student import (
+    PromoteRequest,
+    StudentCreate,
+    StudentResponse,
+    StudentUpdate,
+    TransferRequest,
+)
+from app.schemas.student_document import StudentDocumentResponse
+from app.services import nfc_service, qr_service, student_service
+from app.utils.excel import excel_response, parse_excel
 
 router = APIRouter(tags=["students"])
 
@@ -70,15 +77,18 @@ def list_students(
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
+    # Role isolation: PARENT/STUDENT/etc. must use the scoped /parent-portal and
+    # /student-portal endpoints — the full school roster is staff-only.
+    _staff: User = require_staff_viewer(),
 ):
-    """List/search students with pagination"""
-    include_deleted = current_user.can_include_deleted()
+    """List/search students with pagination (staff with student-view permission)"""
     q = db.query(Student).filter(Student.school_id == current_user.school_id)
     if include_deleted:
         q = q.execution_options(include_deleted=True)
     if query:
         like = f"%{query}%"
-        q = q.filter(db.or_(
+        q = q.filter(or_(
             Student.student_id.ilike(like),
             Student.first_name.ilike(like),
             Student.middle_name.ilike(like),
@@ -104,11 +114,20 @@ def get_student(
     student_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    include_deleted = current_user.can_include_deleted()
     student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=include_deleted)
     if not student:
+        # Fallback: the path value may be a business ID (STU-2026-00001)
+        student = student_service.get_student_by_student_id(db, student_id, school_id=current_user.school_id, include_deleted=include_deleted)
+    if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
+
+    # Ownership gate: staff viewers see any student in their school; parent/
+    # student accounts only their own children/self. 404 (not 403) to avoid
+    # leaking record existence.
+    from app.core.student_scoping import assert_student_accessible
+    assert_student_accessible(db, current_user, student.id)
     return StudentResponse.model_validate(student)
 
 
@@ -120,6 +139,11 @@ def update_student(
     current_user: User = require_permission(Permission.STUDENT_EDIT),
 ):
     student = student_service.update_student(db, student_id, data.model_dump(exclude_none=True), school_id=current_user.school_id, user_id=current_user.id, include_deleted=True)
+    if not student:
+        # Fallback: the path value may be a business ID (STU-2026-00001)
+        by_bid = student_service.get_student_by_student_id(db, student_id, school_id=current_user.school_id, include_deleted=True)
+        if by_bid:
+            student = student_service.update_student(db, by_bid.id, data.model_dump(exclude_none=True), school_id=current_user.school_id, user_id=current_user.id, include_deleted=True)
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
     return StudentResponse.model_validate(student)
@@ -254,8 +278,8 @@ def import_students_excel(
 def export_students_excel(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_VIEW),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    include_deleted = current_user.can_include_deleted()
     students = student_service.search_students(db, school_id=current_user.school_id, limit=5000, include_deleted=include_deleted)
     headers = ["student_id", "first_name", "middle_name", "last_name", "gender", "date_of_birth",
                "grade_id", "section_id", "status", "address", "nationality", "blood_group",
@@ -277,17 +301,21 @@ def student_transcript(
     student_id: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_VIEW),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    from app.models.class_ import ClassGrade
-    from app.models.subject import Subject
-    from app.models.exam import Exam, ExamResult
     from app.models.academic_year import AcademicYear, Semester
+    from app.models.class_ import ClassGrade
+    from app.models.exam import Exam, ExamResult
+    from app.models.subject import Subject
     from app.utils.grading import compute_grade as _compute_grade
 
-    student = db.query(Student).filter(
+    q = db.query(Student).filter(
         Student.id == student_id,
         Student.school_id == current_user.school_id,
-    ).execution_options(include_deleted=True).first()
+    )
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
 
@@ -411,10 +439,21 @@ def list_student_documents(
     student_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    student = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id).execution_options(include_deleted=True).first()
+    q = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
+
+    # Ownership gate: staff viewers see all; students/parents only their own records.
+    from app.core.student_scoping import resolve_accessible_student_ids
+    accessible = resolve_accessible_student_ids(db, current_user)
+    if accessible is not None and student.id not in accessible:
+        raise HTTPException(status_code=404, detail="Student not found")
+
     docs = db.query(StudentDocument).filter(
         StudentDocument.student_id == student_id
     ).order_by(StudentDocument.created_at.desc()).all()
@@ -436,10 +475,26 @@ def upload_student_document(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_EDIT),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    student = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id).execution_options(include_deleted=True).first()
+    q = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
+
+    # Upload security: allow-list of document content types only.
+    _ALLOWED_DOC_TYPES = {
+        "application/pdf",
+        "image/png", "image/jpeg", "image/webp",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+    if file.content_type not in _ALLOWED_DOC_TYPES:
+        raise HTTPException(status_code=400, detail=f"Unsupported file type: {file.content_type}")
     import os
 
     ALLOWED_EXTENSIONS = {"pdf", "jpg", "jpeg", "png", "gif", "webp", "doc", "docx", "xls", "xlsx", "csv", "txt"}
@@ -496,8 +551,12 @@ def delete_student_document(
     doc_id: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_EDIT),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    student = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id).execution_options(include_deleted=True).first()
+    q = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
     import os
@@ -511,5 +570,5 @@ def delete_student_document(
     if os.path.exists(doc.file_url):
         os.remove(doc.file_url)
 
-    doc.deleted_at = datetime.now(timezone.utc)
+    doc.deleted_at = datetime.now(UTC)
     db.commit()

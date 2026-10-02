@@ -1,39 +1,61 @@
-from fastapi import APIRouter, Depends, Query, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.payment import Payment
-from app.schemas.finance import (
-    AccountCreate, AccountUpdate, AccountResponse,
-    JournalEntryCreate, JournalEntryResponse, JournalLineResponse,
-    FeeTypeCreate, FeeTypeUpdate, FeeTypeResponse,
-    FeeStructureCreate, FeeStructureResponse,
-    FeeAssignmentCreate, FeeAssignmentResponse,
-    InvoiceCreate, InvoiceResponse,
-    PaymentCreate, PaymentResponse,
-    WalletResponse, WalletTransactionCreate, WalletTransactionResponse,
-    ScholarshipCreate, ScholarshipResponse,
-    PeriodCreate, PeriodResponse,
-    PayrollRunCreate, PayrollRunResponse,
-    BudgetCreate, BudgetResponse, BudgetItemCreate, BudgetItemResponse,
-    PurchaseRequestCreate, PurchaseRequestResponse,
-    PurchaseOrderCreate, PurchaseOrderResponse,
-    TrialBalanceResponse,
-)
-from app.core.pagination import paginate, build_paginated_response
+
+from app.api.v1.deps import get_current_user, get_db, get_include_deleted
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
 from app.models.account import Account
-from app.models.fee import FeeType, FeeStructure, FeeAssignment
-from app.models.scholarship import Scholarship
-from app.models.period import AccountingPeriod
 from app.models.budget import Budget, BudgetItem
+from app.models.fee import FeeAssignment, FeeStructure, FeeType
+from app.models.payment import Payment
 from app.models.payroll import PayrollRun
+from app.models.period import AccountingPeriod
+from app.models.scholarship import Scholarship
+from app.schemas.finance import (
+    AccountCreate,
+    AccountResponse,
+    AccountUpdate,
+    BudgetCreate,
+    BudgetItemCreate,
+    BudgetItemResponse,
+    BudgetResponse,
+    FeeAssignmentCreate,
+    FeeAssignmentResponse,
+    FeeStructureCreate,
+    FeeStructureResponse,
+    FeeTypeCreate,
+    FeeTypeResponse,
+    FeeTypeUpdate,
+    InvoiceCreate,
+    InvoiceResponse,
+    JournalEntryCreate,
+    JournalEntryResponse,
+    JournalLineResponse,
+    PaymentCreate,
+    PaymentResponse,
+    PayrollRunCreate,
+    PayrollRunResponse,
+    PeriodCreate,
+    PeriodResponse,
+    PurchaseRequestCreate,
+    PurchaseRequestResponse,
+    ScholarshipCreate,
+    ScholarshipResponse,
+    TrialBalanceResponse,
+    WalletResponse,
+    WalletTransactionCreate,
+    WalletTransactionResponse,
+)
 from app.services import finance_service
-from app.utils.excel import parse_excel, excel_response
+from app.utils.excel import excel_response, parse_excel
 
 router = APIRouter()
 
 FINANCE = [require_permission(Permission.FINANCE_ENTRY, Permission.FINANCE_REPORTS)]
 VIEW_FINANCE = [require_permission(Permission.FINANCE_ENTRY, Permission.FINANCE_REPORTS, Permission.AUDIT_VIEW)]
+# Cafeteria POS needs the read-only student wallet/balance list to take wallet
+# payments; it gets no write access (any-of semantics keep FINANCE fully armed).
+VIEW_WALLETS = [require_permission(Permission.FINANCE_ENTRY, Permission.FINANCE_REPORTS, Permission.AUDIT_VIEW, Permission.CAFETERIA_POS)]
 
 
 @router.post("/accounts", response_model=AccountResponse, dependencies=FINANCE)
@@ -44,9 +66,8 @@ def create_account(data: AccountCreate, db: Session = Depends(get_db), current_u
 @router.get("/accounts", dependencies=VIEW_FINANCE)
 def list_accounts(
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db), current_user=Depends(get_current_user),
+    db: Session = Depends(get_db), current_user=Depends(get_current_user), include_deleted: bool = Depends(get_include_deleted),
 ):
-    include_deleted = current_user.can_include_deleted()
     q = db.query(Account).filter(Account.school_id == current_user.school_id, Account.is_active == True)
     if include_deleted:
         q = q.execution_options(include_deleted=True)
@@ -72,16 +93,29 @@ def create_journal_entry(data: JournalEntryCreate, db: Session = Depends(get_db)
 @router.get("/journal-entries", response_model=list[JournalEntryResponse], dependencies=VIEW_FINANCE)
 def list_journal_entries(
     skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db), current_user=Depends(get_current_user)
+    db: Session = Depends(get_db), current_user=Depends(get_current_user), include_deleted: bool = Depends(get_include_deleted)
 ):
-    include_deleted = current_user.can_include_deleted()
     return finance_service.get_journal_entries(db, current_user.school_id, limit, include_deleted=include_deleted, skip=skip)
 
 
 @router.get("/journal-entries/{entry_id}/lines", response_model=list[JournalLineResponse], dependencies=VIEW_FINANCE)
-def get_journal_lines(entry_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    include_deleted = current_user.can_include_deleted()
+def get_journal_lines(entry_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user), include_deleted: bool = Depends(get_include_deleted)):
     return finance_service.get_journal_lines(db, entry_id, current_user.school_id, include_deleted=include_deleted)
+
+
+@router.get("/journal-entries/pending-approval", response_model=list[JournalEntryResponse], dependencies=VIEW_FINANCE)
+def list_pending_approval_journals(
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db), current_user=Depends(get_current_user),
+):
+    """Unapproved entries awaiting finance review (incl. auto-posted receipt JEs)."""
+    return finance_service.get_pending_approval_journals(db, current_user.school_id, limit)
+
+
+@router.post("/journal-entries/{entry_id}/approve", dependencies=FINANCE)
+def approve_journal_entry(entry_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    entry = finance_service.approve_journal_entry(db, entry_id, current_user.id, current_user.school_id)
+    return {"message": f"Journal entry {entry.entry_number} approved"}
 
 
 @router.post("/journal-entries/{entry_id}/reverse", dependencies=FINANCE)
@@ -210,7 +244,7 @@ def list_payments(
     return finance_service.get_payments(db, current_user.school_id, invoice_id, student_id, include_deleted=include_deleted, skip=skip, limit=limit)
 
 
-@router.get("/wallets", dependencies=VIEW_FINANCE)
+@router.get("/wallets", dependencies=VIEW_WALLETS)
 def list_wallets(
     student_id: str = Query(None),
     page: int = Query(1, ge=1),
@@ -403,18 +437,9 @@ def approve_purchase_request(pr_id: str, db: Session = Depends(get_db), current_
     return {"message": "Purchase request approved"}
 
 
-@router.post("/purchase-orders", response_model=PurchaseOrderResponse, dependencies=[require_permission(Permission.FINANCE_ENTRY, Permission.FINANCE_REPORTS, Permission.INVENTORY_MANAGE)])
-def create_purchase_order(data: PurchaseOrderCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    return finance_service.create_purchase_order(db, current_user.school_id, data, current_user.id)
-
-
-@router.get("/purchase-orders", response_model=list[PurchaseOrderResponse], dependencies=VIEW_FINANCE)
-def list_purchase_orders(
-    skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db), current_user=Depends(get_current_user)
-):
-    include_deleted = current_user.can_include_deleted()
-    return finance_service.get_purchase_orders(db, current_user.school_id, include_deleted=include_deleted, skip=skip, limit=limit)
+# Purchase orders moved to the dedicated procurement router (line items,
+# receiving, stock linkage) at /purchase-orders. The finance router keeps
+# /purchase-requests (finance-owned) untouched.
 
 
 @router.get("/reports/trial-balance", response_model=TrialBalanceResponse, dependencies=VIEW_FINANCE)

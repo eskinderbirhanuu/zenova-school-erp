@@ -1,26 +1,27 @@
 import hmac
 import os
 import threading
+
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-from app.api.v1.router import router as v1_router
-from app.database import Base, engine, SessionLocal
-from app.config import settings
-from app.core.exceptions import AppException
-from app.core.error_codes import ErrorCode
-from app.core.constants import CSRF_EXEMPT_PATHS, CSRF_EXEMPT_PREFIXES
-from app.core.rate_limit_middleware import RateLimitMiddleware
-from app.core.upload_limit_middleware import UploadLimitMiddleware
-from app.core.logging_config import configure_logging
+
 from app.api.v1.endpoints.metrics import MetricsMiddleware
-from app.core.request_logging_middleware import RequestLoggingMiddleware
+from app.api.v1.router import router as v1_router
+from app.config import settings
+from app.core.constants import CSRF_EXEMPT_PATHS, CSRF_EXEMPT_PREFIXES
+from app.core.error_codes import ErrorCode
+from app.core.exceptions import AppException
+from app.core.logging_config import configure_logging
+from app.core.rate_limit_middleware import RateLimitMiddleware
 from app.core.request_id_middleware import RequestIDMiddleware, get_request_id
-from app.core.tenant import set_tenant_context, clear_tenant_context
+from app.core.request_logging_middleware import RequestLoggingMiddleware
+from app.core.tenant import clear_tenant_context, set_tenant_context
+from app.core.upload_limit_middleware import UploadLimitMiddleware
+from app.database import SessionLocal
 
 logger = configure_logging(settings.environment)
 
@@ -37,13 +38,28 @@ ALLOWED_ORIGINS = [
 ]
 if os.getenv("ALLOWED_ORIGINS"):
     ALLOWED_ORIGINS.extend(os.getenv("ALLOWED_ORIGINS").split(","))
+elif settings.allowed_origins:
+    # Local/dev runs without a compose-provided env var: honor the .env-backed
+    # Settings value so extra dev origins (e.g. http://localhost:51772) work.
+    ALLOWED_ORIGINS.extend(
+        o.strip() for o in settings.allowed_origins.split(",") if o.strip()
+    )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    # Next.js dev server binds a random free port on every start (51772,
+    # 52500, ...), so an explicit per-port allow-list keeps breaking. Allow any
+    # localhost port in non-production; CSRF middleware still guards mutations.
+    allow_origin_regex=(
+        None if os.getenv("ENVIRONMENT") == "production"
+        else r"^https?://(localhost|127\.0\.0\.1):\d+$"
+    ),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-CSRF-Token", "X-Zenova-Build"],
+    # Frontend reads X-Total-Count for real totals; without this it is invisible cross-origin.
+    expose_headers=["X-Total-Count"],
 )
 
 
@@ -127,11 +143,11 @@ class TenantMiddleware(BaseHTTPMiddleware):
                     auth_header = request.headers.get("Authorization", "")
                     if auth_header.startswith("Bearer "):
                         token = auth_header[7:]
-                
+
                 if token:
-                    from app.services.auth_service import decode_token, get_user_by_id
                     from app.database import SessionLocal
-                    
+                    from app.services.auth_service import decode_token, get_user_by_id
+
                     payload = decode_token(token)
                     if payload and payload.get("type") == "access":
                         user_id = payload.get("sub")
@@ -150,7 +166,7 @@ class TenantMiddleware(BaseHTTPMiddleware):
             except Exception:
                 # Don't fail the request if tenant context setup fails
                 pass
-        
+
         try:
             response = await call_next(request)
             return response
@@ -227,16 +243,15 @@ async def global_exception_handler(request: Request, exc: Exception):
     In non-development environments, returns a generic 500
     with a sanitized message and logs the full traceback server-side.
     """
-    import traceback
     rid = get_request_id()
-    
+
     # Always log the full exception
     logger.error("Unhandled exception: %s", exc, exc_info=True)
-    
+
     # In dev/debug mode, allow the default behavior (shows stack trace)
     if settings.environment in ("development", "dev", "local"):
         raise exc
-    
+
     # In all other environments, return a sanitized 500
     return JSONResponse(
         status_code=500,

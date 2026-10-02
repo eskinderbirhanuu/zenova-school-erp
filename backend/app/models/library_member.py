@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
+
 from app.database import Base
 
 
@@ -12,8 +14,8 @@ class LibraryMember(Base):
     user_id = Column(String(36), ForeignKey("users.id"), nullable=False)
     name = Column(String(255), nullable=False)
     email = Column(String(255), nullable=True)
-    member_since = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    member_since = Column(DateTime, default=lambda: datetime.now(UTC))
     books_borrowed = Column(Integer, default=0)
     status = Column(String(20), default="Active")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

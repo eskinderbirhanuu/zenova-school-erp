@@ -1,12 +1,11 @@
-import os
 import json
+import os
 import shutil
 import subprocess
-import tempfile
-from datetime import datetime, timezone, timedelta
-from typing import Optional
+from datetime import UTC, datetime, timedelta
+
 from app.config import settings
-from app.core.constants import BACKUP_RETENTION_HOURLY, BACKUP_RETENTION_DAILY, BACKUP_RETENTION_WEEKLY
+from app.core.constants import BACKUP_RETENTION_DAILY, BACKUP_RETENTION_HOURLY, BACKUP_RETENTION_WEEKLY
 from app.utils.circuit_breaker import CircuitBreaker
 
 BACKUP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "backups")
@@ -17,7 +16,7 @@ os.makedirs(BACKUP_DIR, exist_ok=True)
 
 def _load_manifest() -> list:
     if os.path.exists(MANIFEST_PATH):
-        with open(MANIFEST_PATH, "r") as f:
+        with open(MANIFEST_PATH) as f:
             return json.load(f)
     return []
 
@@ -27,7 +26,7 @@ def _save_manifest(entries: list):
         json.dump(entries, f, indent=2, default=str)
 
 
-def _encrypt_file(filepath: str, recipient_key: Optional[str] = None) -> str:
+def _encrypt_file(filepath: str, recipient_key: str | None = None) -> str:
     """Encrypt a file using age (modern) or GPG.
     
     Uses age if available (preferred), falls back to GPG.
@@ -68,8 +67,8 @@ def _upload_to_cloud(filepath: str) -> bool:
     if not settings.backup_cloud_url:
         return False
 
-    import urllib.request
     import urllib.parse
+    import urllib.request
 
     try:
         url = f"{settings.backup_cloud_url.rstrip('/')}/{os.path.basename(filepath)}"
@@ -113,8 +112,8 @@ def _upload_to_cloud(filepath: str) -> bool:
         return False
 
 
-def create_backup(encrypt: Optional[bool] = None) -> dict:
-    now = datetime.now(timezone.utc)
+def create_backup(encrypt: bool | None = None) -> dict:
+    now = datetime.now(UTC)
     filename = f"zenova_backup_{now.strftime('%Y%m%d_%H%M%S')}.sql"
     filepath = os.path.join(BACKUP_DIR, filename)
     pg_dump_path = shutil.which("pg_dump")
@@ -178,7 +177,7 @@ def create_backup(encrypt: Optional[bool] = None) -> dict:
 
 
 def _apply_rotation():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     manifest = _load_manifest()
 
     by_age = sorted(manifest, key=lambda e: e["created_at"], reverse=True)

@@ -1,12 +1,12 @@
-import json
-import uuid
 import hashlib
-import secrets
-import platform
-import socket
+import json
 import os
+import platform
+import secrets
+import socket
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
 
 SERVER_ID_FILE = os.environ.get(
     "SERVER_ID_FILE",
@@ -52,7 +52,7 @@ def save_server_identity(server_id, server_role, school_id=None, branch_id=None)
         "branch_id": branch_id,
         "sync_secret": sync_secret,
         "fingerprint": generate_fingerprint(),
-        "registered_at": datetime.now(timezone.utc).isoformat(),
+        "registered_at": datetime.now(UTC).isoformat(),
     }
     path.write_text(json.dumps(data, indent=2))
     return data

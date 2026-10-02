@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Text, Index
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, String
+
 from app.database import Base
 
 
@@ -15,7 +17,7 @@ class QRCode(Base):
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=True)
     branch_id = Column(String(36), ForeignKey("branches.id"), nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
     expires_at = Column(DateTime, nullable=True)
 

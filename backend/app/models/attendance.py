@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone, date, time
-from sqlalchemy import Column, String, Date, Time, DateTime, ForeignKey, UniqueConstraint
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, Date, DateTime, ForeignKey, String, Time, UniqueConstraint
+
 from app.database import Base
 
 
@@ -20,5 +22,5 @@ class Attendance(Base):
     reason = Column(String(500), nullable=True, comment="Reason for absence/late/excused")
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False, index=True)
     marked_by = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

@@ -1,16 +1,18 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.core.exceptions import NotFoundException, BadRequestException
+
+from app.core.audit import log_audit
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.academic_year import AcademicYear, Semester
 from app.models.class_ import ClassGrade
-from app.models.section import Section
-from app.models.subject import Subject
 from app.models.classroom import Classroom
-from app.models.timetable import TimetableEntry
-from app.models.exam import ExamType, Exam, ExamResult
+from app.models.exam import Exam, ExamResult, ExamType
 from app.models.report_card import PromotionRecord
+from app.models.section import Section
 from app.models.student import Student as StudentModel
-from app.core.audit import log_audit
+from app.models.subject import Subject
+from app.models.timetable import TimetableEntry
 
 
 def get_academic_years(db: Session, school_id: str, include_deleted: bool = False):
@@ -96,7 +98,7 @@ def delete_class_grade(db: Session, class_id: str, user_id: str, school_id: str)
     cls = db.query(ClassGrade).filter(ClassGrade.id == class_id, ClassGrade.school_id == school_id).first()
     if not cls:
         raise NotFoundException("Class not found")
-    cls.deleted_at = datetime.now(timezone.utc)
+    cls.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "DELETE", "class", class_id, "Class grade deleted", school_id=school_id)
     db.commit()
 
@@ -111,8 +113,11 @@ def create_section(db: Session, school_id: str, data, user_id: str):
     return sec
 
 
-def get_sections(db: Session, school_id: str, class_id: str, include_deleted: bool = False):
-    q = db.query(Section).filter(Section.school_id == school_id, Section.class_id == class_id)
+def get_sections(db: Session, school_id: str, class_id: str | None, include_deleted: bool = False):
+    """§10.32: ``class_id`` optional — None lists all school sections."""
+    q = db.query(Section).filter(Section.school_id == school_id)
+    if class_id:
+        q = q.filter(Section.class_id == class_id)
     if include_deleted:
         q = q.execution_options(include_deleted=True)
     return q.all()
@@ -136,7 +141,7 @@ def delete_section(db: Session, section_id: str, user_id: str, school_id: str):
     sec = db.query(Section).filter(Section.id == section_id, Section.school_id == school_id).first()
     if not sec:
         raise NotFoundException("Section not found")
-    sec.deleted_at = datetime.now(timezone.utc)
+    sec.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "DELETE", "section", section_id, "Section deleted", school_id=school_id)
     db.commit()
 
@@ -151,8 +156,10 @@ def create_subject(db: Session, school_id: str, data, user_id: str):
     return sub
 
 
-def get_subjects(db: Session, school_id: str, class_id: str, include_deleted: bool = False):
-    q = db.query(Subject).filter(Subject.school_id == school_id, Subject.class_id == class_id)
+def get_subjects(db: Session, school_id: str, class_id: str | None = None, include_deleted: bool = False):
+    q = db.query(Subject).filter(Subject.school_id == school_id)
+    if class_id:
+        q = q.filter(Subject.class_id == class_id)
     if include_deleted:
         q = q.execution_options(include_deleted=True)
     return q.all()
@@ -178,7 +185,7 @@ def delete_subject(db: Session, subject_id: str, user_id: str, school_id: str):
     sub = db.query(Subject).filter(Subject.id == subject_id, Subject.school_id == school_id).first()
     if not sub:
         raise NotFoundException("Subject not found")
-    sub.deleted_at = datetime.now(timezone.utc)
+    sub.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "DELETE", "subject", subject_id, "Subject deleted", school_id=school_id)
     db.commit()
 
@@ -218,7 +225,7 @@ def delete_classroom(db: Session, classroom_id: str, user_id: str, school_id: st
     room = db.query(Classroom).filter(Classroom.id == classroom_id, Classroom.school_id == school_id).first()
     if not room:
         raise NotFoundException("Classroom not found")
-    room.deleted_at = datetime.now(timezone.utc)
+    room.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "DELETE", "classroom", classroom_id, "Classroom deleted", school_id=school_id)
     db.commit()
 
@@ -306,7 +313,7 @@ def delete_timetable_entry(db: Session, entry_id: str, user_id: str, school_id: 
     entry = db.query(TimetableEntry).filter(TimetableEntry.id == entry_id, TimetableEntry.school_id == school_id).first()
     if not entry:
         raise NotFoundException("Timetable entry not found")
-    entry.deleted_at = datetime.now(timezone.utc)
+    entry.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "DELETE", "timetable_entry", entry_id, "Timetable entry deleted", school_id=school_id)
     db.commit()
 
@@ -403,9 +410,9 @@ def bulk_create_exam_results(db: Session, school_id: str, results_list: list, us
     for r in created:
         db.refresh(r)
 
-    from app.models.parent_student_link import ParentStudentLink
-    from app.models.parent import Parent
     from app.models.exam import Exam
+    from app.models.parent import Parent
+    from app.models.parent_student_link import ParentStudentLink
     from app.services.communication_service import send_notification
     first_exam_id = results_list[0].exam_id if results_list else None
     exam_name = ""

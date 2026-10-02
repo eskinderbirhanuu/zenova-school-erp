@@ -1,4 +1,5 @@
-from datetime import datetime, date
+from datetime import date, datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -29,7 +30,10 @@ class CorporateDepartmentResponse(BaseModel):
 
 
 class CorporateEmployeeCreate(BaseModel):
-    user_id: str = Field(..., description="ID of the existing user account this employee links to")
+    # Optional: when omitted, the endpoint provisions a fresh, unlinked user
+    # account for this employee (see corporate endpoint) so corporate admins —
+    # who cannot enumerate platform users — can still onboard staff.
+    user_id: str | None = Field(default=None, description="ID of the existing user account this employee links to")
     full_name: str = Field(..., min_length=1, max_length=200)
     email: str = Field(..., max_length=200)
     phone: str | None = None

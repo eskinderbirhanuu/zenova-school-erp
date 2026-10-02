@@ -1,7 +1,9 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Date, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, Date, DateTime, ForeignKey, String
 from sqlalchemy.orm import relationship
+
 from app.database import Base
 
 
@@ -21,8 +23,8 @@ class CorporateEmployee(Base):
     employment_date = Column(Date, nullable=True)
     employment_type = Column(String(20), default="full-time")
     created_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
     department = relationship("CorporateDepartment", foreign_keys=[department_id])

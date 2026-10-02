@@ -1,27 +1,27 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import rate_limit as _rate_limit
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.branch import Branch
+from app.models.school import School
+from app.models.user import User
 from app.schemas.license import (
-    SchoolCreateRequest,
-    SchoolResponse,
-    SchoolBrandingResponse,
     BranchCreateRequest,
     BranchResponse,
+    SchoolBrandingResponse,
+    SchoolCreateRequest,
+    SchoolResponse,
     SetupAdminRequest,
     SetupAdminResponse,
+    SetupInitializeRequest,
+    SetupInitializeResponse,
     SetupStatusResponse,
     SetupValidateRequest,
     SetupValidateResponse,
-    SetupInitializeRequest,
-    SetupInitializeResponse,
 )
 from app.services import license_service
-from app.api.v1.deps import get_current_user, rate_limit as _rate_limit
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.school import School
-from app.models.branch import Branch
-from app.models.license import License
 
 SETUP_STATUS_LIMIT = _rate_limit("setup_status", limit=60, window_seconds=60)
 SETUP_VALIDATE_LIMIT = _rate_limit("setup_validate", limit=20, window_seconds=300)

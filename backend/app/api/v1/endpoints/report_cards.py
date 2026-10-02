@@ -1,19 +1,20 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.models.user import User
-from app.models.report_card import ReportCard
+from app.core.permissions import Permission, has_permission
+from app.database import get_db
+from app.models.academic_year import Semester
+from app.models.class_ import ClassGrade
 from app.models.exam import Exam, ExamResult
+from app.models.report_card import ReportCard
 from app.models.student import Student
 from app.models.subject import Subject
-from app.models.class_ import ClassGrade
-from app.models.academic_year import Semester
-from app.schemas.report_card import ReportCardResponse, ReportCardDetail
+from app.models.user import User
+from app.schemas.report_card import ReportCardDetail, ReportCardResponse
 from app.utils.grading import compute_grade, compute_subject_grades
-from app.core.permissions import has_permission, Permission
-from datetime import datetime
-import uuid
 
 router = APIRouter(tags=["report-cards"])
 
@@ -21,37 +22,13 @@ router = APIRouter(tags=["report-cards"])
 def _resolve_accessible_student_ids(db: Session, current_user: User) -> set[str] | None:
     """Student IDs the current user may see report cards for.
 
-    Returns ``None`` for staff who can view any student in their school
-    (STUDENT_VIEW), otherwise the specific students owned by the account: the
-    student themself (``Student.user_id``) and any children of a linked parent
-    (``Parent.user_id`` + ``ParentStudentLink``). (Gap P1 ownership gate.)
+    Thin alias for the unified scoping helper in
+    ``app.core.student_scoping`` — the single source of truth for student
+    ownership across the API. (Gap P1 ownership gate.)
     """
-    if current_user.is_superuser or has_permission(current_user, Permission.STUDENT_VIEW):
-        return None
+    from app.core.student_scoping import resolve_accessible_student_ids
 
-    from app.models.parent import Parent
-    from app.models.parent_student_link import ParentStudentLink
-
-    ids: set[str] = set()
-
-    student = db.query(Student).filter(
-        Student.user_id == current_user.id,
-        Student.school_id == current_user.school_id,
-    ).first()
-    if student:
-        ids.add(student.id)
-
-    parent = db.query(Parent).filter(
-        Parent.user_id == current_user.id,
-        Parent.school_id == current_user.school_id,
-    ).first()
-    if parent:
-        links = db.query(ParentStudentLink).filter(
-            ParentStudentLink.parent_id == parent.id,
-        ).all()
-        ids.update(l.student_id for l in links)
-
-    return ids
+    return resolve_accessible_student_ids(db, current_user)
 
 
 def _require_card_access(db: Session, current_user: User, card: ReportCard) -> None:

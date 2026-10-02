@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
-from app.utils.sequence import next_sequence_number
 
+from app.utils.sequence import next_sequence_number
 
 PREFIX_MAP = {
     "student": "STU",

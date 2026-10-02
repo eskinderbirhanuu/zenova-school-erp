@@ -1,28 +1,30 @@
 import uuid
 from datetime import date
+
 from sqlalchemy.orm import Session
-from app.database import SessionLocal
+
 from app.core.security import get_password_hash
-from app.models.role import Role
-from app.models.user import User
-from app.models.school import School
+from app.database import SessionLocal
 from app.models.academic_year import AcademicYear, Semester
+from app.models.cafeteria import CafeteriaProduct
 from app.models.class_ import ClassGrade
-from app.models.section import Section
-from app.models.subject import Subject
-from app.models.student import Student
+from app.models.fee import FeeStructure, FeeType
+from app.models.inventory import InventoryCategory, InventoryItem, Supplier
+from app.models.leave import LeaveType
+from app.models.library import Book, BookCategory
 from app.models.parent import Parent
 from app.models.parent_student_link import ParentStudentLink
-from app.models.teacher_profile import TeacherProfile
-from app.models.teacher_subject import TeacherSubject
-from app.models.teacher_grade_assignment import TeacherGradeAssignment
-from app.models.teacher_section_assignment import TeacherSectionAssignment
+from app.models.role import Role
+from app.models.school import School
+from app.models.section import Section
 from app.models.staff_profile import StaffProfile
-from app.models.fee import FeeType, FeeStructure
-from app.models.inventory import InventoryCategory, InventoryItem, Supplier
-from app.models.library import BookCategory, Book
-from app.models.cafeteria import CafeteriaProduct
-from app.models.leave import LeaveType
+from app.models.student import Student
+from app.models.subject import Subject
+from app.models.teacher_grade_assignment import TeacherGradeAssignment
+from app.models.teacher_profile import TeacherProfile
+from app.models.teacher_section_assignment import TeacherSectionAssignment
+from app.models.teacher_subject import TeacherSubject
+from app.models.user import User
 
 ROLE_NAMES = ["SUPER_ADMIN", "ADMIN", "DIRECTOR", "TEACHER", "STAFF", "PARENT", "STUDENT",
               "FINANCE", "HR", "INVENTORY", "LIBRARY", "CAFETERIA", "AUDITOR", "REGISTRAR"]

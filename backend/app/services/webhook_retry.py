@@ -1,16 +1,18 @@
 """Webhook retry with dead-letter queue for failed payment webhooks."""
-from datetime import datetime, timezone, timedelta
-from typing import Dict, Any
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 from sqlalchemy.orm import Session
-from app.core.payment_gateway import PaymentGatewayFactory
+
 from app.core.constants import WEBHOOK_MAX_RETRIES, WEBHOOK_RETRY_DELAYS
+from app.core.payment_gateway import PaymentGatewayFactory
 from app.models.payment_session import PaymentSession
 
 
 def enqueue_failed_webhook(
     db: Session,
     session_id: str,
-    payload: Dict[str, Any],
+    payload: dict[str, Any],
     error: str,
 ):
     """Record a failed webhook for retry."""
@@ -24,7 +26,7 @@ def enqueue_failed_webhook(
     retry_count = getattr(session, "webhook_retry_count", 0) + 1
     session.webhook_retry_count = retry_count
     session.webhook_last_error = error
-    session.webhook_next_retry = datetime.now(timezone.utc) + timedelta(
+    session.webhook_next_retry = datetime.now(UTC) + timedelta(
         seconds=WEBHOOK_RETRY_DELAYS[min(retry_count - 1, len(WEBHOOK_RETRY_DELAYS) - 1)]
     )
     session.status = "failed" if retry_count >= WEBHOOK_MAX_RETRIES else "pending"
@@ -34,7 +36,7 @@ def enqueue_failed_webhook(
 def process_retry_queue(db: Session) -> list[str]:
     """Process all pending webhooks due for retry. Returns processed session IDs."""
     pending = db.query(PaymentSession).filter(
-        PaymentSession.webhook_next_retry <= datetime.now(timezone.utc),
+        PaymentSession.webhook_next_retry <= datetime.now(UTC),
         PaymentSession.webhook_retry_count < WEBHOOK_MAX_RETRIES,
     ).all()
 
@@ -57,7 +59,7 @@ def process_retry_queue(db: Session) -> list[str]:
             if retry_count >= WEBHOOK_MAX_RETRIES:
                 session.status = "dead"
             else:
-                session.webhook_next_retry = datetime.now(timezone.utc) + timedelta(
+                session.webhook_next_retry = datetime.now(UTC) + timedelta(
                     seconds=WEBHOOK_RETRY_DELAYS[min(retry_count - 1, len(WEBHOOK_RETRY_DELAYS) - 1)]
                 )
             session.webhook_last_error = "Retry failed"

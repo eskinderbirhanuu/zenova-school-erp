@@ -1,38 +1,40 @@
 """Core authentication dependencies — safe for use from other core modules without circular imports."""
-import ipaddress
 import hmac
+import ipaddress
+from dataclasses import dataclass
+
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.services.auth_service import decode_token, get_user_by_id
-from app.models.user import User
+
 from app.config import settings
+from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.redis_client import get_redis
-from app.core.exceptions import UnauthorizedException, ForbiddenException
+from app.database import get_db
+from app.models.user import User
+from app.services.auth_service import decode_token, get_user_by_id
 
 
 def get_client_ip(request: Request) -> str:
     """Get the real client IP address.
-    
+
     Security: Only trust X-Forwarded-For when trusted_proxies is configured.
     Without trusted_proxies, always use the direct connection IP to prevent
     IP spoofing for rate limiting bypass.
     """
+    peer = request.client.host if request.client else "unknown"
     forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        ips = [ip.strip() for ip in forwarded.split(",")]
-        trusted_raw = settings.trusted_proxies
-        if trusted_raw:
-            trusted = {t.strip() for t in trusted_raw.split(",") if t.strip()}
-            if trusted:
-                # Walk backwards through the chain to find the first untrusted IP
-                for ip in reversed(ips):
-                    if ip not in trusted:
-                        return ip
-                return ips[-1]
-        # No trusted proxies configured — never trust X-Forwarded-For
-        # Fall through to use direct connection IP
-    return request.client.host if request.client else "unknown"
+    trusted = {value.strip() for value in settings.trusted_proxies.split(",") if value.strip()}
+    if not forwarded or peer not in trusted:
+        return peer
+    for value in reversed(forwarded.split(",")):
+        candidate = value.strip()
+        try:
+            ipaddress.ip_address(candidate)
+        except ValueError:
+            return peer
+        if candidate not in trusted:
+            return candidate
+    return peer
 
 
 def get_user_agent(request: Request) -> str:
@@ -128,22 +130,18 @@ def require_inside_network():
     return _check
 
 
-from dataclasses import dataclass
-from typing import Optional
-
-
 @dataclass
 class AuthContext:
     """Consolidated authentication context — user + permissions + shortcuts.
-    
+
     Provides a single dependency to replace the common pattern of using both
     ``require_permission`` (router-level) and ``Depends(get_current_user)``
     (function-level) in the same endpoint.
-    
+
     Usage::
-    
+
         from app.core.auth_deps import get_auth_context
-    
+
         @router.get("/items")
         def list_items(ctx: AuthContext = Depends(get_auth_context)):
             if not ctx.has_permission("students.view"):
@@ -174,7 +172,7 @@ class AuthContext:
         raise ForbiddenException(f"Missing one of: {', '.join(permissions)}")
 
     @property
-    def school_id(self) -> Optional[str]:
+    def school_id(self) -> str | None:
         return getattr(self.user, "school_id", None)
 
     @property
@@ -186,7 +184,7 @@ class AuthContext:
         return self.user.is_superuser
 
     @property
-    def role(self) -> Optional[str]:
+    def role(self) -> str | None:
         return self.user.role.name if self.user.role else None
 
     @property
@@ -206,7 +204,7 @@ class AuthContext:
 
 def get_auth_context(user: User = Depends(get_current_user)) -> AuthContext:
     """Consolidated auth dependency — returns an ``AuthContext`` with user + permission helpers.
-    
+
     Replaces the need for both router-level ``require_permission()``
     and function-level ``Depends(get_current_user)`` in the same endpoint.
     """

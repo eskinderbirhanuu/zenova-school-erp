@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, DECIMAL, DateTime, ForeignKey, Text
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, Integer, String, Text
+
 from app.database import Base
 
 
@@ -15,6 +17,6 @@ class PlatformFee(Base):
     month = Column(Integer, nullable=False)
     year = Column(Integer, nullable=False)
     deleted_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     paid_at = Column(DateTime, nullable=True)
     notes = Column(Text, nullable=True)

@@ -1,31 +1,54 @@
-from fastapi import APIRouter, Depends, Query, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_current_user
-from app.core.permissions import require_permission, Permission
+
+from datetime import datetime
+
+from app.api.v1.deps import get_current_user, get_db
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
+from app.models.academic_year import AcademicYear
 from app.models.assignment import Assignment
-from app.models.exam import Exam, ExamResult
+from app.models.exam import Exam, ExamResult, ExamType
 from app.models.section import Section
 from app.models.student import Student
 from app.models.teacher_profile import TeacherProfile
+from app.models.timetable import TimetableEntry
 from app.schemas.academic import (
-    AcademicYearCreate, AcademicYearResponse,
-    SemesterCreate, SemesterResponse,
-    ClassGradeCreate, ClassGradeUpdate, ClassGradeResponse,
-    SectionCreate, SectionUpdate, SectionResponse,
-    SubjectCreate, SubjectUpdate, SubjectResponse,
-    ClassroomCreate, ClassroomUpdate, ClassroomResponse,
-    TimetableEntryCreate, TimetableEntryUpdate, TimetableEntryResponse,
-    ExamTypeCreate, ExamTypeResponse,
-    ExamCreate, ExamUpdate, ExamResponse,
-    ExamResultCreate, ExamResultUpdate, ExamResultResponse,
-    PromotionCreate, PromotionResponse,
-    BulkExamResultCreate, BulkPromotionCreate,
+    AcademicYearCreate,
+    AcademicYearResponse,
+    BulkExamResultCreate,
+    BulkPromotionCreate,
+    ClassGradeCreate,
+    ClassGradeResponse,
+    ClassGradeUpdate,
+    ClassroomCreate,
+    ClassroomResponse,
+    ClassroomUpdate,
+    ExamCreate,
+    ExamResponse,
+    ExamResultCreate,
+    ExamResultResponse,
+    ExamResultUpdate,
+    ExamTypeCreate,
+    ExamTypeResponse,
+    ExamUpdate,
+    PromotionCreate,
+    PromotionResponse,
+    SectionCreate,
+    SectionResponse,
+    SectionUpdate,
+    SemesterCreate,
+    SemesterResponse,
+    SubjectCreate,
+    SubjectResponse,
+    SubjectUpdate,
+    TimetableEntryCreate,
+    TimetableEntryResponse,
+    TimetableEntryUpdate,
 )
-from app.models.academic_year import AcademicYear
-from app.models.exam import ExamType
-from app.core.pagination import paginate, build_paginated_response
 from app.services import academic_service
-from app.utils.excel import parse_excel, excel_response
+from app.utils.excel import excel_response, parse_excel
+
 
 def _get_current_academic_year(db: Session) -> AcademicYear | None:
     return db.query(AcademicYear).filter(AcademicYear.is_current == True).first()
@@ -34,6 +57,21 @@ router = APIRouter()
 
 DIRECTOR_CREATE = [require_permission(Permission.STUDENT_CREATE)]
 DIRECTOR_ONLY = [require_permission(Permission.TEACHER_CREATE)]
+
+
+def _scoped_exam_student_ids(db: Session, current_user) -> set[str] | None:
+    """Student-id restriction for PARENT/STUDENT callers (exam results).
+
+    Thin alias for the unified scoping helper in
+    ``app.core.student_scoping`` — the single source of truth for student
+    ownership across the API.
+
+    None => staff viewer (school-wide allowed); set => only these students;
+    empty set => parent/student with no authorized students.
+    """
+    from app.core.student_scoping import resolve_accessible_student_ids
+
+    return resolve_accessible_student_ids(db, current_user)
 
 
 @router.get("/academic-years", response_model=list[AcademicYearResponse])
@@ -111,12 +149,15 @@ def create_section(data: SectionCreate, db: Session = Depends(get_db), current_u
 
 @router.get("/sections", response_model=list[SectionResponse])
 def list_sections(
-    class_id: str = Query(...),
+    class_id: str = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    """List sections; ``class_id`` optional since §10.32 (without it, the
+    newest ``limit`` sections for the school are returned — portal callers
+    that list across classes were getting a guaranteed 422)."""
     include_deleted = current_user.can_include_deleted()
     result = academic_service.get_sections(db, current_user.school_id, class_id, include_deleted=include_deleted)
     return result[skip:skip + limit]
@@ -140,7 +181,7 @@ def create_subject(data: SubjectCreate, db: Session = Depends(get_db), current_u
 
 @router.get("/subjects", response_model=list[SubjectResponse])
 def list_subjects(
-    class_id: str = Query(...),
+    class_id: str | None = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
     db: Session = Depends(get_db),
@@ -221,17 +262,47 @@ def get_timetable(
 
 @router.get("/timetable/by-teacher", response_model=list[TimetableEntryResponse])
 def get_teacher_timetable(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    """The caller's own weekly timetable, enriched with subject names.
+
+    §10.32: a teacher without a TeacherProfile row now gets an empty list
+    instead of a 404 — the portal dashboard treats "no timetable" as honest
+    empty state, not an error. admin/director fallback preserved.
+    """
     tp = db.query(TeacherProfile).filter(TeacherProfile.user_id == current_user.id).first()
     teacher_id = tp.id if tp else None
     if not teacher_id:
         if current_user.role and current_user.role.name in ("ADMIN", "DIRECTOR"):
             teacher_id = current_user.id
         else:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User is not a teacher")
-    return db.query(TimetableEntry).filter(
+            return []
+    rows = db.query(TimetableEntry).filter(
         TimetableEntry.school_id == current_user.school_id,
         TimetableEntry.teacher_id == teacher_id,
     ).order_by(TimetableEntry.day_of_week, TimetableEntry.start_time).all()
+    if not rows:
+        return []
+    from app.models.subject import Subject
+
+    subject_ids = {r.subject_id for r in rows}
+    subjects = {
+        s.id: s.name
+        for s in db.query(Subject).filter(Subject.id.in_(subject_ids)).all()
+    }
+    return [
+        {
+            "id": r.id,
+            "day_of_week": r.day_of_week,
+            "start_time": r.start_time,
+            "end_time": r.end_time,
+            "subject_id": r.subject_id,
+            "teacher_id": r.teacher_id,
+            "section_id": r.section_id,
+            "classroom_id": r.classroom_id,
+            "created_at": r.created_at,
+            "subject_name": subjects.get(r.subject_id),
+        }
+        for r in rows
+    ]
 
 
 @router.post("/timetable/check-conflicts")
@@ -288,7 +359,56 @@ def list_exams(
     current_user=Depends(get_current_user)
 ):
     include_deleted = current_user.can_include_deleted()
-    return academic_service.get_exams(db, current_user.school_id, class_id, subject_id, semester_id, include_deleted=include_deleted)
+    exams = academic_service.get_exams(db, current_user.school_id, class_id, subject_id, semester_id, include_deleted=include_deleted)
+    return _enrich_exams(db, exams)
+
+
+def _enrich_exams(db: Session, exams: list) -> list[dict]:
+    """Attach exam-type/subject/class display names to Exam rows.
+
+    Same rationale as ``_enrich_exam_results``: the /academic/exams table renders
+    Type/Subject/Class, and the exporter/teacher views benefit too. Dict rows
+    satisfy ``ExamResponse`` (the enriched fields are Optional).
+    """
+    if not exams:
+        return []
+    # Function-local imports mirror the §10.32 Subject fix — these models are not
+    # imported at module scope to keep this router's import graph lean.
+    from app.models.class_ import ClassGrade
+    from app.models.subject import Subject
+
+    type_ids = {e.exam_type_id for e in exams if e.exam_type_id}
+    subject_ids = {e.subject_id for e in exams if e.subject_id}
+    class_ids = {e.class_id for e in exams if e.class_id}
+    types = (
+        {t.id: t for t in db.query(ExamType).filter(ExamType.id.in_(type_ids)).all()}
+        if type_ids else {}
+    )
+    subjects = (
+        {s.id: s for s in db.query(Subject).filter(Subject.id.in_(subject_ids)).all()}
+        if subject_ids else {}
+    )
+    classes = (
+        {c.id: c for c in db.query(ClassGrade).filter(ClassGrade.id.in_(class_ids)).all()}
+        if class_ids else {}
+    )
+    return [
+        {
+            "id": e.id,
+            "name": e.name,
+            "exam_type_id": e.exam_type_id,
+            "subject_id": e.subject_id,
+            "class_id": e.class_id,
+            "semester_id": e.semester_id,
+            "exam_date": e.exam_date,
+            "max_score": e.max_score,
+            "created_at": e.created_at,
+            "exam_type_name": types[e.exam_type_id].name if e.exam_type_id in types else None,
+            "subject_name": subjects[e.subject_id].name if e.subject_id in subjects else None,
+            "class_name": classes[e.class_id].name if e.class_id in classes else None,
+        }
+        for e in exams
+    ]
 
 
 @router.post("/exam-results", response_model=ExamResultResponse, dependencies=DIRECTOR_CREATE)
@@ -302,9 +422,82 @@ def update_exam_result(result_id: str, data: ExamResultUpdate, db: Session = Dep
 
 
 @router.get("/exam-results", response_model=list[ExamResultResponse])
-def list_exam_results(exam_id: str = Query(...), db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    include_deleted = current_user.can_include_deleted()
-    return academic_service.get_exam_results(db, current_user.school_id, exam_id, include_deleted=include_deleted)
+def list_exam_results(
+    exam_id: str = Query(None), limit: int = Query(50, ge=1, le=500),
+    db: Session = Depends(get_db), current_user=Depends(get_current_user),
+):
+    """List exam results, optionally scoped to one exam.
+
+    ``exam_id`` was mandatory, which 422'd every caller that lists results
+    across exams (parent/student/teacher portal pages pass only ``limit``).
+    Without ``exam_id`` the newest ``limit`` results for the school are
+    returned; PARENT/STUDENT callers remain scoped to their own students
+    regardless. Name fields are enriched per row for direct portal display.
+    """
+    if exam_id:
+        results = academic_service.get_exam_results(
+            db, current_user.school_id, exam_id,
+            include_deleted=current_user.can_include_deleted(),
+        )
+    else:
+        q = db.query(ExamResult).filter(ExamResult.school_id == current_user.school_id)
+        if not current_user.can_include_deleted():
+            q = q.execution_options(include_deleted=False)
+        results = q.order_by(ExamResult.created_at.desc().nullslast()).limit(limit).all()
+    # Parent/Student callers see results only for their own children/self.
+    allowed = _scoped_exam_student_ids(db, current_user)
+    if allowed is not None:
+        results = [r for r in results if r.student_id in allowed]
+    return _enrich_exam_results(db, results)
+
+
+def _enrich_exam_results(db: Session, results: list) -> list[dict]:
+    """Attach exam/subject/student display names to ExamResult rows.
+
+    ``ExamResultResponse`` is schema-driven (from_attributes on the ORM row);
+    extra keys for fields not present on the model were silently dropped, so
+    portal pages received ids only. Dict rows with the name fields joined in
+    satisfy the same response model (all enriched fields are Optional).
+    """
+    if not results:
+        return []
+    exam_ids = {r.exam_id for r in results}
+    student_ids = {r.student_id for r in results}
+    exams = {e.id: e for e in db.query(Exam).filter(Exam.id.in_(exam_ids)).all()}
+    from app.models.subject import Subject
+
+    subject_ids = {e.subject_id for e in exams.values() if e.subject_id}
+    subjects = (
+        {s.id: s for s in db.query(Subject).filter(Subject.id.in_(subject_ids)).all()}
+        if subject_ids else {}
+    )
+    students = {
+        s.id: s
+        for s in db.query(Student).filter(Student.id.in_(student_ids)).all()
+    }
+    out = []
+    for r in results:
+        exam = exams.get(r.exam_id)
+        subject = subjects.get(exam.subject_id) if exam else None
+        student = students.get(r.student_id)
+        out.append({
+            "id": r.id,
+            "exam_id": r.exam_id,
+            "student_id": r.student_id,
+            "score": r.score,
+            "grade": r.grade,
+            "remarks": r.remarks,
+            "entered_by": r.entered_by,
+            "created_at": r.created_at,
+            "exam_name": exam.name if exam else None,
+            "exam_date": exam.exam_date if exam else None,
+            "max_score": exam.max_score if exam else None,
+            "subject_name": subject.name if subject else None,
+            "student_name": (
+                f"{student.first_name} {student.last_name}" if student else None
+            ),
+        })
+    return out
 
 
 @router.get("/exam-results/marksheet")
@@ -319,6 +512,11 @@ def marksheet_view(
     students = db.query(Student).filter(
         Student.section_id == section_id, Student.school_id == current_user.school_id
     ).order_by(Student.first_name).all()
+
+    # Parent/Student callers may only see marks of their own children/self.
+    allowed = _scoped_exam_student_ids(db, current_user)
+    if allowed is not None:
+        students = [s for s in students if s.id in allowed]
 
     exams = db.query(Exam).filter(
         Exam.subject_id == subject_id, Exam.school_id == current_user.school_id

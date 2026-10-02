@@ -1,7 +1,9 @@
 """Tests for id_service — retry logic on first-insert race conditions."""
 from unittest.mock import MagicMock
+
 import pytest
 from sqlalchemy.exc import IntegrityError
+
 from app.services.id_service import generate_id
 
 

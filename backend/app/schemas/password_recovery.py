@@ -1,25 +1,24 @@
 from datetime import datetime
-from decimal import Decimal
-from typing import Optional
+
 from pydantic import BaseModel, Field
 
 
 class InitiateOfflineRecoveryRequest(BaseModel):
     identifier: str = Field(..., description="Email or employee_id to recover")
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class InitiateOfflineRecoveryResponse(BaseModel):
     message: str
     request_id: str
     requires_approval: bool = True
-    alternative_method: Optional[str] = None
+    alternative_method: str | None = None
 
 
 class ApproveRecoveryRequest(BaseModel):
     request_id: str
     approved: bool = True
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class GenerateTempPasswordRequest(BaseModel):
@@ -47,7 +46,7 @@ class RecoveryCodeItem(BaseModel):
     prefix: str
     is_used: bool
     created_at: datetime
-    expires_at: Optional[datetime] = None
+    expires_at: datetime | None = None
 
 
 class ListRecoveryCodesResponse(BaseModel):
@@ -101,16 +100,16 @@ class PasswordAuditEntry(BaseModel):
     id: str
     action: str
     target_user_id: str
-    initiated_by_user_id: Optional[str] = None
-    approved_by_user_id: Optional[str] = None
-    ip_address: Optional[str] = None
-    reason: Optional[str] = None
+    initiated_by_user_id: str | None = None
+    approved_by_user_id: str | None = None
+    ip_address: str | None = None
+    reason: str | None = None
     created_at: datetime
 
 
 class ListAuditRequest(BaseModel):
-    target_user_id: Optional[str] = None
-    action: Optional[str] = None
+    target_user_id: str | None = None
+    action: str | None = None
     limit: int = Field(default=50, ge=1, le=200)
     offset: int = Field(default=0, ge=0)
 

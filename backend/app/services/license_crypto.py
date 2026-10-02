@@ -1,28 +1,27 @@
+import base64
 import hashlib
 import json
 import logging
 import os
 import platform
 import subprocess
-import base64
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa, padding
+import httpx
 from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 from sqlalchemy.orm import Session
 
+from app.core.audit import log_audit
+from app.core.constants import FINGERPRINT_MATCH_THRESHOLD, OFFLINE_GRACE_DAYS
+from app.core.redis_client import get_redis
 from app.database import SessionLocal
 from app.models.license import License, LicenseStatus
-from app.core.redis_client import get_redis
-from app.core.audit import log_audit
-from app.core.constants import OFFLINE_GRACE_DAYS, FINGERPRINT_MATCH_THRESHOLD
 from app.utils.circuit_breaker import CircuitBreaker
-
 
 # ─── Machine Fingerprinting (8 components + 75% tolerance) ─
 
@@ -411,8 +410,8 @@ def match_fingerprint(stored_hash: str, threshold: float = FINGERPRINT_MATCH_THR
 
 # ─── RSA Key Management ───────────────────────────────────
 
-from app.licensing.public_key import get_license_public_key
 from app.licensing.private_key import get_license_private_key
+from app.licensing.public_key import get_license_public_key
 
 LIC_FILE_PATHS = {
     "Linux": "/etc/zenova/license.lic",
@@ -440,7 +439,7 @@ def create_license_file(
         "school_name": school_name,
         "machine_fingerprint": machine_fingerprint,
         "valid_until": valid_until,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
     }
     payload_json = json.dumps(payload, separators=(",", ":"))
 
@@ -462,7 +461,7 @@ def create_license_file(
     ).decode()
 
 
-def write_lic_file(license_b64: str, path: Optional[str] = None) -> str:
+def write_lic_file(license_b64: str, path: str | None = None) -> str:
     """Write .lic file to the standard OS path (or custom path)."""
     dest = path or get_lic_file_path()
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -471,7 +470,7 @@ def write_lic_file(license_b64: str, path: Optional[str] = None) -> str:
     return dest
 
 
-def read_lic_file(path: Optional[str] = None) -> Optional[str]:
+def read_lic_file(path: str | None = None) -> str | None:
     """Read .lic file from the standard OS path (or custom path)."""
     lic_path = path or get_lic_file_path()
     if not os.path.exists(lic_path):
@@ -481,9 +480,9 @@ def read_lic_file(path: Optional[str] = None) -> Optional[str]:
 
 
 def verify_license_file(
-    license_b64: Optional[str] = None,
-    public_key_pem: Optional[bytes] = None,
-) -> Optional[dict]:
+    license_b64: str | None = None,
+    public_key_pem: bytes | None = None,
+) -> dict | None:
     if license_b64 is None:
         license_b64 = read_lic_file()
         if license_b64 is None:
@@ -524,7 +523,6 @@ def _can_reach_license_server() -> bool:
     """Check if Super Admin license server is reachable."""
 
     def _ping():
-        import httpx
         from app.config import settings
         resp = httpx.get(
             f"{settings.license_server_url}/api/v1/license/ping",
@@ -534,7 +532,6 @@ def _can_reach_license_server() -> bool:
             raise ConnectionError(f"License server ping returned {resp.status_code}")
         return True
 
-    import httpx
     try:
         return _license_server_breaker.call(_ping)
     except Exception:
@@ -547,6 +544,7 @@ def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = N
 
     def _verify():
         import httpx
+
         from app.config import settings
         payload = {
             "key": key,
@@ -584,8 +582,10 @@ def validate_license_at_startup(db: Session) -> dict:
             "message": "No active license found",
         }
 
-    # Check expiry
-    if license_record.valid_until and license_record.valid_until < datetime.now(timezone.utc):
+    # Check expiry (DB may store naive UTC datetimes — normalize before comparing)
+    from app.core.timeutils import is_past
+
+    if is_past(license_record.valid_until):
         license_record.status = LicenseStatus.EXPIRED
         db.commit()
         return {
@@ -600,7 +600,7 @@ def validate_license_at_startup(db: Session) -> dict:
     # TPM-enhanced verification — if TPM sealed data exists, unseal and verify
     if license_record.tpm_sealed_data:
         try:
-            from app.services.tpm_service import unseal_license_data, is_tpm_available
+            from app.services.tpm_service import is_tpm_available, unseal_license_data
             if is_tpm_available():
                 unsealed = unseal_license_data(license_record.tpm_sealed_data)
                 if not unsealed:
@@ -687,7 +687,7 @@ def validate_license_at_startup(db: Session) -> dict:
         if cloud_result.get("valid"):
             # Reset offline grace period on successful cloud check
             license_record.offline_grace_start = None
-            license_record.last_online_validation = datetime.now(timezone.utc)
+            license_record.last_online_validation = datetime.now(UTC)
             db.commit()
             return {
                 "valid": True,
@@ -701,13 +701,13 @@ def validate_license_at_startup(db: Session) -> dict:
         if license_record.last_online_validation:
             env = license_record.runtime_environment or get_active_environment()
             max_grace = get_environment_grace_days(env)
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             if license_record.offline_grace_start is None:
                 license_record.offline_grace_start = now
                 db.commit()
             grace_start = license_record.offline_grace_start
-            if grace_start.tzinfo is None:
-                grace_start = grace_start.replace(tzinfo=timezone.utc)
+            from app.core.timeutils import as_utc
+            grace_start = as_utc(grace_start)
             grace_days = (now - grace_start).days
             if grace_days <= max_grace:
                 return {
@@ -730,14 +730,14 @@ def validate_license_at_startup(db: Session) -> dict:
     # Offline mode — check grace period (environment-aware)
     env = license_record.runtime_environment or get_active_environment()
     max_grace = get_environment_grace_days(env)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if license_record.offline_grace_start is None:
         license_record.offline_grace_start = now
         db.commit()
 
     grace_start = license_record.offline_grace_start
-    if grace_start.tzinfo is None:
-        grace_start = grace_start.replace(tzinfo=timezone.utc)
+    from app.core.timeutils import as_utc
+    grace_start = as_utc(grace_start)
     grace_days = (now - grace_start).days
     if grace_days > max_grace:
         return {

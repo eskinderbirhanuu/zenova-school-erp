@@ -11,15 +11,14 @@ These tests use a real in-memory SQLite DB (not MagicMock) to prove:
   2. log_audit tolerates a missing record id (the systemic fix: nullable column),
      so create-paths that cannot flush first degrade gracefully instead of crashing.
 """
-import pytest
 from datetime import date
+
+import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
 from app.models.audit_log import AuditLog
-from app.models.school import School
-from app.models.student import Student
 
 
 @pytest.fixture

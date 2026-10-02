@@ -8,8 +8,9 @@ Gap N2: FCM/APNs push channel. `push_devices` stores per-user device tokens
 for the push relay; `notification_preferences.push_on` gates whether a user
 wants push at all.
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = 'e5f6a7b8c9d0'
 down_revision = '4d6e8f0a2c4e'

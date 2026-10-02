@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_current_user
-from app.core.permissions import require_permission, Permission
-from app.core.pagination import paginate, build_paginated_response
-from app.schemas.event import EventCreate, EventUpdate, EventResponse
+
+from app.api.v1.deps import get_current_user, get_db
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
 from app.models.event import Event
+from app.schemas.event import EventCreate, EventResponse, EventUpdate
 from app.services import event_service
 
 router = APIRouter()

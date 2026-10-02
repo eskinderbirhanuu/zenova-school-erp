@@ -1,12 +1,17 @@
 """Tests for staff service — create, list, get, update, deactivate."""
-from unittest.mock import MagicMock, patch, ANY
-from datetime import datetime, timezone
+from unittest.mock import MagicMock, patch
+
 import pytest
+
+from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
 from app.services.staff_service import (
-    create_staff, list_staff, get_staff_by_user_id,
-    get_staff_by_id, update_staff, deactivate_staff,
+    create_staff,
+    deactivate_staff,
+    get_staff_by_id,
+    get_staff_by_user_id,
+    list_staff,
+    update_staff,
 )
-from app.core.exceptions import NotFoundException, ConflictException, BadRequestException
 
 
 class TestCreateStaff:

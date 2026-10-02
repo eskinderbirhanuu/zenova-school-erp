@@ -1,11 +1,13 @@
 import json
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.models.user import User
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
 from app.models.school_settings import SchoolSettings
-from app.core.permissions import require_permission, Permission
+from app.models.user import User
 from app.schemas.settings import SchoolSettingsUpdate
 
 router = APIRouter(tags=["settings"])

@@ -1,11 +1,12 @@
-import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session, joinedload
+
+from app.core.audit import log_audit
+from app.core.error_codes import ErrorCode
+from app.core.exceptions import ConflictException
 from app.models.corporate_department import CorporateDepartment
 from app.models.corporate_employee import CorporateEmployee
-from app.core.audit import log_audit
-from app.core.exceptions import ConflictException
-from app.core.error_codes import ErrorCode
 
 
 def create_department(
@@ -48,7 +49,7 @@ def update_department(
     for key, val in data.items():
         if val is not None and hasattr(dept, key):
             setattr(dept, key, val)
-    dept.updated_at = datetime.now(timezone.utc)
+    dept.updated_at = datetime.now(UTC)
     log_audit(
         db=db, user_id=user_id or "system",
         table_name="corporate_departments", record_id=dept.id,
@@ -127,7 +128,7 @@ def update_employee(
     for key, val in data.items():
         if val is not None and hasattr(emp, key):
             setattr(emp, key, val)
-    emp.updated_at = datetime.now(timezone.utc)
+    emp.updated_at = datetime.now(UTC)
     log_audit(
         db=db, user_id=user_id or "system",
         table_name="corporate_employees", record_id=emp.id,
@@ -173,11 +174,19 @@ def delete_employee(db: Session, emp_id: str, user_id: str | None = None) -> boo
     ).first()
     if not emp:
         return False
-    emp.deleted_at = datetime.now(timezone.utc)
+    emp.deleted_at = datetime.now(UTC)
+    # Deactivate the linked login account too — a deleted employee must not
+    # keep an active user row (hygiene; the password was random-unusable
+    # anyway for auto-provisioned accounts).
+    from app.models.user import User
+    linked = db.query(User).filter(User.id == emp.user_id).first()
+    if linked is not None:
+        linked.is_active = False
     log_audit(
         db=db, user_id=user_id or "system",
         table_name="corporate_employees", record_id=emp.id,
         action="CORPORATE_EMPLOYEE_DELETED",
+        new_data={"linked_user_deactivated": linked is not None},
     )
     db.commit()
     return True

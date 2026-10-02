@@ -1,11 +1,17 @@
 """Tests for Chapa payment gateway integration."""
-from unittest.mock import MagicMock, patch, ANY
 from decimal import Decimal
+from unittest.mock import ANY, MagicMock, patch
+
 import httpx
 import pytest
+
 from app.services.chapa_service import (
-    ChapaError, initialize_payment, verify_transaction,
-    verify_webhook_signature, _default_chapa_keys, _get_school_chapa_keys,
+    ChapaError,
+    _default_chapa_keys,
+    _get_school_chapa_keys,
+    initialize_payment,
+    verify_transaction,
+    verify_webhook_signature,
 )
 
 
@@ -154,7 +160,8 @@ class TestVerifyTransaction:
 class TestVerifyWebhookSignature:
     def test_valid_signature(self):
         with patch.dict("os.environ", {"CHAPA_SECRET_KEY": "shared-secret"}):
-            import hmac, hashlib
+            import hashlib
+            import hmac
             payload = b'{"event":"charge.success"}'
             expected_sig = hmac.new(b"shared-secret", payload, hashlib.sha256).hexdigest()
             assert verify_webhook_signature(payload, expected_sig)

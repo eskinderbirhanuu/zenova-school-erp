@@ -1,25 +1,23 @@
-import uuid
-import hashlib
-import secrets
-import struct
 import binascii
-from datetime import datetime, timedelta, timezone
+import secrets
+import uuid
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.models.license import License, LicenseType, LicenseStatus
-from app.models.school import School
-from app.models.branch import Branch
-from app.models.user import User
-from app.models.role import Role
-from app.models.academic_year import AcademicYear
-from app.core.security import get_password_hash
+
 from app.core.audit import log_audit
-from app.core.permissions import ROLE_PERMISSIONS
+from app.core.error_codes import ErrorCode
 from app.core.exceptions import (
+    BadRequestException,
     ConflictException,
     NotFoundException,
-    BadRequestException,
 )
-from app.core.error_codes import ErrorCode
+from app.core.security import get_password_hash
+from app.models.branch import Branch
+from app.models.license import License, LicenseStatus, LicenseType
+from app.models.role import Role
+from app.models.school import School
+from app.models.user import User
 
 # ─── Base58 alphabet (no 0/O/I/l to avoid confusion) ─────────────
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
@@ -119,14 +117,12 @@ def verify_license(db: Session, key: str) -> dict:
     if license_record.status == LicenseStatus.EXPIRED:
         return {"valid": False, "message": "License has expired"}
 
-    if license_record.valid_until:
-        valid_until = license_record.valid_until
-        if valid_until.tzinfo is None:
-            valid_until = valid_until.replace(tzinfo=timezone.utc)
-        if valid_until < datetime.now(timezone.utc):
-            license_record.status = LicenseStatus.EXPIRED
-            db.commit()
-            return {"valid": False, "message": "License has expired"}
+    from app.core.timeutils import is_past
+
+    if is_past(license_record.valid_until):
+        license_record.status = LicenseStatus.EXPIRED
+        db.commit()
+        return {"valid": False, "message": "License has expired"}
 
     return {
         "valid": True,
@@ -183,7 +179,7 @@ def create_license(
         raise ConflictException("License key already exists", code=ErrorCode.CONFLICT_LICENSE_EXISTS)
 
     if valid_from is None:
-        valid_from = datetime.now(timezone.utc)
+        valid_from = datetime.now(UTC)
 
     type_enum = LicenseType(license_type.strip().lower())
 
@@ -263,7 +259,7 @@ def create_school(db: Session, name: str, code: str, address: str | None = None,
             license_type=LicenseType.MAIN,
             status=LicenseStatus.ACTIVE,
             school_id=school.id,
-            valid_from=datetime.now(timezone.utc),
+            valid_from=datetime.now(UTC),
         ))
         school.main_license_key = license_key
 

@@ -1,40 +1,52 @@
-import uuid
+import logging
 import secrets
-from datetime import datetime
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.schemas.license import (
-    SetupStatusResponse, ActivateValidateRequest, ActivateValidateResponse,
-    ActivateInitializeRequest, ActivateInitializeResponse,
-    ValidateLicenseTypeRequest, ValidateLicenseTypeResponse,
-    InitializeMainRequest, InitializeMainResponse,
-    InitializeBranchRequest, InitializeBranchResponse,
-    CreateEmployeeRequest, CreateEmployeeResponse,
-    VerifyContactRequest, VerifyContactResponse,
-    ResetPasswordRequest, ResetPasswordResponse,
-    IssueRecoveryCodeRequest, IssueRecoveryCodeResponse,
-)
-from app.services import license_service
-from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
+
+from app.api.v1.deps import get_current_user, rate_limit
+from app.config import settings
+from app.core.audit import log_audit
+from app.core.permissions import Permission, require_permission
 from app.core.security import (
     get_password_hash,
     issue_password_recovery_code,
+    validate_password_strength,
     verify_password,
     verify_password_recovery_code,
-    validate_password_strength,
 )
-from app.config import settings
-from app.api.v1.deps import rate_limit, get_current_user
-from app.services.watermark import watermark_seed_data, set_school_watermark
-from app.core.permissions import require_permission, Permission
-from app.core.audit import log_audit
-from app.models.school import School
+from app.database import get_db
 from app.models.branch import Branch
-from app.models.user import User
+from app.models.license import License, LicenseStatus, LicenseType
 from app.models.role import Role
-from app.models.license import License, LicenseType, LicenseStatus
-import logging
+from app.models.school import School
+from app.models.user import User
+from app.schemas.license import (
+    ActivateInitializeRequest,
+    ActivateInitializeResponse,
+    ActivateValidateRequest,
+    ActivateValidateResponse,
+    CreateEmployeeRequest,
+    CreateEmployeeResponse,
+    InitializeBranchRequest,
+    InitializeBranchResponse,
+    InitializeMainRequest,
+    InitializeMainResponse,
+    IssueRecoveryCodeRequest,
+    IssueRecoveryCodeResponse,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
+    SetupStatusResponse,
+    ValidateLicenseTypeRequest,
+    ValidateLicenseTypeResponse,
+    VerifyContactRequest,
+    VerifyContactResponse,
+)
+from app.services import license_service
+from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
+from app.services.watermark import set_school_watermark, watermark_seed_data
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["activate"])

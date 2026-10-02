@@ -1,8 +1,10 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.models.sync_queue import SyncQueue, SyncStatus
+
 from app.models.sync_inbound import SyncInbound
+from app.models.sync_queue import SyncQueue, SyncStatus
 from app.utils.circuit_breaker import CircuitBreaker
 
 VPS_SYNC_ENABLED = False
@@ -73,7 +75,7 @@ def process_queue(db: Session, limit: int = 50) -> dict:
         try:
             _send_to_vps(entry)
             entry.status = SyncStatus.SYNCED
-            entry.synced_at = datetime.now(timezone.utc)
+            entry.synced_at = datetime.now(UTC)
             synced_count += 1
         except Exception as e:
             entry.status = SyncStatus.FAILED
@@ -104,8 +106,8 @@ def _validate_vps_url_at_connect(vps_url: str) -> str:
 
     Returns the validated URL or raises RuntimeError.
     """
-    from urllib.parse import urlparse
     import socket
+    from urllib.parse import urlparse
 
     parsed = urlparse(vps_url)
     hostname = parsed.hostname
@@ -142,10 +144,11 @@ def _validate_vps_url_at_connect(vps_url: str) -> str:
 
 
 def _send_to_vps(entry: SyncQueue):
-    from app.core import server_identity
-    import hmac
     import hashlib
+    import hmac
     import time
+
+    from app.core import server_identity
 
     identity = server_identity.get_server_identity()
     vps_url = identity.get("vps_url")
@@ -157,8 +160,8 @@ def _send_to_vps(entry: SyncQueue):
 
     _validate_vps_url_at_connect(vps_url)
 
-    import urllib.request
     import urllib.error
+    import urllib.request
 
     server_id = identity.get("server_id", "")
     sync_ts = str(int(time.time()))

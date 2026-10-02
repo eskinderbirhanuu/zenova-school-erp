@@ -1,5 +1,6 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class LoginRequest(BaseModel):
@@ -66,7 +67,8 @@ class MFAVerifyRequest(BaseModel):
 
 
 class MFALoginRequest(BaseModel):
-    mfa_code: str = Field(..., min_length=6, max_length=6)
+    # 6-digit TOTP or an 8-character backup code (token_hex(4))
+    mfa_code: str = Field(..., min_length=6, max_length=12)
     mfa_token: str
 
 

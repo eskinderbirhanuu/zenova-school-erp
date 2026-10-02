@@ -1,18 +1,20 @@
-import hmac
 import hashlib
+import hmac
 import json
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.sync_queue import SyncQueue, SyncStatus
-from app.services import sync_service
-from app.core.server_identity import get_server_identity
 from app.config import settings
+from app.core.permissions import Permission, require_permission
+from app.core.server_identity import get_server_identity
+from app.database import get_db
+from app.models.sync_queue import SyncQueue, SyncStatus
+from app.models.user import User
+from app.services import sync_service
 
 router = APIRouter(tags=["sync"])
 
@@ -93,7 +95,7 @@ def purge_old_sync(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.SETTINGS_MANAGE),
 ):
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    cutoff = datetime.now(UTC) - timedelta(days=days)
     q = db.query(SyncQueue).filter(
         SyncQueue.synced_at.isnot(None),
         SyncQueue.synced_at < cutoff,

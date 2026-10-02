@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone, date
-from sqlalchemy import Column, String, Boolean, Date, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -15,5 +17,5 @@ class AccountingPeriod(Base):
     is_locked = Column(Boolean, default=False)
     locked_by = Column(String(36), ForeignKey("users.id"), nullable=True)
     locked_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

@@ -1,13 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, get_include_deleted
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.schemas.staff import (
-    StaffCreate, StaffUpdate, StaffResponse, StaffListResult,
-)
-from app.services import staff_service, id_service
-from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
 from app.models.user import User
+from app.schemas.staff import (
+    StaffCreate,
+    StaffListResult,
+    StaffResponse,
+    StaffUpdate,
+)
+from app.services import id_service, staff_service
 
 router = APIRouter(tags=["staff"])
 
@@ -17,6 +21,7 @@ def create_staff(
     data: StaffCreate,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STAFF_CREATE),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
     """Create a staff account (DIRECTOR only)"""
     # Tenant scoping: body school_id honored only for SUPER_ADMIN.
@@ -40,7 +45,7 @@ def create_staff(
             school_id=school_id,
             branch_id=branch_id,
             created_by=current_user.id,
-            include_deleted=True,
+            include_deleted=include_deleted,
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
@@ -48,7 +53,6 @@ def create_staff(
     return StaffResponse(
         id=result["profile"].id,
         staff_id=result["profile"].staff_id,
-        user_id=result["user"].id,
         full_name=result["user"].full_name,
         email=result["user"].email,
         phone=result["user"].phone,
@@ -66,8 +70,8 @@ def list_staff(
     role_name: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    include_deleted = current_user.can_include_deleted()
     staff = staff_service.list_staff(db, current_user.school_id, role_name, include_deleted=include_deleted)
     return [StaffListResult(**s) for s in staff]
 
@@ -77,8 +81,8 @@ def get_staff(
     id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    include_deleted = current_user.can_include_deleted()
     result = staff_service.get_staff_by_id(db, id, current_user.school_id, include_deleted=include_deleted)
     if not result:
         raise HTTPException(404, "Staff not found")
@@ -91,8 +95,9 @@ def update_staff(
     data: StaffUpdate,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STAFF_CREATE),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    result = staff_service.update_staff(db, id, current_user.school_id, data, current_user.id, include_deleted=True)
+    result = staff_service.update_staff(db, id, current_user.school_id, data, current_user.id, include_deleted=include_deleted)
     return StaffResponse(**result)
 
 
@@ -101,5 +106,6 @@ def deactivate_staff(
     id: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STAFF_CREATE),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    return staff_service.deactivate_staff(db, id, current_user.school_id, current_user.id, include_deleted=True)
+    return staff_service.deactivate_staff(db, id, current_user.school_id, current_user.id, include_deleted=include_deleted)

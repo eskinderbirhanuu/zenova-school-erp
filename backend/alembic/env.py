@@ -1,9 +1,10 @@
 from logging.config import fileConfig
+
 from sqlalchemy import engine_from_config, pool
+
 from alembic import context
-from app.database import Base
 from app.config import settings
-import app.models
+from app.database import Base
 
 config = context.config
 

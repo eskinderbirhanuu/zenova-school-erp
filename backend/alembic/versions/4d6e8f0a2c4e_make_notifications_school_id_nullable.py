@@ -14,7 +14,6 @@ missing school id never aborts a primary transaction.
 """
 from alembic import op
 
-
 # revision identifiers, used by Alembic.
 revision = '4d6e8f0a2c4e'
 down_revision = '12ab34cd56ef'
