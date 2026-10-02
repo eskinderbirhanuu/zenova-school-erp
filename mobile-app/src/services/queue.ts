@@ -1,8 +1,11 @@
-import * as SecureStore from "expo-secure-store"
+﻿import { kvGet, kvSet, kvDelete } from "./kv"
 import { submitAttendance, type AttendanceBulkItem } from "./teacher"
 import { SessionExpiredError } from "./api"
+import { getSessionSnapshot, isSessionCurrent, scopedStorageKey, type SessionSnapshot } from "./storage"
 
 const QUEUE_KEY = "zenova.pending.attendance"
+let mutations: Promise<unknown> = Promise.resolve()
+const drains = new Map<string, Promise<QueueStatus>>()
 
 export interface PendingAttendance {
   id: string
@@ -18,88 +21,102 @@ export interface QueueStatus {
   error: string
 }
 
-/**
- * Persisted offline queue for attendance actions (APU_SYNC_ARCHITECTURE §3.2).
- * Each queued op carries a server-side idempotency key so replay is at-least-once.
- */
+function mutate<T>(action: () => Promise<T>): Promise<T> {
+  const result = mutations.then(action)
+  mutations = result.catch(() => {})
+  return result
+}
+
+async function requireSession(baseUrl?: string): Promise<SessionSnapshot> {
+  const snapshot = await getSessionSnapshot(baseUrl)
+  if (!snapshot?.scope) throw new SessionExpiredError()
+  return snapshot
+}
+
+async function readQueue(key: string): Promise<PendingAttendance[]> {
+  const raw = await kvGet(key)
+  if (!raw) return []
+  const queue = JSON.parse(raw) as PendingAttendance[]
+  if (!Array.isArray(queue)) throw new Error("Stored attendance queue is invalid")
+  return queue
+}
+
+async function saveQueue(key: string, queue: PendingAttendance[]): Promise<void> {
+  if (queue.length === 0) await kvDelete(key)
+  else await kvSet(key, JSON.stringify(queue))
+}
+
 export async function getPendingAttendance(): Promise<PendingAttendance[]> {
-  try {
-    const raw = await SecureStore.getItemAsync(QUEUE_KEY)
-    return raw ? (JSON.parse(raw) as PendingAttendance[]) : []
-  } catch {
-    return []
-  }
+  const snapshot = await getSessionSnapshot()
+  if (!snapshot?.scope) return []
+  await mutations
+  const queue = await readQueue(scopedStorageKey(QUEUE_KEY, snapshot))
+  return await isSessionCurrent(snapshot) ? queue : []
 }
 
 export async function enqueueAttendance(
   baseUrl: string,
   records: AttendanceBulkItem[],
+  expected?: SessionSnapshot,
 ): Promise<PendingAttendance> {
-  const existing = await getPendingAttendance()
-  const op: PendingAttendance = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-    baseUrl,
-    records,
-    queuedAt: Date.now(),
-    attempts: 0,
-  }
-  await SecureStore.setItemAsync(QUEUE_KEY, JSON.stringify([...existing, op]))
-  return op
+  const snapshot = expected ?? await requireSession(baseUrl)
+  const key = scopedStorageKey(QUEUE_KEY, snapshot)
+  return mutate(async () => {
+    if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
+    const existing = await readQueue(key)
+    const op: PendingAttendance = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      baseUrl: snapshot.schoolUrl,
+      records,
+      queuedAt: Date.now(),
+      attempts: 0,
+    }
+    await saveQueue(key, [...existing, op])
+    return op
+  })
 }
 
-async function saveQueue(queue: PendingAttendance[]): Promise<void> {
-  if (queue.length === 0) {
-    await SecureStore.deleteItemAsync(QUEUE_KEY)
-  } else {
-    await SecureStore.setItemAsync(QUEUE_KEY, JSON.stringify(queue))
-  }
+export async function drainAttendanceQueue(baseUrl: string): Promise<QueueStatus> {
+  const snapshot = await requireSession(baseUrl)
+  const key = scopedStorageKey(QUEUE_KEY, snapshot)
+  const active = drains.get(key)
+  if (active) return active
+  const drain = replay(key, snapshot).finally(() => { drains.delete(key) })
+  drains.set(key, drain)
+  return drain
 }
 
-/**
- * Replay loop (FIFO). 200/201 -> remove; 4xx -> drop (failed, surface last error);
- * SessionExpired -> abort; 5xx/timeout -> keep for the next drain with the
- * caller's backoff (the op's attempts counter is bumped).
- */
-export async function drainAttendanceQueue(
-  baseUrl: string,
-): Promise<QueueStatus> {
-  const queue = await getPendingAttendance()
-  const ops = queue.filter((o) => o.baseUrl === baseUrl)
-  if (ops.length === 0) {
-    return { pending: 0, lastSyncAt: Date.now(), error: "" }
-  }
-
-  const kept: PendingAttendance[] = []
+async function replay(key: string, snapshot: SessionSnapshot): Promise<QueueStatus> {
+  await mutations
+  const ops = await readQueue(key)
   let lastError = ""
   for (const op of ops) {
+    if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
+    let remove = false
     try {
-      const result = await submitAttendance(baseUrl, op.records, op.id)
-      if (result.errors && result.errors.length > 0) {
-        lastError = `Some marks were skipped: ${result.errors[0].reason}`
-      }
-      // success -> drop
+      const result = await submitAttendance(snapshot.schoolUrl, op.records, op.id, snapshot)
+      if (result.errors?.length) lastError = `Some marks were skipped: ${result.errors[0].reason}`
+      remove = true
     } catch (err) {
-      if (err instanceof SessionExpiredError) {
-        throw err
-      }
+      if (err instanceof SessionExpiredError) throw err
       const status = err && typeof err === "object" && "status" in err ? (err as { status?: number }).status : undefined
-      if (status !== undefined && status >= 400 && status < 500) {
-        lastError = err instanceof Error ? err.message : `Replay failed (${status})`
-        // 4xx (other than expired) -> drop, surface error
-      } else {
-        op.attempts += 1
-        kept.push(op)
-        lastError = err instanceof Error ? err.message : "Waiting for connection"
-      }
+      remove = status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429
+      lastError = err instanceof Error ? err.message : "Waiting for connection"
     }
+    await mutate(async () => {
+      const current = await readQueue(key)
+      await saveQueue(key, remove ? current.filter((item) => item.id !== op.id) : current.map((item) => item.id === op.id ? { ...item, attempts: item.attempts + 1 } : item))
+    })
+    if (!remove) break
   }
-
-  const remaining = [...queue.filter((o) => o.baseUrl !== baseUrl), ...kept]
-  await saveQueue(remaining)
-
-  return { pending: kept.length, lastSyncAt: Date.now(), error: lastError }
+  if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
+  return { pending: (await readQueue(key)).length, lastSyncAt: Date.now(), error: lastError }
 }
 
 export async function clearPendingAttendance(): Promise<void> {
-  await saveQueue([])
+  const snapshot = await requireSession()
+  await mutate(async () => {
+    if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
+    await saveQueue(scopedStorageKey(QUEUE_KEY, snapshot), [])
+  })
 }

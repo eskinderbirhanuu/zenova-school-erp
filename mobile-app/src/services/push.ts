@@ -1,7 +1,11 @@
 import { Platform } from "react-native"
 import * as Device from "expo-device"
-import * as Notifications from "expo-notifications"
+import { isRunningInExpoGo } from "expo"
 import { apiDelete, apiGet, apiPost } from "./api"
+
+export function isPushRuntimeSupported(): boolean {
+  return Platform.OS !== "web" && !isRunningInExpoGo()
+}
 
 export interface Features {
   push: boolean
@@ -27,7 +31,9 @@ export async function isPushEnabled(baseUrl: string): Promise<boolean> {
  */
 export async function registerDeviceForPush(baseUrl: string): Promise<void> {
   try {
+    if (!isPushRuntimeSupported()) return
     if (!(await isPushEnabled(baseUrl))) return
+    const Notifications: typeof import("expo-notifications") = require("expo-notifications")
     if (!Device.isDevice) return
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
@@ -57,7 +63,9 @@ export async function registerDeviceForPush(baseUrl: string): Promise<void> {
  */
 export async function unregisterDeviceForPush(baseUrl: string): Promise<void> {
   try {
+    if (!isPushRuntimeSupported()) return
     if (!(await isPushEnabled(baseUrl))) return
+    const Notifications: typeof import("expo-notifications") = require("expo-notifications")
     const token = await Notifications.getDevicePushTokenAsync().catch(() => null)
     if (!token?.data) return
     const raw = typeof token.data === "string" ? token.data : JSON.stringify(token.data)

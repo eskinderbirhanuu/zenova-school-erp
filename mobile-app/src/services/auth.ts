@@ -1,4 +1,13 @@
-import { getStoredRefreshToken, setStoredSession } from "./storage"
+import { clearStoredSession, getSessionGeneration, getSessionSnapshot, isSessionCurrent, normalizeSchoolUrl, rotateStoredSession, setStoredSession, type SessionSnapshot } from "./storage"
+
+async function storeLogin(schoolUrl: string, accessToken: string | null, refreshToken: string | null, generation: number): Promise<void> {
+  if (!accessToken) throw new Error("Login did not return an access token")
+  const res = await fetch(`${schoolUrl}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${accessToken}` } })
+  if (!res.ok) throw new Error("Could not verify account identity")
+  const me = await res.json() as { id?: string; role_name?: string | null }
+  if (typeof me.id !== "string" || !me.id) throw new Error("Account identity is unavailable")
+  await setStoredSession(accessToken, refreshToken, { schoolUrl: normalizeSchoolUrl(schoolUrl), userId: me.id, roleName: me.role_name ?? null }, generation)
+}
 
 export interface LoginResult {
   accessToken: string | null
@@ -46,6 +55,8 @@ export async function login(
   password: string,
   isEmployeeId: boolean,
 ): Promise<LoginResult> {
+  await clearStoredSession()
+  const generation = getSessionGeneration()
   const url = `${schoolUrl}/api/v1/auth/login`
   const res = await fetch(url, {
     method: "POST",
@@ -84,9 +95,7 @@ export async function login(
     }
   }
 
-  if (accessToken) {
-    await setStoredSession(accessToken, refreshToken)
-  }
+  await storeLogin(schoolUrl, accessToken, refreshToken, generation)
 
   return {
     accessToken,
@@ -155,6 +164,7 @@ export async function mfaLogin(
   mfaToken: string,
   code: string,
 ): Promise<{ roleName: string | null }> {
+  const generation = getSessionGeneration()
   const url = `${schoolUrl}/api/v1/auth/mfa/login`
   const res = await fetch(url, {
     method: "POST",
@@ -170,9 +180,7 @@ export async function mfaLogin(
   }
   const accessToken = extractCookie(res.headers, "access_token")
   const refreshToken = extractCookie(res.headers, "refresh_token")
-  if (accessToken) {
-    await setStoredSession(accessToken, refreshToken)
-  }
+  await storeLogin(schoolUrl, accessToken, refreshToken, generation)
   return { roleName: body.role_name ?? null }
 }
 
@@ -180,9 +188,12 @@ export async function mfaLogin(
  * Exchange a refresh token for a fresh access token (token rotation handled
  * server-side). Returns the new access token or null on failure.
  */
-export async function refreshSession(schoolUrl: string): Promise<string | null> {
-  const refreshToken = await getStoredRefreshToken()
-  if (!refreshToken) return null
+export async function refreshSession(schoolUrl: string, expected?: SessionSnapshot): Promise<string | null> {
+  const snapshot = expected ?? await getSessionSnapshot(schoolUrl)
+  if (!snapshot || !await isSessionCurrent(snapshot)) return null
+  const current = await getSessionSnapshot(schoolUrl)
+  if (!current?.refreshToken) return null
+  const refreshToken = current.refreshToken
   const res = await fetch(`${schoolUrl}/api/v1/auth/refresh`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -191,10 +202,9 @@ export async function refreshSession(schoolUrl: string): Promise<string | null> 
   if (!res.ok) return null
   const accessToken = extractCookie(res.headers, "access_token")
   const newRefreshToken = extractCookie(res.headers, "refresh_token")
-  if (accessToken) {
-    await setStoredSession(accessToken, newRefreshToken ?? refreshToken)
-  }
-  return accessToken
+  if (!accessToken || !await isSessionCurrent(snapshot)) return null
+  if (await rotateStoredSession(current, accessToken, newRefreshToken ?? refreshToken)) return accessToken
+  return await isSessionCurrent(snapshot) ? (await getSessionSnapshot(schoolUrl))?.accessToken ?? null : null
 }
 
 export async function apiGet(baseUrl: string, path: string, token: string): Promise<unknown> {

@@ -13,7 +13,8 @@ import { LinearGradient } from "expo-linear-gradient"
 import { searchSchools } from "../services/schools"
 import { resolveSchool, type ResolvedSchool } from "../services/resolve"
 import type { School } from "../services/schools"
-import { setStoredLocalUrl } from "../services/storage"
+import { setStoredLocalUrl, getStoredControlCenterUrl, setStoredControlCenterUrl } from "../services/storage"
+import { controlCenterUrl, setControlCenterUrlOverride, isControlCenterConfigured } from "../config/app"
 import { useI18n } from "../i18n"
 import { colors, gradientColors } from "../theme/colors"
 
@@ -32,7 +33,17 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
   const [resolving, setResolving] = useState(false)
   const [resolveError, setResolveError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [ccInput, setCcInput] = useState("")
+  const [ccSaved, setCcSaved] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    ;(async () => {
+      const storedCc = await getStoredControlCenterUrl()
+      if (storedCc) setCcInput(storedCc)
+    })()
+  }, [])
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -57,6 +68,13 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
   const handleManual = () => {
     if (!manualReady) return
     onSelect(`https://${normalizedManual}`, normalizedManual)
+  }
+
+  const handleSaveCcUrl = async () => {
+    setCcSaved(false)
+    setControlCenterUrlOverride(ccInput)
+    await setStoredControlCenterUrl(ccInput)
+    setCcSaved(true)
   }
 
   const handleResolve = async () => {
@@ -185,6 +203,40 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
           >
             <Text style={styles.buttonText}>{t("continue")}</Text>
           </Pressable>
+
+          <Pressable onPress={() => setShowAdvanced(!showAdvanced)} style={styles.advancedToggle}>
+            <Text style={styles.advancedToggleText}>
+              {showAdvanced ? "▾" : "▸"} {t("advancedSettings")}
+            </Text>
+          </Pressable>
+          {showAdvanced ? (
+            <View>
+              <Text style={styles.advancedLabel}>
+                {t("controlCenterUrl")}
+                {isControlCenterConfigured() ? ` (${controlCenterUrl()})` : ""}
+              </Text>
+              <TextInput
+                value={ccInput}
+                onChangeText={(v) => {
+                  setCcInput(v)
+                  setCcSaved(false)
+                }}
+                placeholder={t("controlCenterPlaceholder")}
+                placeholderTextColor={colors.textSecondary}
+                style={styles.input}
+                autoCorrect={false}
+                autoCapitalize="none"
+                keyboardType="url"
+              />
+              <Pressable
+                onPress={handleSaveCcUrl}
+                style={({ pressed }) => [styles.button, pressed && styles.buttonDim]}
+              >
+                <Text style={styles.buttonText}>{t("saveControlCenter")}</Text>
+              </Pressable>
+              {ccSaved ? <Text style={styles.hint}>{t("controlCenterSaved")}</Text> : null}
+            </View>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </LinearGradient>
@@ -238,6 +290,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 4,
   },
+  advancedToggle: { alignItems: "center", paddingVertical: 10, marginTop: 6 },
+  advancedToggleText: { fontSize: 13, color: colors.textSecondary },
+  advancedLabel: { fontSize: 13, fontWeight: "600", color: colors.textPrimary, marginBottom: 8 },
   buttonDim: { opacity: 0.5 },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 })

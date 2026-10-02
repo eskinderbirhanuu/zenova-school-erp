@@ -3,12 +3,24 @@
  *
  * The Control Center URL is injected at build time via an EXPO_PUBLIC_ env var
  * (e.g. `EXPO_PUBLIC_CONTROL_CENTER_URL=https://cc.zenova.com` in a .env file
- * in this directory). When empty, the app relies on the bundled fallback data
- * and manual school entry.
+ * in this directory). A runtime override (persisted via SecureStore, loaded at
+ * boot) takes precedence — this lets a deployment point the app at its own
+ * Control Center without rebuilding (R5).
  */
-export const CONTROL_CENTER_URL = (process.env.EXPO_PUBLIC_CONTROL_CENTER_URL ?? "").replace(/\/+$/, "")
+let ccOverride = ""
 
-export const isControlCenterConfigured = CONTROL_CENTER_URL.length > 0
+export function setControlCenterUrlOverride(url: string): void {
+  ccOverride = (url ?? "").trim().replace(/\/+$/, "")
+}
+
+export function controlCenterUrl(): string {
+  if (ccOverride) return ccOverride
+  return (process.env.EXPO_PUBLIC_CONTROL_CENTER_URL ?? "").replace(/\/+$/, "")
+}
+
+export function isControlCenterConfigured(): boolean {
+  return controlCenterUrl().length > 0
+}
 
 export const APP_VERSION = "1.0.0"
 

@@ -1,4 +1,4 @@
-import { CONTROL_CENTER_URL, SCHOOLS_FEED_PATH } from "../config/app"
+﻿import { controlCenterUrl, SCHOOLS_FEED_PATH } from "../config/app"
 
 export interface School {
   name: string
@@ -9,15 +9,15 @@ export interface School {
 /**
  * Search for a school on the ZENOVA Control Center.
  * Returns an empty list when the Control Center is not configured or
- * unreachable — the user can still enter a school address manually.
+ * unreachable â€” the user can still enter a school address manually.
  */
 export async function searchSchools(query: string): Promise<School[]> {
-  if (!CONTROL_CENTER_URL) return []
+  if (!controlCenterUrl()) return []
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
     const res = await fetch(
-      `${CONTROL_CENTER_URL}${SCHOOLS_FEED_PATH}?search=${encodeURIComponent(query)}`,
+      `${controlCenterUrl()}${SCHOOLS_FEED_PATH}?search=${encodeURIComponent(query)}`,
       { signal: controller.signal },
     )
     clearTimeout(timer)

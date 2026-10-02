@@ -16,7 +16,8 @@ import { defaultTheme, themeFromBranding, type SchoolTheme } from "./src/theme/c
 import { APP_VERSION } from "./src/config/app"
 import type { ResolvedSchool } from "./src/services/resolve"
 import { pickBaseUrl, probeLocalEndpoint } from "./src/services/resolve"
-import { getStoredLocalUrl } from "./src/services/storage"
+import { getStoredLocalUrl, getStoredControlCenterUrl } from "./src/services/storage"
+import { setControlCenterUrlOverride } from "./src/config/app"
 import { validateSession, clearCsrfCache, SessionExpiredError } from "./src/services/api"
 import { registerDeviceForPush, unregisterDeviceForPush } from "./src/services/push"
 import SchoolSelectScreen from "./src/screens/SchoolSelectScreen"
@@ -31,7 +32,7 @@ import NotificationsScreen from "./src/screens/NotificationsScreen"
 import TeacherPortal from "./src/screens/TeacherPortal"
 import SecurityScreen from "./src/screens/SecurityScreen"
 import { colors } from "./src/theme/colors"
-import { resolveNotificationTarget, resolvePushTarget, type DeepLinkTarget } from "./src/services/deepLink"
+import { resolveNotificationTarget, type DeepLinkTarget } from "./src/services/deepLink"
 import type { Notification } from "./src/services/notifications"
 
 type Stage = "booting" | "school" | "login" | "mfa" | "home" | "portal" | "update"
@@ -67,6 +68,8 @@ function Root() {
 
   useEffect(() => {
     ;(async () => {
+      const storedCcUrl = await getStoredControlCenterUrl()
+      if (storedCcUrl) setControlCenterUrlOverride(storedCcUrl)
       const [storedUrl, storedToken, storedBranding] = await Promise.all([
         getStoredSchoolUrl(),
         getStoredToken(),
@@ -201,7 +204,8 @@ function Root() {
     try {
       const Notifications = require("expo-notifications")
       unsub = Notifications.addNotificationResponseReceivedListener((response: { notification: { request: { content: { data?: Record<string, string | number | boolean | null> } } } }) => {
-        const target = resolvePushTarget(response.notification.request.content.data)
+        const type = response.notification.request.content.data?.type
+        const target = resolveNotificationTarget(roleName, { notification_type: String(type ?? ""), reference_type: "" })
         if (!target) return
         setPortal(target.portal)
         setDeepLink(target)
@@ -213,7 +217,7 @@ function Root() {
     return () => {
       if (unsub) unsub()
     }
-  }, [stage, schoolUrl])
+  }, [stage, schoolUrl, roleName])
 
   return (
     <View style={styles.container}>
