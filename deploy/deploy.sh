@@ -34,8 +34,6 @@ if [ ! -f "$ENV_FILE" ]; then
   exit 1
 fi
 
-set -a; source "$ENV_FILE"; set +a
-
 echo "=== Deploying ZENOVA ($MODE) ==="
 
 if [ "$MODE" != "license" ]; then
@@ -62,7 +60,9 @@ if [ "$MODE" = "school" ]; then
 fi
 
 echo "--- Starting services ---"
-docker compose -f "$COMPOSE_FILE" up -d
+# Use --force-recreate to ensure containers are recreated when image content changes (same tag)
+# Use --env-file to load environment variables for ${VAR:?} interpolation in compose file
+docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --force-recreate
 
 if [ "$MODE" = "school" ] || [ "$MODE" = "cc" ]; then
   echo "--- Waiting for DB ---"
@@ -70,11 +70,11 @@ if [ "$MODE" = "school" ] || [ "$MODE" = "cc" ]; then
   docker compose -f "$COMPOSE_FILE" exec -T db pg_isready -U "${DB_USER:-zenova}"
 
   echo "--- Running migrations ---"
-  docker compose -f "$COMPOSE_FILE" exec -T backend alembic upgrade head || echo "WARN: Migration exit code $?"
+  docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T backend alembic upgrade head || echo "WARN: Migration exit code $?"
 fi
 
 echo ""
 echo "=== Deploy complete! ==="
 echo ""
-echo "To view logs:  docker compose -f $COMPOSE_FILE logs -f"
-echo "To stop:       docker compose -f $COMPOSE_FILE down"
+echo "To view logs:  docker compose -f $COMPOSE_FILE --env-file $ENV_FILE logs -f"
+echo "To stop:       docker compose -f $COMPOSE_FILE --env-file $ENV_FILE down"

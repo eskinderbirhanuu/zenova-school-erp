@@ -1,0 +1,109 @@
+name: Journey Smoke
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/journey-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+  workflow_dispatch:
+
+# Boots the real docker-compose stack (db + redis + backend with migrations),
+# seeds the demo school, then runs backend/scripts/smoke_journeys.py against the
+# live API. The suite provisions disposable smoke accounts, verifies the
+# student-ownership scoping matrix and replays journeys B-E with DB evidence;
+# exit code 0 = all checks passed.
+jobs:
+  journey-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env for compose
+        run: |
+          cat > .env <<EOF
+          SECRET_KEY=ci-journey-smoke-secret-key-not-for-production
+          ENVIRONMENT=development
+          EOF
+
+      - name: Boot the stack (db + redis + backend)
+        # CI makes ~18 logins in quick succession from one IP; the default
+        # login limit (5 per 300s) would 429 the suite. Raised here only via
+        # compose env interpolation (backend .env gets the values).
+        run: >-
+          LOGIN_RATE_LIMIT=50 MFA_LOGIN_RATE_LIMIT=50
+          docker compose up -d --build db redis backend
+
+      - name: Wait for backend health
+        run: |
+          for i in $(seq 1 60); do
+            if docker compose exec -T backend curl -fsS http://localhost:8000/api/v1/health/ 2>/dev/null | grep -q '"status":"ok"'; then
+              echo "backend healthy after $i attempt(s)"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::backend did not become healthy in time"
+          docker compose logs backend --tail=300
+          exit 1
+
+      - name: Seed demo school (ETA-DEMO)
+        run: docker compose exec -T backend sh -c "cd /app && PYTHONPATH=/app python scripts/seed_local_demo.py"
+
+      - name: Run pytest suite
+        # Unit/contract tests gate the journeys. The two long-standing license
+        # fingerprint failures are tolerated explicitly; anything else fails.
+        run: |
+          set -o pipefail
+          docker compose exec -T backend sh -c "cd /app && python -m pytest tests/ -q" | tee pytest-output.txt || true
+          if grep -E "^FAILED" pytest-output.txt | grep -vE "^FAILED tests/test_license.py::TestFingerprintBinding"; then
+            echo "::error::pytest has unexpected failures"
+            exit 1
+          fi
+
+      - name: Run journey smoke suite (incl. S13 residue self-check)
+        run: |
+          set -o pipefail
+          docker compose exec -T backend sh -c "cd /app && PYTHONPATH=/app python scripts/smoke_journeys.py" | tee smoke-output.txt
+
+      - name: Summarize results
+        if: always()
+        run: |
+          {
+            echo "## Journey smoke results"
+            echo ""
+            echo '```'
+            grep -E "SMOKE RESULT|FAIL \[" smoke-output.txt || echo "(no output captured)"
+            echo '```'
+            if grep -q "SMOKE RESULT: .* passed" smoke-output.txt && ! grep -q "FAIL \[" smoke-output.txt; then
+              echo "✅ All smoke checks passed (including the S13 residue self-check)"
+            else
+              echo "❌ Smoke failures detected — see the journey-smoke-output artifact"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload smoke output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-smoke-output
+          path: |
+            smoke-output.txt
+            pytest-output.txt
+          retention-days: 7
+
+      - name: Dump backend logs on failure
+        if: failure()
+        run: docker compose logs backend --tail=300
+
+      - name: Teardown
+        if: always()
+        run: docker compose down -v

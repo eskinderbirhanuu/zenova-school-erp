@@ -86,6 +86,11 @@ Run `python scripts/seed_demo.py` to create all demo accounts (dynamic per-role 
 | [COMPLETED_WORK.md](COMPLETED_WORK.md) | Developers | Full output of AI implementation session |
 | [CUSTOMER.md](CUSTOMER.md) | School Staff | Customer-facing: features, setup, backup, FAQ |
 | [DRY_RUN_CHECKLIST.md](DRY_RUN_CHECKLIST.md) | IT Admins | Production dry-run checklist for deployment verification |
+| [LICENSE_AUDIT.md](LICENSE_AUDIT.md) | Developers | License system audit findings and verification |
+| [CONTROL_CENTER_UI_AUDIT.md](CONTROL_CENTER_UI_AUDIT.md) | Developers | Control Center governance interface audit |
+| [MULTI_SCHOOL_ARCHITECTURE.md](MULTI_SCHOOL_ARCHITECTURE.md) | Developers | Multi-school tenancy model and isolation verification |
+| [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) | Developers | Comprehensive audit status across license, UI, and architecture |
+| [CONTROL_CENTER_IMPLEMENTATION_PLAN.md](CONTROL_CENTER_IMPLEMENTATION_PLAN.md) | Developers | Implementation roadmap, test status, and recommendations |
 
 ## AI Audit Series (GLM-5.2, 2026-06-30)
 

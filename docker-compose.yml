@@ -1,5 +1,7 @@
 x-common-env: &common-env
   ENVIRONMENT: "${ENVIRONMENT:-development}"
+  LOGIN_RATE_LIMIT: "${LOGIN_RATE_LIMIT:-}"
+  MFA_LOGIN_RATE_LIMIT: "${MFA_LOGIN_RATE_LIMIT:-}"
 
 services:
   db:

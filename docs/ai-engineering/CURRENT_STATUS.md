@@ -1,53 +1,87 @@
-# ZENOVA Current Status — 2026-08-24
+# ZENOVA Current Status — 2026-08-25
 
 ## Overview
-- **Project:** ZENOVA School ERP + Control Center
-- **Phase:** Two-IP Architecture Design Complete — Awaiting Physical Server Inspection
-- **Last Updated:** 2026-08-24
+- **Project:** ZENOVA School ERP + Control Center (Org/Demo)
+- **Phase:** Two-IP Deployment — BLOCKED by physical server WiFi and VM kernel instability
+- **Last Updated:** 2026-08-25
 - **Agent:** Autonomous Engineering Agent
 
 ---
 
-## ✅ Completed (Local Analysis)
+## ✅ Completed
 
-### Project Architecture Understanding
-- [x] Full project structure mapped (backend, frontend, control-center, license-server, mobile-app, deploy)
-- [x] Multi-product architecture understood: School ERP (`APP_MODE=school`) + Control Center (`APP_MODE=org`)
-- [x] Deployment configs reviewed: `docker-compose.vps.yml`, `docker-compose.cc.yml`
-- [x] Nginx configs reviewed: `nginx.conf` (school), `nginx.cc.conf` (org)
-- [x] Runtime config system understood: `/runtime-config.js` + `runtime-config.ts` + `proxy.ts` middleware
-- [x] Installer flow understood: `/installer` → `/installer/school` → `/installer/main` (school) vs `/installer/super-admin` (org)
-- [x] License validation flow: School ERP → Control Center `/api/v1/licenses/validate-public`
-
-### Code Quality & Security (from PROJECT_ANALYSIS.md)
-- [x] 380+ backend tests passing
-- [x] Critical security issues fixed (P0): Default SECRET_KEY, unauthenticated sync, path traversal, license-key password reset, audit self-commit, cafeteria race
-- [x] High security issues fixed (P1): Missing auth guards, hardcoded passwords, XSS, nginx healthcheck, Redis password, MFA backup codes
-- [x] Frontend: TypeScript strict, ESLint, standalone Docker output
+### Two-IP Architecture Deployment (Partial)
+- [x] Physical server identified: 192.168.1.6 (now 192.168.1.2 after DHCP swap)
+- [x] VM identified: 192.168.1.7 (static via netplan, MAC pinned 08:00:27:2f:54:3a)
+- [x] VM Org stack deployed at `/home/vboxuser/deploy-org/`:
+  - docker-compose.yml (clean, no IP binding)
+  - nginx-org.conf (APP_MODE=org, listen 80/443)
+  - .env (DB, Redis, APP_MODE=org)
+- [x] VM images loaded: zenova/backend:latest, zenova/frontend:latest, postgres, redis, nginx
+- [x] VM backend/db/redis containers: HEALTHY
+- [x] Physical server School ERP stack: RUNNING (7 containers healthy at 192.168.1.2)
 
 ### Documentation
-- [x] `PROJECT_ANALYSIS.md` created with full architecture review
-- [x] `ZENOVA_TWO_IP_ARCHITECTURE.md` created with complete deployment design
-- [x] Infrastructure docs folder created: `docs/infrastructure/`
+- [x] `PROJECT_ANALYSIS.md` - Full architecture review
+- [x] `ZENOVA_TWO_IP_ARCHITECTURE.md` - Complete deployment design
+- [x] `DEPLOYMENT_STATUS_2026-08-25.md` - This session's detailed status
+- [x] Infrastructure docs folder: `docs/infrastructure/`
 
 ---
 
-## 🔄 In Progress
+## 🚫 BLOCKED (Critical)
 
-### Physical Server Access
-- **Status:** SSH connection timing out (firewall/port issue)
-- **Target:** 192.168.1.6 (Physical Ubuntu Server)
-- **User:** `p` (password `p` per AGENTS.md)
-- **SSH Key:** `~/.ssh/zenova_server` (exists but not authorized)
-- **Blocker:** Cannot run network inspection commands
-- **Action Needed:** Resolve SSH access (firewall rule, port, or console access)
+### 1. Physical Server WiFi DOWN (CRITICAL)
+- **Server**: Physical Ubuntu (pp) at 192.168.1.2 (was 192.168.1.6)
+- **Cause**: `nmcli con mod xo ipv4.method manual ...` then `con down/up` broke WiFi association
+- **Impact**: School ERP completely offline remotely
+- **Fix Required**: Physical console access → `nmcli con up xo` to restore WiFi
+- **Then**: Update `.env.vps` DOMAIN to 192.168.1.6, regenerate SSL, restart nginx
 
-### Network Inspection (Pending SSH)
-- [ ] `ip addr` — Interface name, current IPs
-- [ ] `ip route` — Gateway, subnet
-- [ ] `cat /etc/netplan/*.yaml` — Current netplan config
-- [ ] `docker ps` — Running containers
-- [ ] `ss -tlnp` — Listening ports
+### 2. VM Kernel Soft Lockups (HIGH)
+- **VM**: zenova_final (ubontuu) at 192.168.1.7
+- **Symptom**: `soft lockup - CPU#0 stuck for 24s!` (repeated)
+- **Impact**: SSH connections killed, commands timeout, docker commands hang
+- **Workaround**: Short commands only, retry loops
+- **Status**: backend/db/redis HEALTHY; frontend/nginx in "Created" state (not running)
+
+### 3. VM Frontend/Nginx Not Starting
+- **State**: Containers in "Created" (not running)
+- **Likely**: Config error or resource constraint during startup
+- **Blocked**: Can't check logs reliably due to SSH instability
+
+---
+
+## 📋 Next Steps (Priority Order)
+
+### Physical Server (requires physical console access):
+1. `nmcli con up xo` → restore WiFi (should return to 192.168.1.6)
+2. Update `.env.vps`: `DOMAIN=192.168.1.6`, `DOMAIN_URL=https://192.168.1.6`
+3. Regenerate SSL cert for 192.168.1.6
+4. `docker compose -f /home/p/deploy/docker-compose.vps.yml restart nginx`
+5. Verify: `curl -k https://192.168.1.6/api/v1/health/live`
+
+### VM Org System (when SSH responsive):
+1. Check logs: `docker logs deploy-org-frontend-1` / `docker logs deploy-org-nginx-1`
+2. Start containers: `docker start deploy-org-frontend-1 deploy-org-nginx-1`
+3. Check logs: `docker logs -f deploy-org-frontend-1`
+3. Debug config: Check nginx.conf, frontend env vars
+
+---
+
+## 📁 Files Ready
+- VM: `/home/vboxuser/deploy-org/` (compose, nginx, env)
+- Physical: `/home/p/deploy/` (needs .env.vps update)
+- Images loaded on VM: zenova/backend:latest, zenova/frontend:latest, postgres, redis, nginx
+
+---
+
+## 📚 Documentation Updated
+- `docs/ai-engineering/CURRENT_STATUS.md` (this file)
+- `docs/ai-engineering/DEPLOYMENT_STATUS_2026-08-25.md` (detailed session log)
+- `docs/infrastructure/ZENOVA_TWO_IP_ARCHITECTURE.md` (design doc)
+- `docs/DEPLOYMENT_STATUS_2026-08-25.md` (session log)
+- `DEPLOYMENT_STATUS_2026-08-25.md` (root level copy)
 - [ ] `ufw status` — Firewall rules
 - [ ] Available secondary IP determination
 

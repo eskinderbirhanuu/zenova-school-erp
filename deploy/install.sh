@@ -163,8 +163,10 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-zenova}"]
-      interval: 10s; timeout: 5s; retries: 5
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-zenova} -d ${DB_NAME:-zenova_prod}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   redis:
@@ -174,61 +176,93 @@ services:
       - redisdata:/data
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 10s; timeout: 5s; retries: 5
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   backend:
     image: zenova/backend:${ZENOVA_VERSION:-latest}
     expose: ["8000"]
     environment:
-      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
-      SECRET_KEY: ${SECRET_KEY}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-      ZENOVA_LICENSE_SERVER: ${ZENOVA_LICENSE_SERVER}
-      ZENOVA_API_URL: ${ZENOVA_API_URL}
+      DATABASE_URL: "postgresql://${DB_USER:-zenova}:${DB_PASSWORD:?DB_PASSWORD required}@db:5432/${DB_NAME:-zenova_prod}"
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY required}
+      REDIS_URL: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379/0"
+      ENVIRONMENT: production
+      ALLOWED_ORIGINS: "https://${DOMAIN}"
+      LICENSE_SERVER_URL: ${ZENOVA_LICENSE_SERVER}
+      ZENOVA_LICENSE_KEY: ${ZENOVA_LICENSE_KEY:-}
+      SCHOOL_ID: ${SCHOOL_ID:-}
+      MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
+    entrypoint: ["uvicorn"]
+    command: ["app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/live"]
-      interval: 30s; timeout: 10s; retries: 3; start_period: 30s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   frontend:
     image: zenova/frontend:${ZENOVA_VERSION:-latest}
     expose: ["3000"]
     environment:
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
       ZENOVA_API_URL: ${ZENOVA_API_URL}
       ZENOVA_APP_MODE: ${ZENOVA_APP_MODE:-school}
     depends_on:
       backend: {condition: service_healthy}
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
-      interval: 30s; timeout: 10s; retries: 3; start_period: 30s
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   sync-worker:
     image: zenova/backend:${ZENOVA_VERSION:-latest}
-    command: ["python", "-m", "app.workers.sync_worker"]
+    entrypoint: ["python", "-m", "app.workers.sync_worker", "30"]
+    healthcheck:
+      disable: true
     environment:
-      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
-      SECRET_KEY: ${SECRET_KEY}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      DATABASE_URL: "postgresql://${DB_USER:-zenova}:${DB_PASSWORD:?DB_PASSWORD required}@db:5432/${DB_NAME:-zenova_prod}"
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY required}
+      REDIS_URL: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379/0"
+      ENVIRONMENT: production
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
     restart: unless-stopped
 
   backup-worker:
-    image: zenova/backend:${ZENOVA_VERSION:-latest}
-    command: ["python", "-m", "app.workers.backup_worker"]
+    image: postgres:16-alpine
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        while true; do
+          file="/backups/zenova_$$(date +%Y%m%d_%H%M%S).sql"
+          pg_dump --no-owner --no-acl -f "$$file.tmp"
+          mv "$$file.tmp" "$$file"
+          find /backups -name "zenova_*.sql" -mtime +7 -delete
+          sleep 86400
+        done
+    healthcheck:
+      disable: true
     environment:
-      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
-      SECRET_KEY: ${SECRET_KEY}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      PGHOST: db
+      PGUSER: ${DB_USER:-zenova}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      PGDATABASE: ${DB_NAME:-zenova_prod}
+    volumes:
+      - ./backups:/backups
     depends_on:
       db: {condition: service_healthy}
-      redis: {condition: service_healthy}
     restart: unless-stopped
 
   nginx:
@@ -301,31 +335,26 @@ EOF
 fi
 
 # Start stack
-log "Starting ZENOVA stack..."
-cd "$INSTALL_DIR"
-docker compose -f docker-compose.vps.yml up -d
+log "Validating ZENOVA configuration..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" config --quiet || die "Invalid Compose configuration"
 
 # Wait for DB and run migrations
-log "Waiting for database..."
-sleep 8
-docker compose -f docker-compose.vps.yml exec -T db pg_isready -U "${DB_USER:-zenova}" -d "${DB_NAME:-zenova_prod}" || true
+log "Waiting for database and Redis..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait --wait-timeout 120 db redis || die "Database or Redis failed to become healthy"
 
 log "Running database migrations..."
-docker compose -f docker-compose.vps.yml exec -T backend alembic upgrade head || warn "Migration exited with code $?"
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm --no-deps -T --entrypoint alembic backend upgrade head || die "Database migration failed; application services were not started"
 
 # Wait for services to be healthy
-log "Waiting for services to become healthy..."
-for i in {1..30}; do
-  BACKEND_OK=$(docker compose -f docker-compose.vps.yml ps --format json backend 2>/dev/null | jq -r '.[0].Health // "unknown"' 2>/dev/null || echo "unknown")
-  FRONTEND_OK=$(docker compose -f docker-compose.vps.yml ps --format json frontend 2>/dev/null | jq -r '.[0].Health // "unknown"' 2>/dev/null || echo "unknown")
-  [[ "$BACKEND_OK" == "healthy" && "$FRONTEND_OK" == "healthy" ]] && break
-  sleep 3
-done
+log "Starting ZENOVA stack and waiting for healthy services..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --wait --wait-timeout 180 || die "Services failed to become healthy"
 
 # Verify
 log "Verifying endpoints..."
-curl -fsS "http://localhost:8000/api/v1/health/live" && log "  Backend: OK" || warn "  Backend: not responding"
-curl -fsS "http://localhost:3000/" && log "  Frontend: OK" || warn "  Frontend: not responding"
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T backend curl -fsS --max-time 10 "http://127.0.0.1:8000/api/v1/health/ready" >/dev/null || die "Backend readiness check failed"
+log "  Backend: OK"
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T frontend wget -qO- -T 10 "http://127.0.0.1:3000/" >/dev/null || die "Frontend check failed"
+log "  Frontend: OK"
 
 echo ""
 log "=== ZENOVA School Server Installed ==="
@@ -334,7 +363,7 @@ echo "  URL:        https://$DOMAIN"
 echo "  Installer:  https://$DOMAIN/installer"
 echo "  Login:      https://$DOMAIN/login"
 echo "  Config:     $ENV_FILE"
-echo "  Logs:       docker compose -f $COMPOSE_FILE logs -f"
+echo "  Logs:       docker compose --env-file \"$ENV_FILE\" -f \"$COMPOSE_FILE\" logs -f"
 echo ""
 echo "Next steps:"
 echo "  1. Open https://$DOMAIN in a browser"

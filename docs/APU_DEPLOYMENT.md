@@ -18,7 +18,7 @@
 
 | Env var | Used for | Default in repo |
 |---|---|---|
-| `EXPO_PUBLIC_CONTROL_CENTER_URL` | school resolve + remote config + directory | empty — **must be set at build** |
+| `EXPO_PUBLIC_CONTROL_CENTER_URL` | school resolve + remote config + directory | empty — set via EAS secret / CI env at build: `eas secret:create --name EXPO_PUBLIC_CONTROL_CENTER_URL --value https://<cc-host>` (EAS inlines `EXPO_PUBLIC_*` at bundle time) or a `mobile-app/.env` for local `expo export`/`run:android` |
 | `EXPO_PUBLIC_APP_VERSION` | minimum-version gate | set in `mobile-app/app.json` |
 
 ## 3. Build & install pipeline
@@ -44,8 +44,8 @@ Per-school endpoint + branding should be **runtime data**, not build-time consta
 
 ## 6. Known gaps to close
 
-1. `EXPO_PUBLIC_CONTROL_CENTER_URL` is empty in the repo — set the real URL in the build pipeline (CI secret).
-2. Push notification delivery requires FCM + a webhook from the school backend (see `APU_NOTIFICATIONS.md`) — not implemented.
+1. `EXPO_PUBLIC_CONTROL_CENTER_URL` empty at build is now **OK (R5 closed)** — the app supports a **runtime override**: School Select → Advanced settings → Control Center URL (persisted in SecureStore, applied at boot, takes precedence over the build-time value). EAS secret / CI env (`eas secret:create --name EXPO_PUBLIC_CONTROL_CENTER_URL --value ...`) remains available for pre-configured builds.
+2. Push notification delivery is implemented (FCM relay + WS, see `APU_NOTIFICATIONS.md`) — still requires per-school `FCM_PROJECT_ID`/`FCM_CREDENTIALS_JSON` on the backend and a built APK (push is a no-op in Expo Go/dev).
 3. Automatic OTA updates / EAS Update — not configured.
 4. Test distribution (TestFlight for iOS, internal track) — not configured.
 5. Self-signed LAN certificate trust policy — unresolved (see `APU_NETWORK_ARCHITECTURE.md`).

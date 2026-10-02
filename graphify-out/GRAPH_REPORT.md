@@ -1,16 +1,16 @@
-# Graph Report - ZENOVA  (2026-08-24)
+# Graph Report - ZENOVA  (2026-10-02)
 
 ## Corpus Check
-- 1665 files · ~960,090 words
+- 1784 files · ~1,100,898 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 14220 nodes · 25890 edges · 1178 communities (1020 shown, 158 thin omitted)
-- Extraction: 80% EXTRACTED · 20% INFERRED · 0% AMBIGUOUS · INFERRED: 5117 edges (avg confidence: 0.58)
+- 15553 nodes · 29570 edges · 1268 communities (1100 shown, 168 thin omitted)
+- Extraction: 78% EXTRACTED · 22% INFERRED · 0% AMBIGUOUS · INFERRED: 6407 edges (avg confidence: 0.58)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0a44e84f`
+- Built from commit: `25fc9f19`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -712,9 +712,11 @@
 - [[_COMMUNITY_Community 731|Community 731]]
 - [[_COMMUNITY_Community 732|Community 732]]
 - [[_COMMUNITY_Community 733|Community 733]]
+- [[_COMMUNITY_Community 738|Community 738]]
 - [[_COMMUNITY_Community 739|Community 739]]
 - [[_COMMUNITY_Community 740|Community 740]]
 - [[_COMMUNITY_Community 741|Community 741]]
+- [[_COMMUNITY_Community 747|Community 747]]
 - [[_COMMUNITY_Community 748|Community 748]]
 - [[_COMMUNITY_Community 749|Community 749]]
 - [[_COMMUNITY_Community 750|Community 750]]
@@ -1003,6 +1005,7 @@
 - [[_COMMUNITY_Community 1081|Community 1081]]
 - [[_COMMUNITY_Community 1082|Community 1082]]
 - [[_COMMUNITY_Community 1083|Community 1083]]
+- [[_COMMUNITY_Community 1084|Community 1084]]
 - [[_COMMUNITY_Community 1085|Community 1085]]
 - [[_COMMUNITY_Community 1086|Community 1086]]
 - [[_COMMUNITY_Community 1087|Community 1087]]
@@ -1010,21 +1013,29 @@
 - [[_COMMUNITY_Community 1089|Community 1089]]
 - [[_COMMUNITY_Community 1090|Community 1090]]
 - [[_COMMUNITY_Community 1091|Community 1091]]
-- [[_COMMUNITY_Community 1092|Community 1092]]
 - [[_COMMUNITY_Community 1095|Community 1095]]
 - [[_COMMUNITY_Community 1096|Community 1096]]
 - [[_COMMUNITY_Community 1099|Community 1099]]
 - [[_COMMUNITY_Community 1100|Community 1100]]
+- [[_COMMUNITY_Community 1129|Community 1129]]
+- [[_COMMUNITY_Community 1132|Community 1132]]
+- [[_COMMUNITY_Community 1133|Community 1133]]
 - [[_COMMUNITY_Community 1143|Community 1143]]
+- [[_COMMUNITY_Community 1144|Community 1144]]
 - [[_COMMUNITY_Community 1145|Community 1145]]
 - [[_COMMUNITY_Community 1146|Community 1146]]
+- [[_COMMUNITY_Community 1147|Community 1147]]
 - [[_COMMUNITY_Community 1148|Community 1148]]
 - [[_COMMUNITY_Community 1149|Community 1149]]
 - [[_COMMUNITY_Community 1150|Community 1150]]
 - [[_COMMUNITY_Community 1151|Community 1151]]
 - [[_COMMUNITY_Community 1152|Community 1152]]
+- [[_COMMUNITY_Community 1153|Community 1153]]
+- [[_COMMUNITY_Community 1154|Community 1154]]
 - [[_COMMUNITY_Community 1155|Community 1155]]
+- [[_COMMUNITY_Community 1156|Community 1156]]
 - [[_COMMUNITY_Community 1158|Community 1158]]
+- [[_COMMUNITY_Community 1159|Community 1159]]
 - [[_COMMUNITY_Community 1161|Community 1161]]
 - [[_COMMUNITY_Community 1162|Community 1162]]
 - [[_COMMUNITY_Community 1163|Community 1163]]
@@ -1034,99 +1045,170 @@
 - [[_COMMUNITY_Community 1167|Community 1167]]
 - [[_COMMUNITY_Community 1168|Community 1168]]
 - [[_COMMUNITY_Community 1169|Community 1169]]
+- [[_COMMUNITY_Community 1170|Community 1170]]
 - [[_COMMUNITY_Community 1172|Community 1172]]
 - [[_COMMUNITY_Community 1174|Community 1174]]
 - [[_COMMUNITY_Community 1175|Community 1175]]
 - [[_COMMUNITY_Community 1176|Community 1176]]
 - [[_COMMUNITY_Community 1177|Community 1177]]
 - [[_COMMUNITY_Community 1178|Community 1178]]
+- [[_COMMUNITY_Community 1179|Community 1179]]
+- [[_COMMUNITY_Community 1180|Community 1180]]
 - [[_COMMUNITY_Community 1181|Community 1181]]
 - [[_COMMUNITY_Community 1182|Community 1182]]
+- [[_COMMUNITY_Community 1183|Community 1183]]
+- [[_COMMUNITY_Community 1184|Community 1184]]
+- [[_COMMUNITY_Community 1185|Community 1185]]
+- [[_COMMUNITY_Community 1186|Community 1186]]
+- [[_COMMUNITY_Community 1187|Community 1187]]
 - [[_COMMUNITY_Community 1188|Community 1188]]
+- [[_COMMUNITY_Community 1189|Community 1189]]
 - [[_COMMUNITY_Community 1190|Community 1190]]
 - [[_COMMUNITY_Community 1191|Community 1191]]
 - [[_COMMUNITY_Community 1192|Community 1192]]
+- [[_COMMUNITY_Community 1193|Community 1193]]
+- [[_COMMUNITY_Community 1194|Community 1194]]
+- [[_COMMUNITY_Community 1195|Community 1195]]
+- [[_COMMUNITY_Community 1196|Community 1196]]
+- [[_COMMUNITY_Community 1197|Community 1197]]
+- [[_COMMUNITY_Community 1198|Community 1198]]
+- [[_COMMUNITY_Community 1199|Community 1199]]
+- [[_COMMUNITY_Community 1200|Community 1200]]
+- [[_COMMUNITY_Community 1201|Community 1201]]
+- [[_COMMUNITY_Community 1202|Community 1202]]
+- [[_COMMUNITY_Community 1204|Community 1204]]
+- [[_COMMUNITY_Community 1205|Community 1205]]
+- [[_COMMUNITY_Community 1206|Community 1206]]
+- [[_COMMUNITY_Community 1207|Community 1207]]
+- [[_COMMUNITY_Community 1208|Community 1208]]
+- [[_COMMUNITY_Community 1209|Community 1209]]
+- [[_COMMUNITY_Community 1210|Community 1210]]
+- [[_COMMUNITY_Community 1211|Community 1211]]
+- [[_COMMUNITY_Community 1212|Community 1212]]
+- [[_COMMUNITY_Community 1213|Community 1213]]
+- [[_COMMUNITY_Community 1214|Community 1214]]
+- [[_COMMUNITY_Community 1215|Community 1215]]
+- [[_COMMUNITY_Community 1216|Community 1216]]
+- [[_COMMUNITY_Community 1217|Community 1217]]
+- [[_COMMUNITY_Community 1218|Community 1218]]
+- [[_COMMUNITY_Community 1219|Community 1219]]
+- [[_COMMUNITY_Community 1221|Community 1221]]
+- [[_COMMUNITY_Community 1222|Community 1222]]
+- [[_COMMUNITY_Community 1223|Community 1223]]
+- [[_COMMUNITY_Community 1224|Community 1224]]
+- [[_COMMUNITY_Community 1225|Community 1225]]
+- [[_COMMUNITY_Community 1226|Community 1226]]
+- [[_COMMUNITY_Community 1227|Community 1227]]
+- [[_COMMUNITY_Community 1228|Community 1228]]
+- [[_COMMUNITY_Community 1229|Community 1229]]
+- [[_COMMUNITY_Community 1230|Community 1230]]
+- [[_COMMUNITY_Community 1231|Community 1231]]
+- [[_COMMUNITY_Community 1232|Community 1232]]
+- [[_COMMUNITY_Community 1233|Community 1233]]
+- [[_COMMUNITY_Community 1234|Community 1234]]
+- [[_COMMUNITY_Community 1235|Community 1235]]
+- [[_COMMUNITY_Community 1236|Community 1236]]
+- [[_COMMUNITY_Community 1238|Community 1238]]
+- [[_COMMUNITY_Community 1239|Community 1239]]
+- [[_COMMUNITY_Community 1240|Community 1240]]
+- [[_COMMUNITY_Community 1241|Community 1241]]
+- [[_COMMUNITY_Community 1242|Community 1242]]
+- [[_COMMUNITY_Community 1243|Community 1243]]
+- [[_COMMUNITY_Community 1244|Community 1244]]
+- [[_COMMUNITY_Community 1245|Community 1245]]
+- [[_COMMUNITY_Community 1246|Community 1246]]
+- [[_COMMUNITY_Community 1247|Community 1247]]
+- [[_COMMUNITY_Community 1248|Community 1248]]
+- [[_COMMUNITY_Community 1249|Community 1249]]
+- [[_COMMUNITY_Community 1250|Community 1250]]
+- [[_COMMUNITY_Community 1252|Community 1252]]
+- [[_COMMUNITY_Community 1254|Community 1254]]
+- [[_COMMUNITY_Community 1268|Community 1268]]
+- [[_COMMUNITY_Community 1269|Community 1269]]
+- [[_COMMUNITY_Community 1270|Community 1270]]
+- [[_COMMUNITY_Community 1271|Community 1271]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `User` - 273 edges
-2. `Permission` - 217 edges
-3. `Card` - 215 edges
-4. `CardContent` - 214 edges
+1. `User` - 314 edges
+2. `Permission` - 237 edges
+3. `Card` - 218 edges
+4. `CardContent` - 216 edges
 5. `_()` - 209 edges
-6. `CardHeader` - 198 edges
-7. `CardTitle` - 198 edges
-8. `Button` - 177 edges
-9. `NotFoundException` - 168 edges
-10. `Toast` - 163 edges
+6. `NotFoundException` - 208 edges
+7. `CardHeader` - 203 edges
+8. `CardTitle` - 200 edges
+9. `Button` - 186 edges
+10. `HTTPException` - 183 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Session` --uses--> `LicenseStatus`  [INFERRED]
-  backend/app/services/grace_period_enforcer.py → control-center/backend/app/models/license.py
-- `Announcement` --uses--> `Base`  [INFERRED]
-  backend/app/models/communication.py → control-center/backend/app/database.py
-- `License` --uses--> `Base`  [INFERRED]
-  backend/app/models/license.py → control-center/backend/app/database.py
 - `HTTPAuthorizationCredentials` --uses--> `LoginRequest`  [INFERRED]
   control-center/backend/app/api/v1/endpoints/auth.py → license-server/app/api/v1/endpoints/auth.py
 - `LoginRequest` --uses--> `LoginRequest`  [INFERRED]
   control-center/backend/app/api/v1/endpoints/auth.py → license-server/app/api/v1/endpoints/auth.py
+- `Subscription` --uses--> `Base`  [INFERRED]
+  license-server/app/models/models.py → control-center/backend/app/database.py
+- `get_current_admin()` --calls--> `HTTPException`  [INFERRED]
+  license-server/app/api/v1/endpoints/auth.py → backend/app/main.py
+- `_app()` --calls--> `FastAPI`  [INFERRED]
+  backend/tests/test_health.py → control-center/backend/app/main.py
 
 ## Import Cycles
+- 1-file cycle: `license-server/app/services/license_service.py -> license-server/app/services/license_service.py`
 - 1-file cycle: `control-center/backend/app/main.py -> control-center/backend/app/main.py`
-- 1-file cycle: `backend/app/services/license_service.py -> backend/app/services/license_service.py`
+- 1-file cycle: `backend/app/core/notifications.py -> backend/app/core/notifications.py`
 - 1-file cycle: `backend/app/api/v1/endpoints/attendance.py -> backend/app/api/v1/endpoints/attendance.py`
 - 1-file cycle: `backend/app/api/v1/endpoints/parent_payments.py -> backend/app/api/v1/endpoints/parent_payments.py`
-- 1-file cycle: `backend/app/core/notifications.py -> backend/app/core/notifications.py`
-- 1-file cycle: `backend/app/core/payment_gateway.py -> backend/app/core/payment_gateway.py`
 - 1-file cycle: `backend/app/services/chapa_service.py -> backend/app/services/chapa_service.py`
+- 1-file cycle: `backend/app/core/payment_gateway.py -> backend/app/core/payment_gateway.py`
+- 1-file cycle: `backend/app/core/timeutils.py -> backend/app/core/timeutils.py`
 - 1-file cycle: `backend/app/services/corporate_service.py -> backend/app/services/corporate_service.py`
 - 1-file cycle: `backend/app/services/parent_payment_service.py -> backend/app/services/parent_payment_service.py`
 - 1-file cycle: `backend/app/services/platform_commission_service.py -> backend/app/services/platform_commission_service.py`
+- 1-file cycle: `backend/app/services/procurement_service.py -> backend/app/services/procurement_service.py`
 - 1-file cycle: `backend/app/services/staff_service.py -> backend/app/services/staff_service.py`
 - 1-file cycle: `backend/app/services/teacher_service.py -> backend/app/services/teacher_service.py`
-- 1-file cycle: `license-server/app/services/license_service.py -> license-server/app/services/license_service.py`
 
-## Communities (1178 total, 158 thin omitted)
+## Communities (1268 total, 168 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.06
-Nodes (62): STEPS, MfaFlowProps, EVENT_TYPES, Student, EXPORT_TYPES, actionColors, actionColors, generateLicenseKey() (+54 more)
+Cohesion: 0.05
+Nodes (60): STEPS, SuperAdminAdmins(), MfaFlowProps, EVENT_TYPES, CardData, SubjectGrade, PortalChild, CodeItem (+52 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.05
-Nodes (53): Session, User, Returns (valid, message). Enforce strong passwords., validate_password_strength(), Protocol, Record a password hash and prune old entries beyond the limit., _record_password_history(), admin_generate_temp_password() (+45 more)
+Cohesion: 0.03
+Nodes (102): Session, Session, User, create_access_token(), create_password_reset_token(), create_refresh_token(), issue_password_recovery_code(), Derive a stable secret for recovery-code signing from the app secret key. (+94 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.08
-Nodes (53): Session, GoodsReceipt, PurchaseOrder, PurchaseRequest, approve_payroll(), approve_purchase_request(), assign_fee(), _check_period() (+45 more)
+Cohesion: 0.07
+Nodes (59): Session, PayrollItem, GoodsReceipt, PurchaseOrder, PurchaseOrderItem, PurchaseRequest, A payment made to a supplier against one purchase order.      Completes the pr, SupplierPayment (+51 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.77
-Nodes (30): AcademicYear, AcademicYearCreate, UploadFile, BulkExamResultCreate, BulkPromotionCreate, ClassGradeCreate, ClassGradeUpdate, ClassroomCreate (+22 more)
+Cohesion: 0.63
+Nodes (38): AcademicYear, AcademicYearCreate, UploadFile, PaymentCreate, User, Student, BulkExamResultCreate, BulkPromotionCreate (+30 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.05
-Nodes (99): Decimal, Request, Session, User, Any, Decimal, Payment, Receipt (+91 more)
+Cohesion: 0.12
+Nodes (45): Decimal, PurchaseOrder, Session, JournalEntry, JournalLine, GoodsReceiptLine, How much of one supplier payment settles one purchase order.      Every paymen, SupplierPaymentAllocation (+37 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.09
-Nodes (50): PaymentCreate, Session, User, Session, User, User, Session, UploadFile (+42 more)
+Cohesion: 0.16
+Nodes (31): Session, UploadFile, User, UploadFile, assign_student_nfc(), bulk_import_students(), create_student(), delete_student() (+23 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.11
 Nodes (22): DashboardView(), FinanceView(), formatMoney(), PortalView, styles, Assignment, AssignmentItem, AssignmentsResponse (+14 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.09
-Nodes (17): datetime, Session, create_staff(), deactivate_staff(), get_staff_by_id(), get_staff_by_user_id(), list_staff(), Create staff (User + StaffProfile) (+9 more)
+Cohesion: 0.16
+Nodes (36): AuthContext, PurchaseOrder, Session, create_po(), get_po(), _line_payload(), list_pos(), list_supplier_payments() (+28 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.11
-Nodes (44): Session, Session, log_audit(), log_audit_and_commit(), Add an audit row to the current session. Does NOT commit — caller owns the trans, Add an audit row and commit immediately. Use only when the caller has no open tr, bulk_create_exam_results(), bulk_promote_students() (+36 more)
+Cohesion: 0.12
+Nodes (42): Session, log_audit(), Add an audit row to the current session. Does NOT commit — caller owns the trans, Classroom, bulk_promote_students(), check_timetable_conflicts(), create_academic_year(), create_class_grade() (+34 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.04
-Nodes (47): Session, NotFoundException, InventoryCategory, InventoryItem, StockMovement, Supplier, create_category(), create_item() (+39 more)
+Cohesion: 0.06
+Nodes (26): auto_patch_license_server(), base58_encode(), crc32_checksum(), generate_mock_license_key(), mock_generate_license_on_server(), Encode bytes to Base58 string., Return 8-char CRC-32 hex checksum., Generate a valid v2 license key for testing. (+18 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.04
@@ -1137,12 +1219,12 @@ Cohesion: 0.06
 Nodes (35): 10. Overall Assessment, 1. Scope and Methodology, 2. Coverage Summary, 3. Aggregate Scores by Layer, 4.1 Security — Hardcoded JWT Secret in `settings.py`, 4.2 Security — `eval()` in `uid_hash.py`, 4.3 Security — Weak Password Hashing, 4.4 Architecture — Duplicate Auth Dependencies (+27 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.06
-Nodes (35): LicenseResponse, public_school_branding(), Public: Get school name + logo for login page (no auth required), ActivateInitializeRequest, ActivateInitializeResponse, ActivateValidateRequest, ActivateValidateResponse, BranchCreateRequest (+27 more)
+Cohesion: 0.67
+Nodes (3): public_school_branding(), Public: Get school name + logo for login page (no auth required), SchoolBrandingResponse
 
 ### Community 13 - "Community 13"
 Cohesion: 0.02
-Nodes (100): License, Session, Session, _enforce_grace_periods(), DeviceChangeRequest, get_license_public_key(), Return the RSA public key PEM for license signature verification., DeviceChangeRequest (+92 more)
+Nodes (95): _start_sync_worker(), startup(), Session, _archive_device_changes(), start_scheduler(), get_license_public_key(), Return the RSA public key PEM for license signature verification., main() (+87 more)
 
 ### Community 14 - "Community 14"
 Cohesion: 0.07
@@ -1162,7 +1244,7 @@ Nodes (28): Alerting Thresholds, Backup (automated daily), Backup disk full, Com
 
 ### Community 18 - "Community 18"
 Cohesion: 0.10
-Nodes (17): RoleGuard(), ADMIN_NAV, AUDITOR_NAV, CAFETERIA_NAV, CORPORATE_NAV, FINANCE_NAV, HR_NAV, LIBRARY_NAV (+9 more)
+Nodes (19): RoleGuard(), ADMIN_NAV, AUDITOR_NAV, CAFETERIA_NAV, CORPORATE_NAV, DIRECTOR_NAV, FINANCE_NAV, HR_NAV (+11 more)
 
 ### Community 19 - "Community 19"
 Cohesion: 0.15
@@ -1174,7 +1256,7 @@ Nodes (23): cleanUpNextTick(), drainQueue(), escapeBraces(), expandTop(), expect
 
 ### Community 21 - "Community 21"
 Cohesion: 0.03
-Nodes (143): AnimatedBackground(), DynamicAnimatedBackground, AnimationProps, FadeIn, FadeInUp, ScaleIn, stagger, StaggerContainer() (+135 more)
+Nodes (121): AnimatedBackground(), DynamicAnimatedBackground, AnimationProps, FadeIn, FadeInUp, ScaleIn, stagger, StaggerContainer() (+113 more)
 
 ### Community 22 - "Community 22"
 Cohesion: 0.17
@@ -1189,40 +1271,40 @@ Cohesion: 0.09
 Nodes (21): 1. In-process, 2. Local-substitutable, 3. Remote but owned (Ports & Adapters), 4. True external (Mock), Deepening, Dependency categories, Seam discipline, Testing strategy: replace, don't layer (+13 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.07
-Nodes (28): 2026-07-01 — Session 2: Phase 2 Hardening (7 Items), 2026-07-01 — Session 3: Sync, Trusted Networks, Enqueue, 2026-07-01 — Session 4: IDOR Audit, Indexes, Monitoring, Conflict Resolution, 2026-07-01 — Session 5: Background Worker, IDOR Sweep, Documentation, 75 DB tables received deleted_at, Alembic chain synchronized, Completed Work, Composite indexes (15) (+20 more)
+Cohesion: 0.05
+Nodes (40): 2026-07-01 — Session 1: DeepSeek V4 Flash Implementation (11 Tasks), 2026-07-01 — Session 2: Phase 2 Hardening (7 Items), 2026-07-01 — Session 3: Sync, Trusted Networks, Enqueue, 2026-07-01 — Session 4: IDOR Audit, Indexes, Monitoring, Conflict Resolution, 2026-07-01 — Session 5: Background Worker, IDOR Sweep, Documentation, 75 DB tables received deleted_at, Alembic chain synchronized, Completed Work (+32 more)
 
 ### Community 26 - "Community 26"
 Cohesion: 0.04
-Nodes (95): BaseModel, installer_status(), installer_whoami(), OrderCreate, OrderItemCreate, OrderResponse, OrderStatusUpdate, ProductCreate (+87 more)
+Nodes (81): BaseModel, AccountCreate, AccountResponse, AccountUpdate, BudgetCreate, BudgetItemCreate, BudgetItemResponse, BudgetResponse (+73 more)
 
 ### Community 27 - "Community 27"
-Cohesion: 0.06
-Nodes (29): Request, Session, User, Request, Response, get_auth_context(), get_current_user(), Core authentication dependencies — safe for use from other core modules without (+21 more)
+Cohesion: 0.03
+Nodes (78): app_exception_handler(), CSRFMiddleware, _ensure_schema(), global_exception_handler(), http_exception_handler(), on_startup(), ping(), ZENOVA License Server — Cloud License Management API  Manages school registratio (+70 more)
 
 ### Community 28 - "Community 28"
-Cohesion: 0.04
-Nodes (44): app_exception_handler(), CSRFMiddleware, global_exception_handler(), http_exception_handler(), lifespan(), Automatically set tenant context for authenticated requests.          Extracts s, Centralized handler for all application-level exceptions., Handler for plain HTTPException (not subclasses already caught above). (+36 more)
+Cohesion: 0.06
+Nodes (32): AcademicYearCreate, AcademicYearResponse, AcademicYearUpdate, BulkExamResultCreate, BulkPromotionCreate, ClassGradeCreate, ClassGradeResponse, ClassGradeUpdate (+24 more)
 
 ### Community 29 - "Community 29"
 Cohesion: 0.07
-Nodes (40): create_license(), get_license(), list_licenses(), Session, User, DeviceChangeReviewRequest, activate_license(), approve_device_change_request() (+32 more)
+Nodes (29): 1.1 Row-Level Security Middleware, 1.2 Payment Race Condition Protection, 1.3 RSA Key Externalization, 1.4 Token Type Validation, 2.1 Database Index Migration, 2.2 N+1 Query Fixes, 2.3 Permission Check Optimization, 2.4 Refund Authorization (+21 more)
 
 ### Community 30 - "Community 30"
 Cohesion: 0.09
 Nodes (19): ADR Format, Numbering, Optional sections, Template, What qualifies, When to offer an ADR, CONTEXT.md Format, Rules (+11 more)
 
 ### Community 31 - "Community 31"
-Cohesion: 0.07
-Nodes (50): Request, Session, User, Session, User, Session, Decimal, Session (+42 more)
+Cohesion: 0.08
+Nodes (44): Session, User, Session, Decimal, Session, Session, daily_revenue_report(), monthly_revenue_report() (+36 more)
 
 ### Community 32 - "Community 32"
 Cohesion: 0.05
 Nodes (38): 1.1 WebGL animated background rendered on every authenticated page, 1.2 Dashboards render hardcoded demo data, 1.3 Recharts `ResponsiveContainer` instances + many `<Area>` series on each dashboard, §1 — Performance (the headline issues), 2.1 Two parallel navigation systems (drift risk), 2.2 Breadcrumbs are path-segment based, not semantic, 2.3 Command palette is nav-only, 2.4 Director sidebar duplicates all module nav (+30 more)
 
 ### Community 33 - "Community 33"
-Cohesion: 0.11
-Nodes (43): Session, Session, Session, CardPrintRequest, EmployeeCard, ImageReader, CardPrintRequest, CorporateEmployee (+35 more)
+Cohesion: 0.07
+Nodes (67): Session, Session, Parent, Session, Student, datetime, Session, Canvas (+59 more)
 
 ### Community 34 - "Community 34"
 Cohesion: 0.17
@@ -1253,16 +1335,16 @@ Cohesion: 0.09
 Nodes (25): DesignSystemGenerator, _detect_page_type(), format_ascii_box(), format_markdown(), format_master_md(), format_page_override_md(), generate_design_system(), _generate_intelligent_overrides() (+17 more)
 
 ### Community 42 - "Community 42"
-Cohesion: 0.36
-Nodes (3): create_payment_session(), Create a new payment session for online payment., TestCreatePaymentSession
+Cohesion: 0.14
+Nodes (16): _build_control(), HeartbeatPayload, license_heartbeat(), license_ping(), license_school_verify(), License authority endpoints — served by ZENOVA org (super-admin) servers so scho, Derive remote-control directives from the school's license state.      Suspended, Health probe used by `_can_reach_license_server`. (+8 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.05
-Nodes (28): date, Session, Attendance, LeaveBalance, LeaveType, approve_leave(), bulk_mark_attendance(), create_contract() (+20 more)
+Cohesion: 0.19
+Nodes (25): AnnouncementCreate, Session, _ensure_notification_prefs(), get_notification_preferences(), list_messages(), list_notifications(), mark_all_read(), mark_message_read() (+17 more)
 
 ### Community 44 - "Community 44"
-Cohesion: 0.21
-Nodes (12): Session, Session, create_event(), delete_event(), update_event(), EventCreate, EventUpdate, Event (+4 more)
+Cohesion: 0.16
+Nodes (7): mark_attendance(), update_attendance(), MockAttendanceData, Tests for attendance service — mark, bulk, update, get., TestMarkAttendance, TestUpdateAttendance, TestAttendance
 
 ### Community 45 - "Community 45"
 Cohesion: 0.08
@@ -1273,28 +1355,28 @@ Cohesion: 0.12
 Nodes (16): aliases, components, hooks, lib, ui, utils, iconLibrary, rsc (+8 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.10
-Nodes (23): ChildCard(), formatMoney(), InvoicesView(), PayFlow(), PortalView, ReceiptsView(), styles, apiGet() (+15 more)
+Cohesion: 0.09
+Nodes (23): ChildCard(), formatMoney(), InvoicesView(), ParentPortal(), PayFlow(), PortalView, ReceiptsView(), styles (+15 more)
 
 ### Community 48 - "Community 48"
 Cohesion: 0.08
 Nodes (23): Changed: `branches` (add `parent_branch_id`), Changed: `role_permissions` (add scope support), Changed: `users` (add `department_id`), Database Tables (New + Changed), Entity Definitions, Executive Summary, Key Design Principle: Everything Is Configurable, Module Registry (+15 more)
 
 ### Community 49 - "Community 49"
-Cohesion: 0.25
-Nodes (5): EmptyState(), EmptyStateProps, FieldProps, GenericDetailCard(), GenericDetailCardProps
+Cohesion: 0.58
+Nodes (22): Request, ResetPasswordRequest, Response, Session, User, _alert_new_device(), mfa_disable(), mfa_regenerate_backup_codes() (+14 more)
 
 ### Community 50 - "Community 50"
 Cohesion: 0.14
 Nodes (13): 1. Backend Setup, 2. License Server Setup (Optional), 3. Frontend Setup, 4. Running Tests, 5. Project Structure, 6. Common Workflows, 7. Architecture Overview, 8. Code Conventions (+5 more)
 
 ### Community 51 - "Community 51"
-Cohesion: 0.13
-Nodes (35): AssignGradeRequest, AssignSectionRequest, Session, User, assign_teacher_grade(), assign_teacher_nfc(), assign_teacher_section(), assign_teacher_subjects() (+27 more)
+Cohesion: 0.17
+Nodes (29): AssignGradeRequest, AssignSectionRequest, Session, User, assign_teacher_grade(), assign_teacher_nfc(), assign_teacher_section(), assign_teacher_subjects() (+21 more)
 
 ### Community 52 - "Community 52"
-Cohesion: 0.24
-Nodes (12): Session, Book, BookBorrowing, BookCategory, borrow_book(), create_book(), create_category(), get_books() (+4 more)
+Cohesion: 0.05
+Nodes (103): Session, User, Session, User, Session, User, HTTPException, Session (+95 more)
 
 ### Community 53 - "Community 53"
 Cohesion: 0.10
@@ -1314,19 +1396,19 @@ Nodes (17): 1. Alembic Migration Orphan Branches, 2. SQLAlchemy 2.x `get_table_n
 
 ### Community 57 - "Community 57"
 Cohesion: 0.10
-Nodes (19): Any, Decimal, Session, PaymentGatewayConfig, ChapaError, _default_chapa_keys(), _get_headers(), _get_school_chapa_keys() (+11 more)
+Nodes (20): dependencies, lucide-react, next, react, react-dom, recharts, devDependencies, autoprefixer (+12 more)
 
 ### Community 58 - "Community 58"
 Cohesion: 0.01
-Nodes (283): AdminAcademicYears(), SuperAdminAdmins(), AnnouncementsPage(), ZenovaLanding(), StudentAssignmentsPage(), SuperAdminBackups(), AdminBranches(), SuperAdminBranches() (+275 more)
+Nodes (291): AdminAcademicYears(), AnnouncementsPage(), ZenovaLanding(), StudentAssignmentsPage(), SuperAdminBackups(), AdminBranches(), SuperAdminBranches(), BudgetsPage() (+283 more)
 
 ### Community 59 - "Community 59"
-Cohesion: 0.07
-Nodes (24): Session, Announcement, Message, Notification, create_announcement(), get_announcements(), get_messages(), get_notifications() (+16 more)
+Cohesion: 0.14
+Nodes (9): bulk_create_exam_results(), send_notification(), Regression: Notification.school_id NOT NULL but never populated -> 500 after com, Defensive: caller may omit school_id (super-admin/system) — column is nullable n, TestSendNotificationSchoolId, Gap N3 — WebSocket notification push must reach PARENT/STUDENT.      The WS endp, The WS handler validates token type + sub + active user — no permission gate., TestN3WsPushForAllRoles (+1 more)
 
 ### Community 60 - "Community 60"
-Cohesion: 0.09
-Nodes (17): DynamicGradientMeshBackground, ActivateLicensePage(), ActivateAdminPage(), MfaFlow(), Logo, LogoProps, LogoVariant, useInstallerStatus() (+9 more)
+Cohesion: 0.76
+Nodes (30): AccountCreate, AccountUpdate, PaymentCreate, UploadFile, BudgetCreate, BudgetItemCreate, FeeAssignmentCreate, FeeStructureCreate (+22 more)
 
 ### Community 61 - "Community 61"
 Cohesion: 0.05
@@ -1345,24 +1427,24 @@ Cohesion: 0.05
 Nodes (36): §1 — App Structure, §2.1 — Service antipatterns, §2.2 — Service layering, §2 — Service Layer, §3.1 — Standalone sync worker (`workers/sync_worker.py`), §3.2 — In-process sync worker (`main.py:_start_sync_worker`), §3.3 — APScheduler (`core/scheduler.py`), §3.4 — Recommendation (+28 more)
 
 ### Community 65 - "Community 65"
-Cohesion: 0.11
-Nodes (47): Session, User, BulkAssignItem, CardPrintRequestCreate, Session, create_license(), deactivate_license(), generate_license_key_endpoint() (+39 more)
+Cohesion: 0.13
+Nodes (36): NfcAssignRequest, Session, User, Session, BulkAssignItem, CardPrintRequestCreate, assign_employee_card(), assign_parent_card() (+28 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.18
-Nodes (26): AuthContext, Session, AuthContext, Consolidated authentication context — user + permissions + shortcuts.          P, create_category(), create_item(), create_supplier(), delete_category() (+18 more)
+Cohesion: 0.17
+Nodes (15): Response, activate_license_on_server(), generate_license_on_server(), get_license_server_token(), list_school_licenses_on_server(), _make_authenticated_request(), License Server client for Control Center., Get admin token from license server. (+7 more)
 
 ### Community 67 - "Community 67"
 Cohesion: 0.31
 Nodes (7): date, Session, _handle_parent(), Full student registration: student + parent(s) + QR + audit, Smart parent linking: search first, create if not found, register_student(), RegistrationResult
 
 ### Community 68 - "Community 68"
-Cohesion: 0.55
-Nodes (31): AccountCreate, AccountUpdate, BudgetCreate, BudgetItemCreate, FeeAssignmentCreate, FeeStructureCreate, FeeTypeCreate, FeeTypeUpdate (+23 more)
+Cohesion: 0.07
+Nodes (26): Architecture Impact, Documents Created, Files Modified Summary, Fix 1: Tenant Isolation Middleware (P0 — SEC-MT-001), Fix 2: Payment Race Condition Protection (P0 — FIN-001), Fix 3: RSA Key Externalization (P0 — LIC-002), Fix 4: X-Forwarded-For Spoofing Prevention (P1 — SEC-AUTH-002), Fix 5: Permission Check Optimization (P1 — ARCH-001) (+18 more)
 
 ### Community 69 - "Community 69"
 Cohesion: 0.08
-Nodes (76): TokenResponse, login(), LoginRequest, Request, ResetPasswordRequest, Response, Session, User (+68 more)
+Nodes (28): Request, get_client_ip(), get_user_agent(), _ip_in_networks(), _is_token_blacklisted(), Core authentication dependencies — safe for use from other core modules without, Get the real client IP address.      Security: Only trust X-Forwarded-For when t, require_csrf() (+20 more)
 
 ### Community 70 - "Community 70"
 Cohesion: 0.28
@@ -1389,16 +1471,16 @@ Cohesion: 0.09
 Nodes (22): Access URLs, Automatic (recommended), Backup, Browser Support, Daily Operations, Default Login, Emergency, FAQ (+14 more)
 
 ### Community 76 - "Community 76"
-Cohesion: 0.07
-Nodes (54): Session, Query, build_paginated_response(), paginate(), list_exam_types(), list_events(), approve_payroll(), approve_purchase_request() (+46 more)
+Cohesion: 0.06
+Nodes (60): Session, Query, BytesIO, build_paginated_response(), paginate(), list_audit_logs(), list_events(), approve_journal_entry() (+52 more)
 
 ### Community 77 - "Community 77"
 Cohesion: 0.10
 Nodes (19): Creating Roles Via UI, Default Roles, Department-Scoped Role Assignment, Example: Building a Role, Executive Summary, Problem 1: Roles Are Hardcoded, Problem 2: Roles Are Global Per School, Problem 3: No Role Hierarchy (+11 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.29
-Nodes (10): canAccessRoute(), getBestDashboard(), PUBLIC_ROUTES, ROLE_DASHBOARD, ROLE_PREFIXES, ROLE_PRIORITY, checkSetupComplete(), config (+2 more)
+Cohesion: 0.13
+Nodes (16): canAccessRoute(), getBestDashboard(), PUBLIC_ROUTES, ROLE_DASHBOARD, ROLE_PREFIXES, ROLE_PRIORITY, ROUTE_GROUP_ACCESS, checkSetupComplete() (+8 more)
 
 ### Community 79 - "Community 79"
 Cohesion: 0.07
@@ -1423,6 +1505,10 @@ Nodes (16): 10. Dependencies / assumptions / risks / unresolved, 1. WHAT are we 
 ### Community 84 - "Community 84"
 Cohesion: 0.19
 Nodes (10): deprecationWarning(), finish(), globSync(), inflight(), isArray(), isIgnored(), ownProp(), readdirCb() (+2 more)
+
+### Community 85 - "Community 85"
+Cohesion: 0.07
+Nodes (5): CardsSkeleton(), InlineSpinner(), LoadingState(), Skeleton(), SkeletonText()
 
 ### Community 86 - "Community 86"
 Cohesion: 0.12
@@ -1457,7 +1543,7 @@ Cohesion: 0.12
 Nodes (16): 5.10 Subscribe to Derived State, 5.11 Use Functional setState Updates, 5.12 Use Lazy State Initialization, 5.13 Use Transitions for Non-Urgent Updates, 5.14 Use useDeferredValue for Expensive Derived Renders, 5.15 Use useRef for Transient Values, 5.1 Calculate Derived State During Rendering, 5.2 Defer State Reads to Usage Point (+8 more)
 
 ### Community 94 - "Community 94"
-Cohesion: 0.20
+Cohesion: 0.19
 Nodes (14): Add forensic watermark to all API responses., watermark_middleware(), decrypt_watermark(), encrypt_watermark(), get_honeytokens_for_school(), get_watermark(), identify_school_from_honeytoken(), Simple XOR-based watermark encryption for response headers. (+6 more)
 
 ### Community 95 - "Community 95"
@@ -1465,8 +1551,8 @@ Cohesion: 0.07
 Nodes (26): §1 — Critical Vulnerabilities, §2 — High-Risk Vulnerabilities, §3 — Medium / Hardening, §4 — Areas Reviewed & Verdict, Security Audit — ZENOVA School ERP, Vulnerability 1.1 — Unauthenticated cloud→local sync ingestion, Vulnerability 1.2 — Path traversal in backup download & delete, Vulnerability 1.3 — License key = universal account-takeover token (+18 more)
 
 ### Community 96 - "Community 96"
-Cohesion: 0.06
-Nodes (32): AcademicYearCreate, AcademicYearResponse, AcademicYearUpdate, BulkExamResultCreate, BulkPromotionCreate, ClassGradeCreate, ClassGradeResponse, ClassGradeUpdate (+24 more)
+Cohesion: 0.04
+Nodes (36): Session, User, Request, Session, User, Session, _backfill_tpm_data(), _daily_fee_calculation() (+28 more)
 
 ### Community 97 - "Community 97"
 Cohesion: 0.08
@@ -1517,20 +1603,20 @@ Cohesion: 0.09
 Nodes (22): artifacts, backtrace, backtraceGraph, commands, files, nodes, compileGroups, dependencies (+14 more)
 
 ### Community 120 - "Community 120"
-Cohesion: 0.09
-Nodes (22): artifacts, backtrace, backtraceGraph, commands, files, nodes, compileGroups, dependencies (+14 more)
+Cohesion: 0.05
+Nodes (50): ABC, Decimal, Session, User, Any, Decimal, Session, Any (+42 more)
 
 ### Community 121 - "Community 121"
-Cohesion: 0.12
-Nodes (18): User, _cache_role_permissions(), get_role_permissions_from_db(), get_user_permissions(), has_all_roles(), has_any_role(), has_permission(), invalidate_role_permissions_cache() (+10 more)
+Cohesion: 0.26
+Nodes (13): Session, create_category(), create_item(), create_supplier(), delete_category(), delete_supplier(), get_categories(), get_items() (+5 more)
 
 ### Community 122 - "Community 122"
 Cohesion: 0.15
 Nodes (15): BM25, detect_domain(), _load_csv(), Lowercase, split, remove punctuation, filter short words, Build BM25 index from documents, Score all documents against query, Load CSV and return list of dicts, Core search function using BM25 (+7 more)
 
 ### Community 123 - "Community 123"
-Cohesion: 0.11
-Nodes (26): ErrorState(), formatAge(), FreshnessBadge(), LoadingState(), PortalScreen(), PortalScreenProps, SectionCard(), styles (+18 more)
+Cohesion: 0.18
+Nodes (11): Phase, SecurityScreen(), styles, ApiError, SessionExpiredError, mfaDisable(), mfaRegenerateBackupCodes(), mfaSetup() (+3 more)
 
 ### Community 124 - "Community 124"
 Cohesion: 0.13
@@ -1557,8 +1643,8 @@ Cohesion: 0.09
 Nodes (22): 10. `caption` rendered outside `<table>`, 11. KPI value uses gradient `bg-clip-text`, 12. Command palette focus not restored, 13. Role accent hues used for text, 14. Large monolithic page components, 15. Director module duplicates each department, 16. No form-validation library, 17. No frontend test suite (+14 more)
 
 ### Community 130 - "Community 130"
-Cohesion: 0.09
-Nodes (10): _make_db(), Tenant isolation tests — verify School A cannot access School B data. Tests veri, TestAcademicIsolation, TestBulkPromoteIsolation, TestFinanceIsolation, TestHRIsolation, TestNFCCardIsolation, TestParentIsolation (+2 more)
+Cohesion: 0.08
+Nodes (11): get_performance_reviews(), _make_db(), Tenant isolation tests — verify School A cannot access School B data. Tests veri, TestAcademicIsolation, TestBulkPromoteIsolation, TestFinanceIsolation, TestHRIsolation, TestNFCCardIsolation (+3 more)
 
 ### Community 131 - "Community 131"
 Cohesion: 0.09
@@ -1589,8 +1675,8 @@ Cohesion: 0.10
 Nodes (19): ADMIN (Level 80), AUDITOR (Level 40), CAFETERIA (Level 50), DIRECTOR (Level 60), FINANCE (Level 50), HR (Level 50), INVENTORY (Level 50), LIBRARY (Level 50) (+11 more)
 
 ### Community 138 - "Community 138"
-Cohesion: 0.08
-Nodes (21): datetime, Session, ConflictException, assign_grade(), assign_section(), create_teacher(), get_teacher_by_user_id(), list_teachers() (+13 more)
+Cohesion: 0.06
+Nodes (14): Tests for NFC v2 service — assign, scan, print requests., TestAssignEmployeeCard, TestAssignParentCard, TestAssignStaffCard, TestAssignStudentCard, TestCardPrintRequests, TestGetEmployeeByCard, TestGetParentByCard (+6 more)
 
 ### Community 139 - "Community 139"
 Cohesion: 0.08
@@ -1649,8 +1735,8 @@ Cohesion: 0.12
 Nodes (16): 10. `backend/app/services/id_service.py`, 11. `backend/app/api/v1/endpoints/auth.py` + `services/auth_service.py`, 12. `backend/app/api/v1/endpoints/students.py` (and similar), 13. `backend/app/core/security.py:15`, 14. `backend/app/main.py` (middleware order), 15. Tests, 1. `backend/app/core/audit.py`, 2. `backend/app/core/permissions.py` + `deps.py` (+8 more)
 
 ### Community 153 - "Community 153"
-Cohesion: 0.09
-Nodes (28): AttendanceBulkItem, datetime, Session, User, UploadFile, BytesIO, _attendance_window_open(), export_attendance() (+20 more)
+Cohesion: 0.12
+Nodes (23): datetime, Session, User, _attendance_window_open(), export_attendance(), mark_attendance_bulk(), _notify_absence(), _now_ethiopia() (+15 more)
 
 ### Community 154 - "Community 154"
 Cohesion: 0.16
@@ -1665,8 +1751,8 @@ Cohesion: 0.17
 Nodes (11): 10. Assumptions & risks, 1. Classification legend, 2. Authentication, 3. Notifications & messages, 4. Finance (Parent), 5. Student, 6. Teacher, 7. School resolution & network (+3 more)
 
 ### Community 157 - "Community 157"
-Cohesion: 0.08
-Nodes (25): 1. First-time Server Setup, 2. Environment Configuration, 3. Deploy, 4. SSL Certificate (VPS only), Auto-start (systemd), Automated (built-in), Backup & Restore, Cloud Backup (optional) (+17 more)
+Cohesion: 0.06
+Nodes (33): 1. First-time Server Setup, 2. Environment Configuration, 3. Deploy, 4. Runtime Config (nginx-served), 4. SSL Certificate (VPS only), 5. SSL Certificate (VPS only), 6. License Activation, Auto-start (systemd) (+25 more)
 
 ### Community 158 - "Community 158"
 Cohesion: 0.12
@@ -1701,8 +1787,8 @@ Cohesion: 0.13
 Nodes (14): Bottleneck 10 — `log_audit` issues an extra COMMIT per mutation, Bottleneck 11 — `get_client_ip`/`decode_token` overhead per request, Bottleneck 12 — License status re-validation may block startup/requests, Bottleneck 1 — N+1 query explosion in student transcript, Bottleneck 2 — Parent dashboard issues ~7 queries per child, Bottleneck 3 — `trial_balance` runs one sub-query per account, Bottleneck 4 — COUNT()-based sequence numbers race and scan, Bottleneck 5 — Export endpoints load everything into memory (+6 more)
 
 ### Community 166 - "Community 166"
-Cohesion: 0.33
-Nodes (6): has_c_extension(), Wrapper around the compiled C validation extension.  If the C extension (coreval, Verify a .lic file. Returns 0 on success, -1 on failure., Pure-Python fallback., verify_lic_file(), _verify_lic_py()
+Cohesion: 0.03
+Nodes (63): - 192.168.1.101/24    # NEW: Organization IP, - 192.168.1.6/24      # Current primary (keep!), addresses:, addresses: [8.8.8.8, 1.1.1.1], Allow both IPs for required ports only, Apply: sudo netplan apply, - backend: 127.0.0.1:8000, - backend: 127.0.0.1:8001 (+55 more)
 
 ### Community 167 - "Community 167"
 Cohesion: 0.14
@@ -1713,8 +1799,8 @@ Cohesion: 0.14
 Nodes (13): 1. ✅ Config Hardening & Startup Fix, 2. ✅ Pagination & Query Optimization, 3. ✅ Audit Logging Transaction Fix, 4. ✅ Redis/Rate-Limit Hardening, 5. ✅ Docker Dev/Prod Separation, 6. ✅ All Tests Passing, ZENOVA Codebase Review — Completed Improvements, መካከለኛ ቅድሚያ (Medium Priority) (+5 more)
 
 ### Community 169 - "Community 169"
-Cohesion: 0.08
-Nodes (21): ABC, Any, Decimal, Session, Any, Session, BasePaymentGateway, ChapaPaymentGateway (+13 more)
+Cohesion: 0.05
+Nodes (79): Request, Session, Any, Decimal, Payment, Receipt, Session, Payment (+71 more)
 
 ### Community 170 - "Community 170"
 Cohesion: 0.14
@@ -1725,8 +1811,8 @@ Cohesion: 0.14
 Nodes (13): 1. Token Blacklist Called on Creation — `auth.py` (CRITICAL), 2. Wildcard CORS Overrides Strict Config — `main.py`, 3. Hard Delete in `academic_service.py`, 4. 54+ Models Missing `deleted_at`, 5. Missing Audit Log Parameters, Code Review Findings, Contradictions Found, Critical Issues (Must Fix) (+5 more)
 
 ### Community 172 - "Community 172"
-Cohesion: 0.15
-Nodes (7): mark_attendance(), update_attendance(), MockAttendanceData, Tests for attendance service — mark, bulk, update, get., TestMarkAttendance, TestUpdateAttendance, TestAttendance
+Cohesion: 0.06
+Nodes (34): 10.1 Network Failure, 10.2 Service Failure, 10.3 Database Recovery, 10.4 Complete Reset (Destructive), 10. Recovery Procedures, 11. Deployment Order, 12. Critical Rules, 1. Physical Server Specification (+26 more)
 
 ### Community 173 - "Community 173"
 Cohesion: 0.15
@@ -1762,7 +1848,7 @@ Nodes (19): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModu
 
 ### Community 181 - "Community 181"
 Cohesion: 0.04
-Nodes (91): ActivateInitializeRequest, ActivateValidateRequest, InitializeBranchRequest, InitializeMainRequest, ResetPasswordRequest, Session, User, Session (+83 more)
+Nodes (188): ActivateInitializeRequest, ActivateValidateRequest, AttendanceBulkItem, InitializeBranchRequest, InitializeMainRequest, ResetPasswordRequest, Session, User (+180 more)
 
 ### Community 182 - "Community 182"
 Cohesion: 0.08
@@ -1785,8 +1871,8 @@ Cohesion: 0.08
 Nodes (25): 10 — LICENSE SYSTEM AUDIT, Anti-Tamper, Cloud License Server, Current Implementation, Environment Detection, Estimated Difficulty, Executive Summary, Hardware Fingerprinting (8 Components) (+17 more)
 
 ### Community 187 - "Community 187"
-Cohesion: 0.13
-Nodes (21): Session, Request, Session, Session, User, _backup_status(), health_check(), readyz() (+13 more)
+Cohesion: 0.04
+Nodes (44): _ensure_customer_branding_columns(), init_db(), Idempotently add branding columns to an existing customers table.      create_al, lifespan(), Session, User, Session, User (+36 more)
 
 ### Community 188 - "Community 188"
 Cohesion: 0.51
@@ -1797,8 +1883,8 @@ Cohesion: 0.13
 Nodes (14): Architecture Review, File Reviewed, Final Score, Issue 1 — `is_superuser` Bypasses All Permission Checks, Issue 2 — `_ROLE_PERMISSION_VALUES` Uses `vars(Permission)` Introspection, Issue 3 — `require_permission` Returns the Entire User on Success, Issue 4 — `require_server_role` Doesn't Check User Authentication, Issue 5 — No Granular Permission Hierarchy or Inheritance (+6 more)
 
 ### Community 190 - "Community 190"
-Cohesion: 0.13
-Nodes (21): useCachedResource(), useI18n(), AnnouncementsScreen(), NotificationsScreen(), ParentView(), AssignmentsView(), DocumentsView(), ExamsView() (+13 more)
+Cohesion: 0.08
+Nodes (41): ErrorState(), formatAge(), FreshnessBadge(), LoadingState(), PortalScreen(), SectionCard(), styles, CachedResource (+33 more)
 
 ### Community 191 - "Community 191"
 Cohesion: 0.22
@@ -1825,8 +1911,8 @@ Cohesion: 0.22
 Nodes (8): graphify reference: extra exports and benchmark, Step 6b - Wiki (only if --wiki flag), Step 7 - Neo4j export (only if --neo4j or --neo4j-push flag), Step 7a - FalkorDB export (only if --falkordb or --falkordb-push flag), Step 7b - SVG export (only if --svg flag), Step 7c - GraphML export (only if --graphml flag), Step 7d - MCP server (only if --mcp flag), Step 8 - Token reduction benchmark (only if total_words > 5000)
 
 ### Community 197 - "Community 197"
-Cohesion: 0.09
-Nodes (26): generate_fingerprint(), generate_sync_secret(), get_server_identity(), is_already_registered(), save_server_identity(), Path, build_linux(), build_windows() (+18 more)
+Cohesion: 0.19
+Nodes (15): Session, ConflictLog, Records sync conflicts that require manual resolution., Tracks received sync payloads from peer servers for deduplication., SyncInbound, apply_sync_payload(), enqueue_sync(), get_queue_stats() (+7 more)
 
 ### Community 198 - "Community 198"
 Cohesion: 0.07
@@ -1845,8 +1931,8 @@ Cohesion: 0.25
 Nodes (7): 1. Readiness Score, 2. Critical Blockers (must fix before any production deploy), 3. High-Risk Areas (fix before scale, block before "many schools"), 4. Recommended Improvements (hardening, not blockers), 5. Deployment Checklist (operator-facing), 6. Verdict, Production Readiness Report — ZENOVA School ERP
 
 ### Community 203 - "Community 203"
-Cohesion: 0.26
-Nodes (17): Session, BookCategoryCreate, BookCreate, BookUpdate, BorrowingCreate, borrow_book(), create_book(), create_category() (+9 more)
+Cohesion: 0.21
+Nodes (14): create_access_token(), login(), LoginRequest, Request, _check_rate_limit(), _clear_login_failures(), _client_ip(), Constant-time credential verification.      Supports two password storage modes: (+6 more)
 
 ### Community 205 - "Community 205"
 Cohesion: 0.15
@@ -1909,8 +1995,8 @@ Cohesion: 0.40
 Nodes (5): 5.1 Academic, 5.2 Financial, 5.3 HR, 5.4 Library, 5. Missing Business Rules
 
 ### Community 221 - "Community 221"
-Cohesion: 0.16
-Nodes (25): LicenseActivateRequest, LicenseActivateResponse, LicenseKeyGenerate, LicenseVerifyRequest, LicenseVerifyResponse, LoginRequest, SchoolRegister, SchoolResponse (+17 more)
+Cohesion: 0.19
+Nodes (22): LicenseActivateRequest, LicenseActivateResponse, LicenseKeyGenerate, LicenseVerifyRequest, LicenseVerifyResponse, SchoolRegister, SchoolResponse, activate() (+14 more)
 
 ### Community 222 - "Community 222"
 Cohesion: 0.43
@@ -2005,8 +2091,8 @@ Cohesion: 0.50
 Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphify reference: incremental update and cluster-only
 
 ### Community 246 - "Community 246"
-Cohesion: 0.09
-Nodes (44): Session, bulk_create_exam_results(), bulk_promote_students(), check_conflicts(), create_academic_year(), create_class(), create_classroom(), create_exam() (+36 more)
+Cohesion: 0.07
+Nodes (55): Session, bulk_create_exam_results(), bulk_promote_students(), check_conflicts(), create_academic_year(), create_class(), create_classroom(), create_exam() (+47 more)
 
 ### Community 247 - "Community 247"
 Cohesion: 0.13
@@ -2049,16 +2135,16 @@ Cohesion: 0.29
 Nodes (6): Architecture, Components, Customer Deployment, Quick Start (Development), Version, ZENOVA School ERP
 
 ### Community 276 - "Community 276"
-Cohesion: 0.20
-Nodes (5): ROLE_ACCENT, RoleAccent, NavItem, NavSection, Separator
+Cohesion: 0.22
+Nodes (4): ROLE_ACCENT, RoleAccent, NavItem, NavSection
 
 ### Community 277 - "Community 277"
 Cohesion: 0.19
 Nodes (3): Tests for RBAC — permission definitions, role mappings, has_permission., TestHasPermission, TestPermissionDefinitions
 
 ### Community 278 - "Community 278"
-Cohesion: 0.06
-Nodes (14): Tests for NFC v2 service — assign, scan, print requests., TestAssignEmployeeCard, TestAssignParentCard, TestAssignStaffCard, TestAssignStudentCard, TestCardPrintRequests, TestGetEmployeeByCard, TestGetParentByCard (+6 more)
+Cohesion: 0.21
+Nodes (27): check(), csrf_headers(), items_of(), journey_bulk_and_student_cards(), journey_cafeteria(), journey_corporate(), journey_corporate_cards(), journey_finance() (+19 more)
 
 ### Community 279 - "Community 279"
 Cohesion: 0.25
@@ -2121,8 +2207,8 @@ Cohesion: 0.10
 Nodes (20): Backend Protection, Build Script (existing: `scripts/build-coreval.py`), C Extension Compilation (coreval.c → .pyd), Compilation Options, Critical Files to Protect, Current State, Expected Output, Implementation Plan (+12 more)
 
 ### Community 294 - "Community 294"
-Cohesion: 0.15
-Nodes (15): BillingPage(), DirectorCafeteria(), CafeteriaDashboard(), DirectorFinance(), useAccounts(), useCafeteriaOrders(), useCafeteriaProducts(), useInvoices() (+7 more)
+Cohesion: 0.09
+Nodes (22): 1. Physical Server WiFi (CRITICAL), 2. VM Kernel Soft Lockups (HIGH), 3. VM Frontend/Nginx Not Starting, Blocker Analysis, Commands to Run When Access Restored, Current Network State, Documentation Updates Needed, Executive Summary (+14 more)
 
 ### Community 295 - "Community 295"
 Cohesion: 0.10
@@ -2173,16 +2259,12 @@ Cohesion: 0.14
 Nodes (13): Cross-Cutting, P0 — Critical (Must Fix Before Launch), P1 — High Priority (Next Release), P2 — Medium Priority (Sprint+1), P3 — Low Priority (Backlog), Payment System — Backend Bugs (🟢 Fixed), Payment System Features, Payment System — Remaining Critical Bugs (⚪ Pending) (+5 more)
 
 ### Community 307 - "Community 307"
-Cohesion: 0.04
-Nodes (45): Session, User, Session, User, verify_password(), list_audit_logs(), AuditLog, PasswordHistory (+37 more)
+Cohesion: 0.17
+Nodes (4): decode_token(), Try RS256 first, fall back to HS256 for backward compatibility., TestTokenManagement, TestTokenLifecycle
 
 ### Community 308 - "Community 308"
-Cohesion: 0.07
-Nodes (25): record_payment(), process_chapa_payment(), Process Chapa payment callback., _make_db(), _make_invoice(), Verify with_for_update is called on the PaymentSession query., Verify that a second callback with the same Chapa reference is rejected., Verify that a session with status != 'pending' is rejected. (+17 more)
-
-### Community 309 - "Community 309"
-Cohesion: 0.08
-Nodes (23): Session, _backfill_tpm_data(), main(), CLI script to backfill tpm_sealed_data for existing licenses.  Usage:     python, backfill_tpm_sealed_data(), Backfill tpm_sealed_data for existing licenses that have machine_fingerprint but, _get_machine_key(), is_tpm_available() (+15 more)
+Cohesion: 0.06
+Nodes (24): process_chapa_payment(), Process Chapa payment callback., _make_db(), _make_invoice(), A foreign invoice id (different school) must be rejected, not         silently a, Verify with_for_update is called on the PaymentSession query., Verify that a second callback with the same Chapa reference is rejected., Verify that a session with status != 'pending' is rejected. (+16 more)
 
 ### Community 310 - "Community 310"
 Cohesion: 0.09
@@ -2197,12 +2279,12 @@ Cohesion: 0.13
 Nodes (30): a(), Ae(), B(), Bo(), Br(), ci(), dr(), e() (+22 more)
 
 ### Community 313 - "Community 313"
-Cohesion: 0.26
-Nodes (11): Session, CafeteriaOrder, CafeteriaOrderItem, CafeteriaProduct, create_order(), create_product(), delete_product(), get_orders() (+3 more)
+Cohesion: 0.07
+Nodes (28): 1. SSH Access to Physical Server Blocked, 2. Outdated .env.vps Configuration, 3. Secondary IP Not Allocated, Application, Architecture Understanding, Documentation Created/Updated, Files Changed (Local), Fixes Applied (Design Level) (+20 more)
 
 ### Community 314 - "Community 314"
 Cohesion: 0.03
-Nodes (68): MONTHS, PlatformAdminPage(), CardPrintingPage(), CardData, ReportCardDetailPage(), SubjectGrade, CodeItem, alertBadgeClass (+60 more)
+Nodes (101): MONTHS, PlatformAdminPage(), FinanceApprovalsPage(), alertBadgeClass, AlertCenterCardProps, alertColorMap, alertIcons, AlertItem (+93 more)
 
 ### Community 315 - "Community 315"
 Cohesion: 0.18
@@ -2213,12 +2295,12 @@ Cohesion: 0.18
 Nodes (11): 6.10 የፀረ-ስርቂ ጥበቃ (Anti-Piracy), 6.1 የፍቃድ አይነቶች, 6.2 የፍቃድ ቁልፍ ቅርፀት, 6.3 የሃርድዌር አሻራ (Hardware Fingerprinting), 6.4 የመስመር ውጭ የጸጋ ጊዜ, 6.5 TPM ውህደት, 6.6 የተጠቃሚ ማረጋገጫ (Authentication), 6.7 የፍቃድ አሰጣጥ (RBAC) (+3 more)
 
 ### Community 317 - "Community 317"
-Cohesion: 0.48
-Nodes (6): Session, get_attendance_summary(), get_grade_distribution(), get_overview_totals(), get_staff_distribution(), get_trends()
+Cohesion: 0.19
+Nodes (12): Session, Session, _jsonable(), log_audit_and_commit(), Best-effort conversion of ORM values into JSON-serializable primitives.      Aud, Add an audit row and commit immediately. Use only when the caller has no open tr, create_product(), delete_product() (+4 more)
 
 ### Community 318 - "Community 318"
-Cohesion: 0.17
-Nodes (10): Session, User, get_settings(), update_settings(), SchoolSettings, SchoolSettingsPayload, SchoolSettingsUpdate, SchoolSettingsUpdate (+2 more)
+Cohesion: 0.24
+Nodes (4): SchoolSettingsPayload, SchoolSettingsUpdate, Tests for settings endpoint — schema validation, unknown keys rejection., TestSchoolSettingsSchema
 
 ### Community 319 - "Community 319"
 Cohesion: 0.20
@@ -2337,8 +2419,8 @@ Cohesion: 0.25
 Nodes (7): Card Tiers, Card UID Format, Deployment Notes, NFC Hardware Recommendations, Premium — MIFARE DESFire EV2/EV3, Recommended Readers, Standard — MIFARE Classic 1K (S50)
 
 ### Community 348 - "Community 348"
-Cohesion: 0.25
-Nodes (8): AdminAudit(), DirectorAudit(), SuperAdminAudit(), AuditorDashboard(), useAuditLogs(), AuditorLogs(), AuditorReports(), AuditorSecurity()
+Cohesion: 0.09
+Nodes (22): artifacts, backtrace, backtraceGraph, commands, files, nodes, compileGroups, dependencies (+14 more)
 
 ### Community 349 - "Community 349"
 Cohesion: 0.13
@@ -2397,8 +2479,8 @@ Cohesion: 0.11
 Nodes (18): 14 — TESTING AUDIT, Additional Test Files (not in `tests/` directory), Current Implementation, Estimated Difficulty, Executive Summary, High, Issues, Low (+10 more)
 
 ### Community 374 - "Community 374"
-Cohesion: 0.05
-Nodes (62): Base, _ensure_customer_branding_columns(), init_db(), Idempotently add branding columns to an existing customers table.      create_al, heartbeat(), ping(), ZENOVA License Server — Cloud License Management API  Manages school registratio, Used by local school servers to check connectivity. (+54 more)
+Cohesion: 0.23
+Nodes (11): create_school_token(), _gen(), School-binding enforcement tests for the license server.  Verifies the core mu, schools/register must still auto-create a trial license (regression)., test_generate_persists_school_code(), test_register_school_auto_license_keeps_working(), test_school_cannot_claim_another_schools_unbound_license(), test_school_verify_rejects_license_bound_to_another_school() (+3 more)
 
 ### Community 375 - "Community 375"
 Cohesion: 0.11
@@ -2437,8 +2519,8 @@ Cohesion: 0.14
 Nodes (13): File Reviewed, Final Score, Issue 1 — `_compute_dashboard_overview` Has Heavy Duplication, Issue 2 — `recent_activity` Limit Is Hardcoded, Issue 3 — `dashboard_trends` Runs 3+ Aggregate Queries, Issue 4 — Grade/Staff/Attendance/Analytics Endpoints Have No Permission Check, Issue 5 — Overview Cached at 60s but Trend Data Is Re-Computed Per Request, Issue 6 — Alert Severity Levels Are Not Documented in Schema (+5 more)
 
 ### Community 385 - "Community 385"
-Cohesion: 0.25
-Nodes (12): Session, User, _build_attendance_summary(), _build_fees(), _build_grades(), get_linked_student_ids(), parent_invoices(), parent_make_payment() (+4 more)
+Cohesion: 0.15
+Nodes (19): Session, User, _build_attendance_summary(), _build_fees(), _build_grades(), get_linked_student_ids(), parent_invoices(), parent_make_payment() (+11 more)
 
 ### Community 386 - "Community 386"
 Cohesion: 0.15
@@ -2449,8 +2531,8 @@ Cohesion: 0.14
 Nodes (13): File Reviewed, Final Score, Issue 1 — Student Document Upload Saves to Local Filesystem, Issue 2 — Document Delete Doesn't Verify Ownership, Issue 3 — Transcript Batch-Load Architecture Is Good, Issue 4 — Bulk Import JSON Creates Students Without Transaction, Issue 5 — Excel Import/Export Tenant Scoping Correct, Issue 6 — Document Upload Does Not Validate File Type or Size (+5 more)
 
 ### Community 388 - "Community 388"
-Cohesion: 0.11
-Nodes (18): dependencies, lucide-react, next, react, react-dom, recharts, devDependencies, tailwindcss (+10 more)
+Cohesion: 0.25
+Nodes (7): list_device_tokens(), register_device_token(), _require_push_enabled(), unregister_device_token(), _make_user(), TestDeviceTokenEndpoints, TestPreferencePushFlag
 
 ### Community 389 - "Community 389"
 Cohesion: 0.17
@@ -2477,12 +2559,12 @@ Cohesion: 0.20
 Nodes (10): Brute-Force Protection, Current Implementation, JWT Tokens, Login Methods, Multi-Factor Authentication (MFA), Password Management, Refresh Token Rotation + Reuse Detection, Self-Registration (+2 more)
 
 ### Community 395 - "Community 395"
-Cohesion: 0.38
-Nodes (8): Session, SupportTicket, create_ticket(), generate_ticket_number(), get_ticket(), get_ticket_counts(), list_tickets(), update_ticket()
+Cohesion: 0.50
+Nodes (7): Session, create_ticket(), generate_ticket_number(), get_ticket(), get_ticket_counts(), list_tickets(), update_ticket()
 
 ### Community 396 - "Community 396"
-Cohesion: 0.22
-Nodes (12): Session, QRCode, QRCode, generate_card_qr_png(), Generate a QR code PNG image containing the card UID., _decrypt_token(), _generate_encrypted_token(), generate_qr() (+4 more)
+Cohesion: 0.09
+Nodes (22): artifacts, backtrace, backtraceGraph, commands, files, nodes, compileGroups, dependencies (+14 more)
 
 ### Community 397 - "Community 397"
 Cohesion: 0.22
@@ -2493,8 +2575,8 @@ Cohesion: 0.14
 Nodes (13): File Reviewed, Final Score, Issue 1 — Default Password "changeme123" Hardcoded, Issue 2 — Indentation Inconsistency on Lines 42-43, Issue 3 — `update_teacher` Has No Permission Check, Issue 4 — `assign_teacher_subjects` Uses Set for Existing Subjects, Issue 5 — `get_my_students` Grade Map Is Constructed with `grades.get(s.grade_id, s.grade_id or "")`, Issue 6 — No Pagination on List Endpoints (+5 more)
 
 ### Community 399 - "Community 399"
-Cohesion: 0.12
-Nodes (26): Session, User, create_parent(), delete_parent(), get_parent(), get_parent_id_card(), link_parent(), list_parents() (+18 more)
+Cohesion: 0.18
+Nodes (22): NFCAssignRequest, Session, User, Session, assign_nfc(), get_nfc_card(), get_nfc_history(), update_nfc_status() (+14 more)
 
 ### Community 400 - "Community 400"
 Cohesion: 0.13
@@ -2533,8 +2615,8 @@ Cohesion: 0.15
 Nodes (12): 1. WHAT are we building?, 2. WHY, 3.1 Flow, 3.2 Resolve response shape (verified, `control-center/backend/app/api/v1/endpoints/partners.py`), 3.3 Remote config (version gates), 3. HOW it works (verified), 4. APU app behavior, 5. Local / LAN endpoint (implemented — 2026-08-09) (+4 more)
 
 ### Community 409 - "Community 409"
-Cohesion: 0.12
-Nodes (15): LoginRequest, TokenResponse, ForgotPasswordRequest, LoginAuditResponse, MFABackupCodesResponse, MFABootstrapSetupRequest, MFABootstrapVerifyRequest, MFADisableRequest (+7 more)
+Cohesion: 0.13
+Nodes (14): ForgotPasswordRequest, LoginAuditResponse, LoginRequest, MFABackupCodesResponse, MFABootstrapSetupRequest, MFABootstrapVerifyRequest, MFADisableRequest, MFALoginRequest (+6 more)
 
 ### Community 410 - "Community 410"
 Cohesion: 0.14
@@ -2557,8 +2639,8 @@ Cohesion: 0.25
 Nodes (7): Alertmanager, Grafana Dashboard, Key Panels, Log Aggregation (Loki + Promtail), Monitoring Setup, Quick Start (Docker Compose), Uptime Monitoring
 
 ### Community 415 - "Community 415"
-Cohesion: 0.14
-Nodes (20): _sync_worker_loop(), Session, User, Session, list_conflicts(), resolve_conflict(), ConflictLog, Records sync conflicts that require manual resolution. (+12 more)
+Cohesion: 0.08
+Nodes (25): 1. Fix: Timetable page auth (Security), 2. Fix: NFC broadcast async bug (Critical Bug), 3. Fix: Frontend security headers (Security), 4. Fix: Global 403 handler (UX), 5. Fix: Super-admin login error messages (UX), 6. Fix: Hardcoded CORS IP (Security), 7. Fix: Duplicate config field (Bug), 8. Analysis: lucide-react version (False Positive) (+17 more)
 
 ### Community 422 - "Community 422"
 Cohesion: 0.14
@@ -2829,8 +2911,8 @@ Cohesion: 0.17
 Nodes (12): 6.10 Use React DOM Resource Hints, 6.11 Use useTransition Over Manual Loading States, 6.1 Animate SVG Wrapper Instead of SVG Element, 6.2 CSS content-visibility for Long Lists, 6.3 Hoist Static JSX Elements, 6.4 Optimize SVG Precision, 6.5 Prevent Hydration Mismatch Without Flickering, 6.6 Suppress Expected Hydration Mismatches (+4 more)
 
 ### Community 489 - "Community 489"
-Cohesion: 0.10
-Nodes (31): DAY_KEYS, PortalView, styles, TKey, WEEKDAYS, apiPatch(), SessionExpiredError, clearPendingAttendance() (+23 more)
+Cohesion: 0.13
+Nodes (22): Announcement, fetchAnnouncements(), apiGet(), clearPendingAttendance(), drainAttendanceQueue(), enqueueAttendance(), getPendingAttendance(), PendingAttendance (+14 more)
 
 ### Community 490 - "Community 490"
 Cohesion: 0.18
@@ -2953,8 +3035,8 @@ Cohesion: 0.12
 Nodes (16): eslint, eslint-config-next, jsdom, playwright, @playwright/test, @tailwindcss/postcss, @testing-library/jest-dom, @testing-library/react (+8 more)
 
 ### Community 520 - "Community 520"
-Cohesion: 0.29
-Nodes (10): _b64url(), _b64url_decode(), generate_challenge(), _load_public_key_from_der(), _parse_cose_key(), Verify a WebAuthn registration response. Returns COSE public key hex on success., Verify a WebAuthn authentication assertion., Parse a COSE-encoded public key and return SPKI DER bytes.          Supports: (+2 more)
+Cohesion: 0.22
+Nodes (14): _b64url(), _b64url_decode(), expected_origins(), generate_challenge(), _load_public_key_from_der(), origin_is_trusted(), _parse_cose_key(), Verify a WebAuthn registration response. Returns COSE public key hex on success. (+6 more)
 
 ### Community 521 - "Community 521"
 Cohesion: 0.18
@@ -3089,16 +3171,16 @@ Cohesion: 0.22
 Nodes (8): Batch Report — Standard shadcn/ui Boilerplate Components, Files Reviewed, Final Score (all files), Issue 1 — `form.tsx` Inline String Concatenation, Issue 2 — `checkbox.tsx` No Radix Primitive, Issue 3 — `form.tsx` `error.message` Cast, Issues, Notable Details
 
 ### Community 554 - "Community 554"
-Cohesion: 0.17
-Nodes (23): AnnouncementCreate, Session, User, connect_telegram_bot(), disconnect_telegram_bot(), get_telegram_bot_status(), telegram_webhook(), MessageCreate (+15 more)
+Cohesion: 0.29
+Nodes (12): Request, Session, User, connect_telegram_bot(), disconnect_telegram_bot(), get_telegram_bot_status(), telegram_webhook(), TelegramBotConnectRequest (+4 more)
 
 ### Community 555 - "Community 555"
 Cohesion: 0.13
 Nodes (22): Cn(), dt(), Fn(), gn(), ja(), kn(), li(), lt() (+14 more)
 
 ### Community 556 - "Community 556"
-Cohesion: 0.17
-Nodes (5): Tests for Corporate service — departments, employees, dashboard., TestCreateDepartment, TestCreateEmployee, TestDashboard, TestListEmployees
+Cohesion: 0.35
+Nodes (12): Session, Student, bulk_create_students(), create_student(), delete_student(), get_student(), get_student_by_student_id(), promote_student() (+4 more)
 
 ### Community 557 - "Community 557"
 Cohesion: 0.13
@@ -3145,12 +3227,12 @@ Cohesion: 0.25
 Nodes (7): Commits, Decision Document, Further Notes (optional), Out of Scope, Problem Statement, Solution, Testing Decisions
 
 ### Community 568 - "Community 568"
-Cohesion: 0.16
-Nodes (18): Session, _ensure_notification_prefs(), get_notification_preferences(), list_device_tokens(), list_messages(), list_notifications(), mark_all_read(), mark_message_read() (+10 more)
+Cohesion: 0.09
+Nodes (22): artifacts, backtrace, backtraceGraph, commands, files, nodes, compileGroups, dependencies (+14 more)
 
 ### Community 569 - "Community 569"
-Cohesion: 0.24
-Nodes (14): Session, User, get_role_permissions(), Get permissions for a role.      Checks role_permissions DB table first; falls b, assign_role(), get_role_permissions_endpoint(), get_user_effective_permissions(), list_roles() (+6 more)
+Cohesion: 0.09
+Nodes (27): Session, User, User, _cache_role_permissions(), get_role_permissions_from_db(), get_user_permissions(), has_all_roles(), has_any_role() (+19 more)
 
 ### Community 570 - "Community 570"
 Cohesion: 0.22
@@ -3677,8 +3759,8 @@ Cohesion: 0.33
 Nodes (11): _apply_rotation(), create_backup(), delete_backup(), _encrypt_file(), _format_size(), list_backups(), _load_manifest(), Encrypt a file using age (modern) or GPG.          Uses age if available (prefer (+3 more)
 
 ### Community 701 - "Community 701"
-Cohesion: 0.13
-Nodes (10): viewport, metadata, PWAInstallPrompt(), PWARegister(), AUTH_QUERY_KEY, AuthContext, AuthContextType, AuthProvider() (+2 more)
+Cohesion: 0.10
+Nodes (16): inter, jetbrainsMono, metadata, viewport, Toaster(), PWAInstallPrompt(), PWARegister(), AuthProvider() (+8 more)
 
 ### Community 702 - "Community 702"
 Cohesion: 0.40
@@ -3717,16 +3799,16 @@ Cohesion: 0.40
 Nodes (4): Auto-renewal, First-time issuance, Nginx config reference, SSL Certificate Setup with Certbot
 
 ### Community 711 - "Community 711"
-Cohesion: 0.41
-Nodes (12): Session, create_order(), create_product(), delete_product(), list_orders(), list_products(), update_order_status(), update_product() (+4 more)
+Cohesion: 0.37
+Nodes (14): Response, Session, create_order(), create_product(), delete_product(), list_orders(), list_products(), Paginated orders, enriched with resolved item names/quantities.      Adds X-Tota (+6 more)
 
 ### Community 712 - "Community 712"
 Cohesion: 0.40
 Nodes (5): 8.1 Do Not Put Effect Events in Dependency Arrays, 8.2 Initialize App Once, Not Per Mount, 8.3 Store Event Handlers in Refs, 8.4 useEffectEvent for Stable Callback Refs, 8. Advanced Patterns
 
 ### Community 713 - "Community 713"
-Cohesion: 0.15
-Nodes (10): Student IDs the current user may see report cards for.      Returns ``None`` for, Raise 404 (not 403, to avoid leaking card existence) when the user does     not, _require_card_access(), _resolve_accessible_student_ids(), _make_user(), Tests for APU Phase 3 backend changes — report-card ownership gate (P1), user-sc, Gap N1 — PARENT/STUDENT can read their own notifications/messages., Gap P1 — PARENT/STUDENT must not read others' report cards. (+2 more)
+Cohesion: 0.12
+Nodes (20): Session, User, _build_result_map(), generate_report_card(), get_report_card(), list_report_cards(), Student IDs the current user may see report cards for.      Thin alias for the u, Raise 404 (not 403, to avoid leaking card existence) when the user does     not (+12 more)
 
 ### Community 714 - "Community 714"
 Cohesion: 0.50
@@ -3741,20 +3823,20 @@ Cohesion: 0.50
 Nodes (3): File Reviewed, Final Score, Issues
 
 ### Community 717 - "Community 717"
-Cohesion: 0.22
-Nodes (8): Config, LicenseCreate, LicenseKeyGenerateRequest, LicenseKeyGenerateResponse, LicenseListResponse, LicenseResponse, LicenseUpdate, LicenseValidateRequest
+Cohesion: 0.19
+Nodes (12): Request, get_include_deleted(), rate_limit_monitoring_report(), rate_limit_school_login(), rate_limit_school_register(), rate_limit_school_verify(), License server API dependencies., Rate limit for school license verification. (+4 more)
 
 ### Community 718 - "Community 718"
-Cohesion: 0.06
-Nodes (44): AcademicPage(), loadTimetable(), loadUngraded(), TeacherDashboard(), ExamsPage(), DAYS, HOURS, DAYS (+36 more)
+Cohesion: 0.04
+Nodes (81): AcademicPage(), EMPTY_FORM, LibraryBooksPage(), CardDesignPage(), loadTimetable(), loadUngraded(), TeacherDashboard(), DepartmentsPage() (+73 more)
 
 ### Community 720 - "Community 720"
 Cohesion: 0.50
 Nodes (3): File-System Paths, Import Paths, Prefer Statically Analyzable Paths
 
 ### Community 722 - "Community 722"
-Cohesion: 0.12
-Nodes (22): NotificationsScreenProps, styles, Tab, apiDelete(), ApiError, apiPost(), apiSend(), clearCsrfCache() (+14 more)
+Cohesion: 0.26
+Nodes (12): NotificationsScreenProps, styles, Tab, apiPost(), fetchMessages(), fetchNotifications(), markAllNotificationsRead(), markMessageRead() (+4 more)
 
 ### Community 724 - "Community 724"
 Cohesion: 0.15
@@ -3762,7 +3844,7 @@ Nodes (12): 1. WHAT are we building?, 2. WHY, 3.1 Entities, 3.2 Lifecycle, 3.3 B
 
 ### Community 725 - "Community 725"
 Cohesion: 0.25
-Nodes (7): APU Multi-School Architecture, Boot flow (APU app), Components, Key source files, Public vs protected endpoints (Control Center), Remote config, School branding
+Nodes (16): CorporateEmployee, datetime, Session, CorporateDepartment, CorporateDepartment, create_department(), create_employee(), delete_employee() (+8 more)
 
 ### Community 726 - "Community 726"
 Cohesion: 0.19
@@ -3777,36 +3859,44 @@ Cohesion: 0.17
 Nodes (11): 1. WHAT are we building?, 2. WHY, 3.1 Base URL, 3.2 Parent flows (verified endpoints), 3.3 Student flows (verified), 3.4 Offline behavior (cloud roles), 3. HOW it works, 4. Security for cloud mode (+3 more)
 
 ### Community 729 - "Community 729"
-Cohesion: 0.29
-Nodes (7): useNotificationPreferences(), Channel, CHANNELS, DEFAULT_PREFS, EVENTS, NotificationPrefs, ParentNotifications()
+Cohesion: 0.23
+Nodes (11): LoginRequest, TokenResponse, get_current_admin(), get_current_school(), Authentication endpoints for license server admin., Dependency for school-scoped endpoints.      Returns the school id (`sub`) only, school_login(), verify_admin() (+3 more)
 
 ### Community 730 - "Community 730"
-Cohesion: 0.39
-Nodes (20): CorporateEmployee, Session, User, CorporateDepartmentCreate, CorporateDepartmentUpdate, CorporateEmployeeCreate, CorporateEmployeeResponse, CorporateEmployeeUpdate (+12 more)
+Cohesion: 0.24
+Nodes (9): errorToast(), infoToast(), successToast(), Toast, ToastContext, ToastContextType, ToastType, useToast() (+1 more)
 
 ### Community 733 - "Community 733"
-Cohesion: 0.09
-Nodes (24): LibraryBooksPage(), LibraryBorrowPage(), ParentChildrenPage(), getSeason(), LibraryDashboard(), RegistrarDashboard(), DocumentsPage(), useBooks() (+16 more)
+Cohesion: 0.11
+Nodes (21): LibraryBorrowPage(), ParentChildrenPage(), getSeason(), ParentDashboard(), RegistrarDashboard(), StudentDashboard(), DocumentsPage(), useMe() (+13 more)
+
+### Community 738 - "Community 738"
+Cohesion: 0.17
+Nodes (12): mfa_bootstrap_setup(), mfa_bootstrap_verify(), mfa_setup(), mfa_verify(), Generate a TOTP secret and return the provisioning URI.      MFA is NOT enabled, Verify a TOTP code and enable MFA.      Returns backup codes that should be save, Validate an ``mfa_step_up`` JWT and return its user (for bootstrap setup)., Bootstrap MFA setup using the ``mfa_token`` from a pending login.      This endp (+4 more)
+
+### Community 747 - "Community 747"
+Cohesion: 0.36
+Nodes (9): Session, create_announcement(), get_announcements(), get_messages(), get_notifications(), mark_all_read(), mark_message_read(), mark_notification_read() (+1 more)
 
 ### Community 846 - "Community 846"
-Cohesion: 0.25
-Nodes (16): CorporateEmployee, datetime, Session, CorporateDepartment, CorporateDepartment, create_department(), create_employee(), delete_employee() (+8 more)
+Cohesion: 0.09
+Nodes (22): artifacts, backtrace, backtraceGraph, commands, files, nodes, compileGroups, dependencies (+14 more)
 
 ### Community 853 - "Community 853"
 Cohesion: 0.22
 Nodes (8): 1. Control Center (`control-center/`), 2. School ERP (`school-erp/`), 3. License Server (`license-server/`), Build Flow, Customer Installation Flow, License Validation, Three-Part System, ZENOVA Architecture
 
 ### Community 858 - "Community 858"
-Cohesion: 0.13
-Nodes (19): Root(), DEFAULT_FEATURES, FeatureRoute, HomeScreen(), HomeScreenProps, ROLE_FEATURES, roleLabel(), styles (+11 more)
+Cohesion: 0.10
+Nodes (25): PortalScreenProps, Root(), AnnouncementsScreenProps, DEFAULT_FEATURES, FeatureRoute, HomeScreen(), HomeScreenProps, ROLE_FEATURES (+17 more)
 
 ### Community 859 - "Community 859"
-Cohesion: 0.13
-Nodes (28): Session, _audit_trail_summary(), _borrowing_statistics(), _cafeteria_inventory_usage(), _compliance_report(), _enrollment_summary(), _error_log_summary(), _fee_collection_rate() (+20 more)
+Cohesion: 0.06
+Nodes (96): CorporateEmployee, Session, User, AuthContext, Session, BookBorrowing, Session, Session (+88 more)
 
 ### Community 860 - "Community 860"
-Cohesion: 0.07
-Nodes (35): CONTROL_CENTER_URL, CachedResource, DEFAULT_CONFIG, Portal, Stage, styles, ParentPortal(), SchoolSelectScreen() (+27 more)
+Cohesion: 0.09
+Nodes (30): DEFAULT_CONFIG, Portal, Stage, styles, apiDelete(), apiPatch(), apiSend(), clearCsrfCache() (+22 more)
 
 ### Community 861 - "Community 861"
 Cohesion: 0.19
@@ -3817,8 +3907,8 @@ Cohesion: 0.32
 Nodes (5): _find_schemas_used_with_model_validate(), Regression tests — schemas used with explicit `model_validate(orm_obj)` calls mu, The exact production 500: ExamTypeResponse.model_validate(orm_obj)., _schema_has_from_attributes(), TestResponseSchemasFromAttributes
 
 ### Community 863 - "Community 863"
-Cohesion: 0.20
-Nodes (10): InventoryAssetsPage(), InventoryCategoriesPage(), useInventoryAssets(), useInventoryCategories(), useStockMovements(), DirectorInventory(), InventoryPurchasesPage(), inventoryService (+2 more)
+Cohesion: 0.03
+Nodes (93): AdminAnalytics(), COLORS, ApAgingPage(), InventoryAssetsPage(), BillingPage(), DirectorCafeteria(), InventoryCategoriesPage(), HrContractsPage() (+85 more)
 
 ### Community 864 - "Community 864"
 Cohesion: 0.25
@@ -3861,8 +3951,8 @@ Cohesion: 0.15
 Nodes (12): 14.1 ሚና እና ሃላፊነት, 14.2 ዋና ዋና ተግባራት, 14.3 የካፍቴሪያ ዳሽቦርድ, 17.1 QR ኮድ ምንድን ነው?, 17.2 የQR ኮድ አጠቃቀም, 17.3 የQR ኮድ ትውልድ (Generation), 22.1 የተሟላ የአንድ ቀን ሂደት, 22.2 የተለያዩ ባለድርሻ አካላት የቀኑ መጨረሻ ሪፖርቶች (+4 more)
 
 ### Community 874 - "Community 874"
-Cohesion: 0.17
-Nodes (12): 2026-07-01 — Session 1: DeepSeek V4 Flash Implementation (11 Tasks), Task-01: Secure /sync/receive endpoint, Task-02: Patch path traversal in backup endpoints, Task-03: Remove license-key password reset, Task-04: Fix parent-portal payment signature drift, Task-05: Make log_audit non-committing, Task-06: Lock rows in cafeteria order, Task-08: Close IDOR in promote_student + tenant-filter sweep (+4 more)
+Cohesion: 0.08
+Nodes (25): 1.1 Project Structure, 1.2 Multi-Product Architecture (Critical for Two-IP), 1. Architecture Analysis, 2.1 School ERP (docker-compose.vps.yml), 2.2 Control Center (docker-compose.cc.yml), 2.3 Nginx Configuration, 2. Current Deployment Architecture (from deploy/), 3.1 Current Physical Server State (from .env.vps) (+17 more)
 
 ### Community 875 - "Community 875"
 Cohesion: 0.17
@@ -3905,8 +3995,8 @@ Cohesion: 0.18
 Nodes (11): 🎯 ማጠቃለያ (Summary), ምዕራፍ 3 — ሱፐር አድሚን (Super Admin), 📈 የሪፖርት ዓይነቶች (Report Types), 👑 የሱፐር አድሚን ሚና, ⚙️ የሱፐር አድሚን ተግባራት ዝርዝር, 📊 የሱፐር አድሚን ዳሽቦርድ ምስላዊ ንድፍ (Dashboard Wireframe), የሲስተም ክትትል, 🔄 የትምህርት ቤት ምዝገባ ሂደት (School Registration Flow) (+3 more)
 
 ### Community 886 - "Community 886"
-Cohesion: 0.04
-Nodes (97): Session, License, Session, Base, Branch, Session, get_password_hash(), CustomerCreate (+89 more)
+Cohesion: 0.05
+Nodes (49): heartbeat(), Validate heartbeat authenticity. Returns (ok, mode).      Current scheme: X-Time, Receive heartbeat from school servers.      Authenticated via X-HMAC-Signature c, _verify_heartbeat_hmac(), datetime, Exception, Session, Request (+41 more)
 
 ### Community 887 - "Community 887"
 Cohesion: 0.20
@@ -4093,8 +4183,8 @@ Cohesion: 0.33
 Nodes (6): 🎯 ማጠቃለያ (Summary), ምዕራፍ 21 — የውሂብ ጎታ ዝምድና (Database Relationships), 📋 ዋና ዋና የውሂብ ጎታ ሠንጠረዦች (Main Database Tables), 🔗 የውሂብ ፍሰት ዝምድና (Data Flow Relationships), 🗄️ የዳታቤዝ አካላት ዝምድና ካርታ, 🏗️ የዳታቤዝ ዝምድና ዲያግራም (Entity Relationship Diagram)
 
 ### Community 934 - "Community 934"
-Cohesion: 0.27
-Nodes (10): Session, NFCCard, assign_nfc(), get_nfc_history(), Assign an NFC card to a person, Validate an NFC card by UID, Update NFC card status, Get NFC assignment history (+2 more)
+Cohesion: 0.12
+Nodes (16): PurchaseOrderCreate, PurchaseOrderItemCreate, PurchaseOrderItemResponse, PurchaseOrderReceiveLine, PurchaseOrderReceiveRequest, PurchaseOrderResponse, PurchaseOrderStatusUpdate, Purchase-order schemas with real line items. (+8 more)
 
 ### Community 935 - "Community 935"
 Cohesion: 0.40
@@ -4157,12 +4247,12 @@ Cohesion: 0.50
 Nodes (4): 12.1 ሚና እና ሃላፊነት, 12.2 ዋና ዋና ተግባራት, 12.3 የተማሪ ዳሽቦርድ, ምዕራፍ ፲፪ — ተማሪ (Student)
 
 ### Community 953 - "Community 953"
-Cohesion: 0.08
-Nodes (34): shutdown(), Session, User, Request, Session, User, Session, get_client_ip() (+26 more)
+Cohesion: 0.20
+Nodes (3): Regression tests for Control Center login hardening (SEC-01).  Covers: - Success, Clear in-memory rate-limit state between tests (shared per-IP budget)., reset_login_rate_limit()
 
 ### Community 954 - "Community 954"
-Cohesion: 0.13
-Nodes (15): HrAttendancePage(), ParentAttendance(), StudentAttendancePage(), TeacherAttendancePage(), HrContractsPage(), HrDashboard(), AdminDirectors(), HrEmployeesPage() (+7 more)
+Cohesion: 0.20
+Nodes (10): HrAttendancePage(), ParentAttendance(), StudentAttendancePage(), TeacherAttendancePage(), HrDashboard(), AdminDirectors(), useAttendance(), useStaff() (+2 more)
 
 ### Community 955 - "Community 955"
 Cohesion: 0.50
@@ -4185,16 +4275,16 @@ Cohesion: 0.25
 Nodes (8): Dynamic Dashboard Widgets, Frontend Architecture, Middleware (`middleware.ts`), Role Guard, Role Priority, Role Switcher Component, Sidebar, `useAuth()` hook (extended)
 
 ### Community 984 - "Community 984"
-Cohesion: 0.35
-Nodes (9): Session, SchoolTelegramBot, SchoolTelegramBot, connect_bot(), disconnect_bot(), get_bot_status(), handle_webhook(), send_telegram_message() (+1 more)
+Cohesion: 0.08
+Nodes (23): 1. Physical Server WiFi DOWN (CRITICAL), 2. VM Kernel Soft Lockups (HIGH), 3. VM Frontend/Nginx Not Starting, 🚫 BLOCKED (Critical), ✅ Completed, 🔑 Critical Configuration Values (from .env.vps), Documentation, 📚 Documentation Updated (+15 more)
 
 ### Community 985 - "Community 985"
-Cohesion: 0.07
-Nodes (25): APU API Integration, Auth (all reuse — `auth.py`), Dashboard (all roles — `dashboard.py`), Notifications & messages (`communication.py`), Parent (all reuse — `parent_portal.py`, `parent_payments.py`), Server infrastructure (NOT for APU), Shared reads (reuse — `academic.py`, `announcements.py`, `communication.py`), Student (reuse + one gap — `student_portal.py`) (+17 more)
+Cohesion: 0.06
+Nodes (29): 1. WHAT exists today (verified), 2. Environment variables (current), 3. Build & install pipeline, 4. Runtime configuration (desired — document only), 5. Release management (future), 6. Known gaps to close, APU Deployment, APU Implementation Plan (+21 more)
 
 ### Community 986 - "Community 986"
-Cohesion: 0.33
-Nodes (9): Session, ArchivedRecord, ArchiveJob, get_archive_status(), get_table_sizes(), _resolve_model(), restore_records(), run_archive() (+1 more)
+Cohesion: 0.50
+Nodes (7): Session, get_archive_status(), get_table_sizes(), _resolve_model(), restore_records(), run_archive(), _serialize_row()
 
 ### Community 987 - "Community 987"
 Cohesion: 0.29
@@ -4261,24 +4351,24 @@ Cohesion: 0.29
 Nodes (7): API Reference, Authentication, Background Jobs, Conventions, Overview, Response Format, Third-party Integration Status
 
 ### Community 1003 - "Community 1003"
-Cohesion: 0.22
-Nodes (8): Config, CustomerCreate, CustomerListResponse, CustomerResponse, CustomerUpdate, Create a school and generate a license in one request., SchoolCreateWithLicense, SchoolCreateWithLicenseResponse
+Cohesion: 0.28
+Nodes (12): BookBorrowing, Session, borrow_book(), create_book(), create_category(), get_books(), get_borrowings(), get_categories() (+4 more)
 
 ### Community 1004 - "Community 1004"
 Cohesion: 0.50
 Nodes (4): Key Functions, Permission Engine, Permission Keys, Resolution Order
 
 ### Community 1005 - "Community 1005"
-Cohesion: 0.24
-Nodes (9): create_school_token(), get_current_school(), Authentication endpoints for license server admin., Dependency for school-scoped endpoints.      Returns the school id (`sub`) only, school_login(), verify_admin(), create_access_token(), login() (+1 more)
+Cohesion: 0.28
+Nodes (8): Session, apply_student_scope(), assert_student_accessible(), Unified student-ownership scoping — single source of truth (defense in depth)., 404-gate for single-student resources (404, not 403 — no existence leak)., Student ids ``current_user`` may read; ``None`` for staff viewers.      Deny-by-, Filter ``query`` to ``accessible`` student ids.      Returns the untouched query, resolve_accessible_student_ids()
 
 ### Community 1006 - "Community 1006"
 Cohesion: 0.17
 Nodes (11): InventoryCategoryCreate, InventoryCategoryResponse, InventoryCategoryUpdate, InventoryItemCreate, InventoryItemResponse, InventoryItemUpdate, StockMovementCreate, StockMovementResponse (+3 more)
 
 ### Community 1007 - "Community 1007"
-Cohesion: 0.21
-Nodes (11): Session, create_ticket(), get_ticket(), list_tickets(), ticket_counts(), update_ticket(), SupportTicketCreate, SupportTicketResponse (+3 more)
+Cohesion: 0.33
+Nodes (7): Session, UploadFile, download_update(), latest_update(), list_updates(), upload_update(), Update
 
 ### Community 1008 - "Community 1008"
 Cohesion: 0.50
@@ -4297,12 +4387,12 @@ Cohesion: 0.18
 Nodes (10): 1. WHAT are we building?, 2. WHY, 3.1 Today (verified), 3.2 Proposed APU connectivity model (document only), 3.3 Hybrid deployment documentation points (for `APU_DEPLOYMENT.md` / `APU_SYNC_ARCHITECTURE.md`), 3. HOW it works, 4. Local network security, 5. WHAT it reuses (+2 more)
 
 ### Community 1014 - "Community 1014"
-Cohesion: 0.29
-Nodes (8): Toaster(), Toast, ToastActionElement, ToastClose, ToastProps, ToastTitle, toastVariants, ToastViewport
+Cohesion: 0.15
+Nodes (12): BulkAssignItem, BulkAssignResult, CardPrintRequestCreate, CardPrintRequestResponse, EmployeeCardResponse, NfcAssignRequest, NfcScanLogResponse, NfcScanRequest (+4 more)
 
 ### Community 1015 - "Community 1015"
-Cohesion: 0.25
-Nodes (5): Config, BaseSettings, Settings, Config, Settings
+Cohesion: 0.22
+Nodes (5): Regression tests for the §3 dry-run 500 fixes.  Two genuine INT_001 (HTTP 500) b, Regression: create_employee called the service WITHOUT db -> TypeError -> 500., Regression: imported from app.core.notifications which has no send_notification., TestAlertNewDevice, TestCorporateCreateEmployeeEndpoint
 
 ### Community 1016 - "Community 1016"
 Cohesion: 0.50
@@ -4349,28 +4439,28 @@ Cohesion: 0.50
 Nodes (4): 1.1 health.py — 3 silent `except Exception` fallback returns, 1.2 installer.py — silent `except Exception: return False`, 1.3 password_recovery.py — 6 bare `except Exception: raise HTTPException`, 1. Silent Exception Handling → Logged Warnings
 
 ### Community 1027 - "Community 1027"
-Cohesion: 0.20
-Nodes (17): _start_sync_worker(), startup(), Session, Session, start_scheduler(), Currency, Config, CurrencyListResponse (+9 more)
+Cohesion: 0.26
+Nodes (14): Session, Session, Currency, Config, CurrencyListResponse, CurrencyResponse, CurrencyUpdateRequest, list_currencies() (+6 more)
 
 ### Community 1028 - "Community 1028"
-Cohesion: 0.20
-Nodes (9): APU Implementation Plan, Future cycles (NOT implemented — must not be fabricated), Phase 0 — Foundation (DONE), Phase 1 — Parent & Student read path (MOBILE only) — DONE, Phase 2 — Teacher path (MOBILE + one backend tidy), Phase 3 — Notifications (BACKEND + MOBILE) — DONE, Phase 4 — Local teacher mode (DESIGN decision first), Phase 5 — Hardening & release (+1 more)
+Cohesion: 0.18
+Nodes (17): controlCenterUrl(), isControlCenterConfigured(), setControlCenterUrlOverride(), SchoolSelectScreen(), SchoolSelectScreenProps, styles, FALLBACK_CONFIG, fetchRemoteConfig() (+9 more)
 
 ### Community 1029 - "Community 1029"
 Cohesion: 0.67
 Nodes (3): 2. Product Structure, Product A — ZENOVA Control Center, Product B — ZENOVA School ERP
 
 ### Community 1030 - "Community 1030"
-Cohesion: 0.26
-Nodes (14): Parent, Session, ParentStudentLink, create_parent(), delete_parent(), get_linked_parents(), get_linked_students(), get_parent() (+6 more)
+Cohesion: 0.28
+Nodes (11): Session, SchoolTelegramBot, SchoolTelegramBot, connect_bot(), disconnect_bot(), generate_webhook_secret(), get_bot_status(), handle_webhook() (+3 more)
 
 ### Community 1031 - "Community 1031"
 Cohesion: 0.21
 Nodes (13): MFAScreen(), MFAScreenProps, Phase, styles, extractCookie(), login(), LoginResult, mfaBootstrapSetup (+5 more)
 
 ### Community 1032 - "Community 1032"
-Cohesion: 0.13
-Nodes (30): Session, User, Request, _cache_key(), cache_response(), _get_cached(), get_cached_or_compute(), invalidate_cache() (+22 more)
+Cohesion: 0.25
+Nodes (20): Session, User, analytics_trends(), attendance_summary(), _compute_dashboard_overview(), _compute_revenue(), _count_branches(), _count_events() (+12 more)
 
 ### Community 1033 - "Community 1033"
 Cohesion: 0.83
@@ -4380,9 +4470,13 @@ Nodes (3): downgrade(), _table_exists(), upgrade()
 Cohesion: 0.22
 Nodes (15): Any, Session, Customer, list_partners(), list_schools(), _load_partners(), _load_remote_config(), Public APU school resolution.      Given a school code (or domain), return the s (+7 more)
 
+### Community 1035 - "Community 1035"
+Cohesion: 0.24
+Nodes (12): admin_dashboard(), admin_schools(), Admin dashboard endpoints., School, Session, authenticate_school(), count_schools(), get_school() (+4 more)
+
 ### Community 1036 - "Community 1036"
-Cohesion: 0.54
-Nodes (7): Session, User, generate_qr(), get_qr_by_reference(), get_qr_history(), validate_qr(), QRGenerateRequest
+Cohesion: 0.22
+Nodes (5): _app(), Tests for health endpoints — /health, /health/live, /health/ready., TestHealth, TestLivez, TestReadyz
 
 ### Community 1037 - "Community 1037"
 Cohesion: 0.36
@@ -4393,12 +4487,12 @@ Cohesion: 0.50
 Nodes (4): 5.1 corporate.py — N+1 query on department relationship, 5.2 licenses.py — inefficient `total=len(licenses)`, 5.3 support_tickets.py — unnecessary separate User query, 5. Performance Issues
 
 ### Community 1039 - "Community 1039"
-Cohesion: 0.57
-Nodes (7): Canvas, _draw_back(), _draw_front(), _draw_zenova_watermark(), generate_card_pdf(), _get_person_info(), _load_logo()
+Cohesion: 0.09
+Nodes (21): Applying Control (`backend/app/services/heartbeat_service.py`), Architecture, Control Directive Logic, Deployment Notes, Heartbeat Interval, Heartbeat Persistence (`backend/app/api/v1/endpoints/license_authority.py`), Heartbeat Protocol, Org → School Response (+13 more)
 
 ### Community 1040 - "Community 1040"
-Cohesion: 0.14
-Nodes (22): Session, Student, User, _build_assignments(), _build_attendance_summary(), _build_exam_results(), _build_schedule(), _build_wallet() (+14 more)
+Cohesion: 0.17
+Nodes (19): Session, User, _build_assignments(), _build_attendance_summary(), _build_exam_results(), _build_schedule(), _build_wallet(), _get_student_for_user() (+11 more)
 
 ### Community 1041 - "Community 1041"
 Cohesion: 0.67
@@ -4409,16 +4503,16 @@ Cohesion: 0.50
 Nodes (3): compilerOptions, strict, extends
 
 ### Community 1043 - "Community 1043"
-Cohesion: 0.28
+Cohesion: 0.32
 Nodes (4): _admin_headers(), Security + APU public-endpoint tests for the ZENOVA Control Center.  Covers: - A, test_admin_endpoints_work_with_token(), test_public_resolve_returns_branding()
 
 ### Community 1044 - "Community 1044"
-Cohesion: 0.29
-Nodes (6): create_access_token(), login(), LoginRequest, Admin-only auth dependency. Requires `Authorization: Bearer <token>`., verify_token(), HTTPAuthorizationCredentials
+Cohesion: 0.15
+Nodes (6): DynamicGradientMeshBackground, ActivateLicensePage(), ActivateAdminPage(), useValidateLicense(), setupService, useSetup()
 
 ### Community 1045 - "Community 1045"
-Cohesion: 0.24
-Nodes (7): DIRECTOR_NAV, RoleLayout(), LegacyLayout(), LoginForm(), LoginPage(), SuperAdminLogin(), useAuth()
+Cohesion: 0.12
+Nodes (15): MfaFlow(), ROLE_NAV_MAP, LegacyLayout(), BRANDING_API, LoginForm(), LoginPage(), SchoolBranding, SuperAdminLogin() (+7 more)
 
 ### Community 1046 - "Community 1046"
 Cohesion: 0.67
@@ -4431,6 +4525,14 @@ Nodes (12): 1. Principles, 2. Trust tiers (in order of preference), 3.1 How trus
 ### Community 1048 - "Community 1048"
 Cohesion: 0.25
 Nodes (5): Application, Configuration, ReactApplication, ReactHost, MainApplication
+
+### Community 1049 - "Community 1049"
+Cohesion: 0.29
+Nodes (13): Parent, Session, ParentStudentLink, create_parent(), delete_parent(), get_linked_parents(), get_linked_students(), get_parent() (+5 more)
+
+### Community 1050 - "Community 1050"
+Cohesion: 0.25
+Nodes (8): AdminAudit(), DirectorAudit(), SuperAdminAudit(), AuditorDashboard(), useAuditLogs(), AuditorLogs(), AuditorReports(), AuditorSecurity()
 
 ### Community 1054 - "Community 1054"
 Cohesion: 0.80
@@ -4445,64 +4547,68 @@ Cohesion: 0.67
 Nodes (3): 9.1 licenses.py — soft-delete pattern inconsistency, 9.2 platform_commission.py — old-style type hints, 9. Inconsistent Patterns Fixed
 
 ### Community 1058 - "Community 1058"
-Cohesion: 0.57
-Nodes (6): Session, User, create_announcement(), delete_announcement(), get_announcement(), list_announcements()
+Cohesion: 0.61
+Nodes (7): WebSocket, decode_access_token(), Resolve a valid, non-revoked token whose user still exists and is active.      R, _resolve_active_user(), _resolve_ws_user(), ws_nfc_scans(), ws_notifications()
 
 ### Community 1059 - "Community 1059"
-Cohesion: 0.25
-Nodes (7): 1. WHAT exists today (verified), 2. Environment variables (current), 3. Build & install pipeline, 4. Runtime configuration (desired — document only), 5. Release management (future), 6. Known gaps to close, APU Deployment
+Cohesion: 0.10
+Nodes (20): Backend Syntax Check, Cumulative Impact (Both Sessions), Files Created This Session, Files Modified This Session, Fix 1: Rate Limiting Fail-Open (P1 — SEC-001), Fix 2: Sync Queue Tenant Isolation (P1 — SEC-002), Fix 3: Sync Sender-School Binding Validation (P1 — SYNC-002), Fix 4: Sync Transport HTTPS Enforcement (P1 — SEC-003) (+12 more)
 
 ### Community 1066 - "Community 1066"
-Cohesion: 0.16
-Nodes (8): get_settings(), Settings, _limit_for(), rate_limit(), Core rate-limiting dependency.  Behaviour:   - Normal path: atomic Redis INCR wi, Resolve per-prefix limits from settings when available, else defaults., Create a rate-limit dependency.      Args:         prefix: Cache key prefix (e.g, TestRateLimiter
+Cohesion: 0.12
+Nodes (20): datetime, _heartbeat_check(), as_utc(), is_past(), Timezone helpers — single source of truth for DB-datetime comparisons.  Columns, Return ``value`` as an aware UTC datetime (naive input assumed UTC)., Current time as an aware UTC datetime., True when ``value`` (naive-UTC or aware) is strictly before now. (+12 more)
+
+### Community 1067 - "Community 1067"
+Cohesion: 0.02
+Nodes (121): Base, _filter_soft_deleted(), Session, User, Session, User, Query, User (+113 more)
 
 ### Community 1068 - "Community 1068"
-Cohesion: 0.10
-Nodes (19): [1.0.0-apu-a4] - 2026-08-09, [1.0.0-apu-a5] - 2026-08-09, [1.0.0-apu-phase1] — 2026-08-09, [1.0.0-apu-phase2] — 2026-08-09, [1.0.0-apu-phase3] — 2026-08-09, [1.0.0-apu-r2] — 2026-08-09, [1.0.0-apu-r4] - 2026-08-09, [1.0.0-apu-s1-s2] — 2026-08-09 (+11 more)
+Cohesion: 0.11
+Nodes (18): [1.0.0-apu-a4] - 2026-08-09, [1.0.0-apu-docs] — 2026-08-09, [1.0.0-apu-phase1] — 2026-08-09, [1.0.0-apu-phase2] — 2026-08-09, [1.0.0-apu-r2] — 2026-08-09, [1.0.0-apu-s1-s2] — 2026-08-09, [1.0.0-dryrun-superadmin] — 2026-08-08, [1.0.0-two-ip] - 2026-08-24 (+10 more)
 
 ### Community 1069 - "Community 1069"
 Cohesion: 0.83
 Nodes (3): _column_exists(), downgrade(), upgrade()
-
-### Community 1070 - "Community 1070"
-Cohesion: 0.29
-Nodes (3): Tests for parent portal/payments endpoints — resolves parent via Parent.user_id., TestGetParentForUser, TestParentPaymentDashboard
 
 ### Community 1071 - "Community 1071"
 Cohesion: 0.25
 Nodes (7): Default Access, Installation, Requirements, Support, Updating, What You Get, ZENOVA School ERP — Customer Package
 
 ### Community 1072 - "Community 1072"
-Cohesion: 0.31
-Nodes (13): date, Session, Student, bulk_create_students(), create_student(), delete_student(), get_student(), get_student_by_student_id() (+5 more)
+Cohesion: 0.14
+Nodes (17): date, Session, LeaveBalance, LeaveType, approve_leave(), create_contract(), create_leave_type(), create_performance_review() (+9 more)
 
 ### Community 1075 - "Community 1075"
-Cohesion: 0.67
-Nodes (5): Session, User, CardDesignCreate, get_card_design(), save_card_design()
+Cohesion: 0.57
+Nodes (6): Session, User, create_announcement(), delete_announcement(), get_announcement(), list_announcements()
 
 ### Community 1076 - "Community 1076"
-Cohesion: 0.29
-Nodes (6): CorporateDashboardResponse, CorporateDepartmentCreate, CorporateDepartmentResponse, CorporateDepartmentUpdate, CorporateEmployeeCreate, CorporateEmployeeUpdate
+Cohesion: 0.07
+Nodes (32): _cleanup_stale_sessions(), generate_fingerprint(), generate_sync_secret(), get_server_identity(), is_already_registered(), save_server_identity(), Path, build_linux() (+24 more)
 
-### Community 1078 - "Community 1078"
-Cohesion: 0.29
-Nodes (6): NFCAssignRequest, NFCHistoryResponse, NFCResponse, NFCStatusUpdate, NFCValidateRequest, NFCValidateResponse
+### Community 1077 - "Community 1077"
+Cohesion: 0.38
+Nodes (5): navigationItems, Sidebar(), SidebarProps, View, useMediaQuery()
 
 ### Community 1079 - "Community 1079"
-Cohesion: 0.83
-Nodes (3): Session, _exists(), wizard_status()
+Cohesion: 0.17
+Nodes (11): APU API Integration, Auth (all reuse — `auth.py`), Dashboard (all roles — `dashboard.py`), Notifications & messages (`communication.py`), Parent (all reuse — `parent_portal.py`, `parent_payments.py`), Server infrastructure (NOT for APU), Shared reads (reuse — `academic.py`, `announcements.py`, `communication.py`), Student (reuse + one gap — `student_portal.py`) (+3 more)
 
 ### Community 1080 - "Community 1080"
-Cohesion: 0.50
-Nodes (3): AnnouncementCreate, AnnouncementResponse, AnnouncementUpdate
+Cohesion: 0.29
+Nodes (5): InMemoryRateLimiter, In-memory rate limiter with token bucket algorithm., Generate rate limit key from request., Request, test_rate_limit_initial_capacity_and_refill()
+
+### Community 1081 - "Community 1081"
+Cohesion: 0.33
+Nodes (6): has_c_extension(), Wrapper around the compiled C validation extension.  If the C extension (coreval, Verify a .lic file. Returns 0 on success, -1 on failure., Pure-Python fallback., verify_lic_file(), _verify_lic_py()
 
 ### Community 1082 - "Community 1082"
-Cohesion: 0.19
-Nodes (14): WebSocket, create_access_token(), create_password_reset_token(), create_refresh_token(), decode_access_token(), issue_password_recovery_code(), Validate a recovery code for a specific user. Constant-time on the signature., Dedicated password-reset token. Distinct `type` so it can NEVER be used as an (+6 more)
+Cohesion: 0.14
+Nodes (13): AttendanceBulkItem, AttendanceBulkResponse, AttendanceCreate, AttendanceUpdate, ContractCreate, ContractResponse, LeaveBalanceResponse, LeaveRequestCreate (+5 more)
 
-### Community 1085 - "Community 1085"
-Cohesion: 0.41
-Nodes (12): NFCAssignRequest, Session, User, assign_nfc(), get_nfc_card(), get_nfc_history(), update_nfc_status(), validate_nfc() (+4 more)
+### Community 1084 - "Community 1084"
+Cohesion: 0.16
+Nodes (7): get_settings(), Compose env interpolation yields "" for unset vars — treat as unset., Settings, BaseSettings, Settings, test_non_default_key_allowed_in_dev(), test_production_settings_require_non_default_secret_key()
 
 ### Community 1086 - "Community 1086"
 Cohesion: 0.25
@@ -4513,20 +4619,28 @@ Cohesion: 0.40
 Nodes (4): AnnouncementCreate, AnnouncementResponse, MessageCreate, NotificationResponse
 
 ### Community 1088 - "Community 1088"
-Cohesion: 0.60
-Nodes (4): base32Decode(), { chromium }, hmacSha1(), totp()
+Cohesion: 0.12
+Nodes (15): Architecture Notes, Configuration, Deployment Procedure, Installer Page (`frontend/src/app/(installer)/installer/page.tsx`), Middleware Behavior (`frontend/src/proxy.ts`), Middleware Env (server-side), Nginx Serves Runtime Config, Org Mode (+7 more)
+
+### Community 1099 - "Community 1099"
+Cohesion: 0.13
+Nodes (14): Implementation Plan, Phase 10 — Offline/Sync, Phase 11 — Performance, Phase 12 — Testing, Phase 13 — Cleanup, Phase 1 — Critical Security, Phase 2 — Data Integrity, Phase 3 — Multi-Tenant Isolation (+6 more)
 
 ### Community 1143 - "Community 1143"
 Cohesion: 0.50
 Nodes (3): name, private, version
 
+### Community 1144 - "Community 1144"
+Cohesion: 0.17
+Nodes (11): installer_whoami(), InitializeBranchRequest, InitializeBranchResponse, InitializeMainRequest, InitializeMainResponse, InitializeSuperAdminRequest, InitializeSuperAdminResponse, InstallerStatusResponse (+3 more)
+
 ### Community 1145 - "Community 1145"
 Cohesion: 0.29
 Nodes (7): [0.9.4] — 2026-07-10, Cleanup, Code Health, Encryption & Security, Finance Security Deep Audit — 5 Critical Gaps Fixed, Precision, Precision
 
-### Community 1146 - "Community 1146"
-Cohesion: 0.50
-Nodes (3): RoleResponse, UserResponse, UserUpdate
+### Community 1147 - "Community 1147"
+Cohesion: 0.17
+Nodes (5): Tests for Corporate service — departments, employees, dashboard., TestCreateDepartment, TestCreateEmployee, TestDashboard, TestListEmployees
 
 ### Community 1148 - "Community 1148"
 Cohesion: 0.50
@@ -4540,9 +4654,41 @@ Nodes (6): [0.9.2] — 2026-07-07, Critical Security Fixes (Deep Audit 2026-07-0
 Cohesion: 0.40
 Nodes (5): [0.9.0] — 2026-07-01, Configuration, Correctness, Multi-Tenant Isolation, Security
 
+### Community 1151 - "Community 1151"
+Cohesion: 0.43
+Nodes (3): _make_user(), Tests for auth flow — login, token lifecycle, rate limiting., TestLogin
+
 ### Community 1152 - "Community 1152"
 Cohesion: 0.50
 Nodes (4): [1.0.0-apu] — 2026-08-08, APU multi-school mobile app, Control Center APU public API, Security hardening
+
+### Community 1153 - "Community 1153"
+Cohesion: 0.08
+Nodes (23): shutdown(), Request, Session, User, Session, User, close_redis(), stop_scheduler() (+15 more)
+
+### Community 1155 - "Community 1155"
+Cohesion: 0.22
+Nodes (6): _limit_for(), rate_limit(), Simple in-memory rate limiter for license server.  Thread-safe implementation, Resolve per-prefix limits from settings when available, else defaults., Create a rate-limit dependency.      Args:         prefix: Cache key prefix (e.g, TestRateLimiter
+
+### Community 1156 - "Community 1156"
+Cohesion: 0.31
+Nodes (9): MonitoringReport, monitoring_dashboard(), School monitoring endpoints — receive health reports from local servers., School-scoped monitoring report — requires valid school token.      The school t, report_monitoring(), school_monitoring(), Session, MonitoringEvent (+1 more)
+
+### Community 1158 - "Community 1158"
+Cohesion: 0.40
+Nodes (4): RateLimitBucket, Token bucket for a single client., Try to take one token. Returns True if allowed., Check if request is within rate limit.          Args:             key: Unique
+
+### Community 1159 - "Community 1159"
+Cohesion: 0.25
+Nodes (8): LinkedStudent, LinkStudentRequest, ParentCreate, ParentResponse, ParentSearchRequest, ParentSearchResult, ParentUpdate, ParentWithStudents
+
+### Community 1161 - "Community 1161"
+Cohesion: 0.20
+Nodes (9): Biggest Architectural Risks, Biggest Security Risks, Final Review Summary, Findings Count, Follow-up Verification, Most Important Missing or Unproven Capabilities, Recommended Next Steps, Strongest Parts (+1 more)
+
+### Community 1162 - "Community 1162"
+Cohesion: 0.22
+Nodes (8): Application Flow, Architecture, Boundary, Evidence, Important Integrations, Major Modules, Project Overview, Stack
 
 ### Community 1163 - "Community 1163"
 Cohesion: 0.50
@@ -4553,52 +4699,272 @@ Cohesion: 0.50
 Nodes (4): 15.1 ሚና እና ሃላፊነት, 15.2 ዋና ዋና ተግባራት, 15.3 የመደብር ዳሽቦርድ, ምዕራፍ ፲፭ — መደብር (Store)
 
 ### Community 1165 - "Community 1165"
-Cohesion: 0.33
-Nodes (7): Session, UploadFile, download_update(), latest_update(), list_updates(), upload_update(), Update
+Cohesion: 0.22
+Nodes (8): 19. Missing Features, 1. Executive Summary, 20. Features That Should Be Removed, 21. Features That Should Be Refactored, 22. Security Vulnerabilities Summary, 23. Architecture Risks, 24. Technical Debt, ZENOVA FULL CODEBASE REVIEW
 
-### Community 1168 - "Community 1168"
-Cohesion: 0.50
-Nodes (3): EventCreate, EventResponse, EventUpdate
+### Community 1166 - "Community 1166"
+Cohesion: 0.22
+Nodes (8): 1. WHAT are we building?, 2. WHY are we building it?, 3. HOW will it work?, 4. WHAT existing ZENOVA component will it reuse?, 5. Principles, 6. Related documents, 7. Dependencies, Assumptions, Risks, APU Overview
+
+### Community 1167 - "Community 1167"
+Cohesion: 0.21
+Nodes (12): Session, Session, create_event(), delete_event(), update_event(), EventCreate, EventUpdate, Event (+4 more)
 
 ### Community 1169 - "Community 1169"
-Cohesion: 0.50
-Nodes (3): ReportCardDetail, ReportCardResponse, SubjectGrade
+Cohesion: 0.25
+Nodes (7): Architecture Review, Current Architecture, Priority, Recommended Target, Scalability, Strengths, Weaknesses and Coupling
 
-### Community 1172 - "Community 1172"
-Cohesion: 0.40
-Nodes (4): QRGenerateRequest, QRHistoryResponse, QRResponse, QRValidateResponse
+### Community 1170 - "Community 1170"
+Cohesion: 0.25
+Nodes (8): ADR-003: Two-IP Deployment on Single Physical Server, Alternatives Considered, Configuration, Decision, Netplan Configuration, Rationale, Risks & Mitigations, Separation Guarantees
+
+### Community 1174 - "Community 1174"
+Cohesion: 0.25
+Nodes (7): Authentication, Authorization and RBAC, Confirmed Findings, Other Controls Reviewed, Recommendations, Security Audit, Threats Requiring Runtime Tests
+
+### Community 1175 - "Community 1175"
+Cohesion: 0.25
+Nodes (7): Confirmed or Material Risks, Database Review, Inventory, Performance, Recommendations, Relationships and Tenancy, Strengths
+
+### Community 1176 - "Community 1176"
+Cohesion: 0.25
+Nodes (7): APU Multi-School Architecture, Boot flow (APU app), Components, Key source files, Public vs protected endpoints (Control Center), Remote config, School branding
+
+### Community 1177 - "Community 1177"
+Cohesion: 0.09
+Nodes (28): Session, Request, _cache_key(), cache_response(), _get_cached(), get_cached_or_compute(), invalidate_cache(), Sync helper: return cached JSON Response or compute via func and cache it. (+20 more)
+
+### Community 1178 - "Community 1178"
+Cohesion: 0.25
+Nodes (7): OrderCreate, OrderItemCreate, OrderResponse, OrderStatusUpdate, ProductCreate, ProductResponse, ProductUpdate
 
 ### Community 1181 - "Community 1181"
-Cohesion: 0.25
-Nodes (7): 1. Readiness Score, 2. Critical Blockers — ALL RESOLVED, 3. High-Risk Areas (fix before scale, block before "many schools"), 4. Recommended Improvements (hardening, not blockers), 5. Deployment Checklist (operator-facing), 6. Verdict, Production Readiness Report — ZENOVA School ERP
+Cohesion: 0.17
+Nodes (15): Logo, LogoProps, LogoVariant, useInstallerStatus(), InstallerSelectPage(), NotificationBell(), getApiOrigin(), getApiUrl() (+7 more)
 
 ### Community 1182 - "Community 1182"
 Cohesion: 0.25
 Nodes (7): am, en, I18nContext, I18nContextValue, I18nProvider(), Language, translations
 
+### Community 1183 - "Community 1183"
+Cohesion: 0.48
+Nodes (6): Session, get_attendance_summary(), get_grade_distribution(), get_overview_totals(), get_staff_distribution(), get_trends()
+
+### Community 1184 - "Community 1184"
+Cohesion: 0.25
+Nodes (7): BookCategoryCreate, BookCategoryResponse, BookCreate, BookResponse, BookUpdate, BorrowingCreate, BorrowingResponse
+
+### Community 1185 - "Community 1185"
+Cohesion: 0.29
+Nodes (7): ADR-004: Runtime Configuration via `/runtime-config.js`, Alternatives Considered, Client Access (`runtime-config.ts`), Decision, Implementation, Middleware Access (`proxy.ts`), Rationale
+
 ### Community 1188 - "Community 1188"
 Cohesion: 0.67
 Nodes (3): Issues, Low, Medium
 
+### Community 1189 - "Community 1189"
+Cohesion: 0.22
+Nodes (8): _empty_strings_to_none(), PromoteRequest, HTML forms send "" for skipped optional fields; treat that as "not provided"., StudentCreate, StudentResponse, StudentSearchResult, StudentUpdate, TransferRequest
+
+### Community 1190 - "Community 1190"
+Cohesion: 0.29
+Nodes (6): CorporateDashboardResponse, CorporateDepartmentCreate, CorporateDepartmentResponse, CorporateDepartmentUpdate, CorporateEmployeeCreate, CorporateEmployeeUpdate
+
+### Community 1191 - "Community 1191"
+Cohesion: 0.33
+Nodes (6): ADR-002: APP_MODE Separation (School vs Org), Alternatives Considered, Decision, Enforcement Layers, Rationale, Routes Separation
+
+### Community 1192 - "Community 1192"
+Cohesion: 0.29
+Nodes (6): Backend Review, Error Handling, Findings, Recommendations, Strengths, Structure
+
+### Community 1193 - "Community 1193"
+Cohesion: 0.40
+Nodes (4): ADR-010: Semantic Versioning + Changelog, Decision, Release Process, ZENOVA Architecture Decisions
+
+### Community 1194 - "Community 1194"
+Cohesion: 0.40
+Nodes (5): ADR-005: License Server as Authority (Org Serves School), Contract, Decision, Rationale, School ERP Behavior
+
+### Community 1195 - "Community 1195"
+Cohesion: 0.40
+Nodes (5): ADR-007: Database Soft Delete Pattern, Decision, Implementation, Rationale, Status
+
+### Community 1196 - "Community 1196"
+Cohesion: 0.40
+Nodes (5): ADR-008: Dual Permission System (To Be Unified), Current State, Decision, Migration Plan, Problems
+
+### Community 1197 - "Community 1197"
+Cohesion: 0.40
+Nodes (5): ADR-009: Feature Flag System for Optional Modules, Current Flags, Decision, Implementation, Rationale
+
+### Community 1198 - "Community 1198"
+Cohesion: 0.29
+Nodes (6): Confirmed Issues, Frontend Review, Recommendations, Strengths, Structure, UX/Accessibility
+
+### Community 1199 - "Community 1199"
+Cohesion: 0.50
+Nodes (4): ADR-001: Payment Gateway Plugin Architecture, Alternatives Considered, Decision, Rationale
+
+### Community 1200 - "Community 1200"
+Cohesion: 0.50
+Nodes (4): ADR-006: Offline-First Password Recovery (No Email/SMS), Decision, Implementation, Rationale
+
+### Community 1201 - "Community 1201"
+Cohesion: 0.29
+Nodes (7): 26. Recommended Implementation Plan, Phase 1 — Critical Security (2-3 days), Phase 2 — Data Integrity (1-2 days), Phase 3 — Architecture (3-5 days), Phase 4 — Frontend (2-3 days), Phase 5 — Multi-Tenancy (2-3 days), Phase 6 — Testing (1-2 days)
+
+### Community 1206 - "Community 1206"
+Cohesion: 0.67
+Nodes (3): public_setup_status(), Public: Check if system setup is complete (no auth required), SetupStatusResponse
+
+### Community 1219 - "Community 1219"
+Cohesion: 0.29
+Nodes (6): NFCAssignRequest, NFCHistoryResponse, NFCResponse, NFCStatusUpdate, NFCValidateRequest, NFCValidateResponse
+
+### Community 1221 - "Community 1221"
+Cohesion: 0.40
+Nodes (4): QRGenerateRequest, QRHistoryResponse, QRResponse, QRValidateResponse
+
+### Community 1222 - "Community 1222"
+Cohesion: 0.33
+Nodes (5): Evidence Status, Findings, Resolved During Follow-up, Severity, ZENOVA Master Findings
+
+### Community 1223 - "Community 1223"
+Cohesion: 0.33
+Nodes (5): Current Model, Gaps, Organization and Permission Review, Recommendations, Strengths
+
+### Community 1224 - "Community 1224"
+Cohesion: 0.33
+Nodes (5): Finance Review, Findings, Recommendations, Reviewed Flow, Strengths
+
+### Community 1225 - "Community 1225"
+Cohesion: 0.33
+Nodes (5): Licensing Review, Lifecycle, Recommendations, Risks and Gaps, Strengths
+
+### Community 1226 - "Community 1226"
+Cohesion: 0.33
+Nodes (5): Confirmed Findings, Current Design, Offline, LAN, and Sync Review, Recommendations, Replay and Conflicts
+
+### Community 1227 - "Community 1227"
+Cohesion: 0.33
+Nodes (5): Commands Run, Existing Coverage, Missing/Insufficient Coverage, Recommendations, Testing Review
+
+### Community 1228 - "Community 1228"
+Cohesion: 0.33
+Nodes (6): 4.1 API Endpoints (57 files), 4.2 Authentication Analysis, 4.3 Authorization Analysis, 4.4 Error Handling Analysis, 4.5 Database Query Patterns, 4. Backend Review
+
+### Community 1229 - "Community 1229"
+Cohesion: 0.50
+Nodes (3): AnnouncementCreate, AnnouncementResponse, AnnouncementUpdate
+
+### Community 1230 - "Community 1230"
+Cohesion: 0.40
+Nodes (4): Confirmed Debt, Likely Debt, Remediation Strategy, Technical Debt
+
+### Community 1231 - "Community 1231"
+Cohesion: 0.40
+Nodes (5): 25. Priority Matrix, P0 — Critical (Must Fix Before Production), P1 — High (Fix Within Sprint), P2 — Medium (Backlog), P3 — Low (Future)
+
+### Community 1232 - "Community 1232"
+Cohesion: 0.40
+Nodes (5): 7.1 Authentication Security, 7.2 API Security, 7.3 Security Vulnerabilities, 7.4 Multi-Tenant Security (Critical), 7. Security Review
+
+### Community 1233 - "Community 1233"
+Cohesion: 0.70
+Nodes (4): install.sh script, die(), log(), warn()
+
+### Community 1234 - "Community 1234"
+Cohesion: 0.50
+Nodes (3): EventCreate, EventResponse, EventUpdate
+
+### Community 1235 - "Community 1235"
+Cohesion: 0.50
+Nodes (4): 5.1 Routing Structure (19 Route Groups), 5.2 Component Library, 5.3 Frontend Weaknesses, 5. Frontend Review
+
+### Community 1236 - "Community 1236"
+Cohesion: 0.50
+Nodes (4): 6.1 Model Inventory (93 models), 6.2 Schema Strengths, 6.3 Schema Weaknesses, 6. Database Review
+
+### Community 1238 - "Community 1238"
+Cohesion: 0.67
+Nodes (3): 10.1 Current Implementation, 10.2 Constitutional Compliance, 10. Dashboard Review
+
+### Community 1239 - "Community 1239"
+Cohesion: 0.67
+Nodes (3): 11.1 Financial Models, 11.2 Financial Security, 11. Finance Review
+
+### Community 1240 - "Community 1240"
+Cohesion: 0.67
+Nodes (3): 12.1 Implementation, 12.2 License Weaknesses, 12. Licensing Review
+
+### Community 1241 - "Community 1241"
+Cohesion: 0.67
+Nodes (3): 13.1 Implementation, 13.2 NFC/QR Weaknesses, 13. NFC/QR Review
+
+### Community 1242 - "Community 1242"
+Cohesion: 0.67
+Nodes (3): 14.1 Implementation, 14.2 Weaknesses, 14. Offline/Sync Review
+
+### Community 1243 - "Community 1243"
+Cohesion: 0.67
+Nodes (3): 15.1 Deployment Infrastructure, 15.2 DevOps Weaknesses, 15. DevOps Review
+
+### Community 1244 - "Community 1244"
+Cohesion: 0.67
+Nodes (3): 16.1 Backend Performance, 16.2 Frontend Performance, 16. Performance Review
+
+### Community 1245 - "Community 1245"
+Cohesion: 0.67
+Nodes (3): 17.1 Test Coverage, 17.2 Coverage Gaps, 17. Testing Review
+
+### Community 1246 - "Community 1246"
+Cohesion: 0.67
+Nodes (3): 18.1 Strengths, 18.2 Code Quality Issues, 18. Code Quality Review
+
+### Community 1247 - "Community 1247"
+Cohesion: 0.67
+Nodes (3): 2.1 Repository Structure, 2.2 File Counts, 2. Complete Project Inventory
+
+### Community 1248 - "Community 1248"
+Cohesion: 0.67
+Nodes (3): 3.1 Strengths, 3.2 Architectural Weaknesses, 3. Architecture Review
+
+### Community 1249 - "Community 1249"
+Cohesion: 0.67
+Nodes (3): 8.1 Current Implementation, 8.2 Critical Gaps, 8. Multi-Tenancy Review
+
+### Community 1250 - "Community 1250"
+Cohesion: 0.67
+Nodes (3): 9.1 Current Hierarchy, 9.2 Constitutional Compliance, 9. Organization Review
+
+### Community 1268 - "Community 1268"
+Cohesion: 0.83
+Nodes (3): Session, _exists(), wizard_status()
+
+### Community 1270 - "Community 1270"
+Cohesion: 0.50
+Nodes (3): SupportTicketCreate, SupportTicketResponse, SupportTicketUpdate
+
 ## Knowledge Gaps
-- **6063 isolated node(s):** `docs`, `Core vs Feature Modules`, `Feature Flags`, `Payment Gateways`, `Development Workflow` (+6058 more)
+- **6619 isolated node(s):** `Response`, `name`, `version`, `private`, `dev` (+6614 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **158 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **168 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `Community 181` to `Community 385`, `Community 1`, `Community 1027`, `Community 4`, `Community 5`, `Community 3`, `Community 7`, `Community 1032`, `Community 138`, `Community 395`, `Community 1036`, `Community 13`, `Community 399`, `Community 1040`, `Community 1039`, `Community 147`, `Community 153`, `Community 27`, `Community 28`, `Community 29`, `Community 415`, `Community 31`, `Community 33`, `Community 1058`, `Community 34`, `Community 554`, `Community 558`, `Community 1072`, `Community 51`, `Community 307`, `Community 1075`, `Community 309`, `Community 1079`, `Community 568`, `Community 953`, `Community 569`, `Community 187`, `Community 59`, `Community 1085`, `Community 318`, `Community 65`, `Community 66`, `Community 69`, `Community 70`, `Community 730`, `Community 859`, `Community 1007`, `Community 886`, `Community 374`, `Community 121`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
-- **Why does `Path` connect `Community 197` to `Community 20`, `Community 13`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
-- **Why does `get_server_identity()` connect `Community 197` to `Community 27`, `Community 187`, `Community 415`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
-- **Are the 267 inferred relationships involving `User` (e.g. with `ActivateInitializeRequest` and `ActivateValidateRequest`) actually correct?**
-  _`User` has 267 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 216 inferred relationships involving `Permission` (e.g. with `AcademicYear` and `AcademicYearCreate`) actually correct?**
-  _`Permission` has 216 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `docs`, `Core vs Feature Modules`, `Feature Flags` to the rest of the system?**
-  _6546 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `Path` connect `Community 1076` to `Community 20`, `Community 13`, `Community 78`?**
+  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+- **Why does `get_server_identity()` connect `Community 1076` to `Community 569`, `Community 1153`, `Community 197`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Why does `receive_sync()` connect `Community 1153` to `Community 52`, `Community 1076`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+- **Are the 307 inferred relationships involving `User` (e.g. with `ActivateInitializeRequest` and `ActivateValidateRequest`) actually correct?**
+  _`User` has 307 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 236 inferred relationships involving `Permission` (e.g. with `AcademicYear` and `AcademicYearCreate`) actually correct?**
+  _`Permission` has 236 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `Constant-time credential verification.      Supports two password storage modes:`, `Admin-only auth dependency. Requires `Authorization: Bearer <token>`.`, `Create a school and generate a license in a single atomic operation.` to the rest of the system?**
+  _7241 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.05694681591095934 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05394190871369295 - nodes in this community are weakly interconnected._

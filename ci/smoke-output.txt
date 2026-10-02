@@ -1,0 +1,206 @@
+
+=== S1 infra health =============================================
+  [PASS] GET /health ok — ok
+
+=== S2 provision smoke accounts =================================
+  accounts: parent->STU0002 | student->STU0003 | foreign=STU0001
+
+=== S3 student-ownership scoping (unified) ======================
+  [PASS] PARENT attendance scoped to linked child only — 10 rows, students=['a194b270-ecb8-4816-a254-32b5adccc8ae']
+  [PASS] STUDENT attendance scoped to self only — students=['a103dc7a-224f-4c0d-a592-1829e7ca496b']
+  [PASS] TEACHER attendance school-wide (no ownership filter) — total=240
+  [PASS] PARENT exam-results scoped to linked child only — 1 rows, students=['a194b270-ecb8-4816-a254-32b5adccc8ae']
+  [PASS] STUDENT exam-results scoped to self only — 1 rows
+  [PASS] TEACHER exam-results unfiltered — 2 rows
+  [PASS] PARENT foreign student profile -> 404 — got 404
+  [PASS] PARENT own child profile -> 200 — got 200
+  [PASS] STUDENT foreign documents -> 404 — got 404
+  [PASS] STUDENT own documents -> 200 — got 200
+  [PASS] TEACHER any-student documents -> 200 — got 200
+
+=== S4 journey B — finance payment ==============================
+  [PASS] POST /payments 201 — 200 {"id":"2ea15af8-4f16-4759-af6a-625e5cb78154","payment_number":"PAY-2026-00001","invoice_id":"70cdb67e-30f7-45b3-b04b-50c
+  [PASS] invoice paid_amount/status updated — (0.0, 'draft') -> (50.0, 'partial')
+  [PASS] Payment row persisted — PAY-2026-00001
+  [PASS] journal entry balanced (debits==credits>0) — JE-2026-00001 dr=50.0 cr=50.0 lines=2
+  [PASS] idempotent replay creates no duplicate — replay=200 rows=1
+
+=== S5 journey C — QR attendance ================================
+  [PASS] POST /qr/generate 201 — 201 {"id":"719108de-2272-4709-aaf8-bb703ff5f136","uuid":"456442e6-f77d-4b38-8e83-282c64aa920a","encrypted_token":"A1|OjJnyb8
+  [PASS] scan marks attendance — Already marked present
+  [PASS] duplicate scan idempotent — Already marked present
+  [PASS] PARENT attendance.mark forbidden — 403 {"detail":"Missing one of: attendance.mark","code":"PERM_001","request_id":"f493
+
+=== S6 journey D — cafeteria wallet order =======================
+  [PASS] wallet order accepted — 200 {"id":"4a1a50d0-1a43-4e74-89aa-667d2cf88a60","customer_type":"wallet","customer_id":"f5db51d9-eba1-44f9-a2b8-c1ce529dc221","total":"5.00","s
+  [PASS] balance debited exactly the order total — 150.0 -> 145.0 (total 5.0)
+  [PASS] WalletTransaction written atomically — tx rows 0 -> 1
+  [PASS] insufficient balance rejected — 400 {"detail":"Insufficient wallet balance (0.00) for order total (5.00)","code":"REQ_001","request_id":
+
+=== S7 journey E — library issue/return =========================
+  [PASS] duplicate active loan rejected 400 — 400 {"detail":"This borrower already has an active loan for this book","code":"REQ_001","reque
+  [PASS] overdue due_date accepted on issue — 200 {"id":"2b7e8473-c82c-4602-be94-15f0383ad7e1","book_id":"96b74571-3d6f-4c3b-b06d-43b128725c
+  [PASS] return succeeds with auto-fine — 200 {"message":"Book returned"}
+  [PASS] borrowing closed + fine recorded (unpaid) — status=returned fine=2.00
+  [PASS] availability restored — 2 -> 2
+
+=== S8 corporate platform module ================================
+  [PASS] corporate admin dashboard — total=5 depts=4
+  [PASS] departments listed — 4 departments
+  [PASS] employees listed with department names — 5 employees, 5 with department
+  [PASS] create employee auto-provisions user — 201 {"id":"5cdd7818-8a50-417d-b481-d871cac928dc","employee_id":"ZNV-EMP-000006","user_id":"6c34dd91-df6a-4ce9-9d71-466d75056
+  [PASS] DB: employee + linked user (must_change_password) — emp=ZNV-EMP-000006 user=smoke.corp.bcb33f@zenova.app
+  [PASS] update employee persists — position=Senior Tester
+  [PASS] get single employee — dept=Finance
+  [PASS] school ADMIN blocked from corporate (require_role) — 403 {"detail":"Requires one of roles: ZENOVA_CORPORATE_ADMIN, SUPER_ADMIN","code":"P
+
+=== S9 corporate card lifecycle =================================
+  [PASS] corporate admin lists print-requests (CARD_PRINT) — 200 []
+  [PASS] assign employee card (CARD_PRINT_ASSIGN) — 201 {"id":"a519f2b8-6fde-4afd-8243-b6680d7b0fe8","employee_id":"8cfcdfef-9c87-4f58-a0a5-398435022a94","school_id":
+  [PASS] scan assigned employee card — gate scan successful
+  [PASS] scan-logs include the new scan (AUDIT_VIEW) — 1 log rows
+  [PASS] create print request — 201 {"id":"ee405e9c-31d7-49dc-ba8f-447a72b57d0c","card_type":"employee","reference_id":"8cfcdf
+  [PASS] approve print request — 200 {"id":"ee405e9c-31d7-49dc-ba8f-447a72b57d0c","card_type":"employee","reference_i
+
+=== S10 bulk-assign + student cards =============================
+  [PASS] unknown card_type rejected 422 — 422 {"detail":"String should match pattern '^(student|staff|parent|employee)$'","code":"VAL_00
+  [PASS] bulk-assign accepted (CARD_PRINT_ASSIGN) — 200 {"success_count":2,"failure_count":0,"errors":[]}
+  [PASS] bulk-assign 2 success / 0 failures — success=2 failed=0
+  [PASS] DB: both student cards persisted with tiers — standard / premium
+  [PASS] duplicate card UIDs rejected per-row — success=0 failed=2 errors=[{'row': 0, 'reason': '409: NFC card UID already assigned to a student'}, {'row'
+  [PASS] by-card lookup resolves student — 200 Abebe
+  [PASS] card status update (school ADMIN, STUDENT perms) — status=lost
+  [PASS] lost card scan rejected — 404 Card not found or inactive
+  [PASS] expired card scan rejected — 404 {"detail":"Card has expired","code":"NF_001","request_id":"0
+
+=== S11 purchase-order lifecycle ================================
+  [PASS] finance role may view purchase orders — 200 {"items":[{"id":"46c4edd8-e703-4b01-980f-b17a4f798f0d","po_number":"PO-2026-0000
+  [PASS] inventory role list shows seeded POs — 200 total=5
+  [PASS] low-stock item appears in suggestions — 200 groups=1 suggested=90.0
+  [PASS] item on an open PO is skipped by suggestions — still_listed=0
+  [PASS] create PO with line items — 200 {"id":"b5d0c83c-e888-4614-ab40-5a213de8e4f3","po_number":"PO-2026-00002","purchase_request_id":null,"supplier"
+  [PASS] PO number format + draft total from lines — PO-2026-00002 draft total=100.00
+  [PASS] list endpoint returns the new PO
+  [PASS] supplier stats rollups present — 200 suppliers=4
+  [PASS] stats group unlinked smoke PO separately — unlinked_rows=1
+  [PASS] supplier_id filter returns only that supplier — 200 total=3
+  [PASS] status flow draft -> submitted -> approved
+  [PASS] receive full PO -> status received — 200 {"id":"b5d0c83c-e888-4614-ab40-5a213de8e4f3","po_number":"PO-2026-00002","purchase_request
+  [PASS] goods receipt note written with notes + both lines — GRN-2026-00001 lines=2
+  [PASS] receipt JE posted balanced (Dr Inventory / Cr AP) — JE-2026-00002 dr=100.00 cr=100.00 accounts=['Accounts Payable', 'Inventory']
+  [PASS] receipt JE listed in pending-approval queue — 200 pending=1
+  [PASS] finance approves the receipt JE — 200 {"message":"Journal entry JE-2026-00002 approved"}
+  [PASS] approved JE leaves the pending queue — still_listed=False
+  [PASS] re-approving an approved JE rejected 400 — 400 {"detail":"Entry JE-2026-00002 is already approved","code":"REQ_001","request_id
+  [PASS] duplicate receive rejected 400 — 400 {"detail":"PO PO-2026-00002 was already fully received","code":"REQ_001","reques
+  [PASS] DB: stock movement written with PO reference — movements=1
+  [PASS] DB: stock quantity + weighted-average cost updated — qty=16.00 (was 10), price=11.25 (expected 11.25)
+  [PASS] AP aging: received PO value lands in current bucket — 200 rows=3 smoke={'supplier_id': None, 'supplier': 'Smoke Supplier', 'current': 100.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 100.0, 'po_count': 1}
+  [PASS] receiving a draft PO refused 400 — 400 {"detail":"PO PO-2026-00003 is draft; submit and approve it before receiving","c
+  [PASS] partial receive -> status partial, received_at null — 200 partial
+  [PASS] over-receive beyond outstanding refused 400 — 400 {"detail":"Cannot receive 999 of 'Smoke partial line'; only 3.00 outstanding","c
+  [PASS] remaining quantity receive completes PO B — 200 {"id":"35d4e7f0-9d13-4fce-83a5-3ac7797db7e8","po_number":"PO-2026-00003","purcha
+  [PASS] supplier payment accepted -> number + JE id — 201 SP-2026-00001 je=True
+  [PASS] payment JE balanced (Dr AP / Cr Cash on Hand) — JE-2026-00005 dr=30.00 cr=30.00 accounts=['Accounts Payable', 'Cash on Hand']
+  [PASS] GET payments lists the settlement — 200 rows=1
+  [PASS] over-payment beyond outstanding refused 400 — 400 {"detail":"Payment would exceed the outstanding balance (10.0000 of 40.0000)","c
+  [PASS] AP aging nets payments (10.00 outstanding) — rows=[{'supplier_id': '3291f3b4-c414-48b6-85a6-fe8fef2387a7', 'supplier': 'EthioTech Traders', 'current': 3720.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 3720.0, 'po_count': 1}, {'supplier_id': '15ee6da2-9d21-47fd-a3c1-b912e8a23a13', 'supplier': 'Addis Office Supplies', 'current': 1290.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 1290.0, 'po_count': 1}, {'supplier_id': None, 'supplier': 'Smoke Supplier', 'current': 100.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 100.0, 'po_count': 1}, {'supplier_id': None, 'supplier': 'Smoke Supplier 2', 'current': 10.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 10.0, 'po_count': 1}]
+  [PASS] exact-balance settlement accepted — 201 {"id":"1386f6b9-6f37-4f76-af4a-e87c819525a8","payment_number":"SP-2026-00002","p
+  [PASS] fully-settled PO drops off aging — smoke_rows=[{'supplier_id': None, 'supplier': 'Smoke Supplier', 'current': 100.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 100.0, 'po_count': 1}]
+  [PASS] statement fixture: receive + pay — receive_ok=True pay=201 {"id":"e4f8b80d-26ed-4977-a069-8d511d859a99","payment_number
+  [PASS] supplier statement: events + totals + outstanding — 200 events=['po', 'payment'] out=8.0
+  [PASS] supplier statement: aging matches outstanding — aging={'current': 8.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0}
+  [PASS] statement Excel export downloads a workbook — 200 bytes=5282 cd=attachment; filename="statement_Smoke_Statement_Supplier_202
+  [PASS] second statement PO received — 200 {"id":"1b7c4982-073e-4f9c-bb03-6a028048d5e6","po_number":"PO
+  [PASS] statement open_pos lists both outstanding POs — 200 open=[('PO-2026-00004', 8.0), ('PO-2026-00005', 20.0)]
+  [PASS] bulk payment accepted -> number + 2 allocations + JE — 201 SP-2026-00004 allocs=2
+  [PASS] bulk payment appears in both POs' payment lists — po_s=2 po_s2=1
+  [PASS] AP aging nets bulk allocations (16.00 outstanding) — row={'supplier_id': '4c18d97b-5b60-4aeb-b651-9f01abc0e3eb', 'supplier': 'Smoke Statement Supplier', 'current': 16.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 16.0, 'po_count': 2}
+  [PASS] statement: bulk payment one event, open_pos shrinks — paid=24.0 out=16.0 events=2 open=[('PO-2026-00004', 3.0), ('PO-2026-00005', 13.0)]
+  [PASS] over-allocation beyond PO outstanding refused 400 — 400 {"detail":"Allocation for PO PO-2026-00004 would exceed the outstandin
+  [PASS] allocating a PO of another supplier refused 400 — 400 {"detail":"PO PO-2026-00003 does not belong to supplier Smoke Statemen
+  [PASS] duplicate PO in allocations refused 400 — 400 {"detail":"Duplicate purchase order in allocations","code":"REQ_001","
+  [PASS] allocation with unknown PO refused 404 — 404 {"detail":"Purchase order not found","code":"NF_001","request_id":"15a
+  [PASS] dashboard: shape + both statement POs listed unpaid — 200 keys=['as_of', 'on_order_value', 'open_pos', 'received_pos', 'received_value', 'total_outstanding', 'unpaid_pos'] unpaid=['PO-2026-00004', 'PO-2026-00005']
+  [PASS] dashboard: per-PO outstanding matches allocations — unpaid={'PO-2026-00004': {'po_id': '9218a30f-19cf-4f0d-ac25-2c09b05641a3', 'po_number': 'PO-2026-00004', 'supplier': 'Smoke Statement Supplier', 'supplier_id': '4c18d97b-5b60-4aeb-b651-9f01abc0e3eb', 'outstanding': 3.0, 'days_outstanding': 0}, 'PO-2026-00005': {'po_id': '1b7c4982-073e-4f9c-bb03-6a028048d5e6', 'po_number': 'PO-2026-00005', 'supplier': 'Smoke Statement Supplier', 'supplier_id': '4c18d97b-5b60-4aeb-b651-9f01abc0e3eb', 'outstanding': 13.0, 'days_outstanding': 0}}
+  [PASS] dashboard: totals consistent + days int — open=5 recv=6 total=5126.0
+  [PASS] dashboard: pipeline values sane — on_order=0.0 received=5190.0 total=5126.0
+  [PASS] dashboard visible to inventory role — 200 {"open_pos":5,"received_pos":6,"on_order_value":0.0,"receive
+  [PASS] void accepted -> reversal JE + unwound allocations echoed — 200 {'id': '587a892d-d5f9-4cc5-bb97-374753c143a3', 'payment_number': 'SP-2026-00004', 'supplier_id': '4c18d97b-5b6
+  [PASS] reversal JE balanced (Dr Cash / Cr AP), original flagged — dr=12.00 cr=12.00 accounts=['Accounts Payable', 'Cash on Hand'] orig_reversed=True
+  [PASS] DB: payment soft-deleted + SUPPLIER_PAYMENT_REVERSED audit — deleted_at=True audit=1
+  [PASS] voided payment gone from both POs' payment lists — po_s=1 po_s2=0
+  [PASS] AP aging restored after void (28.00 outstanding) — row={'supplier_id': '4c18d97b-5b60-4aeb-b651-9f01abc0e3eb', 'supplier': 'Smoke Statement Supplier', 'current': 28.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 28.0, 'po_count': 2}
+  [PASS] statement after void: single settlement event, balances restored — events=1 paid=12.0 out=28.0 open=[('PO-2026-00004', 8.0), ('PO-2026-00005', 20.0)]
+  [PASS] double void refused 400 — 400 {"detail":"Supplier payment is already voided","code":"REQ_0
+  [PASS] void under wrong supplier path refused 404 — 404 {"detail":"Supplier payment not found","code":"NF_001","requ
+
+=== S12 tenant isolation (procurement + finance) ================
+  [PASS] foreign PO detail refused (not leaked) — 404 {"detail":"Purchase order not found","code":"NF_001","request_id":"edc
+  [PASS] PO list returns only school B rows (empty for fresh tenant) — 200 rows=0 foreign=0
+  [PASS] supplier stats empty for fresh tenant (no school A rows) — 200 suppliers=0
+  [PASS] AP aging empty for fresh tenant (no school A suppliers) — 200 rows=0 grand_total=0.0
+  [PASS] AP aging: tenant B own PO received (fixture) — 200 {"id":"6ced0e93-819f-40c9-900c-8cc776ae7dd6","po_number":"PO-2026-00001","purcha
+  [PASS] AP aging shows own received PO, school A suppliers excluded — 200 rows=[{'supplier_id': '33b1c7b0-7c68-40d2-afae-40cd06d61647', 'supplier': 'Smoke TB Payables Supplier', 'current': 9.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 9.0, 'po_count': 1}] 
+  [PASS] paying a foreign (school A) PO refused — 404 {"detail":"Purchase order not found","code":"NF_001","request_id":"3d3
+  [PASS] DB: no payment row leaked by cross-tenant pay attempt — stray=0
+  [PASS] paying own PO succeeds -> SP number + JE — 201 SP-2026-00001
+  [PASS] cross-tenant over-payment refused 400 — 400 {"detail":"Payment would exceed the outstanding balance (5.0000 of 9.0
+  [PASS] AP aging reflects tenant B payment (5.00 outstanding) — rows=[{'supplier_id': '33b1c7b0-7c68-40d2-afae-40cd06d61647', 'supplier': 'Smoke TB Payables Supplier', 'current': 5.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0, 'total': 5.0, 'po_count': 1}]
+  [PASS] own supplier statement: balances + aging — 200 out=5.0 aging={'current': 5.0, 'd31_60': 0.0, 'd61_90': 0.0, 'd90_plus': 0.0}
+  [PASS] foreign supplier statement refused — 404 {"detail":"Supplier not found","code":"NF_001","request_id":"bb676ac0b
+  [PASS] foreign supplier statement export refused — 404 {"detail":"Supplier not found","code":"NF_001","request_id":"4e3bdf0ba
+  [PASS] reorder suggestions: own low stock visible, school A items excluded — 200 groups=1 own=True leaked=0
+  [PASS] pending-approval queue: own JE visible, school A JEs excluded — 200 pending=1 own_visible=True foreign_leaked=False
+  [PASS] approving a foreign JE refused — 404 {"detail":"Journal entry not found","code":"NF_001","request_id":"fb61
+  [PASS] DB: foreign JE untouched after cross-tenant approve attempt — approved_by=None
+  [PASS] invoice list shows own probe, school A invoices excluded — 200 rows=1 own=True foreign_leaked=False
+  [PASS] payment on a foreign invoice refused (school scoping) — 404 {"detail":"Invoice not found","code":"NF_001","request_id":"fb39a66cd0
+  [PASS] DB: foreign invoice untouched after cross-tenant payment attempt — paid_amount=0.00
+  [PASS] DB: no payment row leaked by cross-tenant payment attempt — stray_payment_rows=0
+  [PASS] wallet list: own student wallet visible, school A wallets excluded — 200 rows=1 own=True foreign_leaked=0
+  [PASS] wallet top-up on own student succeeds (positive control) — 200 {"id":"fdf684a2-01d0-4c52-bf12-d7cc1d5f8ea3","wallet_id":"a1c88782-173
+  [PASS] DB: wallet balance credited exactly the top-up — balance=70.00 (expected 70.00)
+  [PASS] library books search: own book found, school A books excluded — 200 rows=1 leaked=0
+  [PASS] borrow against a foreign book refused (school scoping) — 404 {"detail":"Book not found","code":"NF_001","request_id":"ae415624935c"
+  [PASS] PATCH foreign book title refused (not silently repointed) — 404 {"detail":"Book not found","code":"NF_001","request_id":"7e1a49c7eac5"
+  [PASS] DB: foreign book title unchanged after PATCH attempt — title=Smoke Isolation Probe Book
+  [PASS] returning a foreign borrowing refused — 404 {"detail":"Borrowing record not found","code":"NF_001","request_id":"d
+  [PASS] DB: foreign borrowing still open after return attempt — status=borrowed
+  [PASS] fine list: school A probe fine excluded — 200 rows=0 leaked=0
+  [PASS] cafeteria products: own product visible, school A products excluded — 200 rows=1 own=True foreign_leaked=0
+  [PASS] order containing a foreign product refused (school scoping) — 404 {"detail":"Product a82518b9-e25c-4598-8dda-425aaf9d3395 not found","co
+  [PASS] PATCH foreign product price refused (not silently repointed) — 404 {"detail":"Product not found","code":"NF_001","request_id":"f2c106adf6
+  [PASS] DB: foreign product price unchanged after PATCH attempt — price=7.77
+  [PASS] status flip on a foreign order refused — 404 {"detail":"Order not found","code":"NF_001","request_id":"4570c01a7cbb
+  [PASS] DB: foreign order status unchanged after PATCH attempt — status=completed
+  [PASS] audit logs: school A product-probe events excluded — 200 rows=8 leaked=0
+
+=== teardown ====================================================
+  teardown: smoke accounts deactivated (audit trail preserved), links removed
+  [PASS] residue: smoke school-B tenants == 0 — count=0
+  [PASS] residue: smoke school-B users == 0 — count=0
+  [PASS] residue: tenant-B inventory items == 0 — count=0
+  [PASS] residue: isolation probe POs == 0 — count=0
+  [PASS] residue: isolation probe GRNs == 0 — count=0
+  [PASS] residue: isolation probe JEs == 0 — count=0
+  [PASS] residue: S4 smoke invoices == 0 — count=0
+  [PASS] residue: S4 smoke payments == 0 — count=0
+  [PASS] residue: library probe books == 0 — count=0
+  [PASS] residue: library probe fines == 0 — count=0
+  [PASS] residue: cafeteria probe products == 0 — count=0
+  [PASS] residue: tenant-B students == 0 — count=0
+  [PASS] residue: tenant-B wallets == 0 — count=0
+  [PASS] residue: tenant-B academic years == 0 — count=0
+  [PASS] residue: tenant-B supplier payments == 0 — count=0
+  [PASS] residue: tenant-B stock movements == 0 — count=0
+  [PASS] residue: tenant-B audit logs == 0 — count=0
+  [PASS] residue: orphan journal lines == 0 — count=0
+  [PASS] residue: orphan supplier payment allocations == 0 — count=0
+  [PASS] residue: leftover smoke supplier rows == 0 — count=0
+  [PASS] sequence PO rewound to 5 — seq=5 expected=5
+  [PASS] sequence GRN rewound to 0 — seq=0 expected=0
+
+==================================================================
+SMOKE RESULT: 174/174 passed
+==================================================================

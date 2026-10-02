@@ -1,0 +1,67 @@
+# Local CI dry-run stack — mirrors the service topology of ../docker-compose.yml
+# (which .github/workflows/journey-smoke.yml boots) without touching the live
+# development stack. Run only through ./ci/run-journey-smoke-dry-run.sh, which
+# sets the project name (-p zenova-ci) so containers, networks and volumes are
+# fully isolated.
+#
+# The frontend service exists to prove the production Next.js image builds AND
+# boots (the GitHub workflow only exercises the backend; the image build here
+# closes the "broken Next.js build slips through CI" gap, report §10.30).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: zenova_user
+      POSTGRES_PASSWORD: zenova_pass
+      POSTGRES_DB: zenova_db
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zenova_user -d zenova_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: ${CI_BACKEND_IMAGE:-zenova-ci-image:latest}
+    environment:
+      ENVIRONMENT: "development"
+      DATABASE_URL: "postgresql://zenova_user:zenova_pass@db:5432/zenova_db"
+      REDIS_URL: "redis://redis:6379/0"
+      SECRET_KEY: "ci-journey-smoke-secret-key-not-for-production"
+      # CI raises the login limits because the smoke suite makes ~18 logins in
+      # quick succession from one IP (same reason journey-smoke.yml sets these).
+      LOGIN_RATE_LIMIT: "50"
+      MFA_LOGIN_RATE_LIMIT: "50"
+      ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
+
+  frontend:
+    image: ${CI_FRONTEND_IMAGE:-zenova-ci-frontend:latest}
+    build:
+      context: ../frontend
+      args:
+        # NEXT_PUBLIC_* are baked at build time; container-internal URL is all
+        # the boot probe needs (no browser, no host port exposure).
+        NEXT_PUBLIC_API_URL: http://backend:8000/api/v1
+        NEXT_PUBLIC_WS_URL: ws://backend:8000/ws
+    depends_on:
+      backend:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
