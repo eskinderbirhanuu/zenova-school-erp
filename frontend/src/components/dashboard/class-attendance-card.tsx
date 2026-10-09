@@ -20,9 +20,12 @@ const STATUS_TILES = [
 ] as const
 
 /**
- * Today's attendance for the classes the teacher actually has today. Counts
- * come only from real attendance rows; when nothing is marked the card says so
- * and links to the marking screen instead of showing a fabricated rate.
+ * Today's attendance records plus the classes the teacher has today. Counts
+ * come only from real attendance rows — and, because the attendance API is not
+ * teacher-scoped, the card labels them as school-wide rather than implying
+ * they are this teacher's own classes (see the me/attendance/summary gap).
+ * When nothing is marked the card says so and links to the marking screen
+ * instead of showing a fabricated rate.
  */
 export default function ClassAttendanceCard({ delay = 0.4 }: { delay?: number }) {
   const today = new Date().toISOString().slice(0, 10)
@@ -68,7 +71,7 @@ export default function ClassAttendanceCard({ delay = 0.4 }: { delay?: number })
           <CardTitle className="flex items-center gap-2 text-base">
             <CheckCircle2 className="h-4 w-4 text-primary" /> Attendance Today
           </CardTitle>
-          <CardDescription>{dateLabel}</CardDescription>
+          <CardDescription>{dateLabel} · school-wide records</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {loading ? (
@@ -113,6 +116,9 @@ export default function ClassAttendanceCard({ delay = 0.4 }: { delay?: number })
             </>
           )}
 
+          {!loading && todayClasses.length > 0 && (
+            <p className="text-xs font-medium text-muted-foreground">Your classes today</p>
+          )}
           {!loading && todayClasses.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {todayClasses.map((name) => (
