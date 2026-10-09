@@ -1,0 +1,80 @@
+# Mobile API E2E suite
+
+Node-runnable E2E suites that exercise the backend API exactly the way the
+mobile app (`mobile-app/src/services/*`) does. Plain `node` — no test
+framework, no extra dependencies.
+
+## Suites
+
+| Suite | Covers |
+|---|---|
+| `portals.mjs` | Parent login (HttpOnly cookies), `/parent-portal/*`, `/parent-payments/*`, preferences GET/PUT (CSRF), CSRF enforcement on payments, notifications, student portal, cross-role ownership gate |
+| `mfa.mjs` | Full MFA flow: setup → verify (10 backup codes) → re-login `mfa_required`+`mfa_token` → `/auth/mfa/login` with local TOTP (current + previous window) → disable cleanup |
+| `teacher.mjs` | `/teachers/me/subjects`, `/teachers/me/students` (+ section/subject filters, 403 unassigned section), `/timetable/by-teacher`, `/exam-results/marksheet` |
+| `attendance.mjs` | `POST /attendance/bulk` with `X-Idempotency-Key`: bulk create, idempotent replay, double-mark protection, tenant validation |
+
+## Run
+
+```bash
+# everything (seeds teacher data first, then runs all 4 suites)
+npm run test:e2e
+
+# a single suite (teacher/attendance need .seed-ids.json — run test:e2e once,
+# or set E2E_SEED_IDS to the JSON printed by scripts/seed-teacher-e2e.py)
+npm run test:e2e:portals
+npm run test:e2e:mfa
+npm run test:e2e:teacher
+npm run test:e2e:attendance
+```
+
+Prerequisites: backend uvicorn on `:8000` (`cd backend && python -m uvicorn
+app.main:app`), and a repo venv python for seeding (auto-detected:
+`.venv312` or `backend/.venv`; override with `E2E_PYTHON`).
+
+## Fresh-database support
+
+The runner seeds everything it needs, so the suite works even after a DB
+reset:
+
+```bash
+# from the repo root — wipes the E2E graph (transactional, live data safe)
+.venv312/Scripts/python.exe scripts/reset-e2e-data.py
+
+# restores school + roles + 4 role users + parent/student profiles + links
+.venv312/Scripts/python.exe scripts/seed-e2e-users.py
+
+# then the runner re-seeds idempotently and runs everything
+cd mobile-app && npm run test:e2e
+```
+
+`reset-e2e-data.py` deletes only E2E-owned rows (role* users, DSTU/STU-E2E
+students, E2E-ACAD school, teacher-seed scaffolding) and rolls back whole on
+any FK blockage. `seed-e2e-users.py` is additive/get-or-create — safe to run
+anytime; the runner calls it automatically.
+
+## Env vars (CI-ready)
+
+| Var | Default |
+|---|---|
+| `E2E_BASE_URL` | `http://localhost:8000/api/v1` |
+| `E2E_PASSWORD` | `DryrunTest123!` |
+| `E2E_PARENT_EMAIL` | `roleparent@zenova.app` |
+| `E2E_STUDENT_EMAIL` | `rolestudent@zenova.app` |
+| `E2E_ADMIN_EMAIL` | `roleadmin@zenova.app` |
+| `E2E_TEACHER_EMAIL` | `roleteacher@zenova.app` |
+| `E2E_PYTHON` | auto-detected repo venv python |
+
+## Caveats
+
+- **Attendance window**: `POST /attendance/bulk` is gated server-side to
+  08:00–10:00 Ethiopian time (UTC+3). Outside the window the endpoint 403s by
+  design; `attendance.mjs` reports SKIP and exits 0 in that case. To exercise
+  the full positive path, restart the backend with
+  `ATTENDANCE_WINDOW_START=00:00 ATTENDANCE_WINDOW_END=23:59`.
+- **Seeding**: `scripts/seed-teacher-e2e.py` (repo root) is idempotent and
+  additive — safe to re-run. The runner writes its id output to
+  `.seed-ids.json` (ephemeral, gitignored).
+- **Cleanup**: `cleanup-attendance.py` hard-deletes today's attendance rows
+  for the seeded E2E students and all `e2e-att-*` idempotency batches before
+  the attendance suite runs, keeping re-runs deterministic. The MFA suite
+  disables MFA on the admin user at the end so it is also re-runnable.

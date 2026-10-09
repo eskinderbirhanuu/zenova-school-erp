@@ -161,6 +161,44 @@ cp deploy/.env.cc.example deploy/.env.cc
 4. Runs `docker compose up -d`
 5. Waits for database readiness
 6. Runs Alembic migrations (`alembic upgrade head`)
+7. **Mobile E2E self-verification** (school mode only — see below)
+
+### Mobile E2E Self-Verification
+
+After the deploy steps, `deploy.sh` runs `deploy/e2e-verify.sh`, which
+verifies the parent/student/teacher mobile flows against the **deployed**
+stack. It runs entirely inside the deployment containers — no node/python is
+required on the server:
+
+- seeds (E2E school, roles, 4 role users, parent/student profiles, a local
+  `MAIN` license) run inside the **backend** container via `docker compose exec`
+- the 4 node suites (portals, mfa, teacher, attendance) run inside the
+  **frontend** container (Next standalone ships node with global fetch),
+  talking to `http://backend:8000/api/v1` over the compose network
+- the attendance suite auto-SKIPs outside the 08:00–10:00 Ethiopian window
+  (server-enforced by design)
+
+Behavior:
+
+```bash
+# default: run after deploy, failures WARN (a pre-installer server may lack
+# license context); set E2E_STRICT=1 to fail the deploy on E2E failure
+./deploy/deploy.sh school
+
+# fail the deploy when mobile flows are broken
+E2E_STRICT=1 ./deploy/deploy.sh school
+
+# skip verification entirely
+SKIP_E2E=1 ./deploy/deploy.sh school
+
+# standalone re-verification any time (also supports --suite <name> and --strict)
+bash deploy/e2e-verify.sh
+```
+
+The verifier locates the suite at `mobile-app/scripts/e2e/` (repo checkout)
+or `deploy/e2e-suite/` (release bundle); point `ZENOVA_E2E_DIR` elsewhere if
+needed. It exits 2 with a clear message when prerequisites are missing
+(suite not shipped, containers down, node without fetch).
 
 ### 4. Runtime Config (nginx-served)
 

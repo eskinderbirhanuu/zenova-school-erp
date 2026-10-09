@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# E2E ephemeral seed ids (written by scripts/e2e/run-all.mjs)
+scripts/e2e/.seed-ids.json
