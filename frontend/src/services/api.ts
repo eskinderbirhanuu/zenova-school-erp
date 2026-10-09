@@ -265,6 +265,9 @@ export const financeService = {
     create: (data: Partial<JournalEntry>): ApiResponse<JournalEntry> => api.post("/journal-entries", data),
   },
   trialBalance: (): ApiResponse<{ total_debit: number; total_credit: number; rows: unknown[] }> => api.get("/reports/trial-balance"),
+  /** Accounts-receivable aging: outstanding invoice COUNTS per day bucket plus the overdue amount. */
+  invoiceAging: (): ApiResponse<{ buckets: Record<string, number>; total_overdue: number }> =>
+    api.get("/invoices/aging"),
   payroll: {
     list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/payroll-runs", { params }),
     runs: {

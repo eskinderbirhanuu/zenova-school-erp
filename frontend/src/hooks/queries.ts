@@ -411,6 +411,10 @@ export function useTrialBalance() {
   return useApiQuery<{ total_debit: number; total_credit: number; rows: unknown[] }>(["trial-balance"], () => financeService.trialBalance())
 }
 
+export function useInvoiceAging() {
+  return useApiQuery<{ buckets: Record<string, number>; total_overdue: number }>(["invoice-aging"], () => financeService.invoiceAging())
+}
+
 // ─── HR: Contracts ──────────────────────────────────────
 
 export function useContracts(params?: Record<string, unknown>) {

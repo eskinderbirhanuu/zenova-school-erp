@@ -163,6 +163,7 @@ export const FINANCE_NAV: NavSection[] = [
     { href: "/finance/journal", label: "Journal", icon: Notebook },
     { href: "/finance/approvals", label: "Approvals", icon: ClipboardCheck },
     { href: "/finance/trial-balance", label: "Trial Balance", icon: Scale },
+    { href: "/finance/ar-aging", label: "AR Aging", icon: TrendingUp },
     { href: "/finance/ap-aging", label: "AP Aging", icon: Calculator },
     { href: "/finance/expenses", label: "Expenses", icon: TrendingDown },
   ]},
