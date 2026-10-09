@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { FadeInUp } from "@/components/3d/micro-animations"
 import { DollarSign } from "lucide-react"
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
-import { revenueData } from "@/config/chart-data"
 import type { WidgetProps } from "../types"
 
 interface RevenueChartWidgetProps extends WidgetProps {
@@ -12,7 +11,9 @@ interface RevenueChartWidgetProps extends WidgetProps {
 }
 
 export default function RevenueChartWidget({ data }: RevenueChartWidgetProps) {
-  const chartData = data && data.length > 0 ? data : revenueData
+  // No mock fallback: an empty series renders an explicit empty state rather
+  // than fabricated revenue/expense figures.
+  const chartData = data ?? []
 
   return (
     <FadeInUp delay={0.4}>
@@ -24,6 +25,11 @@ export default function RevenueChartWidget({ data }: RevenueChartWidgetProps) {
           <CardDescription>Monthly financial performance</CardDescription>
         </CardHeader>
         <CardContent>
+          {chartData.length === 0 ? (
+            <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
+              No revenue data yet
+            </div>
+          ) : (
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
@@ -36,6 +42,7 @@ export default function RevenueChartWidget({ data }: RevenueChartWidgetProps) {
               </AreaChart>
             </ResponsiveContainer>
           </div>
+          )}
         </CardContent>
       </Card>
     </FadeInUp>

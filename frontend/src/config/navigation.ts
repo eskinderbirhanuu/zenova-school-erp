@@ -8,7 +8,7 @@ import {
   TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Calculator,
   Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
   Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
-  Building, type LucideIcon,
+  Building, Scale, type LucideIcon,
 } from "lucide-react"
 
 import { ROLE_DASHBOARD, ROLE_PREFIXES } from "@/config/roles"
@@ -162,6 +162,7 @@ export const FINANCE_NAV: NavSection[] = [
     { href: "/finance/ledger", label: "Ledger", icon: BookOpen },
     { href: "/finance/journal", label: "Journal", icon: Notebook },
     { href: "/finance/approvals", label: "Approvals", icon: ClipboardCheck },
+    { href: "/finance/trial-balance", label: "Trial Balance", icon: Scale },
     { href: "/finance/ap-aging", label: "AP Aging", icon: Calculator },
     { href: "/finance/expenses", label: "Expenses", icon: TrendingDown },
   ]},
