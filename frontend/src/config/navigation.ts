@@ -8,7 +8,7 @@ import {
   TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Calculator,
   Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
   Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
-  Building, Scale, type LucideIcon,
+  Building, Scale, Coins, type LucideIcon,
 } from "lucide-react"
 
 import { ROLE_DASHBOARD, ROLE_PREFIXES } from "@/config/roles"
@@ -157,6 +157,7 @@ export const FINANCE_NAV: NavSection[] = [
     { href: "/finance/invoices", label: "Invoices", icon: FileText },
     { href: "/finance/payments", label: "Payments", icon: DollarSign },
     { href: "/finance/wallets", label: "Wallets", icon: Wallet },
+    { href: "/finance/fee-collection", label: "Fee Collection", icon: Coins },
   ]},
   { section: "Accounting", items: [
     { href: "/finance/ledger", label: "Ledger", icon: BookOpen },
