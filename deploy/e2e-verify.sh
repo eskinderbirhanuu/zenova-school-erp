@@ -14,6 +14,14 @@
 #   bash deploy/e2e-verify.sh --env-file .env.vps   # explicit env file
 #   bash deploy/e2e-verify.sh --strict              # exit 1 on any failure
 #   bash deploy/e2e-verify.sh --suite portals       # run a single suite
+#   bash deploy/e2e-verify.sh --open-attendance-window  # run the backend with
+#       the attendance window open (00:00-23:59) for the run, so the attendance
+#       suite exercises its POSITIVE path (no manual compose edits + restore)
+#   bash deploy/e2e-verify.sh --keep             # start the stack if it is down,
+#       run the suites, and LEAVE it running (inspect afterwards)
+#   bash deploy/e2e-verify.sh --teardown         # start the stack if it is down,
+#       run the suites, then stop it again — restores the PRE-RUN state and
+#       never stops a stack that was already running
 #
 # Exit codes: 0 all suites passed (attendance window-skip counts as pass);
 # 1 one or more suites failed; 2 environment/precondition failure.
@@ -25,6 +33,9 @@ COMPOSE_FILE="docker-compose.vps.yml"
 ENV_FILE=".env.vps"
 STRICT=0
 ONLY_SUITE=""
+OPEN_WINDOW=0
+KEEP=0
+TEARDOWN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -32,10 +43,18 @@ while [[ $# -gt 0 ]]; do
     --compose)  COMPOSE_FILE="$2"; shift 2 ;;
     --strict)   STRICT=1; shift ;;
     --suite)    ONLY_SUITE="$2"; shift 2 ;;
+    --open-attendance-window) OPEN_WINDOW=1; shift ;;
+    --keep)     KEEP=1; shift ;;
+    --teardown) TEARDOWN=1; shift ;;
     -h|--help)  grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)"; exit 2 ;;
   esac
 done
+
+if (( KEEP && TEARDOWN )); then
+  echo "--keep and --teardown are mutually exclusive (see --help)"
+  exit 2
+fi
 
 say()  { printf '\n\033[1;36m== %s ==\033[0m\n' "$*"; }
 ok()   { printf '  \033[0;32mPASS\033[0m %s\n' "$*"; }
@@ -45,6 +64,20 @@ fail_count() { echo "FAILURES: ${#FAILURES[@]}"; }
 FAILURES=()
 
 compose() { docker compose -f "$SCRIPT_DIR/$COMPOSE_FILE" --env-file "$SCRIPT_DIR/$ENV_FILE" "$@"; }
+
+# Poll until the backend container reports healthy (backend startup is slow —
+# the first /health/live can take ~6-10s; default budget 120s).
+wait_backend_healthy() {
+  local deadline=$((SECONDS + ${1:-120}))
+  local cid
+  cid="$(compose ps -q backend 2>/dev/null)"
+  until [[ -n "$cid" && "$(docker inspect "$cid" --format '{{.State.Health.Status}}' 2>/dev/null)" == "healthy" ]]; do
+    (( SECONDS > deadline )) && return 1
+    sleep 3
+    cid="$(compose ps -q backend 2>/dev/null)"
+  done
+  return 0
+}
 
 # NOTE on Git Bash: never disable MSYS path conversion globally — it breaks
 # the -f/--env-file HOST paths. Instead, container paths are passed via
@@ -72,6 +105,79 @@ for f in "$SEED_USERS" "$SEED_TEACHER" "$E2E_DIR/cleanup-attendance.py"; do
   [[ -f "$f" ]] || { echo "  missing $f"; exit 2; }
 done
 
+# ── stack lifecycle (optional --keep / --teardown) ──────────────────────────
+# With --keep or --teardown the script is self-contained: it starts the vps
+# stack if it is down, runs the suites, then either leaves it running (--keep)
+# or restores the PRE-RUN running state (--teardown — never stops a stack that
+# was already up). The single EXIT trap runs BOTH cleanups (stack teardown +
+# attendance-window restore) on success or failure.
+WINDOW_OVERRIDE=""
+svc_running() {
+  local cid; cid="$(compose ps -q "$1" 2>/dev/null)"
+  [[ -n "$cid" ]] && docker inspect "$cid" --format '{{.State.Running}}' 2>/dev/null | grep -q true
+}
+
+if (( KEEP == 1 || TEARDOWN == 1 )); then
+  STACK_WAS_UP=()
+  for svc in db redis backend frontend; do
+    svc_running "$svc" && STACK_WAS_UP+=("$svc")
+  done
+fi
+
+ensure_stack() {
+  if svc_running backend && svc_running frontend; then return 0; fi
+  say "Start vps stack (--keep/--teardown requested)"
+  # --no-build: a plain `up` re-evaluates build: and can trigger a multi-minute
+  # rebuild — the stack must come up from existing images or fail fast.
+  if ! compose up -d --no-build db redis backend frontend >/dev/null 2>&1; then
+    echo "  could not start the stack from existing images (build first, or run without --keep/--teardown)"
+    exit 2
+  fi
+  if wait_backend_healthy 300; then
+    ok "stack up and backend healthy"
+  else
+    bad "backend not healthy after stack start"
+    exit 2
+  fi
+}
+
+restore_stack() {
+  (( TEARDOWN == 1 )) || return 0
+  local to_stop=()
+  for svc in db redis backend frontend; do
+    case " ${STACK_WAS_UP[*]:-} " in
+      *" $svc "*) ;;                                # was up before — leave it
+      *) svc_running "$svc" && to_stop+=("$svc") ;; # we started it — stop it
+    esac
+  done
+  if (( ${#to_stop[@]} )); then
+    say "Teardown stack (restore pre-run state)"
+    compose stop "${to_stop[@]}" >/dev/null 2>&1
+    ok "stopped: ${to_stop[*]}"
+  fi
+}
+
+restore_backend() {
+  if [[ -n "$WINDOW_OVERRIDE" ]]; then
+    say "Restore backend config (attendance window)"
+    rm -f "$WINDOW_OVERRIDE"
+    WINDOW_OVERRIDE=""
+    compose up -d backend >/dev/null 2>&1
+    if wait_backend_healthy 180; then
+      ok "backend restored to original config and healthy"
+    else
+      bad "backend not healthy after restore (check docker compose -f $COMPOSE_FILE ps)"
+    fi
+  fi
+}
+
+cleanup() { restore_stack; restore_backend; }
+trap cleanup EXIT
+
+if (( KEEP == 1 || TEARDOWN == 1 )); then
+  ensure_stack
+fi
+
 # ── containers ───────────────────────────────────────────────────────────────
 say "Containers"
 BE_CID="$(compose ps -q backend 2>/dev/null)"
@@ -95,6 +201,38 @@ if compose exec -T frontend node -e "process.exit(typeof fetch === 'function' ? 
 else
   echo "  frontend container node lacks global fetch (needs node >= 18) — cannot run suites."
   exit 2
+fi
+
+# ── attendance window override (optional) ────────────────────────────────────
+# The attendance window (ATTENDANCE_WINDOW_START/END env vars, read by the
+# backend via pydantic Settings) gates /attendance/bulk server-side. With
+# --open-attendance-window, a TEMP compose override file recreates the backend
+# with the window open so the attendance suite exercises its positive path —
+# no manual compose edits. The trap restores the ORIGINAL backend config on
+# exit (success or failure), so the server ends the run as it started.
+if [[ $OPEN_WINDOW == 1 ]]; then
+  say "Attendance window override"
+  WINDOW_OVERRIDE="$(mktemp "${TMPDIR:-/tmp}/e2v-window-override-XXXXXX.yml")"
+  cat > "$WINDOW_OVERRIDE" <<'YAML'
+services:
+  backend:
+    environment:
+      ATTENDANCE_WINDOW_START: "00:00"
+      ATTENDANCE_WINDOW_END: "23:59"
+YAML
+  if docker compose -f "$SCRIPT_DIR/$COMPOSE_FILE" -f "$WINDOW_OVERRIDE" --env-file "$SCRIPT_DIR/$ENV_FILE" up -d backend >/dev/null 2>&1; then
+    ok "backend recreated with attendance window open (00:00-23:59)"
+  else
+    bad "could not recreate backend with window override"
+    exit 2
+  fi
+  if wait_backend_healthy 180; then
+    ok "backend healthy"
+  else
+    bad "backend not healthy after window override"
+    exit 2
+  fi
+  BE_CID="$(compose ps -q backend 2>/dev/null)"   # recreate changed the container id
 fi
 
 # ── seed inside the backend container ────────────────────────────────────────
