@@ -19,6 +19,10 @@ framework, no extra dependencies.
 # everything (seeds teacher data first, then runs all 4 suites)
 npm run test:e2e
 
+# everything INSIDE the deployment containers (see below) — no host port
+# ambiguity, no host venv needed
+npm run test:e2e:container
+
 # a single suite (teacher/attendance need .seed-ids.json — run test:e2e once,
 # or set E2E_SEED_IDS to the JSON printed by scripts/seed-teacher-e2e.py)
 npm run test:e2e:portals
@@ -26,6 +30,37 @@ npm run test:e2e:mfa
 npm run test:e2e:teacher
 npm run test:e2e:attendance
 ```
+
+## In-container mode (`--in-container`)
+
+`npm run test:e2e:container` (or `npm run test:e2e -- --in-container`) runs
+the SAME suites with all seeding and suite execution inside the deployment
+containers — this avoids host port ambiguity (a host `localhost:8000` may hit
+a DIFFERENT running backend; `localhost:5432` may be the wrong postgres):
+
+- **Seeds** run in the BACKEND container: `docker cp` the seed scripts in,
+  then `docker compose exec -T backend sh -c "cd /tmp && python ..."`. The
+  container already has `DATABASE_URL` in its environment (seed scripts are
+  dotenv-optional) — no host venv needed.
+- **Suites** run in the FRONTEND container (Next standalone ships node with
+  global fetch) against `http://backend:8000/api/v1` over the compose network
+  — the service name is unambiguous (the backend container itself has no
+  node, so the frontend container is the runner).
+- Seed ids are captured fresh from the backend container's output and handed
+  to the frontend container via a host temp file + `docker cp`.
+- The login rate-limit bucket is cleared in redis between suites (5/300s per
+  source IP — all suites share the frontend container's IP).
+
+Behavior mirrors `deploy/e2e-verify.sh` (which wraps this same flow for the
+deploy pipeline). Exit codes: 0 all pass, 1 suite failure, 2 precondition
+failure (backend/frontend container not running, or node lacks fetch).
+
+Flags: `--compose F` (default `deploy/docker-compose.vps.yml` — the only
+stack with a frontend container), `--env-file F` (default `deploy/.env.vps`,
+provides `REDIS_PASSWORD` for rate-limit clearing), `--suite X` (single
+suite). On Git Bash, container paths are only passed mid-string via
+`sh -c "cd /dir && ..."` or after a `cid:` prefix in `docker cp` — leading-
+slash arguments would be mangled by MSYS path conversion.
 
 Prerequisites: backend uvicorn on `:8000` (`cd backend && python -m uvicorn
 app.main:app`), and a repo venv python for seeding (auto-detected:
@@ -63,6 +98,33 @@ anytime; the runner calls it automatically.
 | `E2E_ADMIN_EMAIL` | `roleadmin@zenova.app` |
 | `E2E_TEACHER_EMAIL` | `roleteacher@zenova.app` |
 | `E2E_PYTHON` | auto-detected repo venv python |
+
+## Running against a deployed stack (in-container seeding)
+
+`deploy/e2e-verify.sh` runs the SAME suites with NO host node/python needed —
+everything executes inside the deployment containers:
+
+- **Seeds** run in the BACKEND container: `docker cp` the seed scripts in,
+  then `docker compose exec -T backend sh -c "cd /tmp && python ..."`. The
+  container already has `DATABASE_URL` in its environment (the seed scripts
+  are dotenv-optional), plus psycopg2/passlib and the app package for
+  bcrypt — so no repo venv is required.
+- **Suites** run in the FRONTEND container (Next standalone ships node with
+  global fetch), talking to `http://backend:8000/api/v1` over the compose
+  network — no TLS/self-signed issues and no `localhost` port ambiguity
+  (a host `curl localhost:8000` may hit a DIFFERENT running backend; the
+  compose-network service name is unambiguous).
+- Seed ids are handed from the backend container to the frontend container
+  via a host temp file + `docker cp` → `/tmp/e2e/.seed-ids.json`.
+- The login rate-limit bucket is cleared in redis between suites (5/300s per
+  source IP — all suites share the frontend container's IP).
+
+Usage: `bash deploy/e2e-verify.sh [--env-file F] [--compose F] [--suite X]
+[--strict]` — exit 0 all pass, 1 suite failure, 2 precondition failure.
+
+> Note: leading-slash container-path arguments get mangled by MSYS path
+> conversion in Git Bash — pass container paths inside `sh -c "cd /dir &&
+> ..."` instead (mid-string slashes are never converted).
 
 ## Caveats
 
