@@ -85,6 +85,13 @@ export interface Staff {
   last_name: string
   role?: string
   department?: string
+  // Returned by GET /staff (StaffResponse) — additive for real-data widgets.
+  role_name?: string
+  full_name?: string
+  staff_id?: string
+  is_active?: boolean
+  created_at?: string
+  employment_date?: string
 }
 
 // ─── Academic ──────────────────────────────────────────
