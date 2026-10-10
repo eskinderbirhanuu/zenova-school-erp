@@ -24,7 +24,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: __dirname,
-  typescript: { ignoreBuildErrors: true },
+  // tsc --noEmit is clean on source (verified 2026-10-10), so the build no
+  // longer needs to suppress TypeScript errors — type regressions now fail
+  // the build instead of shipping silently.
+  typescript: { ignoreBuildErrors: false },
   turbopack: {},
   webpack: (config) => {
     config.experiments = {

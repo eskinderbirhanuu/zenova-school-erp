@@ -6,13 +6,16 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
-import { Plus, FileText, ClipboardList, PackageCheck } from "lucide-react"
+import { Plus, FileText, ClipboardList } from "lucide-react"
 import { useProcurementItems } from "@/hooks/queries"
 
-const ENDPOINTS: Record<string, string> = { requests: "/purchase-requests", orders: "/purchase-orders", receipts: "/goods-receipts" }
+// Receipts have no legacy list endpoint (/goods-receipts never existed) —
+// GRN receipt flow lives in the modern inventory module at
+// /inventory/purchases/[poId]/grn/[grnId], so the dead tab was removed.
+const ENDPOINTS: Record<string, string> = { requests: "/purchase-requests", orders: "/purchase-orders" }
 
 export default function ProcurementPage() {
-  const [tab, setTab] = useState<"requests" | "orders" | "receipts">("requests")
+  const [tab, setTab] = useState<"requests" | "orders">("requests")
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ item_id: "", quantity: 0, expected_date: "", notes: "", vendor: "" })
   const { data: items, isLoading: loading, refetch } = useProcurementItems(ENDPOINTS[tab])
@@ -30,7 +33,7 @@ export default function ProcurementPage() {
     return <span className={`rounded-full px-2 py-0.5 text-xs ${colors[status] || "bg-gray-100"}`}>{status || "draft"}</span>
   }
 
-  const icons: Record<string, any> = { requests: FileText, orders: ClipboardList, receipts: PackageCheck }
+  const icons: Record<string, any> = { requests: FileText, orders: ClipboardList }
   const Icon = icons[tab]
 
   return (
@@ -40,7 +43,6 @@ export default function ProcurementPage() {
         <div className="flex gap-2">
           <Button variant={tab === "requests" ? "default" : "outline"} size="sm" onClick={() => setTab("requests")}><FileText className="mr-1 h-4 w-4" />Requests</Button>
           <Button variant={tab === "orders" ? "default" : "outline"} size="sm" onClick={() => setTab("orders")}><ClipboardList className="mr-1 h-4 w-4" />Orders</Button>
-          <Button variant={tab === "receipts" ? "default" : "outline"} size="sm" onClick={() => setTab("receipts")}><PackageCheck className="mr-1 h-4 w-4" />Receipts</Button>
           <Button size="sm" onClick={() => setShowForm(!showForm)}><Plus className="mr-1 h-4 w-4" />New</Button>
         </div>
       </div>

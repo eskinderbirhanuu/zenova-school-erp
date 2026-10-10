@@ -154,6 +154,13 @@ Rules:
 - **CI rate-limit gotcha**: login limiter is 5/300s per source IP — all CI logins share one bucket → uvicorn step sets `LOGIN_RATE_LIMIT=100` + `MFA_LOGIN_RATE_LIMIT=100` (env-tunable via Settings, no code change).
 - Local-scratch gotchas: Docker/WSL port proxies (`com.docker.backend`/`wslrelay`) can hold :8000/:8002 — pick a free port and never kill the proxies; `docker compose`-created containers may vanish if another session cleans them (verify with `docker ps` before seeding); a timed-out SYNC command kills its shell but `nohup`'d uvicorn/next-dev processes survive — confirm with a later curl before assuming death; the first `/health/live` after backend start is slow (~6-10s license cloud fallback) — poll with generous attempts.
 
+### Full-system audit round — code hygiene + dead UI removed (2026-10-10)
+- **Audit classification (verified against live code)**: all core+feature modules IMPLEMENTED (backend 624/624, frontend 120/120 tests); `(legacy)` route-group tree GATED by design (modern equivalents exist); APU sync/offline cycles + real fingerprint hardware intentionally deferred (docs exist, hardware credentials unavailable).
+- **3 real tsc errors were silently hidden by corrupted `.next/dev/types` artifacts** (parse errors aborted the program before file checks ran) — `rm -rf frontend/.next` surfaced them; fixed in `charts-grid.tsx` (children tuple type → ReactNode[]) and `PlatformHealthPolling.test.tsx` (new polling test file, vitest 120/120). **tsc now exits 0 on the whole tree.**
+- **Dead Receipts tab removed** from `(legacy)/procurement/page.tsx` — it targeted the non-existent `/goods-receipts` endpoint (no backend route); button would have 404'd for every role.
+- **`ignoreBuildErrors: true` removed from `next.config.ts`** — the suppression is unnecessary now that source tsc is clean; verified with a real `npm run build` (exit 0, 230 pages, Proxy middleware compiled).
+- **Final verified state**: tsc 0 errors, vitest 120/120 (16 files), production build exit 0. Backend untouched this round (624/624 still current).
+
 ### Remaining for production readiness
 - Intermittent `auth.setup` 401 flake: root-caused to the standalone server serving an empty login shell when `.next/static` is missing after rebuild (fixed + documented above); `auth.setup.ts` de-instrumented after 3 consecutive full-suite passes
 - APU future cycles (NOT implemented — docs exist, code must not be fabricated): sync engine, offline-first ERP, device/session management, backup, analytics, privacy, audit logs, deployment docs. All 16 APU docs are in `docs/` (indexed in `docs/README.md`); `APU_GAPS_AND_DEPENDENCIES.md` classifies open gaps and `APU_IMPLEMENTATION_PLAN.md` sequences them.

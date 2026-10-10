@@ -3,7 +3,9 @@
 import type { ReactNode } from "react"
 
 interface ChartsGridProps {
-  children: [ReactNode, ReactNode]
+  // Accepts any number of children — grids are used with 1 widget
+  // (registrar grades) as well as 2 (super-admin Services + Alerts).
+  children: ReactNode
   className?: string
 }
 
