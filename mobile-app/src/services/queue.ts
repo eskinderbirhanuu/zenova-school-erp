@@ -2,6 +2,7 @@
 import { submitAttendance, type AttendanceBulkItem } from "./teacher"
 import { SessionExpiredError } from "./api"
 import { getSessionSnapshot, isSessionCurrent, scopedStorageKey, type SessionSnapshot } from "./storage"
+import { earliestReadyAt, isReadyToSend } from "./queueBackoff"
 
 const QUEUE_KEY = "zenova.pending.attendance"
 let mutations: Promise<unknown> = Promise.resolve()
@@ -13,12 +14,16 @@ export interface PendingAttendance {
   records: AttendanceBulkItem[]
   queuedAt: number
   attempts: number
+  /** When the last attempt was made, for the retry backoff window. */
+  lastAttemptAt?: number | null
 }
 
 export interface QueueStatus {
   pending: number
   lastSyncAt: number | null
   error: string
+  /** When the next queued item becomes eligible to retry (null = nothing waiting). */
+  nextAttemptAt?: number | null
 }
 
 function mutate<T>(action: () => Promise<T>): Promise<T> {
@@ -70,6 +75,7 @@ export async function enqueueAttendance(
       records,
       queuedAt: Date.now(),
       attempts: 0,
+      lastAttemptAt: null,
     }
     await saveQueue(key, [...existing, op])
     return op
@@ -90,8 +96,15 @@ async function replay(key: string, snapshot: SessionSnapshot): Promise<QueueStat
   await mutations
   const ops = await readQueue(key)
   let lastError = ""
+  let skippedForBackoff = false
   for (const op of ops) {
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
+    // Respect the retry window so a flaky connection is not hammered; other
+    // ready items still get their chance (a failed one must not block them).
+    if (!isReadyToSend(op)) {
+      skippedForBackoff = true
+      continue
+    }
     let remove = false
     try {
       const result = await submitAttendance(snapshot.schoolUrl, op.records, op.id, snapshot)
@@ -100,17 +113,33 @@ async function replay(key: string, snapshot: SessionSnapshot): Promise<QueueStat
     } catch (err) {
       if (err instanceof SessionExpiredError) throw err
       const status = err && typeof err === "object" && "status" in err ? (err as { status?: number }).status : undefined
+      // A permanent refusal (bad payload, out of window, no permission) will
+      // never succeed — drop it and say so. 408/429 and 5xx are transient.
       remove = status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429
       lastError = err instanceof Error ? err.message : "Waiting for connection"
     }
     await mutate(async () => {
       const current = await readQueue(key)
-      await saveQueue(key, remove ? current.filter((item) => item.id !== op.id) : current.map((item) => item.id === op.id ? { ...item, attempts: item.attempts + 1 } : item))
+      await saveQueue(
+        key,
+        remove
+          ? current.filter((item) => item.id !== op.id)
+          : current.map((item) =>
+              item.id === op.id
+                ? { ...item, attempts: item.attempts + 1, lastAttemptAt: Date.now() }
+                : item,
+            ),
+      )
     })
-    if (!remove) break
   }
   if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
-  return { pending: (await readQueue(key)).length, lastSyncAt: Date.now(), error: lastError }
+  const remaining = await readQueue(key)
+  return {
+    pending: remaining.length,
+    lastSyncAt: Date.now(),
+    error: lastError || (skippedForBackoff ? "Waiting to retry" : ""),
+    nextAttemptAt: earliestReadyAt(remaining),
+  }
 }
 
 export async function clearPendingAttendance(): Promise<void> {
