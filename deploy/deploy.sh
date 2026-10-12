@@ -98,9 +98,9 @@ if [ "$MODE" = "school" ]; then
       echo "WARN: FEATURE_PUSH=true but missing in the backend container: ${FCM_STATE#missing }" >&2
       echo "      Push tokens will register but FCM delivery silently no-ops." >&2
       echo "      Fix: bash deploy/setup-fcm.sh <service-account.json>  (run from the deploy directory)" >&2
-      if grep -qE '^FEATURE_PUSH=true' "$ENV_FILE" 2>/dev/null; then
-        echo "      Note: $ENV_FILE has FEATURE_PUSH=true but the container does not see it —"
-        echo "      the compose file is not passing the FCM vars through; update it." >&2
+      if grep -qE '^FCM_(PROJECT_ID|CREDENTIALS_JSON)=' "$ENV_FILE" 2>/dev/null; then
+        echo "      Note: $ENV_FILE defines the FCM vars above but the backend container does not see them —"
+        echo "      the compose file is not passing them through; update it." >&2
       fi ;;
     *)
       echo "WARN: could not read push env from the backend container (is it up? Check: docker compose -f $COMPOSE_FILE logs backend)." >&2 ;;
