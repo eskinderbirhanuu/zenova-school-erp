@@ -130,6 +130,10 @@ One APU mobile app → many schools (TEACHER / PARENT / STUDENT).
 | [APU_CERT_TRUST_POLICY.md](APU_CERT_TRUST_POLICY.md) | LAN certificate trust policy (self-signed certs, SPKI pinning) |
 | [APU_GAPS_AND_DEPENDENCIES.md](APU_GAPS_AND_DEPENDENCIES.md) | Classified backend/mobile/design gaps |
 | [APU_IMPLEMENTATION_PLAN.md](APU_IMPLEMENTATION_PLAN.md) | Phased build plan with verification gates |
+| [APU_IMPLEMENTATION_STATUS.md](APU_IMPLEMENTATION_STATUS.md) | Evidence-based status of every APU feature (WORKING/PARTIAL/BLOCKED) |
+| [APU_QR_SCANNER.md](APU_QR_SCANNER.md) | Camera QR scanning: contract, permission states, offline policy, evidence |
+| [APU_OFFLINE_TESTING.md](APU_OFFLINE_TESTING.md) | Offline queue behaviour, backoff, conflict policy, device test script |
+| [APU_RELEASE_CHECKLIST.md](APU_RELEASE_CHECKLIST.md) | Android/Play readiness: package, permissions, data safety, blockers |
 
 ## Security Documentation (2026-07-05)
 
