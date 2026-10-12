@@ -206,11 +206,3 @@ export async function refreshSession(schoolUrl: string, expected?: SessionSnapsh
   if (await rotateStoredSession(current, accessToken, newRefreshToken ?? refreshToken)) return accessToken
   return await isSessionCurrent(snapshot) ? (await getSessionSnapshot(schoolUrl))?.accessToken ?? null : null
 }
-
-export async function apiGet(baseUrl: string, path: string, token: string): Promise<unknown> {
-  const res = await fetch(`${baseUrl}/api/v1${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (!res.ok) throw new Error(`Request failed (${res.status})`)
-  return res.json()
-}
