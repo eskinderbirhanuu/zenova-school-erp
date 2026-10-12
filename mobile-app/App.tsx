@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, StyleSheet, View } from "react-native"
 import { StatusBar } from "expo-status-bar"
-import { I18nProvider } from "./src/i18n"
+import { I18nProvider, useI18n } from "./src/i18n"
+import { AppThemeProvider, useTheme } from "./src/theme/theme"
+import { useAppFonts } from "./src/theme/useAppFonts"
 import {
   clearStoredSchoolUrl,
   clearStoredSession,
@@ -18,7 +20,7 @@ import type { ResolvedSchool } from "./src/services/resolve"
 import { pickBaseUrl, probeLocalEndpoint } from "./src/services/resolve"
 import { getStoredLocalUrl, getStoredControlCenterUrl } from "./src/services/storage"
 import { setControlCenterUrlOverride } from "./src/config/app"
-import { validateSession, clearCsrfCache, SessionExpiredError } from "./src/services/api"
+import { validateSession, clearCsrfCache, logoutSession, SessionExpiredError } from "./src/services/api"
 import { registerDeviceForPush, unregisterDeviceForPush } from "./src/services/push"
 import SchoolSelectScreen from "./src/screens/SchoolSelectScreen"
 import LoginScreen from "./src/screens/LoginScreen"
@@ -33,7 +35,9 @@ import TeacherPortal from "./src/screens/TeacherPortal"
 import SecurityScreen from "./src/screens/SecurityScreen"
 import { colors } from "./src/theme/colors"
 import { resolveNotificationTarget, type DeepLinkTarget } from "./src/services/deepLink"
+import { canOpenPortal } from "./src/services/roleRouting"
 import type { Notification } from "./src/services/notifications"
+import { createThemedStyles } from "./src/theme/theme"
 
 type Stage = "booting" | "school" | "login" | "mfa" | "home" | "portal" | "update"
 type Portal = "parent" | "student" | "announcements" | "teacher" | "notifications" | "security"
@@ -49,12 +53,23 @@ const DEFAULT_CONFIG: RemoteConfig = {
 export default function App() {
   return (
     <I18nProvider>
-      <Root />
+      <AppThemeProvider>
+        <Root />
+      </AppThemeProvider>
     </I18nProvider>
   )
 }
 
 function Root() {
+  // Consuming the palette re-renders this tree when the OS scheme changes, and
+  // the key below remounts it so every screen re-reads its themed stylesheet.
+  const { scheme } = useTheme()
+  // Bundled Ethiopic family (used for Amharic) — loading it is not fatal.
+  const fontsReady = useAppFonts()
+  const { language } = useI18n()
+  // Language and font availability both change text metrics, so they remount
+  // the tree as well: every stylesheet is then re-read with the new typography.
+  const relayoutKey = `${language}-${fontsReady ? "font" : "system"}`
   const [stage, setStage] = useState<Stage>("booting")
   const [portal, setPortal] = useState<Portal>("announcements")
   const [schoolUrl, setSchoolUrl] = useState("")
@@ -65,6 +80,7 @@ function Root() {
   const [mfaSetupRequired, setMfaSetupRequired] = useState(false)
   const [remoteConfig, setRemoteConfig] = useState<RemoteConfig>(DEFAULT_CONFIG)
   const [deepLink, setDeepLink] = useState<DeepLinkTarget>(null)
+  const [portalScan, setPortalScan] = useState(false)
 
   useEffect(() => {
     ;(async () => {
@@ -149,7 +165,11 @@ function Root() {
   }, [])
 
   const handleChangeSchool = useCallback(async () => {
-    if (schoolUrl) void unregisterDeviceForPush(schoolUrl)
+    if (schoolUrl) {
+      void unregisterDeviceForPush(schoolUrl)
+      const token = await getStoredToken()
+      if (token) void logoutSession(schoolUrl, token)
+    }
     await clearStoredSchoolUrl()
     await clearStoredSession()
     await setStoredSchoolBranding(null)
@@ -162,7 +182,11 @@ function Root() {
   }, [schoolUrl])
 
   const handleSignOut = useCallback(async () => {
-    if (schoolUrl) void unregisterDeviceForPush(schoolUrl)
+    if (schoolUrl) {
+      void unregisterDeviceForPush(schoolUrl)
+      const token = await getStoredToken()
+      if (token) void logoutSession(schoolUrl, token)
+    }
     await clearStoredSession()
     clearCsrfCache()
     setRoleName(null)
@@ -171,18 +195,22 @@ function Root() {
     setStage("login")
   }, [schoolUrl])
 
-  const handleOpenPortal = useCallback((p: Portal) => {
+  const handleOpenPortal = useCallback((p: Portal, scan = false) => {
     setPortal(p)
     setDeepLink(null)
+    setPortalScan(scan)
     setStage("portal")
   }, [])
 
   const handleOpenNotification = useCallback(
     (n: Notification) => {
       const target = resolveNotificationTarget(roleName, n)
-      if (!target) return
+      // A push payload must not be able to open an experience this role does
+      // not have (the backend is the authority; this mirrors it client-side).
+      if (!target || !canOpenPortal(roleName, target.portal)) return
       setPortal(target.portal)
       setDeepLink(target)
+      setPortalScan(false)
       setStage("portal")
     },
     [roleName],
@@ -206,7 +234,7 @@ function Root() {
       unsub = Notifications.addNotificationResponseReceivedListener((response: { notification: { request: { content: { data?: Record<string, string | number | boolean | null> } } } }) => {
         const type = response.notification.request.content.data?.type
         const target = resolveNotificationTarget(roleName, { notification_type: String(type ?? ""), reference_type: "" })
-        if (!target) return
+        if (!target || !canOpenPortal(roleName, target.portal)) return
         setPortal(target.portal)
         setDeepLink(target)
         setStage("portal")
@@ -220,7 +248,7 @@ function Root() {
   }, [stage, schoolUrl, roleName])
 
   return (
-    <View style={styles.container}>
+    <View key={`${scheme}-${relayoutKey}`} style={styles.container}>
       <StatusBar style="light" />
       {stage === "booting" ? (
         <View style={styles.centered}>
@@ -286,6 +314,7 @@ function Root() {
             onBack={handleClosePortal}
             onSessionExpired={handleSessionExpired}
             initialView={deepLink?.portal === "teacher" ? deepLink.view : undefined}
+            initialScan={portalScan}
           />
         ) : portal === "notifications" ? (
           <NotificationsScreen
@@ -323,7 +352,7 @@ function Root() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: { flex: 1, backgroundColor: colors.background },
   centered: { flex: 1, alignItems: "center", justifyContent: "center" },
 })

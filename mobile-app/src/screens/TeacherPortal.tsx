@@ -16,9 +16,14 @@ import {
   type AttendanceRecord,
 } from "../services/teacher"
 import { enqueueAttendance, drainAttendanceQueue, getPendingAttendance } from "../services/queue"
+import { checkConnection, type ConnectionState } from "../services/connection"
+import { connectionLabelKey } from "../services/connectionMode"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
+import QrScanScreen, { type MarkOutcome } from "./QrScanScreen"
+import type { ScannedStudent } from "../services/qr"
+import { createThemedStyles } from "../theme/theme"
 
 interface TeacherPortalProps {
   schoolUrl: string
@@ -26,6 +31,8 @@ interface TeacherPortalProps {
   onBack: () => void
   onSessionExpired: () => void
   initialView?: PortalView
+  /** Open straight into the card scanner (home-screen "Scan card" entry). */
+  initialScan?: boolean
 }
 
 type PortalView = "subjects" | "roster" | "timetable" | "attendance" | "marksheet"
@@ -47,14 +54,30 @@ const DAY_KEYS: Record<number, TKey> = {
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
-export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpired, initialView }: TeacherPortalProps) {
+export default function TeacherPortal({
+  schoolUrl,
+  theme,
+  onBack,
+  onSessionExpired,
+  initialView,
+  initialScan,
+}: TeacherPortalProps) {
   const { t } = useI18n()
   const [view, setView] = useState<PortalView>(initialView ?? "subjects")
   const [selectedSubject, setSelectedSubject] = useState<string>("")
   const [selectedSection, setSelectedSection] = useState<string>("")
   const [pendingCount, setPendingCount] = useState(0)
   const [syncing, setSyncing] = useState(false)
+  const [queueError, setQueueError] = useState("")
+  const [nextRetryAt, setNextRetryAt] = useState<number | null>(null)
+  const [retryTick, setRetryTick] = useState(Date.now())
+  const [connection, setConnection] = useState<ConnectionState>("checking")
   const syncingRef = useRef(false)
+  const probingRef = useRef(false)
+  const [scanOpen, setScanOpen] = useState(initialScan ?? false)
+  // Bumped after a scan marks someone so the attendance list re-reads the day's
+  // records instead of showing a stale pre-scan list.
+  const [attendanceEpoch, setAttendanceEpoch] = useState(0)
 
   const subjects = useCachedResource(
     useCallback(() => fetchTeacherSubjects(schoolUrl), [schoolUrl]),
@@ -74,6 +97,28 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
     refreshQueue()
   }, [refreshQueue])
 
+  /**
+   * Show the teacher what the app is actually talking to (school LAN server vs
+   * cloud) and whether it is reachable at all. A transport failure flips this
+   * to "offline", which is what makes "queued for sync" believable.
+   */
+  const probeConnection = useCallback(async () => {
+    if (probingRef.current) return
+    probingRef.current = true
+    setConnection("checking")
+    try {
+      setConnection(await checkConnection(schoolUrl))
+    } finally {
+      probingRef.current = false
+    }
+  }, [schoolUrl])
+
+  useEffect(() => {
+    probeConnection()
+    const timer = setInterval(() => { probeConnection() }, 60_000)
+    return () => { clearInterval(timer) }
+  }, [probeConnection])
+
   useEffect(() => {
     if (view === "attendance" || view === "roster" || view === "marksheet") {
       if (!selectedSubject && subjects.data && subjects.data.length > 0) {
@@ -83,6 +128,54 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
   }, [view, selectedSubject, subjects.data])
 
   const sections = useMemoSections(timetable.data, selectedSubject)
+  const scanContextLabel = (() => {
+    const subject = subjects.data?.find((s) => s.id === selectedSubject)?.name
+    const section = sections.find((s) => s.id === selectedSection)?.name
+    return [subject, section].filter(Boolean).join(" · ") || null
+  })()
+
+  /**
+   * Mark one scanned student present for today.
+   * A single-record submission keyed by a unique idempotency key per scan, so a
+   * repeated scan body cannot create a second attendance row (the backend
+   * rejects the duplicate), and nothing is written on a failed verification.
+   */
+  const markPresentByScan = useCallback(
+    async (student: ScannedStudent): Promise<MarkOutcome> => {
+      const today = new Date().toISOString().slice(0, 10)
+      const records = [{ student_id: student.id, date: today, status: "present" }]
+      try {
+        const result = await submitAttendance(
+          schoolUrl,
+          records,
+          `scan-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        )
+        if (result.errors && result.errors.length > 0) {
+          throw new Error(result.errors[0].reason)
+        }
+        setAttendanceEpoch((n) => n + 1)
+        return "marked"
+      } catch (err) {
+        if (err instanceof SessionExpiredError) {
+          onSessionExpired()
+          throw new Error(t("sessionExpired"))
+        }
+        const status = err && typeof err === "object" && "status" in err
+          ? (err as { status?: number }).status
+          : undefined
+        if (status === 403) throw new Error(t("attendanceWindow"))
+        if (status !== undefined && status >= 400 && status < 500) {
+          throw new Error(err instanceof Error ? err.message : t("loadFailed"))
+        }
+        // Transport failure: queue it, and say so rather than claiming it saved.
+        await enqueueAttendance(schoolUrl, records)
+        refreshQueue()
+        void probeConnection()
+        return "queued"
+      }
+    },
+    [schoolUrl, onSessionExpired, t, refreshQueue],
+  )
 
   const syncNow = useCallback(async () => {
     if (syncingRef.current) return
@@ -91,17 +184,38 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
     try {
       const status = await drainAttendanceQueue(schoolUrl)
       setPendingCount(status.pending)
+      setQueueError(status.pending > 0 ? status.error : "")
+      setNextRetryAt(status.pending > 0 ? status.nextAttemptAt ?? null : null)
+      if (status.error) void probeConnection()
     } catch (err) {
       if (err instanceof SessionExpiredError) onSessionExpired()
     } finally {
       syncingRef.current = false
       setSyncing(false)
     }
-  }, [schoolUrl, onSessionExpired])
+  }, [schoolUrl, onSessionExpired, probeConnection])
 
   useEffect(() => {
     syncNow().catch(() => {})
   }, [syncNow])
+
+  /**
+   * Automatic retry. The queue applies bounded exponential backoff, so the
+   * teacher only has to keep the app open: when the window elapses we try
+   * again, and the 1s tick keeps the countdown honest without polling storage.
+   */
+  useEffect(() => {
+    if (pendingCount === 0 || nextRetryAt === null) return
+    const delay = Math.max(1_000, nextRetryAt - Date.now())
+    const timer = setTimeout(() => { syncNow().catch(() => {}) }, delay)
+    return () => { clearTimeout(timer) }
+  }, [pendingCount, nextRetryAt, syncNow])
+
+  useEffect(() => {
+    if (pendingCount === 0) return
+    const tick = setInterval(() => setRetryTick(Date.now()), 1_000)
+    return () => { clearInterval(tick) }
+  }, [pendingCount])
 
   if (subjects.sessionExpired || timetable.sessionExpired) {
     onSessionExpired()
@@ -118,13 +232,56 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
             ? t("markAttendance")
             : t("marksheet")
 
+  if (scanOpen) {
+    return (
+      <QrScanScreen
+        baseUrl={schoolUrl}
+        theme={theme}
+        contextLabel={scanContextLabel}
+        onBack={() => setScanOpen(false)}
+        onMarkPresent={selectedSubject && selectedSection ? markPresentByScan : undefined}
+        onSessionExpired={onSessionExpired}
+      />
+    )
+  }
+
   return (
     <PortalScreen theme={theme} title={title} onBack={onBack}>
+      <Pressable
+        onPress={probeConnection}
+        accessibilityRole="button"
+        accessibilityLabel={t("recheckConnection")}
+        style={({ pressed }) => [styles.connectionRow, pressed && styles.dim]}
+      >
+        <View
+          style={[
+            styles.connectionDot,
+            connection === "offline" && styles.connectionDotOffline,
+            connection === "checking" && styles.connectionDotChecking,
+          ]}
+        />
+        <Text style={styles.connectionText} numberOfLines={1}>
+          {t(connectionLabelKey(connection) as TKey)}
+        </Text>
+        <Text style={styles.connectionAction}>{t("recheckConnection")}</Text>
+      </Pressable>
       {pendingCount > 0 ? (
         <Pressable onPress={syncNow} style={({ pressed }) => [styles.syncBanner, pressed && styles.dim]}>
           <Text style={styles.syncBannerText}>
-            {syncing ? t("syncing") : t("queuedItems").replace("{count}", String(pendingCount))}
+            {syncing
+              ? t("syncing")
+              : nextRetryAt && nextRetryAt > retryTick
+                ? t("retryWaiting").replace(
+                    "{seconds}",
+                    String(Math.max(1, Math.ceil((nextRetryAt - retryTick) / 1000))),
+                  )
+                : t("queuedItems").replace("{count}", String(pendingCount))}
           </Text>
+          {queueError && !syncing ? (
+            <Text style={styles.syncBannerDetail} numberOfLines={2}>
+              {t("queueFailed").replace("{reason}", queueError)}
+            </Text>
+          ) : null}
         </Pressable>
       ) : null}
       <View style={styles.tabs}>
@@ -168,6 +325,8 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
       ) : null}
       {view === "attendance" ? (
         <AttendanceView
+          key={attendanceEpoch}
+          onScan={() => setScanOpen(true)}
           schoolUrl={schoolUrl}
           subjects={subjects.data}
           subjectId={selectedSubject}
@@ -436,6 +595,7 @@ function AttendanceView({
   sections,
   onQueued,
   onSynced,
+  onScan,
 }: {
   schoolUrl: string
   subjects: TeacherSubject[] | null
@@ -446,6 +606,8 @@ function AttendanceView({
   sections: { id: string; name: string }[]
   onQueued: () => void
   onSynced: () => void
+  /** Open the camera scanner (verify a card, and mark the student present). */
+  onScan: () => void
 }) {
   const { t } = useI18n()
   const [mode, setMode] = useState<"mark" | "fix">("mark")
@@ -551,6 +713,14 @@ function AttendanceView({
         </Pressable>
         <Pressable onPress={() => setMode("fix")} style={[styles.modeChip, mode === "fix" && styles.modeChipActive]}>
           <Text style={[styles.modeChipText, mode === "fix" && styles.modeChipTextActive]}>{t("fixMode")}</Text>
+        </Pressable>
+        <Pressable
+          onPress={onScan}
+          accessibilityRole="button"
+          accessibilityHint={t("scanFrameHint")}
+          style={[styles.modeChip, styles.scanChip]}
+        >
+          <Text style={[styles.modeChipText, styles.scanChipText]}>{t("scanTitle")}</Text>
         </Pressable>
       </View>
       {mode === "fix" ? (
@@ -749,7 +919,7 @@ function MarksheetBody({ data }: { data: Marksheet }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   tabs: {
     flexDirection: "row",
     backgroundColor: "rgba(255,255,255,0.16)",
@@ -768,6 +938,22 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     alignItems: "center",
   },
+  syncBannerDetail: { fontSize: 12, color: "#fff", opacity: 0.9, marginTop: 4 },
+  connectionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  connectionDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.success },
+  connectionDotOffline: { backgroundColor: colors.error },
+  connectionDotChecking: { backgroundColor: colors.warning },
+  connectionText: { color: "#fff", fontSize: 13, fontWeight: "700", flexShrink: 1 },
+  connectionAction: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginLeft: "auto" },
   syncBannerText: { color: "#1F2937", fontSize: 13, fontWeight: "700" },
   name: { fontSize: 16, fontWeight: "800", color: colors.textPrimary },
   meta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
@@ -799,6 +985,8 @@ const styles = StyleSheet.create({
   modeChipActive: { backgroundColor: "#fff" },
   modeChipText: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.95)" },
   modeChipTextActive: { color: colors.textPrimary },
+  scanChip: { borderWidth: 1, borderColor: "rgba(255,255,255,0.65)" },
+  scanChipText: { color: "#FFFFFF" },
   statusChip: {
     backgroundColor: "#F3F4F6",
     borderRadius: 999,
