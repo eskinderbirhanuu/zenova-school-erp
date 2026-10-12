@@ -13,6 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient"
 import type { Partner } from "../config/partners"
 import { colors } from "../theme/colors"
+import { createThemedStyles } from "../theme/theme"
 
 interface PartnerTickerProps {
   items: Partner[]
@@ -173,7 +174,7 @@ export const PartnerTicker = memo(function PartnerTicker({
   )
 })
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: {
     width: "100%",
     paddingBottom: 16,

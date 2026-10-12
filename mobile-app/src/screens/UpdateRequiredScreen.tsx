@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { APP_VERSION } from "../config/app"
+import { createThemedStyles } from "../theme/theme"
 
 interface UpdateRequiredScreenProps {
   theme: SchoolTheme
@@ -29,7 +30,7 @@ export default function UpdateRequiredScreen({ theme, maintenance, message }: Up
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   card: {
     backgroundColor: "rgba(255,255,255,0.95)",

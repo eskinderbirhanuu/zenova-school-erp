@@ -14,6 +14,7 @@ import {
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
+import { createThemedStyles } from "../theme/theme"
 
 interface ParentPortalProps {
   schoolUrl: string
@@ -427,7 +428,7 @@ function formatMoney(n: number): string {
   return `${n.toLocaleString()} ETB`
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   tabs: {
     flexDirection: "row",
     backgroundColor: "rgba(255,255,255,0.16)",

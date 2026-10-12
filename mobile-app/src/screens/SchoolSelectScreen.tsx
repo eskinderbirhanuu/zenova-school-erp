@@ -17,6 +17,7 @@ import { setStoredLocalUrl, getStoredControlCenterUrl, setStoredControlCenterUrl
 import { controlCenterUrl, setControlCenterUrlOverride, isControlCenterConfigured } from "../config/app"
 import { useI18n } from "../i18n"
 import { colors, gradientColors } from "../theme/colors"
+import { createThemedStyles } from "../theme/theme"
 
 interface SchoolSelectScreenProps {
   onSelect: (schoolUrl: string, schoolName: string) => void
@@ -243,7 +244,7 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: { flex: 1 },
   flex: { flex: 1, justifyContent: "center", padding: 24 },
   header: { alignItems: "center", marginBottom: 28 },

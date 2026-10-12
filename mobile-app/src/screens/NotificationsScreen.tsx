@@ -18,6 +18,7 @@ import {
 } from "../services/notifications"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { createThemedStyles } from "../theme/theme"
 
 interface NotificationsScreenProps {
   schoolUrl: string
@@ -185,7 +186,7 @@ export default function NotificationsScreen({
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   tabs: { flexDirection: "row", gap: 8, marginBottom: 14 },
   tab: {
     flex: 1,

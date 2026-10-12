@@ -6,6 +6,7 @@ import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { mfaSetup, mfaVerify, mfaDisable, mfaRegenerateBackupCodes, mfaStatus } from "../services/mfa"
 import { SessionExpiredError } from "../services/api"
+import { createThemedStyles } from "../theme/theme"
 
 interface SecurityScreenProps {
   schoolUrl: string
@@ -22,7 +23,7 @@ export default function SecurityScreen({
   onBack,
   onSessionExpired,
 }: SecurityScreenProps) {
-  const { t } = useI18n()
+  const { t, language, setLanguage } = useI18n()
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<{ enabled: boolean } | null>(null)
   const [phase, setPhase] = useState<Phase>("idle")
@@ -162,6 +163,33 @@ export default function SecurityScreen({
         <>
           {success ? <Text style={styles.success}>{success}</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
+          <SectionCard title={t("languageSetting")}>
+            <Text style={styles.hint}>{t("languageHint")}</Text>
+            <View style={styles.languageRow}>
+              {(["en", "am"] as const).map((option) => (
+                <Pressable
+                  key={option}
+                  onPress={() => setLanguage(option)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: language === option }}
+                  style={({ pressed }) => [
+                    styles.languageOption,
+                    language === option && styles.languageOptionActive,
+                    pressed && styles.dim,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.languageOptionText,
+                      language === option && styles.languageOptionTextActive,
+                    ]}
+                  >
+                    {option === "en" ? "English" : "አማርኛ"}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </SectionCard>
           <SectionCard>
             <Text style={styles.cardTitle}>{t("securityTitle")}</Text>
             <Text style={styles.hint}>{t("securityHint")}</Text>
@@ -283,7 +311,19 @@ export default function SecurityScreen({
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
+  languageRow: { flexDirection: "row", gap: 10, marginTop: 4 },
+  languageOption: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  languageOptionActive: { borderColor: colors.primary, backgroundColor: colors.surface },
+  languageOptionText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
+  languageOptionTextActive: { color: colors.textPrimary },
   cardTitle: { fontSize: 15, fontWeight: "800", color: colors.textPrimary, marginBottom: 6 },
   hint: { fontSize: 13, color: colors.textSecondary, lineHeight: 19 },
   statusEnabled: {

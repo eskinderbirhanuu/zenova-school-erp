@@ -5,6 +5,7 @@ import QRCode from "react-native-qrcode-svg"
 import { mfaLogin, mfaBootstrapSetup, mfaBootstrapVerify } from "../services/auth"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { createThemedStyles } from "../theme/theme"
 
 interface MFAScreenProps {
   schoolUrl: string
@@ -220,7 +221,7 @@ export default function MFAScreen({
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: { flex: 1 },
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingTop: 40 },

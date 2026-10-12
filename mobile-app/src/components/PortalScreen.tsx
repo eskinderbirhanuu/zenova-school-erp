@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { LinearGradient } from "expo-linear-gradient"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { createThemedStyles } from "../theme/theme"
 
 interface PortalScreenProps {
   theme: SchoolTheme
@@ -83,7 +84,7 @@ export function SectionCard({ title, children }: { title?: string; children: Rea
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: { flex: 1 },
   header: {
     flexDirection: "row",

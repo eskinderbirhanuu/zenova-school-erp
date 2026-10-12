@@ -16,6 +16,7 @@ import { PartnerTicker } from "../components/PartnerTicker"
 import { useI18n } from "../i18n"
 import type { Partner } from "../config/partners"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { createThemedStyles } from "../theme/theme"
 
 interface LoginScreenProps {
   schoolUrl: string
@@ -164,7 +165,7 @@ function ModeButton({ label, active, onPress }: { label: string; active: boolean
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: { flex: 1 },
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingTop: 40 },

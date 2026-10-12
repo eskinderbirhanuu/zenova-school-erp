@@ -3,6 +3,8 @@ import { LinearGradient } from "expo-linear-gradient"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { APP_VERSION } from "../config/app"
+import { isStaffRole, isSupportedRole, portalsForRole } from "../services/roleRouting"
+import { createThemedStyles } from "../theme/theme"
 
 interface HomeScreenProps {
   schoolName: string
@@ -10,12 +12,17 @@ interface HomeScreenProps {
   theme: SchoolTheme
   onSignOut: () => void
   onChangeSchool: () => void
-  onOpenPortal: (portal: "parent" | "student" | "announcements" | "teacher" | "notifications" | "security") => void
+  onOpenPortal: (
+    portal: "parent" | "student" | "announcements" | "teacher" | "notifications" | "security",
+    /** Deep entry: open the teacher portal straight into the card scanner. */
+    scan?: boolean,
+  ) => void
 }
 
 type FeatureRoute = {
   key: string
   portal: "parent" | "student" | "announcements" | "teacher" | "notifications" | "security" | null
+  scan?: boolean
 }
 
 const ROLE_FEATURES: Record<string, FeatureRoute[]> = {
@@ -39,6 +46,7 @@ const ROLE_FEATURES: Record<string, FeatureRoute[]> = {
   ],
   TEACHER: [
     { key: "featureAttendance", portal: "teacher" },
+    { key: "scanTitle", portal: "teacher", scan: true },
     { key: "featureResults", portal: "teacher" },
     { key: "featureExams", portal: "teacher" },
     { key: "featureSchedule", portal: "teacher" },
@@ -48,10 +56,15 @@ const ROLE_FEATURES: Record<string, FeatureRoute[]> = {
   ],
 }
 
+/**
+ * Roles the mobile app does not serve (admin, registrar, finance, …) get only
+ * the shared portals. Nothing here grants access — the backend remains the
+ * authorization authority; this just avoids showing an empty grid.
+ */
 const DEFAULT_FEATURES: FeatureRoute[] = [
   { key: "featureAnnouncements", portal: "announcements" },
-  { key: "featureResults", portal: null },
-  { key: "featureAttendance", portal: null },
+  { key: "featureMessages", portal: "notifications" },
+  { key: "featureSecurity", portal: "security" },
 ]
 
 function roleLabel(roleName: string | null, t: (k: never) => string): string | null {
@@ -77,8 +90,57 @@ export default function HomeScreen({
   onOpenPortal,
 }: HomeScreenProps) {
   const { t } = useI18n()
-  const features = ROLE_FEATURES[roleName ?? ""] ?? DEFAULT_FEATURES
+  const supported = isSupportedRole(roleName)
+  // Defence in depth: even for a supported role, drop any tile whose portal the
+  // role may not open (keeps this list and roleRouting in agreement).
+  const allowed = portalsForRole(roleName)
+  const features = (ROLE_FEATURES[roleName ?? ""] ?? DEFAULT_FEATURES).filter(
+    (feature) => !feature.portal || allowed.includes(feature.portal),
+  )
   const label = roleLabel(roleName, t as never)
+
+  if (!supported) {
+    return (
+      <LinearGradient colors={theme.gradient} style={styles.container}>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.header}>
+            <Text style={styles.school} numberOfLines={2}>
+              {schoolName}
+            </Text>
+          </View>
+
+          <View style={styles.unsupportedCard}>
+            <Text style={styles.unsupportedTitle}>{t("unsupportedRoleTitle")}</Text>
+            <Text style={styles.unsupportedBody}>{t("unsupportedRoleBody")}</Text>
+            {isStaffRole(roleName) ? (
+              <Text style={styles.unsupportedNote}>{t("unsupportedRoleStaffNote")}</Text>
+            ) : null}
+          </View>
+
+          {/* School-wide announcements are safe for any signed-in account. */}
+          <Pressable
+            onPress={() => onOpenPortal("announcements")}
+            style={({ pressed }) => [styles.tile, styles.tileFull, pressed && styles.dim]}
+          >
+            <Text style={styles.tileTitle}>{t("featureAnnouncements")}</Text>
+            <Text style={styles.tileHint}>{t("open")}</Text>
+          </Pressable>
+
+          <Pressable onPress={onChangeSchool} style={({ pressed }) => [styles.secondaryButton, pressed && styles.dim]}>
+            <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
+          </Pressable>
+          <Pressable
+            onPress={onSignOut}
+            style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, pressed && styles.dim]}
+          >
+            <Text style={styles.buttonText}>{t("signOut")}</Text>
+          </Pressable>
+
+          <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
+        </ScrollView>
+      </LinearGradient>
+    )
+  }
 
   return (
     <LinearGradient colors={theme.gradient} style={styles.container}>
@@ -95,7 +157,7 @@ export default function HomeScreen({
           {features.map((feature) => (
             <Pressable
               key={feature.key}
-              onPress={() => (feature.portal ? onOpenPortal(feature.portal) : undefined)}
+              onPress={() => (feature.portal ? onOpenPortal(feature.portal, feature.scan) : undefined)}
               style={({ pressed }) => [styles.tile, pressed && styles.dim]}
             >
               <Text style={styles.tileTitle}>{t(feature.key as never)}</Text>
@@ -122,7 +184,7 @@ export default function HomeScreen({
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   container: { flex: 1 },
   content: { padding: 20, paddingTop: 64, paddingBottom: 32 },
   header: { alignItems: "center", marginBottom: 24 },
@@ -163,6 +225,16 @@ const styles = StyleSheet.create({
   secondaryButton: { alignItems: "center", marginTop: 20 },
   secondaryText: { color: colors.textOnDark, fontSize: 14, fontWeight: "600", textDecorationLine: "underline" },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  tileFull: { width: "100%" },
+  unsupportedCard: {
+    backgroundColor: "rgba(255,255,255,0.95)",
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 16,
+  },
+  unsupportedTitle: { fontSize: 17, fontWeight: "800", color: colors.textPrimary },
+  unsupportedBody: { fontSize: 14, color: colors.textSecondary, marginTop: 8, lineHeight: 20 },
+  unsupportedNote: { fontSize: 13, color: colors.textSecondary, marginTop: 10, fontWeight: "600" },
   dim: { opacity: 0.7 },
   note: { color: "rgba(255,255,255,0.7)", fontSize: 12, textAlign: "center", marginTop: 28 },
 })
