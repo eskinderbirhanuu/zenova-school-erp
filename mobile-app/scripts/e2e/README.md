@@ -13,6 +13,16 @@ framework, no extra dependencies.
 | `teacher.mjs` | `/teachers/me/subjects`, `/teachers/me/students` (+ section/subject filters, 403 unassigned section), `/timetable/by-teacher`, `/exam-results/marksheet` |
 | `attendance.mjs` | `POST /attendance/bulk` with `X-Idempotency-Key`: bulk create, idempotent replay, double-mark protection, tenant validation |
 
+These suites cover the **API paths** the app uses. Pure logic (queue backoff, dark
+scheme mapping, Ethiopic typography, QR payload parsing, role routing, branding
+contrast) is covered by the unit suite instead:
+
+```bash
+cd mobile-app && npm test          # node:test + type-stripping, 64 tests
+npm run typecheck                  # app sources
+npm run typecheck:tests            # tests (separate tsconfig: Node types only)
+```
+
 ## Run
 
 ```bash

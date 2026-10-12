@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Unit tests run on Node (node:test / node:assert), so they need Node's
+    // types. Kept out of the app config on purpose: adding Node's globals to
+    // the React Native sources changes unrelated global types (e.g. timers).
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["src/**/*.test.ts"],
+  "exclude": ["node_modules", "android", "dist"]
+}

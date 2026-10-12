@@ -10,6 +10,12 @@ Creates (all with password E2E_PASSWORD, default DryrunTest123!):
     (each with role_id FK set — login prefers it — plus a user_roles row)
   - Parent profile linked to the parent user
   - Students DSTU0001 (linked to the student user) and DSTU0002
+  - Foreign privacy-probe students DSTU0003 (Dawit Lemma) + DSTU0004
+    (Meron Tesfaye) — linked to NOBODY; parent pages must never show them
+  - Academic year 2025-2026 + parent invoice contract (what parent.spec.ts
+    and the parent pages expect): INV-2025-00001 (Abebe, pending),
+    INV-2025-00002 (Tigist, partial/Registration Fee), INV-2025-00003/00004
+    on the foreign probes (must never leak onto a parent page)
   - parent_student_links: parent -> both students
 
 Run from the repo root:
@@ -189,6 +195,10 @@ def seed_student(code, first, last, link_user):
 stu1 = seed_student("DSTU0001", "Abebe", "Kebede", user_ids["STUDENT"])
 stu2 = seed_student("DSTU0002", "Tigist", "Hailu", None)
 
+# ── foreign privacy-probe students (same school, linked to nobody) ──────────
+stu3 = seed_student("DSTU0003", "Dawit", "Lemma", None)
+stu4 = seed_student("DSTU0004", "Meron", "Tesfaye", None)
+
 # ── parent -> student links (dedup) ──────────────────────────────────────────
 for sid, rel in ((stu1, "father"), (stu2, "father")):
     cur.execute(
@@ -196,6 +206,48 @@ for sid, rel in ((stu1, "father"), (stu2, "father")):
         "relationship, is_primary) VALUES (%s,%s,%s,%s,True) "
         "ON CONFLICT DO NOTHING",
         (parent_id, sid, school_id, rel))
+
+# ── academic year + parent invoice contract ──────────────────────────────────
+# parent_portal/payments pages read invoices scoped to the parent's school;
+# invoices.academic_year_id + created_by are NOT NULL. Statuses pending /
+# partial / overdue are the ones the outstanding-invoices endpoint returns.
+ay_id = one("SELECT id FROM academic_years WHERE school_id=%s AND name=%s",
+            (school_id, "2025-2026"))
+if not ay_id:
+    ay_id = uuid()
+    cur.execute(
+        "INSERT INTO academic_years (id, name, start_date, end_date, "
+        "is_current, school_id) VALUES (%s,%s,%s,%s,True,%s)",
+        (ay_id, "2025-2026", date(2025, 9, 1), date(2026, 7, 1), school_id))
+
+
+def seed_invoice(number, sid, status, total, paid, description):
+    """Get-or-create one invoice (number is unique per school) + its line."""
+    inv_id = one("SELECT id FROM invoices WHERE invoice_number=%s AND school_id=%s",
+                 (number, school_id))
+    if inv_id:
+        return inv_id
+    inv_id = uuid()
+    cur.execute(
+        "INSERT INTO invoices (id, invoice_number, student_id, academic_year_id, "
+        "issue_date, due_date, total_amount, paid_amount, status, currency_code, "
+        "school_id, created_by) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'ETB',%s,%s)",
+        (inv_id, number, sid, ay_id, date(2025, 9, 5), date(2025, 10, 5),
+         total, paid, status, school_id, user_ids["ADMIN"]))
+    cur.execute(
+        "INSERT INTO invoice_lines (id, invoice_id, school_id, description, amount) "
+        "VALUES (%s,%s,%s,%s,%s)",
+        (uuid(), inv_id, school_id, description, total))
+    return inv_id
+
+
+seed_invoice("INV-2025-00001", stu1, "pending", "2500.00", "0.00", "Tuition Fee")
+seed_invoice("INV-2025-00002", stu2, "partial", "1500.00", "750.00", "Registration Fee")
+# foreign probes: their invoices live in the SAME school — the parent pages
+# must school+ownership-scope them away (privacy assertions in parent.spec.ts)
+seed_invoice("INV-2025-00003", stu3, "pending", "2200.00", "0.00", "Tuition Fee")
+seed_invoice("INV-2025-00004", stu4, "pending", "1800.00", "0.00", "Activity Fee")
 
 print(json.dumps({
     "school": school_id, "branch": branch_id,
