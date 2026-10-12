@@ -73,6 +73,40 @@ if [ "$MODE" = "school" ] || [ "$MODE" = "cc" ]; then
   docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T backend alembic upgrade head || echo "WARN: Migration exit code $?"
 fi
 
+# Health check: FCM push channel (school servers only — the CC backend has no
+# push relay). Reads the push env AS THE CONTAINER SEES IT (an $ENV_FILE value
+# the compose file does not pass through is invisible here — the exact failure
+# mode this check exists to catch). FEATURE_PUSH=true without credentials is
+# not fatal — tokens still register, in-app/WS notifications still work — but
+# FCM delivery silently no-ops, so WARN instead of fail.
+if [ "$MODE" = "school" ]; then
+  echo ""
+  echo "--- Health check: FCM push channel ---"
+  FCM_STATE="$(docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T backend sh -c '
+    if [ "${FEATURE_PUSH:-}" != "true" ]; then echo disabled; exit 0; fi
+    m=""
+    [ -z "${FCM_PROJECT_ID:-}" ] && m="FCM_PROJECT_ID"
+    [ -z "${FCM_CREDENTIALS_JSON:-}" ] && m="${m:+$m }FCM_CREDENTIALS_JSON"
+    if [ -n "$m" ]; then echo "missing $m"; else echo ok; fi' 2>/dev/null || echo unreachable)"
+  case "$FCM_STATE" in
+    ok)
+      echo "OK: push enabled, FCM credentials present in the backend container." ;;
+    disabled)
+      echo "Note: FEATURE_PUSH is not enabled (push channel off; devices fall back to in-app/WS notifications only)."
+      echo "      To enable later: bash deploy/setup-fcm.sh <service-account.json> (--dry-run first to preview)." ;;
+    missing\ *)
+      echo "WARN: FEATURE_PUSH=true but missing in the backend container: ${FCM_STATE#missing }" >&2
+      echo "      Push tokens will register but FCM delivery silently no-ops." >&2
+      echo "      Fix: bash deploy/setup-fcm.sh <service-account.json>  (run from the deploy directory)" >&2
+      if grep -qE '^FEATURE_PUSH=true' "$ENV_FILE" 2>/dev/null; then
+        echo "      Note: $ENV_FILE has FEATURE_PUSH=true but the container does not see it —"
+        echo "      the compose file is not passing the FCM vars through; update it." >&2
+      fi ;;
+    *)
+      echo "WARN: could not read push env from the backend container (is it up? Check: docker compose -f $COMPOSE_FILE logs backend)." >&2 ;;
+  esac
+fi
+
 echo ""
 echo "=== Deploy complete! ==="
 echo ""

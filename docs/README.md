@@ -125,6 +125,7 @@ One APU mobile app → many schools (TEACHER / PARENT / STUDENT).
 | [APU_SYNC_ARCHITECTURE.md](APU_SYNC_ARCHITECTURE.md) | Offline queue + replay + idempotency (design) |
 | [APU_OFFLINE_FIRST.md](APU_OFFLINE_FIRST.md) | Per-role offline behavior (design) |
 | [APU_NOTIFICATIONS.md](APU_NOTIFICATIONS.md) | Push channel design + permission fix |
+| [APU_PUSH_FCM_SETUP.md](APU_PUSH_FCM_SETUP.md) | Runbook: FCM credentials on the school server + APK rebuild for on-device push verification |
 | [APU_DEPLOYMENT.md](APU_DEPLOYMENT.md) | Build/install pipeline, env vars, known gaps |
 | [APU_SECURITY.md](APU_SECURITY.md) | Applied security hardening (verified by tests) |
 | [APU_CERT_TRUST_POLICY.md](APU_CERT_TRUST_POLICY.md) | LAN certificate trust policy (self-signed certs, SPKI pinning) |
