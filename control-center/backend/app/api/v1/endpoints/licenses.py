@@ -3,13 +3,14 @@ import secrets
 import hashlib
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import verify_token
 from app.database import get_db
 from app.models.license import License, LicenseType, LicenseStatus
 from app.models.customer import Customer
+from app.services.audit import record_audit
 from app.schemas.license import (
     LicenseCreate,
     LicenseResponse,
@@ -20,7 +21,10 @@ from app.schemas.license import (
     LicenseKeyGenerateResponse,
     LicenseUpdate,
 )
-from app.services.license_server_service import generate_license_on_server, verify_license_on_server, verify_license_on_server_public
+from app.services.license_server_service import (
+    generate_license_on_server, verify_license_on_server_public,
+    suspend_license_on_server, revoke_license_on_server, renew_license_on_server,
+)
 from app.config import settings
 
 router = APIRouter()
@@ -92,6 +96,33 @@ def list_licenses(
     return LicenseListResponse(items=licenses, total=total)
 
 
+@router.get("/audit")
+def license_audit(
+    limit: int = 100, offset: int = 0,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Control Center administrative audit history (newest first)."""
+    from app.services.audit import list_audit_logs
+    events = list_audit_logs(db, limit=limit, offset=offset)
+    return {
+        "events": [
+            {
+                "id": e.id,
+                "actor": e.actor,
+                "action": e.action,
+                "entity_type": e.entity_type,
+                "entity_id": e.entity_id,
+                "detail": e.detail,
+                "ip": e.ip,
+                "created_at": e.created_at.isoformat() if e.created_at else None,
+            }
+            for e in events
+        ],
+        "total": len(events),
+    }
+
+
 @router.post("", response_model=LicenseResponse, status_code=201)
 def create_license(
     data: LicenseCreate,
@@ -114,6 +145,9 @@ def create_license(
     db.add(lic)
     db.commit()
     db.refresh(lic)
+    record_audit(db, "license.create", "license", lic.id,
+                 detail=f"customer_id={data.customer_id} type={data.license_type.value}")
+    db.commit()
     return lic
 
 
@@ -154,6 +188,9 @@ def generate_license_key_endpoint(
     db.add(lic)
     db.commit()
     db.refresh(lic)
+    record_audit(db, "license.issue", "license", lic.id,
+                 detail=f"customer_id={data.customer_id} type={data.license_type.value} (issued via license server)")
+    db.commit()
     return lic
 
 
@@ -302,11 +339,15 @@ def activate_license(
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
 
+    previous_status = lic.status.value
     lic.status = LicenseStatus.ACTIVE
     lic.activated_at = datetime.now(timezone.utc)
     lic.is_active = True
     db.commit()
     db.refresh(lic)
+    record_audit(db, "license.activate", "license", lic.id,
+                 detail=f"status {previous_status} -> active")
+    db.commit()
     return lic
 
 
@@ -320,10 +361,18 @@ def suspend_license(
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
 
+    previous_status = lic.status.value
     lic.status = LicenseStatus.SUSPENDED
     lic.is_active = False
     db.commit()
     db.refresh(lic)
+    # Best-effort propagation: the license server is the validation authority,
+    # so a suspended license must stop verifying there too.
+    synced = asyncio.run(suspend_license_on_server(lic.license_key))
+    record_audit(db, "license.suspend", "license", lic.id,
+                 detail=(f"status {previous_status} -> suspended"
+                         + ("" if synced else " (license server propagation FAILED)")))
+    db.commit()
     return lic
 
 
@@ -337,11 +386,52 @@ def revoke_license(
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
 
+    previous_status = lic.status.value
     lic.status = LicenseStatus.REVOKED
     lic.is_active = False
     lic.revoked_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(lic)
+    # Best-effort propagation: a revoked license must never verify VALID at the
+    # license server (the validation authority).
+    synced = asyncio.run(revoke_license_on_server(lic.license_key))
+    record_audit(db, "license.revoke", "license", lic.id,
+                 detail=(f"status {previous_status} -> revoked"
+                         + ("" if synced else " (license server propagation FAILED)")))
+    db.commit()
+    return lic
+
+
+@router.post("/{license_id}/renew", response_model=LicenseResponse)
+def renew_license(
+    license_id: int,
+    data: LicenseUpdate,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Renew a license by extending its expiry (admin-only).
+
+    Accepts {"expires_at": "..."} in the body. Reactivates an expired license.
+    """
+    lic = db.query(License).filter(License.id == license_id).first()
+    if not lic:
+        raise HTTPException(status_code=404, detail="License not found")
+    if not data.expires_at:
+        raise HTTPException(status_code=400, detail="expires_at is required for renewal")
+
+    previous_status = lic.status.value
+    new_expires = datetime.fromisoformat(data.expires_at.replace("Z", "+00:00"))
+    lic.expires_at = new_expires
+    if lic.status == LicenseStatus.EXPIRED:
+        lic.status = LicenseStatus.ACTIVE
+        lic.is_active = True
+    db.commit()
+    db.refresh(lic)
+    synced = asyncio.run(renew_license_on_server(lic.license_key, lic.expires_at.isoformat()))
+    record_audit(db, "license.renew", "license", lic.id,
+                 detail=(f"expires_at={lic.expires_at.isoformat()} (was {previous_status})"
+                         + ("" if synced else " (license server propagation FAILED)")))
+    db.commit()
     return lic
 
 
@@ -356,5 +446,7 @@ def deactivate_license(
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
     lic.is_active = False
+    db.commit()
+    record_audit(db, "license.deactivate", "license", lic.id, detail="is_active -> false")
     db.commit()
     return {"ok": True}

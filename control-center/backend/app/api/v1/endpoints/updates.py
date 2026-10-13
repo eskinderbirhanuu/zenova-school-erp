@@ -1,5 +1,5 @@
 import hashlib, os
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import verify_token
@@ -15,10 +15,13 @@ def list_updates(db: Session = Depends(get_db), _admin: dict = Depends(verify_to
 
 @router.post("")
 async def upload_update(
-    version: str,
-    changelog: str = "",
-    is_mandatory: bool = False,
-    min_version: str = "0.0.0",
+    # Multipart form fields — matches the Control Center frontend's FormData
+    # submission. (Previously declared as query params, which made every
+    # upload from the UI fail with 422: version missing.)
+    version: str = Form(...),
+    changelog: str = Form(""),
+    is_mandatory: bool = Form(False),
+    min_version: str = Form("0.0.0"),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
@@ -68,9 +71,16 @@ def latest_update(current_version: str = "0.0.0", db: Session = Depends(get_db))
     }
 
 @router.get("/{update_id}/download")
-def download_update(update_id: int, db: Session = Depends(get_db)):
+def download_update(
+    update_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Download an update package (admin-only — packages are proprietary)."""
     from fastapi.responses import FileResponse
     update = db.query(Update).filter(Update.id == update_id).first()
     if not update:
         raise HTTPException(status_code=404, detail="Update not found")
+    if not os.path.exists(update.file_path):
+        raise HTTPException(status_code=404, detail="Update package file missing")
     return FileResponse(update.file_path, filename=f"zenova-{update.version}.tar.gz")

@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     super_admin_password_hash: str = ""
     update_storage_path: str = "/app/updates"
     metrics_retention_days: int = 90
-    license_server_url: str = "http://localhost:8001"
+    license_server_url: str = "http://localhost:8002"
     license_server_admin_email: str = "super@zenova.app"
     license_server_admin_password: str = "ChangeMe123!"
 

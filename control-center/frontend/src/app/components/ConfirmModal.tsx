@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useId } from "react"
 import { X, CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react"
+import { useDialogA11y } from "../hooks/useDialogA11y"
 
 interface ConfirmModalProps {
   isOpen: boolean
@@ -26,7 +27,9 @@ export function ConfirmModal({
   variant = "danger",
   loading = false,
 }: ConfirmModalProps) {
-  if (!isOpen) return null
+  const titleId = useId()
+  const descId = useId()
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose)
 
   const variantStyles = {
     danger: {
@@ -65,14 +68,22 @@ export function ConfirmModal({
   return (
     <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 animate-fade-in">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
-      <div className={`relative w-full max-w-md ${style.bgColor} rounded-2xl border ${style.borderColor} shadow-2xl animate-scale-in`}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        tabIndex={-1}
+        className={`relative w-full max-w-md ${style.bgColor} rounded-2xl border ${style.borderColor} shadow-2xl animate-scale-in`}
+      >
         <div className="flex items-start gap-4 p-5">
           <div className={`flex h-10 w-10 items-center justify-center rounded-xl shrink-0 ${style.iconColor}/10`}>
             <style.icon className={`h-5 w-5 ${style.iconColor}`} />
           </div>
           <div className="flex-1">
-            <h3 className="text-h4 font-semibold text-slate-900 dark:text-white">{title}</h3>
-            <p className="mt-1.5 text-body-sm text-slate-600 dark:text-slate-400">{message}</p>
+            <h3 id={titleId} className="text-h4 font-semibold text-slate-900 dark:text-white">{title}</h3>
+            <p id={descId} className="mt-1.5 text-body-sm text-slate-600 dark:text-slate-400">{message}</p>
           </div>
         </div>
         <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-slate-200 dark:border-slate-700 rounded-b-2xl">

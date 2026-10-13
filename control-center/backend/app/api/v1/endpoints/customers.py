@@ -15,6 +15,7 @@ from app.schemas.customer import (
     SchoolCreateWithLicenseResponse,
 )
 from app.services.license_server_service import generate_license_on_server
+from app.services.audit import record_audit
 import asyncio
 
 router = APIRouter()
@@ -43,6 +44,9 @@ def create_customer(data: CustomerCreate, db: Session = Depends(get_db), _admin:
     db.add(customer)
     db.commit()
     db.refresh(customer)
+    record_audit(db, "school.create", "school", customer.id,
+                 detail=f"name={customer.name} school_code={customer.school_code or ''}")
+    db.commit()
     return customer
 
 
@@ -98,6 +102,11 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
     db.commit()
     db.refresh(school)
     db.refresh(lic)
+    record_audit(db, "school.create_with_license", "school", school.id,
+                 detail=f"name={school.name} license_key={lic.license_key} type={lic.license_type.value}")
+    record_audit(db, "license.issue", "license", lic.id,
+                 detail=f"customer_id={school.id} type={lic.license_type.value} (issued via license server)")
+    db.commit()
     
     return SchoolCreateWithLicenseResponse(
         customer=school,
@@ -132,6 +141,9 @@ def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depend
         setattr(customer, key, val)
     db.commit()
     db.refresh(customer)
+    record_audit(db, "school.update", "school", customer.id,
+                 detail=f"fields={','.join(data.model_dump(exclude_unset=True).keys())}")
+    db.commit()
     return customer
 
 
@@ -140,6 +152,22 @@ def delete_customer(customer_id: int, db: Session = Depends(get_db), _admin: dic
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
+    # License.customer_id has no DB cascade — deleting a school with licenses
+    # would either fail with IntegrityError or silently orphan its license
+    # history. License history must never be silently destroyed.
+    license_count = db.query(License).filter(License.customer_id == customer_id).count()
+    if license_count:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"School has {license_count} license(s). "
+                "Revoke or delete its licenses before deleting the school, "
+                "or deactivate the school instead."
+            ),
+        )
     db.delete(customer)
+    db.commit()
+    record_audit(db, "school.delete", "school", customer.id,
+                 detail=f"name={customer.name} school_code={customer.school_code or ''}")
     db.commit()
     return {"ok": True}

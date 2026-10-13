@@ -2,19 +2,24 @@
 
 import { Bell, User, LogOut, Menu, ChevronDown, Moon, Sun, Settings } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
+import { THEMES, useTheme } from "../hooks/useTheme"
 
 interface TopBarProps {
   title: string
   subtitle?: string
   action?: React.ReactNode
   onMenuClick?: () => void
+  onLogout?: () => void
 }
 
-export function TopBar({ title, subtitle, action, onMenuClick }: TopBarProps) {
+export function TopBar({ title, subtitle, action, onMenuClick, onLogout }: TopBarProps) {
   const [showUserMenu, setShowUserMenu] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const userMenuRef = useRef<HTMLDivElement>(null)
   const notificationsRef = useRef<HTMLDivElement>(null)
+  const { theme, toggleMode } = useTheme()
+  const currentTheme = THEMES.find((t) => t.id === theme) ?? THEMES[0]
+  const siblingTheme = THEMES.find((t) => t.id === currentTheme.sibling) ?? THEMES[0]
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -31,17 +36,15 @@ export function TopBar({ title, subtitle, action, onMenuClick }: TopBarProps) {
   }, [])
 
   return (
-    <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-800 sticky top-0 z-30">
+    <header className="topbar flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-800 sticky top-0 z-30">
       <div className="flex items-center gap-4">
-        {/*
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+          className="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
           aria-label="Toggle menu"
         >
           <Menu className="h-5 w-5" />
         </button>
-        */}
         <div className="min-w-0">
           <h1 className="text-h3 truncate">{title}</h1>
           {subtitle && (
@@ -80,8 +83,10 @@ export function TopBar({ title, subtitle, action, onMenuClick }: TopBarProps) {
 
           {/* Theme Toggle */}
           <button
+            onClick={toggleMode}
             className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
-            aria-label="Toggle theme"
+            aria-label={`Switch to ${siblingTheme.name} theme`}
+            title={`Switch to ${siblingTheme.name} theme`}
           >
             <Sun className="h-5 w-5 dark:hidden" />
             <Moon className="hidden h-5 w-5 dark:block" />
@@ -116,7 +121,10 @@ export function TopBar({ title, subtitle, action, onMenuClick }: TopBarProps) {
                   Settings
                 </button>
                 <hr className="border-slate-200 dark:border-slate-700" />
-                <button className="w-full px-4 py-2.5 text-left text-sm text-error-600 hover:bg-error-50 dark:hover:bg-error-900/20 flex items-center gap-2">
+                <button
+                  onClick={() => { setShowUserMenu(false); onLogout?.() }}
+                  className="w-full px-4 py-2.5 text-left text-sm text-error-600 hover:bg-error-50 dark:hover:bg-error-900/20 flex items-center gap-2"
+                >
                   <LogOut className="h-4 w-4" />
                   Sign Out
                 </button>

@@ -164,6 +164,66 @@ async def activate_license_on_server(
     return None
 
 
+async def _license_state_change_on_server(path: str, payload: dict) -> Optional[dict]:
+    """Shared helper for suspend/revoke/renew state changes on the license server."""
+    try:
+        resp = await _make_authenticated_request("POST", f"{settings.license_server_url}{path}", json=payload)
+        if resp and resp.status_code == 200:
+            return resp.json()
+        if resp:
+            logger.error(f"License state change failed: {resp.status_code} {resp.text}")
+        else:
+            logger.error("No license server token available")
+    except Exception as e:
+        logger.error(f"Failed license state change on server: {e}")
+    return None
+
+
+async def suspend_license_on_server(license_key: str, reason: Optional[str] = None) -> Optional[dict]:
+    """Suspend a license on the external license server (state propagation)."""
+    return await _license_state_change_on_server(
+        "/api/v1/license/suspend", {"key": license_key, "reason": reason}
+    )
+
+
+async def revoke_license_on_server(license_key: str, reason: Optional[str] = None) -> Optional[dict]:
+    """Revoke a license on the external license server (state propagation)."""
+    return await _license_state_change_on_server(
+        "/api/v1/license/revoke", {"key": license_key, "reason": reason}
+    )
+
+
+async def renew_license_on_server(license_key: str, valid_until: str) -> Optional[dict]:
+    """Renew (extend expiry of) a license on the external license server."""
+    return await _license_state_change_on_server(
+        "/api/v1/license/renew", {"key": license_key, "valid_until": valid_until}
+    )
+
+
+async def ping_license_server() -> dict:
+    """Probe license server connectivity for the service-health dashboard.
+
+    Never raises; returns {reachable, authenticated, detail} with no secrets.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(f"{settings.license_server_url}/api/v1/license/ping")
+            reachable = resp.status_code == 200
+            auth_ok = False
+            if reachable:
+                token = await get_license_server_token()
+                auth_ok = bool(token)
+            return {
+                "reachable": reachable,
+                "authenticated": auth_ok,
+                "detail": "ok" if reachable else f"HTTP {resp.status_code}",
+            }
+    except httpx.TransportError as e:
+        return {"reachable": False, "authenticated": False, "detail": f"unreachable: {type(e).__name__}"}
+    except Exception as e:
+        return {"reachable": False, "authenticated": False, "detail": f"error: {type(e).__name__}"}
+
+
 async def list_school_licenses_on_server(school_id: str) -> Optional[list]:
     """List licenses for a school on the external license server."""
     try:
