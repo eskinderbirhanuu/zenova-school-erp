@@ -1,6 +1,6 @@
 # ZENOVA Bug Report
 
-Generated: 2025-09-07
+Generated: 2025-09-07 — Updated: 2026-10-02
 
 ## Test Results Summary
 - **Backend**: 548 passed, 6 warnings
@@ -33,24 +33,17 @@ def reset_tpm_cache():
 
 ## 🔴 CRITICAL BUGS (NOT FIXED)
 
-### 2. Hardcoded Default Staff Password
-**File**: `backend/app/api/v1/endpoints/staff.py:26`
-```python
-password = data.password or "changeme123"
-```
-
-**Risk**: New staff accounts created without explicit password get predictable default "changeme123".
-
-**Recommended Fix**: 
-- Generate cryptographically secure random password
-- Or require explicit password in request
-- Send temporary password via secure channel (email/SMS)
+### 2. Hardcoded Default Staff Password — ✅ FIXED (2026-10-02)
+**File**: `backend/app/api/v1/endpoints/staff.py`
+**Fix**: Generates a cryptographically secure temporary password (`secrets.token_urlsafe(12)`) when none is supplied; returned once to the creating DIRECTOR via `StaffResponse.temporary_password` (only when auto-generated). Account is created with `must_change_password=True`. Regression tests: `backend/tests/test_staff_password.py` (3 tests).
+**Also fixed while testing**: `/staff` POST response construction never passed the required `user_id` field — staff creation would always have raised a 500 ValidationError. Now passes `user_id=result["profile"].user_id`.
 
 ---
 
 ## 🟡 MEDIUM BUGS (NOT FIXED)
 
-### 3. Bare Exception Handlers (50+ locations)
+### 3. Bare Exception Handlers (50+ locations) — PARTIALLY ADDRESSED (2026-10-02)
+Verified: `backend/app/core/scheduler.py` — all 17 handlers already use `logger.exception(...)` + rollback (report outdated). `backend/app/services/license_crypto.py` bare excepts are intentional environment-probe/crypto-fallback chains (detection heuristics), not silent business-logic swallows. Remaining bare excepts in endpoints/services (auth.py, health.py, main.py, etc.) are small best-effort guards; a full sweep to `logger.exception` remains open.
 **Pattern**: `except Exception:` without logging, re-raising, or specific handling.
 
 **Examples**:
@@ -70,28 +63,13 @@ password = data.password or "changeme123"
 
 ### 4. Potential IDOR (Insecure Direct Object Reference) Issues
 
-#### 4a. Card Type Resolution - Missing School Filter
-**File**: `backend/app/services/card_qr_service.py:24-34`
-```python
-def resolve_card_type(card_uid: str, db: Session) -> str | None:
-    uid_hash = hash_card_uid(card_uid)
-    if db.query(StudentCard).filter(StudentCard.card_uid == uid_hash).first():
-        return "student"
-    # ... checks StaffCard, ParentCard, EmployeeCard without school_id
-```
+#### 4a. Card Type Resolution - Missing School Filter — ✅ FIXED (2026-10-02)
+**File**: `backend/app/services/card_qr_service.py`
+**Fix**: `resolve_card_type(card_uid, db, school_id=None)` filters all four card tables by school when a school context is supplied; `nfc_v2.py` `GET /nfc/card-qr/{card_uid}` passes the caller's `school_id` (superuser matches any school). Cross-school UID collisions can no longer resolve to the wrong school's card.
 
-**Risk**: If two schools have cards with same UID hash (collision), wrong card type returned. Card models DO have `school_id` column.
-
-**Recommended Fix**: Add `school_id` parameter and filter queries.
-
-#### 4b. FCM Relay - User Query Without School Context
-**File**: `backend/app/services/fcm_relay.py:95-97`
-```python
-def _prefs_allow_push(db: Session, user_id: str) -> bool:
-    pref = db.query(NotificationPreference).filter(NotificationPreference.user_id == user_id).first()
-```
-
-**Risk**: Lower - `user_id` is globally unique primary key. But `NotificationPreference` and `PushDevice` models DO have `school_id`.
+#### 4b. FCM Relay - User Query Without School Context — ✅ FIXED (2026-10-02)
+**File**: `backend/app/services/fcm_relay.py`
+**Fix** (defense-in-depth; `user_id` is a globally unique PK): `_prefs_allow_push` and the `PushDevice` device query now filter by the notification's `school_id` when set. Full backend suite 582 passed.
 
 #### 4c. Corporate Service - Org-Level Only
 **File**: `backend/app/services/corporate_service.py`
@@ -137,13 +115,13 @@ if grace_start.tzinfo is None:
 ## 📋 RECOMMENDED ACTION PLAN
 
 ### Immediate (Critical)
-1. [ ] Fix hardcoded "changeme123" password in `staff.py`
-2. [ ] Add specific exception handling to replace bare `except Exception:`
+1. [x] Fix hardcoded "changeme123" password in `staff.py` (2026-10-02)
+2. [~] Add specific exception handling to replace bare `except Exception:` (scheduler verified fixed; license_crypto fallbacks intentional; endpoint sweep open)
 
 ### Short Term (High)
-3. [ ] Add `school_id` filter to `resolve_card_type()` in `card_qr_service.py`
-4. [ ] Add `school_id` filter to `_prefs_allow_push()` in `fcm_relay.py`
-5. [ ] Audit all bare `except Exception:` handlers - add logging at minimum
+3. [x] Add `school_id` filter to `resolve_card_type()` in `card_qr_service.py` (2026-10-02)
+4. [x] Add `school_id` filter to `_prefs_allow_push()` in `fcm_relay.py` (2026-10-02)
+5. [~] Audit all bare `except Exception:` handlers - add logging at minimum (partial)
 
 ### Medium Term
 6. [ ] Add integration tests for IDOR scenarios (cross-school access attempts)

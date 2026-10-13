@@ -194,6 +194,9 @@ services:
       ZENOVA_LICENSE_KEY: ${ZENOVA_LICENSE_KEY:-}
       SCHOOL_ID: ${SCHOOL_ID:-}
       MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
+      FEATURE_PUSH: ${FEATURE_PUSH:-false}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_CREDENTIALS_JSON: ${FCM_CREDENTIALS_JSON:-}
     entrypoint: ["uvicorn"]
     command: ["app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
     depends_on:

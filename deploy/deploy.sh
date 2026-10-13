@@ -107,6 +107,26 @@ if [ "$MODE" = "school" ]; then
   esac
 fi
 
+# Self-verify the mobile flows on school deploys: seeds run inside the
+# backend container, node suites inside the frontend container — no host
+# toolchain needed. Failures WARN by default (a fresh pre-installer server
+# may legitimately lack license context); E2E_STRICT=1 makes them fail the
+# deploy. SKIP_E2E=1 disables entirely.
+if [ "$MODE" = "school" ] && [ "${SKIP_E2E:-0}" != "1" ]; then
+  echo ""
+  echo "--- Mobile E2E self-verification ---"
+  if bash "$(dirname "$0")/e2e-verify.sh" --env-file "$ENV_FILE" --compose "$COMPOSE_FILE"; then
+    echo "--- Mobile E2E: PASS ---"
+  else
+    rc=$?
+    if [ "${E2E_STRICT:-0}" = "1" ]; then
+      echo "--- Mobile E2E: FAIL (strict mode — failing deploy) ---"
+      exit "$rc"
+    fi
+    echo "--- Mobile E2E: FAIL (warn-only; set E2E_STRICT=1 to fail the deploy) ---"
+  fi
+fi
+
 echo ""
 echo "=== Deploy complete! ==="
 echo ""

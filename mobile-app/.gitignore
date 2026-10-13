@@ -18,6 +18,10 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
+# Per-school Firebase Android credential — never commit; each school
+# deployment drops its own google-services.json in the project root.
+google-services.json
+
 # Metro
 .metro-health-check*
 

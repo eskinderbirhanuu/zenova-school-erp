@@ -17,6 +17,10 @@
 #   SKIP_UVICORN=1       skip starting uvicorn
 #   SKIP_CC=1            skip the control-center compose project
 #   SKIP_LICENSE=1       skip the license-server compose project
+#   SKIP_E2E_SEED=1      skip seeding the Playwright E2E identity graph
+#   LOGIN_RATE_LIMIT (100) / MFA_LOGIN_RATE_LIMIT (100): E2E specs share one
+#     login bucket (default 5/300s) — raising it is what makes the full
+#     Playwright suite pass against this stack (CI does the same in e2e.yml).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -164,7 +168,11 @@ else
   [[ -x "$PY" ]] || PY=python
   echo "  starting uvicorn with $($PY --version 2>&1) (log: $UVICORN_LOG)"
   # detached via powershell so uvicorn survives this script's exit; paths
-  # must be converted to Windows form (MSYS /c/... is invalid in PowerShell)
+  # must be converted to Windows form (MSYS /c/... is invalid in PowerShell).
+  # LOGIN_RATE_LIMIT/MFA_LOGIN_RATE_LIMIT are inherited by the detached child
+  # (all E2E logins share one source-IP bucket; default 5/300s breaks the
+  # Playwright suite — mirrors CI's e2e.yml).
+  export LOGIN_RATE_LIMIT="${LOGIN_RATE_LIMIT:-100}" MFA_LOGIN_RATE_LIMIT="${MFA_LOGIN_RATE_LIMIT:-100}"
   WPY=$(cygpath -w "$PY") WDIR=$(cygpath -w "$ROOT/backend")
   WLOG=$(cygpath -w "$UVICORN_LOG") WLOGERR=$(cygpath -w "$UVICORN_LOG.err")
   powershell -NoProfile -Command "Start-Process -FilePath '$WPY' -ArgumentList '-m','uvicorn','app.main:app','--host','0.0.0.0','--port','$BACKEND_PORT' -WorkingDirectory '$WDIR' -RedirectStandardOutput '$WLOG' -RedirectStandardError '$WLOGERR' -WindowStyle Hidden"
@@ -176,6 +184,29 @@ else
     tail -5 "$UVICORN_LOG" "$UVICORN_LOG.err" 2>/dev/null | sed 's/^/    /'
   fi
 fi
+fi
+
+# ── 3b) Seed the Playwright E2E identity graph ───────────────────────────────
+# parent.spec.ts (and CI's e2e.yml) expect roleparent@zenova.app + the
+# DSTU0001-0004 students + INV-2025-0000x invoices. seed-e2e-users.py is
+# idempotent/additive — cheap on re-runs, repairs a wiped DB.
+say "3b. E2E seed (Playwright identity graph)"
+if (( HEALTH_ONLY )); then
+  skip "E2E seed (health-only mode)"
+elif [[ -n "${SKIP_E2E_SEED:-}" ]]; then
+  skip "E2E seed (SKIP_E2E_SEED=1)"
+elif [[ -n "${SKIP_UVICORN:-}" ]]; then
+  skip "E2E seed (SKIP_UVICORN=1 — no fresh backend to seed for)"
+else
+  PY="$ROOT/.venv312/Scripts/python.exe"
+  [[ -x "$PY" ]] || PY=python
+  SEED_LOG="/tmp/e2e-seed.log"
+  if timeout 120 "$PY" scripts/seed-e2e-users.py >"$SEED_LOG" 2>&1; then
+    ok "E2E identity graph seeded (last line: $(tail -1 "$SEED_LOG" | head -c 120))"
+  else
+    bad "seed-e2e-users.py failed (log: $SEED_LOG):"
+    tail -8 "$SEED_LOG" | sed 's/^/    /'
+  fi
 fi
 
 # ── 4) Health checks ─────────────────────────────────────────────────────────

@@ -1,0 +1,262 @@
+{
+  "scenes": [
+    {
+      "id": 1,
+      "title": "Introduction and problem statement",
+      "start": 0,
+      "end": 90,
+      "paragraphs": [
+        "Every school runs on information — who is enrolled, who attended, what was scored, what",
+        "was paid, what was borrowed from the library. In many schools that information lives in",
+        "paper registers, separate spreadsheets, and tools that don't talk to each other. The",
+        "numbers never quite agree, and nobody can answer a parent's question with confidence.",
+        "ZENOVA School ERP replaces that patchwork with one auditable, role-aware system. It is",
+        "not a prototype: what you are watching is the actual application, running live. Over the",
+        "next thirty minutes we will walk through its architecture, its interfaces for directors,",
+        "administrators, teachers, and parents, the backend and database behind them, its",
+        "security model, and an honest account of what is complete today and what is still on the",
+        "roadmap.",
+        "Let's sign in."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 2,
+      "title": "Project architecture and technologies",
+      "start": 90,
+      "end": 210,
+      "paragraphs": [
+        "ZENOVA is built as three cooperating applications. The customer-facing School ERP is a",
+        "FastAPI backend with a Next.js 16 web frontend and a React Native companion app for",
+        "parents and students. The backend runs on Python with SQLAlchemy 2 over PostgreSQL,",
+        "Pydantic for validation, Redis for rate limiting and token blacklists, and APScheduler",
+        "for scheduled jobs.",
+        "Around the product sit two private components. A vendor Control Center — itself FastAPI",
+        "plus Next.js — manages customers, issues licenses, publishes remote configuration, and",
+        "monitors deployments. It is never shipped to schools. And a standalone cloud license",
+        "server validates licenses with signed heartbeats, offline grace periods, and remote",
+        "controls like suspension.",
+        "The deployment story is deliberately flexible: one school can run ZENOVA on a VPS in",
+        "Docker, another on Kubernetes, and another as an offline-capable LAN package. The",
+        "frontend simply proxies to the backend at a configurable address, so the same web",
+        "application works in every topology."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 3,
+      "title": "User interface and navigation",
+      "start": 210,
+      "end": 360,
+      "paragraphs": [
+        "The first thing you notice after signing in is that the interface is organized by role.",
+        "The web application has two hundred forty-one pages arranged into seventeen route groups",
+        "— admin, director, registrar, teacher, parent, student, finance, HR, library, inventory,",
+        "cafeteria, auditor, and more. The URL structure itself tells you who a page is for,",
+        "which makes both development and security review easier.",
+        "Navigation is consistent everywhere: a sidebar for the module groups, a header with the",
+        "signed-in user's identity, and breadcrumbs on every page. Dashboards use charts and",
+        "summary cards; lists use tables with search and pagination; forms validate inline before",
+        "anything is submitted. The same design system — Tailwind CSS 4 — styles every surface,",
+        "from the registrar's import wizard to the cafeteria point of sale.",
+        "This consistency matters in a school: a director who learns one screen can navigate",
+        "them all."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 4,
+      "title": "Director/Admin dashboard and workflows",
+      "start": 360,
+      "end": 600,
+      "paragraphs": [
+        "The director's dashboard opens with the numbers that matter: enrollment, attendance",
+        "today, fee collection status, and recent activity across the school.",
+        "Student management is the backbone. The registrar admits a student once — capturing",
+        "identity details, guardians, and class placement — and that record then flows",
+        "everywhere: attendance registers, exam results, fee invoices, library membership. Bulk",
+        "Excel import brings in a whole intake at the end of an admission season, and the system",
+        "validates every row before committing.",
+        "Academics follow the school's own structure: classes, sections, subjects, exams, and a",
+        "timetable that teachers see on their own dashboards. When exams close, results are",
+        "entered per subject and report cards are generated from the same data — one source of",
+        "truth, no re-typing.",
+        "Communication is built in: announcements published here reach parents in the portal and",
+        "the mobile app. And underneath everything sits the audit trail — every significant",
+        "action, attributed to a user, with a timestamp. When a director asks \"who changed",
+        "this?\", the system answers."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 5,
+      "title": "Teacher dashboard and workflows",
+      "start": 600,
+      "end": 780,
+      "paragraphs": [
+        "Teachers see only their world. The dashboard opens on today's timetable and the",
+        "registers they need to take.",
+        "Attendance is deliberately fast: mark a whole class in seconds, with bulk operations",
+        "for common cases — and the backend treats attendance marking as idempotent, so",
+        "re-submitting a register never double-counts a student. Beyond the web form, the",
+        "backend exposes QR and NFC attendance endpoints, so a school can issue identity cards",
+        "that students tap or scan. The card design and QR services are part of the product",
+        "today; the physical NFC hardware flow depends on the devices a school deploys.",
+        "The timetable shows each teacher exactly where they need to be. And when exams close,",
+        "results are entered per subject, with grade boundaries applied consistently across the",
+        "school. A teacher never re-keys the same data into a second system — the results they",
+        "enter here are the results the report card prints and the parent sees."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 6,
+      "title": "Parent dashboard and workflows",
+      "start": 780,
+      "end": 930,
+      "paragraphs": [
+        "For parents, ZENOVA is a window, not a workload. The parent dashboard summarizes the",
+        "linked student's attendance, results, and anything owed — and the portal strictly shows",
+        "only their own children's data, enforced by the same permission system you'll see",
+        "later.",
+        "Results appear as soon as teachers publish them; report cards are the same documents",
+        "the school prints. Invoices and payments are visible in one place, with wallet top-ups",
+        "for the cafeteria, so a parent can settle fees from home instead of joining a queue at",
+        "the bursar's window.",
+        "The same experience ships as a React Native companion app for parents and students,",
+        "with its own unit test suite. Announcements from the school arrive in the portal and",
+        "the app, so the school reaches families without printing a single letter."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 7,
+      "title": "Backend, APIs, and database",
+      "start": 930,
+      "end": 1110,
+      "paragraphs": [
+        "Under the interface sits a layered backend. FastAPI endpoints delegate to services,",
+        "which own the business logic, which talk to the database through SQLAlchemy models.",
+        "There are fifty-nine endpoint modules — from auth and students to finance, library,",
+        "inventory, cafeteria, procurement, and licensing — and every one of them is documented",
+        "automatically in the OpenAPI schema you see here, which doubles as an interactive",
+        "test bench.",
+        "The database is deliberately relational: ninety model files covering schools and",
+        "branches, users and roles, students, academics, attendance, finance, library,",
+        "inventory, cafeteria, communication, and audit. The schema evolves through forty-eight",
+        "Alembic migrations — never through hand-edited tables — so every deployment can upgrade",
+        "safely and repeatably.",
+        "Specialty services round it out: QR identity cards, NFC attendance, WebSocket push,",
+        "Telegram integration, WebAuthn passkeys, bulk Excel export, backup, and a sync",
+        "subsystem."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 8,
+      "title": "Authentication, permissions, and security",
+      "start": 1110,
+      "end": 1260,
+      "paragraphs": [
+        "Security in ZENOVA is layered. Authentication is JWT-based, and logging out adds the",
+        "token to a blacklist so a leaked token dies immediately. Login rate limiting protects",
+        "the sign-in endpoint — and it is engineered to fail closed: if the rate-limit store is",
+        "unavailable, the server refuses logins rather than waving everyone through. Token",
+        "blacklist checks, by contrast, fail open to preserve availability during a store",
+        "outage — a deliberate trade-off, documented in the code.",
+        "Authorization is role- and permission-based. Every request passes through a permission",
+        "middleware; permission sets live in a database table that can be tuned per school, and",
+        "fall back to the built-in role map when no override exists. What you see here is the",
+        "proof, not a promise: a parent session requesting an admin-only surface is rejected",
+        "with 403 — the UI shows the denial gracefully, and the audit trail records the",
+        "attempt.",
+        "Add Pydantic validation on every endpoint, structured logging, a password policy with",
+        "recovery, WebAuthn passkey support, and a Control Center whose admin password is",
+        "settings-based and rejects default credentials — and the picture is a system designed",
+        "to be audited."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 9,
+      "title": "Offline/LAN operation and synchronization",
+      "start": 1260,
+      "end": 1440,
+      "paragraphs": [
+        "Schools don't always have reliable internet, so ZENOVA was built for that reality —",
+        "but let's be precise about what is proven today.",
+        "Licensing is the strongest part: the backend validates a signed heartbeat from the",
+        "license server and keeps operating within a documented grace window when the license",
+        "server is unreachable. That behavior is covered by the license server's automated",
+        "tests and was verified live in this environment.",
+        "A sync subsystem exists — endpoints and sync-state models — designed to reconcile",
+        "local operations with the cloud when connectivity returns, including a conflicts",
+        "handler for concurrent edits. What is not verifiable in this environment is a complete",
+        "offline-LAN ERP mode with end-to-end cloud sync exercised on real hardware, so the",
+        "presentation marks that as partially implemented.",
+        "We would rather show you a system that works than promise one that doesn't."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 10,
+      "title": "Additional modules and integrations",
+      "start": 1440,
+      "end": 1560,
+      "paragraphs": [
+        "Beyond the core, ZENOVA covers the whole operation. The finance module is a real",
+        "double-entry accounting core: invoices and payments, a general journal, budgets,",
+        "payroll, wallets, accounts-payable aging, and supplier payments tied to procurement.",
+        "That means the director's financial dashboards are built on postings, not estimates.",
+        "The library tracks books, members, borrowing and returns, and computes fines",
+        "automatically — verified live: a late return produced its fine without any manual",
+        "entry. Inventory manages items, suppliers, stock movements, and assets, with a",
+        "procurement dashboard connecting purchasing to finance. The cafeteria runs a point of",
+        "sale with menus and wallet top-ups, so a student's lunch is deducted from the same",
+        "wallet a parent tops up.",
+        "For oversight, an auditor role gets a dedicated read-only surface over the full",
+        "activity trail. And the vendor Control Center — the login page you see here — is the",
+        "private tool that manages customers and licenses; it is never shipped to schools."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 11,
+      "title": "Testing, limitations, and future roadmap",
+      "start": 1560,
+      "end": 1680,
+      "paragraphs": [
+        "A product is only as trustworthy as its tests. ZENOVA carries five hundred eighty-two",
+        "passing backend tests, thirty-nine in the Control Center, eleven on the license",
+        "server, twenty-seven frontend tests with a clean typecheck, and thirteen mobile tests,",
+        "also with a clean typecheck. Coverage spans finance security, attendance idempotency,",
+        "tenancy isolation, audit trails, and license lifecycle.",
+        "Now the honest part. Health records, discipline tracking, certificates, and digital",
+        "documents are not implemented — there is no code for them, and we will not pretend",
+        "otherwise. Full offline-LAN operation and end-to-end cloud sync are partial: the sync",
+        "subsystem and the licensing grace period exist and are tested, but a complete offline",
+        "mode exercised on real hardware is still ahead. The NFC hardware flow depends on",
+        "physical devices.",
+        "The roadmap follows directly from those gaps: health records and certificates first,",
+        "then completing offline-first sync on the conflicts foundation that already exists,",
+        "then the native NFC device flow and a hardened production deployment pipeline."
+      ],
+      "in_narration": false
+    },
+    {
+      "id": 12,
+      "title": "Complete workflow demonstration and conclusion",
+      "start": 1680,
+      "end": 1800,
+      "paragraphs": [
+        "Let's close the loop. A student is admitted once. Attendance is marked in seconds.",
+        "Results are entered per subject. The report card is generated from that same data. The",
+        "invoice is issued from the same financial core. And the parent sees all of it in the",
+        "portal and the mobile app — with every step attributed in the audit trail.",
+        "One system. Role-aware, auditable, tested, and honest about its boundaries. That is",
+        "ZENOVA School ERP. Thank you for watching."
+      ],
+      "in_narration": false
+    }
+  ]
+}

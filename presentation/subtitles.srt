@@ -1,0 +1,623 @@
+1
+00:00:00,000 --> 00:00:06,000
+Every school runs on information — who is enrolled, who attended, what was scored, what
+
+2
+00:00:06,300 --> 00:00:12,300
+was paid, what was borrowed from the library. In many schools that information lives in
+
+3
+00:00:12,600 --> 00:00:17,800
+paper registers, separate spreadsheets, and tools that don't talk to each other. The
+
+4
+00:00:18,100 --> 00:00:23,300
+numbers never quite agree, and nobody can answer a parent's question with confidence.
+
+5
+00:00:23,600 --> 00:00:28,800
+ZENOVA School ERP replaces that patchwork with one auditable, role-aware system. It is
+
+6
+00:00:29,100 --> 00:00:35,100
+not a prototype: what you are watching is the actual application, running live. Over the
+
+7
+00:00:35,400 --> 00:00:40,600
+next thirty minutes we will walk through its architecture, its interfaces for directors,
+
+8
+00:00:40,900 --> 00:00:45,300
+administrators, teachers, and parents, the backend and database behind them, its
+
+9
+00:00:45,600 --> 00:00:52,400
+security model, and an honest account of what is complete today and what is still on the
+
+10
+00:00:52,700 --> 00:00:54,300
+roadmap.
+
+11
+00:00:54,600 --> 00:00:56,200
+Let's sign in.
+
+12
+00:01:30,000 --> 00:01:35,200
+ZENOVA is built as three cooperating applications. The customer-facing School ERP is a
+
+13
+00:01:35,500 --> 00:01:37,500
+FastAPI backend with a Next.
+
+14
+00:01:37,800 --> 00:01:42,200
+js 16 web frontend and a React Native companion app for
+
+15
+00:01:42,500 --> 00:01:47,700
+parents and students. The backend runs on Python with SQLAlchemy 2 over PostgreSQL,
+
+16
+00:01:48,000 --> 00:01:52,800
+Pydantic for validation, Redis for rate limiting and token blacklists, and APScheduler
+
+17
+00:01:53,100 --> 00:01:54,700
+for scheduled jobs.
+
+18
+00:01:55,000 --> 00:02:00,600
+Around the product sit two private components. A vendor Control Center — itself FastAPI
+
+19
+00:02:00,900 --> 00:02:05,700
+plus Next. js — manages customers, issues licenses, publishes remote configuration, and
+
+20
+00:02:06,000 --> 00:02:11,200
+monitors deployments. It is never shipped to schools. And a standalone cloud license
+
+21
+00:02:11,500 --> 00:02:15,900
+server validates licenses with signed heartbeats, offline grace periods, and remote
+
+22
+00:02:16,200 --> 00:02:17,800
+controls like suspension.
+
+23
+00:02:18,100 --> 00:02:24,100
+The deployment story is deliberately flexible: one school can run ZENOVA on a VPS in
+
+24
+00:02:24,400 --> 00:02:29,200
+Docker, another on Kubernetes, and another as an offline-capable LAN package. The
+
+25
+00:02:29,500 --> 00:02:35,100
+frontend simply proxies to the backend at a configurable address, so the same web
+
+26
+00:02:35,400 --> 00:02:37,400
+application works in every topology.
+
+27
+00:03:30,000 --> 00:03:36,400
+The first thing you notice after signing in is that the interface is organized by role.
+
+28
+00:03:36,700 --> 00:03:41,900
+The web application has two hundred forty-one pages arranged into seventeen route groups
+
+29
+00:03:42,200 --> 00:03:46,600
+— admin, director, registrar, teacher, parent, student, finance, HR, library, inventory,
+
+30
+00:03:46,900 --> 00:03:52,900
+cafeteria, auditor, and more. The URL structure itself tells you who a page is for,
+
+31
+00:03:53,200 --> 00:03:56,400
+which makes both development and security review easier.
+
+32
+00:03:56,700 --> 00:04:02,300
+Navigation is consistent everywhere: a sidebar for the module groups, a header with the
+
+33
+00:04:02,600 --> 00:04:07,400
+signed-in user's identity, and breadcrumbs on every page. Dashboards use charts and
+
+34
+00:04:07,700 --> 00:04:12,900
+summary cards; lists use tables with search and pagination; forms validate inline before
+
+35
+00:04:13,200 --> 00:04:19,200
+anything is submitted. The same design system — Tailwind CSS 4 — styles every surface,
+
+36
+00:04:19,500 --> 00:04:23,900
+from the registrar's import wizard to the cafeteria point of sale.
+
+37
+00:04:24,200 --> 00:04:29,800
+This consistency matters in a school: a director who learns one screen can navigate
+
+38
+00:04:30,100 --> 00:04:31,700
+them all.
+
+39
+00:06:00,000 --> 00:06:04,400
+The director's dashboard opens with the numbers that matter: enrollment, attendance
+
+40
+00:06:04,700 --> 00:06:08,700
+today, fee collection status, and recent activity across the school.
+
+41
+00:06:09,000 --> 00:06:14,200
+Student management is the backbone. The registrar admits a student once — capturing
+
+42
+00:06:14,500 --> 00:06:19,300
+identity details, guardians, and class placement — and that record then flows
+
+43
+00:06:19,600 --> 00:06:23,600
+everywhere: attendance registers, exam results, fee invoices, library membership. Bulk
+
+44
+00:06:23,900 --> 00:06:30,700
+Excel import brings in a whole intake at the end of an admission season, and the system
+
+45
+00:06:31,000 --> 00:06:33,000
+validates every row before committing.
+
+46
+00:06:33,300 --> 00:06:38,100
+Academics follow the school's own structure: classes, sections, subjects, exams, and a
+
+47
+00:06:38,400 --> 00:06:43,600
+timetable that teachers see on their own dashboards. When exams close, results are
+
+48
+00:06:43,900 --> 00:06:50,300
+entered per subject and report cards are generated from the same data — one source of
+
+49
+00:06:50,600 --> 00:06:52,200
+truth, no re-typing.
+
+50
+00:06:52,500 --> 00:06:57,700
+Communication is built in: announcements published here reach parents in the portal and
+
+51
+00:06:58,000 --> 00:07:03,200
+the mobile app. And underneath everything sits the audit trail — every significant
+
+52
+00:07:03,500 --> 00:07:09,100
+action, attributed to a user, with a timestamp. When a director asks "who changed
+
+53
+00:07:09,400 --> 00:07:11,400
+this?" , the system answers.
+
+54
+00:10:00,000 --> 00:10:05,200
+Teachers see only their world. The dashboard opens on today's timetable and the
+
+55
+00:10:05,500 --> 00:10:07,500
+registers they need to take.
+
+56
+00:10:07,800 --> 00:10:13,000
+Attendance is deliberately fast: mark a whole class in seconds, with bulk operations
+
+57
+00:10:13,300 --> 00:10:18,500
+for common cases — and the backend treats attendance marking as idempotent, so
+
+58
+00:10:18,800 --> 00:10:23,600
+re-submitting a register never double-counts a student. Beyond the web form, the
+
+59
+00:10:23,900 --> 00:10:29,500
+backend exposes QR and NFC attendance endpoints, so a school can issue identity cards
+
+60
+00:10:29,800 --> 00:10:31,800
+that students tap or scan.
+
+61
+00:10:32,100 --> 00:10:36,500
+The card design and QR services are part of the product
+
+62
+00:10:36,800 --> 00:10:42,000
+today; the physical NFC hardware flow depends on the devices a school deploys.
+
+63
+00:10:42,300 --> 00:10:48,300
+The timetable shows each teacher exactly where they need to be. And when exams close,
+
+64
+00:10:48,600 --> 00:10:53,400
+results are entered per subject, with grade boundaries applied consistently across the
+
+65
+00:10:53,700 --> 00:10:55,300
+school.
+
+66
+00:10:55,600 --> 00:11:01,600
+A teacher never re-keys the same data into a second system — the results they
+
+67
+00:11:01,900 --> 00:11:07,100
+enter here are the results the report card prints and the parent sees.
+
+68
+00:13:00,000 --> 00:13:05,600
+For parents, ZENOVA is a window, not a workload. The parent dashboard summarizes the
+
+69
+00:13:05,900 --> 00:13:11,100
+linked student's attendance, results, and anything owed — and the portal strictly shows
+
+70
+00:13:11,400 --> 00:13:16,600
+only their own children's data, enforced by the same permission system you'll see
+
+71
+00:13:16,900 --> 00:13:18,500
+later.
+
+72
+00:13:18,800 --> 00:13:24,400
+Results appear as soon as teachers publish them; report cards are the same documents
+
+73
+00:13:24,700 --> 00:13:30,300
+the school prints. Invoices and payments are visible in one place, with wallet top-ups
+
+74
+00:13:30,600 --> 00:13:37,400
+for the cafeteria, so a parent can settle fees from home instead of joining a queue at
+
+75
+00:13:37,700 --> 00:13:39,300
+the bursar's window.
+
+76
+00:13:39,600 --> 00:13:45,200
+The same experience ships as a React Native companion app for parents and students,
+
+77
+00:13:45,500 --> 00:13:51,500
+with its own unit test suite. Announcements from the school arrive in the portal and
+
+78
+00:13:51,800 --> 00:13:56,600
+the app, so the school reaches families without printing a single letter.
+
+79
+00:15:30,000 --> 00:15:34,800
+Under the interface sits a layered backend. FastAPI endpoints delegate to services,
+
+80
+00:15:35,100 --> 00:15:40,300
+which own the business logic, which talk to the database through SQLAlchemy models.
+
+81
+00:15:40,600 --> 00:15:45,800
+There are fifty-nine endpoint modules — from auth and students to finance, library,
+
+82
+00:15:46,100 --> 00:15:51,300
+inventory, cafeteria, procurement, and licensing — and every one of them is documented
+
+83
+00:15:51,600 --> 00:15:56,800
+automatically in the OpenAPI schema you see here, which doubles as an interactive
+
+84
+00:15:57,100 --> 00:15:58,700
+test bench.
+
+85
+00:15:59,000 --> 00:16:03,400
+The database is deliberately relational: ninety model files covering schools and
+
+86
+00:16:03,700 --> 00:16:07,300
+branches, users and roles, students, academics, attendance, finance, library,
+
+87
+00:16:07,600 --> 00:16:11,600
+inventory, cafeteria, communication, and audit. The schema evolves through forty-eight
+
+88
+00:16:11,900 --> 00:16:17,100
+Alembic migrations — never through hand-edited tables — so every deployment can upgrade
+
+89
+00:16:17,400 --> 00:16:19,000
+safely and repeatably.
+
+90
+00:16:19,300 --> 00:16:24,100
+Specialty services round it out: QR identity cards, NFC attendance, WebSocket push,
+
+91
+00:16:24,400 --> 00:16:28,800
+Telegram integration, WebAuthn passkeys, bulk Excel export, backup, and a sync
+
+92
+00:16:29,100 --> 00:16:30,700
+subsystem.
+
+93
+00:18:30,000 --> 00:18:35,200
+Security in ZENOVA is layered. Authentication is JWT-based, and logging out adds the
+
+94
+00:18:35,500 --> 00:18:41,100
+token to a blacklist so a leaked token dies immediately. Login rate limiting protects
+
+95
+00:18:41,400 --> 00:18:47,800
+the sign-in endpoint — and it is engineered to fail closed: if the rate-limit store is
+
+96
+00:18:48,100 --> 00:18:52,500
+unavailable, the server refuses logins rather than waving everyone through. Token
+
+97
+00:18:52,800 --> 00:18:57,600
+blacklist checks, by contrast, fail open to preserve availability during a store
+
+98
+00:18:57,900 --> 00:19:01,500
+outage — a deliberate trade-off, documented in the code.
+
+99
+00:19:01,800 --> 00:19:06,200
+Authorization is role- and permission-based. Every request passes through a permission
+
+100
+00:19:06,500 --> 00:19:12,500
+middleware; permission sets live in a database table that can be tuned per school, and
+
+101
+00:19:12,800 --> 00:19:17,200
+fall back to the built-in role map when no override exists.
+
+102
+00:19:17,500 --> 00:19:19,900
+What you see here is the
+
+103
+00:19:20,200 --> 00:19:25,400
+proof, not a promise: a parent session requesting an admin-only surface is rejected
+
+104
+00:19:25,700 --> 00:19:31,700
+with 403 — the UI shows the denial gracefully, and the audit trail records the
+
+105
+00:19:32,000 --> 00:19:33,600
+attempt.
+
+106
+00:19:33,900 --> 00:19:38,700
+Add Pydantic validation on every endpoint, structured logging, a password policy with
+
+107
+00:19:39,000 --> 00:19:43,800
+recovery, WebAuthn passkey support, and a Control Center whose admin password is
+
+108
+00:19:44,100 --> 00:19:49,300
+settings-based and rejects default credentials — and the picture is a system designed
+
+109
+00:19:49,600 --> 00:19:51,200
+to be audited.
+
+110
+00:21:00,000 --> 00:21:05,600
+Schools don't always have reliable internet, so ZENOVA was built for that reality —
+
+111
+00:21:05,900 --> 00:21:09,500
+but let's be precise about what is proven today.
+
+112
+00:21:09,800 --> 00:21:15,000
+Licensing is the strongest part: the backend validates a signed heartbeat from the
+
+113
+00:21:15,300 --> 00:21:20,500
+license server and keeps operating within a documented grace window when the license
+
+114
+00:21:20,800 --> 00:21:25,600
+server is unreachable. That behavior is covered by the license server's automated
+
+115
+00:21:25,900 --> 00:21:29,100
+tests and was verified live in this environment.
+
+116
+00:21:29,400 --> 00:21:34,600
+A sync subsystem exists — endpoints and sync-state models — designed to reconcile
+
+117
+00:21:34,900 --> 00:21:39,300
+local operations with the cloud when connectivity returns, including a conflicts
+
+118
+00:21:39,600 --> 00:21:45,200
+handler for concurrent edits. What is not verifiable in this environment is a complete
+
+119
+00:21:45,500 --> 00:21:50,700
+offline-LAN ERP mode with end-to-end cloud sync exercised on real hardware, so the
+
+120
+00:21:51,000 --> 00:21:53,400
+presentation marks that as partially implemented.
+
+121
+00:21:53,700 --> 00:21:59,300
+We would rather show you a system that works than promise one that doesn't.
+
+122
+00:24:00,000 --> 00:24:05,600
+Beyond the core, ZENOVA covers the whole operation. The finance module is a real
+
+123
+00:24:05,900 --> 00:24:09,900
+double-entry accounting core: invoices and payments, a general journal, budgets,
+
+124
+00:24:10,200 --> 00:24:14,200
+payroll, wallets, accounts-payable aging, and supplier payments tied to procurement.
+
+125
+00:24:14,500 --> 00:24:19,300
+That means the director's financial dashboards are built on postings, not estimates.
+
+126
+00:24:19,600 --> 00:24:24,000
+The library tracks books, members, borrowing and returns, and computes fines
+
+127
+00:24:24,300 --> 00:24:29,500
+automatically — verified live: a late return produced its fine without any manual
+
+128
+00:24:29,800 --> 00:24:34,200
+entry. Inventory manages items, suppliers, stock movements, and assets, with a
+
+129
+00:24:34,500 --> 00:24:39,300
+procurement dashboard connecting purchasing to finance. The cafeteria runs a point of
+
+130
+00:24:39,600 --> 00:24:45,600
+sale with menus and wallet top-ups, so a student's lunch is deducted from the same
+
+131
+00:24:45,900 --> 00:24:47,900
+wallet a parent tops up.
+
+132
+00:24:48,200 --> 00:24:53,400
+For oversight, an auditor role gets a dedicated read-only surface over the full
+
+133
+00:24:53,700 --> 00:24:55,300
+activity trail.
+
+134
+00:24:55,600 --> 00:25:01,600
+And the vendor Control Center — the login page you see here — is the
+
+135
+00:25:01,900 --> 00:25:07,100
+private tool that manages customers and licenses; it is never shipped to schools.
+
+136
+00:26:00,000 --> 00:26:05,600
+A product is only as trustworthy as its tests. ZENOVA carries five hundred eighty-two
+
+137
+00:26:05,900 --> 00:26:10,700
+passing backend tests, thirty-nine in the Control Center, eleven on the license
+
+138
+00:26:11,000 --> 00:26:15,800
+server, twenty-seven frontend tests with a clean typecheck, and thirteen mobile tests,
+
+139
+00:26:16,100 --> 00:26:20,500
+also with a clean typecheck. Coverage spans finance security, attendance idempotency,
+
+140
+00:26:20,800 --> 00:26:23,600
+tenancy isolation, audit trails, and license lifecycle.
+
+141
+00:26:23,900 --> 00:26:28,300
+Now the honest part. Health records, discipline tracking, certificates, and digital
+
+142
+00:26:28,600 --> 00:26:35,000
+documents are not implemented — there is no code for them, and we will not pretend
+
+143
+00:26:35,300 --> 00:26:40,100
+otherwise. Full offline-LAN operation and end-to-end cloud sync are partial: the sync
+
+144
+00:26:40,400 --> 00:26:46,000
+subsystem and the licensing grace period exist and are tested, but a complete offline
+
+145
+00:26:46,300 --> 00:26:51,900
+mode exercised on real hardware is still ahead. The NFC hardware flow depends on
+
+146
+00:26:52,200 --> 00:26:53,800
+physical devices.
+
+147
+00:26:54,100 --> 00:26:58,900
+The roadmap follows directly from those gaps: health records and certificates first,
+
+148
+00:26:59,200 --> 00:27:03,600
+then completing offline-first sync on the conflicts foundation that already exists,
+
+149
+00:27:03,900 --> 00:27:08,700
+then the native NFC device flow and a hardened production deployment pipeline.
+
+150
+00:28:00,000 --> 00:28:05,600
+Let's close the loop. A student is admitted once. Attendance is marked in seconds.
+
+151
+00:28:05,900 --> 00:28:11,900
+Results are entered per subject. The report card is generated from that same data. The
+
+152
+00:28:12,200 --> 00:28:15,400
+invoice is issued from the same financial core.
+
+153
+00:28:15,700 --> 00:28:19,300
+And the parent sees all of it in the
+
+154
+00:28:19,600 --> 00:28:25,200
+portal and the mobile app — with every step attributed in the audit trail.
+
+155
+00:28:25,500 --> 00:28:30,300
+One system. Role-aware, auditable, tested, and honest about its boundaries. That is
+
+156
+00:28:30,600 --> 00:28:33,400
+ZENOVA School ERP. Thank you for watching.

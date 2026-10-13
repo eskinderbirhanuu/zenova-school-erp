@@ -62,6 +62,10 @@ services:
       LICENSE_SERVER_URL: ${ZENOVA_LICENSE_SERVER:-https://superadmin.free.nf}
       SCHOOL_ID: ${SCHOOL_ID:-}
       MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
+      # Push channel (Gap N2) — set in .env.vps via deploy/setup-fcm.sh
+      FEATURE_PUSH: ${FEATURE_PUSH:-false}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_CREDENTIALS_JSON: ${FCM_CREDENTIALS_JSON:-}
       SKIP_MIGRATIONS: "1"
 # Override image entrypoint to skip automatic migrations; DB already at head ab1c2d3e4f50
     # Image has ENTRYPOINT ["./docker-entrypoint.sh"] which always runs migrations

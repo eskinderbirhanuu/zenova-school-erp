@@ -91,6 +91,7 @@ Run `python scripts/seed_demo.py` to create all demo accounts (dynamic per-role 
 | [MULTI_SCHOOL_ARCHITECTURE.md](MULTI_SCHOOL_ARCHITECTURE.md) | Developers | Multi-school tenancy model and isolation verification |
 | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) | Developers | Comprehensive audit status across license, UI, and architecture |
 | [CONTROL_CENTER_IMPLEMENTATION_PLAN.md](CONTROL_CENTER_IMPLEMENTATION_PLAN.md) | Developers | Implementation roadmap, test status, and recommendations |
+| [SECURITY_AUDIT_2026-10-12.md](SECURITY_AUDIT_2026-10-12.md) | Developers | Full-stack security audit (Batches 1–3: auth/installer/license, sync/heartbeat/device-review, payments/mobile/WS) — supersedes SECURITY_AUDIT.md (2026-09-07) |
 
 ## AI Audit Series (GLM-5.2, 2026-06-30)
 
