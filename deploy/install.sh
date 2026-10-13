@@ -105,6 +105,11 @@ if [[ ! -f "$ENV_FILE" ]]; then
   REDIS_PASS=$(openssl rand -base64 32 | tr -d /=+)
   SECRET_KEY=$(openssl rand -base64 48 | tr -d /=+)
   MASTER_KEY=$(openssl rand -base64 48 | tr -d /=+)
+  # Shared with the peer server (org/VPS) for sync + heartbeat HMAC. Generated
+  # here so no deployment ships without one — an unset secret means the receiver
+  # refuses every batch and the school silently stops replicating.
+  SYNC_SECRET=$(openssl rand -base64 32 | tr -d /=+)
+  HEARTBEAT_SECRET=$SYNC_SECRET
 
   cat > "$ENV_FILE" <<EOF
 DOMAIN=$DOMAIN
@@ -123,6 +128,9 @@ ZENOVA_LICENSE_SERVER=https://zenova-license-server-8kzq.onrender.com
 SCHOOL_ID=
 
 MASTER_SETUP_KEY=$MASTER_KEY
+
+SYNC_SECRET=$SYNC_SECRET
+HEARTBEAT_SECRET=$HEARTBEAT_SECRET
 
 ZENOVA_VERSION=$VERSION
 ZENOVA_API_URL=http://backend:8000/api/v1
@@ -194,6 +202,8 @@ services:
       ZENOVA_LICENSE_KEY: ${ZENOVA_LICENSE_KEY:-}
       SCHOOL_ID: ${SCHOOL_ID:-}
       MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
+      SYNC_SECRET: ${SYNC_SECRET:-}
+      ZENOVA_ALLOW_SYNC_HTTP: ${ZENOVA_ALLOW_SYNC_HTTP:-}
       FEATURE_PUSH: ${FEATURE_PUSH:-false}
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
       FCM_CREDENTIALS_JSON: ${FCM_CREDENTIALS_JSON:-}
@@ -238,6 +248,8 @@ services:
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY required}
       REDIS_URL: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379/0"
       ENVIRONMENT: production
+      SYNC_SECRET: ${SYNC_SECRET:-}
+      ZENOVA_ALLOW_SYNC_HTTP: ${ZENOVA_ALLOW_SYNC_HTTP:-}
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}

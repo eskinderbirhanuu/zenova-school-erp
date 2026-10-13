@@ -62,6 +62,10 @@ services:
       LICENSE_SERVER_URL: ${ZENOVA_LICENSE_SERVER:-https://superadmin.free.nf}
       SCHOOL_ID: ${SCHOOL_ID:-}
       MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
+      # Shared secret for sync + heartbeat HMAC. Must match the peer (org/VPS)
+      # exactly, otherwise every sync batch and heartbeat is rejected.
+      SYNC_SECRET: ${SYNC_SECRET:-}
+      ZENOVA_ALLOW_SYNC_HTTP: ${ZENOVA_ALLOW_SYNC_HTTP:-}
       # Push channel (Gap N2) — set in .env.vps via deploy/setup-fcm.sh
       FEATURE_PUSH: ${FEATURE_PUSH:-false}
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
@@ -116,6 +120,10 @@ services:
       ENVIRONMENT: "production"
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY required}
+      # The worker drains the sync queue, so it must sign with the same secret
+      # the main backend uses — omit it and every batch fails verification.
+      SYNC_SECRET: ${SYNC_SECRET:-}
+      ZENOVA_ALLOW_SYNC_HTTP: ${ZENOVA_ALLOW_SYNC_HTTP:-}
     depends_on:
       db:
         condition: service_healthy

@@ -40,6 +40,13 @@ services:
       SUPER_ADMIN_PASSWORD: ${CC_ADMIN_PASSWORD:-admin123}
       UPLOAD_DIR: /data/updates
       KEYS_DIR: /data/keys
+      # The Control Center issues/verifies licences through the licence server's
+      # admin API. Without this it falls back to localhost:8002, which inside a
+      # container is the Control Center itself — every licence operation then
+      # fails with a connection error.
+      LICENSE_SERVER_URL: "http://license-server:8000"
+      LICENSE_SERVER_ADMIN_EMAIL: ${LICENSE_ADMIN_EMAIL:-super@zenova.app}
+      LICENSE_SERVER_ADMIN_PASSWORD: ${LICENSE_ADMIN_PASSWORD:-super123}
     volumes:
       - cc-data:/data
     healthcheck:
@@ -49,6 +56,8 @@ services:
       retries: 3
     depends_on:
       cc-db:
+        condition: service_healthy
+      license-server:
         condition: service_healthy
     restart: unless-stopped
 
@@ -115,8 +124,16 @@ services:
       REDIS_URL: "redis://:${REDIS_PASSWORD:-redis_pass_12345}@school-redis:6379/0"
       ENVIRONMENT: "production"
       SECRET_KEY: ${SECRET_KEY:-zenova-school-prod-secret-key-32chars-min}
-      LICENSE_SERVER_URL: "${ZENOVA_LICENSE_SERVER:-http://10.223.249.131:8001}"
+      # The school verifies licences on /api/v1/license/ping and
+      # /api/v1/license/school-verify, so this must point at the licence server
+      # (service name here; http://10.223.249.133:8002 across hosts) or at an
+      # org-mode ZENOVA server. Pointing it at the Control Center makes every
+      # verification 404 and the school silently runs on offline grace.
+      LICENSE_SERVER_URL: "${ZENOVA_LICENSE_SERVER:-http://license-server:8000}"
       MASTER_SETUP_KEY: "${MASTER_SETUP_KEY:-M7WrFCuNEh3pLJ5OISnURfjtZ4VvksX8GzixKy6mHPBoglcD}"
+      # Shared secret for sync + heartbeat HMAC; must equal the peer's value.
+      SYNC_SECRET: ${SYNC_SECRET:-}
+      ZENOVA_ALLOW_SYNC_HTTP: ${ZENOVA_ALLOW_SYNC_HTTP:-}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/live"]
       interval: 15s
