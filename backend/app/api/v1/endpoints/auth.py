@@ -772,6 +772,7 @@ def _resolve_user_from_mfa_token(db: Session, mfa_token: str) -> User:
 def mfa_bootstrap_setup(
     data: MFABootstrapSetupRequest,
     db: Session = Depends(get_db),
+    ip: str = Depends(MFA_LOGIN_RATE_LIMIT),
 ):
     """Bootstrap MFA setup using the ``mfa_token`` from a pending login.
 
@@ -795,6 +796,7 @@ def mfa_bootstrap_setup(
 def mfa_bootstrap_verify(
     data: MFABootstrapVerifyRequest,
     db: Session = Depends(get_db),
+    ip: str = Depends(MFA_LOGIN_RATE_LIMIT),
 ):
     """Confirm a TOTP code and enable MFA for a pending-login user (no access token needed)."""
     user = _resolve_user_from_mfa_token(db, data.mfa_token)
@@ -802,5 +804,7 @@ def mfa_bootstrap_verify(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA is already enabled")
     result = mfa_service.complete_mfa_setup(db, user, data.code)
     if result is None:
+        auth_service.log_security_event(db, user.id, "MFA_FAILED", ip_address=ip)
+        _record_failed_login(db, ip, user.id)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid TOTP code")
     return MFAVerifyResponse(backup_codes=result["backup_codes"])

@@ -110,17 +110,16 @@ def purge_old_sync(
 
 
 def _verify_sync_signature(payload: dict, signature: str, secret: str, server_id: str, sync_ts: str) -> bool:
+    """HMAC over `{server_id}.{ts}.{sha256(canonical_body)}` — body-bound (H4).
+
+    The legacy `{server_id}.{ts}` format (no body hash, allows post-signing
+    payload tampering) was removed: any sender still emitting it now fails
+    verification and must upgrade to the body-bound signature."""
     body_str = json.dumps(payload, sort_keys=True, default=str)
     body_hash = hashlib.sha256(body_str.encode()).hexdigest()
-    # New format: {server_id}.{ts}.{body_hash}
-    msg_new = f"{server_id}.{sync_ts}.{body_hash}".encode()
-    expected_new = hmac.new(secret.encode(), msg_new, hashlib.sha256).hexdigest()
-    if hmac.compare_digest(expected_new, signature):
-        return True
-    # Fallback to old format for backward compatibility: {server_id}.{ts}
-    msg_old = f"{server_id}.{sync_ts}".encode()
-    expected_old = hmac.new(secret.encode(), msg_old, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected_old, signature)
+    msg = f"{server_id}.{sync_ts}.{body_hash}".encode()
+    expected = hmac.new(secret.encode(), msg, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
 
 
 @router.post("/sync/receive")

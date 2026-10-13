@@ -30,3 +30,7 @@ class ServerIdentity(Base):
     last_seen = Column(DateTime, nullable=True)
     registered_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
+    # H1 — durable org-issued suspend (fails closed past the Redis TTL)
+    remote_suspend = Column(Boolean, default=False, nullable=False)
+    remote_suspend_message = Column(String(500), nullable=True)
+    remote_suspend_at = Column(DateTime, nullable=True)

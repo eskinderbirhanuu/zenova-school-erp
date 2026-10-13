@@ -1031,6 +1031,8 @@ class TestDeviceReview:
         assert result.requests == []
 
     def test_auto_approve_expired_requests(self):
+        """M9: expired pending requests resolve as 'expired' — NO rebind, NO
+        license status reset (fail-closed until Super Admin review)."""
         from app.models.device_change_request import DeviceChangeRequest
         from app.services.device_review_service import auto_approve_expired_requests
 
@@ -1044,11 +1046,12 @@ class TestDeviceReview:
         lic = self._make_license_record()
         db.query.return_value.filter.return_value.all.return_value = [expired_req]
 
-        with patch("app.services.license_crypto.get_machine_fingerprint", return_value="new-hash"):
-            with patch("app.services.license_crypto.encode_hardware_components", return_value="new-b64"):
-                auto_approve_expired_requests(db)
+        auto_approve_expired_requests(db)
 
-        assert expired_req.status == "auto_approved"
+        assert expired_req.status == "expired"
+        # License untouched — no fingerprint/hardware rebind on auto-expiry
+        expired_req.status = "expired"
+        db.query.return_value.filter.return_value.first.assert_not_called()
 
 
 class TestArchiveDeviceChanges:
@@ -1432,7 +1435,8 @@ class TestFullDeviceChangeFlow:
         assert call_payload["environment"] == "bare_metal"
 
     def test_flow_request_archive_full_cycle(self):
-        """pending request → expires after 48h → auto_approved → eventually archived"""
+        """pending request → expires after 24h → 'expired' → eventually archived
+        (M9: expiry no longer auto-approves or rebinds the license)"""
         from app.models.device_change_request import DeviceChangeRequest
         from app.services.device_review_service import (
             archive_old_device_changes,
@@ -1467,9 +1471,9 @@ class TestFullDeviceChangeFlow:
             with patch("app.services.license_crypto.encode_hardware_components", return_value="new-b64"):
                 auto_approve_expired_requests(db)
 
-        assert expired_req.status == "auto_approved"
+        assert expired_req.status == "expired"
 
-        expired_req.status = "auto_approved"
+        expired_req.status = "expired"
         expired_req.updated_at = (datetime.now(UTC) - timedelta(days=31))
 
         def query_side_effect(model):

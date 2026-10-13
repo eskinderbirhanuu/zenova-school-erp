@@ -31,31 +31,68 @@ def _generate_hmac(timestamp: str, server_id: str, body: dict, secret: str) -> s
     return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 
 
-def apply_remote_control(data: dict) -> None:
+def _apply_suspend_to_identity(db: Session, message: str | None) -> None:
+    """Persist the suspend directive on server_identities (H1: fail-closed
+    past the Redis TTL) *and* set the short-TTL Redis lock for fast effect."""
+    identity = db.query(ServerIdentity).first()
+    if isinstance(identity, ServerIdentity):
+        if not identity.remote_suspend:
+            identity.remote_suspend = True
+            identity.remote_suspend_message = (message or "License suspended by ZENOVA")[:500]
+            identity.remote_suspend_at = datetime.now(UTC)
+            db.commit()
+    r = get_redis()
+    if r is not None:
+        try:
+            r.setex("license:status", 300, json.dumps({
+                "valid": False,
+                "policy_rejected": True,
+                "restrict_nfc": True,
+                "restrict_qr": True,
+                "restrict_import": True,
+                "restrict_id_card": True,
+                "message": message or "License suspended by ZENOVA",
+            }))
+        except Exception:
+            logger.warning("Failed to set Redis suspend lock")
+
+
+def apply_remote_control(db: Session, data: dict) -> None:
     """Apply org-issued control directives from the heartbeat response.
 
-    - suspend: force `license:status` to a locked state (short TTL) so all
-      license-gated features fail fast; re-verified by the next heartbeat.
+    - suspend: persist on server_identities (durable, fail-closed — H1) and
+      force `license:status` to a locked state (short TTL) so all
+      license-gated features fail fast.
     - force_verify: drop the cached license status so the next check re-verifies.
     """
     control = data.get("control") or {}
     if not isinstance(control, dict):
         return
+    message = str(control.get("message") or "License suspended by ZENOVA")
     try:
-        r = get_redis()
         if control.get("force_verify"):
-            r.delete("license:status")
+            r = get_redis()
+            if r is not None:
+                r.delete("license:status")
         if control.get("suspend"):
-            message = str(control.get("message") or "License suspended by ZENOVA")
-            r.setex("license:status", 300, json.dumps({
-                "valid": False,
-                "restrict_nfc": True,
-                "restrict_qr": True,
-                "restrict_import": True,
-                "restrict_id_card": True,
-                "message": message,
-            }))
+            _apply_suspend_to_identity(db, message)
             logger.warning("Remote control applied: license suspended (%s)", message)
+        else:
+            # No suspend directive from the org — release any durable suspend
+            # (e.g. the org re-activated the license/school between heartbeats).
+            identity = db.query(ServerIdentity).first()
+            if isinstance(identity, ServerIdentity) and identity.remote_suspend:
+                identity.remote_suspend = False
+                identity.remote_suspend_message = None
+                identity.remote_suspend_at = None
+                db.commit()
+                r = get_redis()
+                if r is not None:
+                    try:
+                        r.delete("license:status")
+                    except Exception:
+                        logger.warning("Failed to clear Redis suspend lock")
+                logger.info("Remote control: durable suspend released")
     except Exception:
         logger.exception("Failed to apply remote control directives")
 
@@ -110,11 +147,11 @@ def send_heartbeat(db: Session) -> dict:
         identity.last_heartbeat_response = json.dumps(data)
         db.commit()
 
-        apply_remote_control(data)
+        apply_remote_control(db, data)
 
         return data
     except Exception as e:
-        identity.last_heartbeat = datetime.now(UTC)
+        identity.last_heartbeat = now = datetime.now(UTC)
         identity.last_heartbeat_error = str(e)[:500]
         db.commit()
         logger.warning("Heartbeat failed: %s", e)

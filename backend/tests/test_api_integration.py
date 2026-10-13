@@ -57,11 +57,14 @@ def license_patch():
 
 @pytest.fixture
 def auth_client():
-    from app.api.v1.endpoints.auth import LOGIN_RATE_LIMIT, router
+    from app.api.v1.endpoints.auth import LOGIN_RATE_LIMIT, MFA_LOGIN_RATE_LIMIT, router
     app = FastAPI()
     app.include_router(router, prefix="/api/v1/auth", tags=["auth"])
     app.dependency_overrides[get_db] = lambda: make_mock_db()
     app.dependency_overrides[LOGIN_RATE_LIMIT] = lambda: "127.0.0.1"
+    # MFA bootstrap endpoints now enforce the MFA login limiter (H2) — override
+    # it the same way so the limiter's Redis path doesn't 503 in TestClient.
+    app.dependency_overrides[MFA_LOGIN_RATE_LIMIT] = lambda: "127.0.0.1"
     return TestClient(app)
 
 

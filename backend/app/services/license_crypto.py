@@ -540,7 +540,12 @@ def _can_reach_license_server() -> bool:
 
 def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = None,
                            environment: str | None = None) -> dict:
-    """Verify license against cloud license server."""
+    """Verify license against cloud license server.
+
+    Distinguishes transport failures from policy rejections: when the server
+    responds 200 with valid=False, that's an authoritative decision and the
+    result carries ``policy_rejected=True`` (H1) so the caller never applies
+    offline grace to suspended/revoked/expired licenses."""
 
     def _verify():
         import httpx
@@ -562,7 +567,13 @@ def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = N
         raise ConnectionError(f"Cloud server returned {resp.status_code}")
 
     try:
-        return _license_server_breaker.call(_verify)
+        result = _license_server_breaker.call(_verify)
+        # H1: a 200 response with valid=false is an AUTHORITATIVE policy
+        # decision (suspended/revoked/expired/unknown key), not a transport
+        # failure — mark it so the caller never applies offline grace.
+        if isinstance(result, dict) and result.get("valid") is False:
+            result["policy_rejected"] = True
+        return result
     except Exception as e:
         return {"valid": False, "message": str(e)}
 
@@ -584,6 +595,28 @@ def validate_license_at_startup(db: Session) -> dict:
 
     # Check expiry (DB may store naive UTC datetimes — normalize before comparing)
     from app.core.timeutils import is_past
+
+    # H1: durable org-issued suspend directive (heartbeat control) — checked
+    # before ANY validity path so a suspended license stays suspended past the
+    # Redis TTL. Released on the next successful heartbeat that no longer carries
+    # a suspend directive (see heartbeat_service.clear_remote_suspend).
+    try:
+        from app.models.server import ServerIdentity
+        identity = db.query(ServerIdentity).first()
+        # isinstance guard: test doubles return MagicMock identities whose
+        # truthy attributes would otherwise fail-closed spuriously.
+        if isinstance(identity, ServerIdentity) and identity.remote_suspend:
+            return {
+                "valid": False,
+                "policy_rejected": True,
+                "restrict_nfc": True,
+                "restrict_qr": True,
+                "restrict_import": True,
+                "restrict_id_card": True,
+                "message": identity.remote_suspend_message or "License suspended by ZENOVA",
+            }
+    except Exception:
+        logger.warning("remote_suspend check skipped (server_identities unavailable)", exc_info=True)
 
     if is_past(license_record.valid_until):
         license_record.status = LicenseStatus.EXPIRED
@@ -637,6 +670,10 @@ def validate_license_at_startup(db: Session) -> dict:
                     db, license_record, license_record.hardware_id,
                     match_count, total,
                 )
+                # M9: fail-closed for BOTH review flavors — license-gated
+                    # features stay locked until a Super Admin explicitly approves
+                    # the rebind. (The old "open during review + 24h auto-approve"
+                    # flow let an attacker unlock NFC/QR/import by just waiting.)
                 if license_record.status == LicenseStatus.DEVICE_LOCKED:
                     return {
                         "valid": False,
@@ -649,12 +686,16 @@ def validate_license_at_startup(db: Session) -> dict:
                     }
                 return {
                     "valid": False,
-                    "restrict_nfc": False,
-                    "restrict_qr": False,
-                    "restrict_import": False,
-                    "restrict_id_card": False,
+                    # M9: fail-closed during review — license-gated features stay
+                    # locked until a Super Admin explicitly approves the rebind.
+                    # (Old flow: open during review + 24h auto-approve = attacker
+                    # unlocks NFC/QR/import by just waiting out the clock.)
+                    "restrict_nfc": True,
+                    "restrict_qr": True,
+                    "restrict_import": True,
+                    "restrict_id_card": True,
                     "device_change_request_id": change_req.id,
-                    "message": f"Hardware changed — {match_count}/{total} components matched. License in review mode (read-only, 24h auto-approve).",
+                    "message": f"Hardware changed — {match_count}/{total} components matched. License under review; license-gated features locked pending Super Admin approval.",
                 }
         else:
             current = get_machine_fingerprint()
@@ -697,7 +738,19 @@ def validate_license_at_startup(db: Session) -> dict:
                 "restrict_id_card": False,
                 "message": "License is valid (cloud verified)",
             }
-        # Cloud says invalid — check if we're in offline grace (environment-aware)
+        # H1: a POLICY rejection (suspended/revoked/expired/not found) must never
+        # enter the offline-grace path — only TRANSPORT failures may. The cloud
+        # server sets `policy_rejected=True` in SchoolVerifyResponse responses.
+        if cloud_result.get("policy_rejected"):
+            return {
+                "valid": False,
+                "restrict_nfc": True,
+                "restrict_qr": True,
+                "restrict_import": True,
+                "restrict_id_card": True,
+                "message": f"License rejected by license server: {cloud_result.get('message', 'unknown error')}",
+            }
+        # Transport failure — check if we're in offline grace (environment-aware)
         if license_record.last_online_validation:
             env = license_record.runtime_environment or get_active_environment()
             max_grace = get_environment_grace_days(env)
