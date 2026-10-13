@@ -101,6 +101,26 @@ class MonitoringEvent(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
+class LicenseAuditEvent(Base):
+    """Immutable audit trail of license state transitions.
+
+    Records issue / activate / suspend / revoke / renew / auto-expiry so the
+    lifecycle can be reconstructed; never updated or deleted in normal use.
+    """
+
+    __tablename__ = "license_audit_events"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    license_key = Column(String(255), nullable=False, index=True)
+    license_id = Column(String(36), nullable=True, index=True)
+    action = Column(String(50), nullable=False)
+    previous_status = Column(String(50), nullable=True)
+    new_status = Column(String(50), nullable=True)
+    actor = Column(String(255), nullable=True)
+    detail = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+
 class HeartbeatEvent(Base):
     __tablename__ = "heartbeat_events"
 

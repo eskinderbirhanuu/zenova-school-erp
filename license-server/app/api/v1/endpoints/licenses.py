@@ -5,10 +5,11 @@ from app.database import get_db
 from app.schemas import (
     LicenseVerifyRequest, LicenseVerifyResponse,
     LicenseActivateRequest, LicenseActivateResponse,
-    LicenseKeyGenerate,
+    LicenseKeyGenerate, LicenseStateChangeRequest, LicenseRenewRequest,
 )
 from app.services.license_service import (
     create_license, verify_license, activate_license, list_school_licenses,
+    suspend_license, revoke_license, renew_license,
 )
 from app.api.v1.endpoints.auth import get_current_admin, get_current_school
 from app.api.v1.deps import rate_limit_school_verify
@@ -90,3 +91,21 @@ def get_school_licenses(school_id: str, db: Session = Depends(get_db), admin: st
         "licenses": [l.to_dict() for l in licenses],
         "total": len(licenses),
     }
+
+
+@router.post("/suspend")
+def suspend(data: LicenseStateChangeRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Suspend a license (admin-only; reversible)."""
+    return suspend_license(db, data.key, actor=admin, reason=data.reason)
+
+
+@router.post("/revoke")
+def revoke(data: LicenseStateChangeRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Revoke a license (admin-only; permanent — the key never verifies again)."""
+    return revoke_license(db, data.key, actor=admin, reason=data.reason)
+
+
+@router.post("/renew")
+def renew(data: LicenseRenewRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Renew a license by extending its expiry (admin-only)."""
+    return renew_license(db, data.key, data.valid_until, actor=admin)

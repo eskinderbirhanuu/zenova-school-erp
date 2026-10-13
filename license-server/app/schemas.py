@@ -73,3 +73,13 @@ class MonitoringReport(BaseModel):
     school_id: str
     event_type: str
     payload: Optional[str] = None
+
+
+class LicenseStateChangeRequest(BaseModel):
+    key: str
+    reason: Optional[str] = None
+
+
+class LicenseRenewRequest(BaseModel):
+    key: str
+    valid_until: str
