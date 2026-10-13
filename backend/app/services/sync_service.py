@@ -143,18 +143,37 @@ def _validate_vps_url_at_connect(vps_url: str) -> str:
     return vps_url
 
 
+def resolve_sync_secret(identity: dict | None = None) -> str:
+    """The single sync secret used to sign and verify sync payloads.
+
+    A shared secret only works if both sides read it from the same place, so
+    `SYNC_SECRET` (settings.sync_secret) is authoritative and the per-server
+    value in `server_id.json` is only a fallback for deployments that have not
+    set the env var yet. With no secret anywhere the caller must fail loudly
+    rather than send unsigned data.
+    """
+    from app.config import settings
+
+    if settings.sync_secret:
+        return settings.sync_secret
+    if identity is None:
+        from app.core import server_identity
+
+        identity = server_identity.get_server_identity() or {}
+    return identity.get("sync_secret") or ""
+
+
 def _send_to_vps(entry: SyncQueue):
-    import hashlib
-    import hmac
     import time
 
     from app.core import server_identity
+    from app.services.sync_signature import sign_sync_payload
 
     identity = server_identity.get_server_identity()
     vps_url = identity.get("vps_url")
     if not vps_url:
         raise RuntimeError("No VPS URL configured")
-    sync_secret = identity.get("sync_secret")
+    sync_secret = resolve_sync_secret(identity)
     if not sync_secret:
         raise RuntimeError("No sync_secret configured")
 
@@ -176,8 +195,9 @@ def _send_to_vps(entry: SyncQueue):
     }
     data = json.dumps(body_dict).encode("utf-8")
 
-    msg = f"{server_id}.{sync_ts}".encode()
-    sig = hmac.new(sync_secret.encode(), msg, hashlib.sha256).hexdigest()
+    # Body-bound signature — the receiver recomputes the identical string from
+    # the request body via the same helper (see services/sync_signature.py).
+    sig = sign_sync_payload(sync_secret, server_id, sync_ts, body_dict)
 
     req = urllib.request.Request(
         f"{vps_url.rstrip('/')}/api/v1/sync/receive",

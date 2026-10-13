@@ -113,12 +113,22 @@ def test_stale_payment_cleanup_reaches_commit():
 
 @pytest.mark.parametrize("status_code, expected", [(200, True), (503, False)])
 def test_license_ping_uses_http_client(status_code, expected):
+    """Reachability is decided by the authority's own health route.
+
+    The probe goes through the shared licence-authority client (which knows the
+    contract both authority implementations serve) instead of hand-rolling the
+    URL, so this patches that transport seam while keeping the same
+    reachable/unreachable expectation.
+    """
     from app.services.license_crypto import _can_reach_license_server
     from app.utils.circuit_breaker import CircuitBreaker
 
     with (
         patch("app.services.license_crypto._license_server_breaker", CircuitBreaker("test")),
-        patch("httpx.get", return_value=MagicMock(status_code=status_code)) as request,
+        patch("app.services.license_authority_client.httpx.Client") as client_cls,
     ):
+        http = client_cls.return_value.__enter__.return_value
+        http.get.return_value = MagicMock(status_code=status_code)
         assert _can_reach_license_server() is expected
-    request.assert_called_once()
+    http.get.assert_called_once()
+    assert http.get.call_args[0][0].endswith("/api/v1/license/ping")

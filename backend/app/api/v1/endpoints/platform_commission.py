@@ -20,6 +20,7 @@ from app.models.platform_fee import PlatformFee
 from app.models.school import School
 from app.models.user import User
 from app.services.health_alert_service import notify_health_flip
+from app.services.license_authority_client import PING_PATH
 from app.services.platform_commission_service import (
     get_school_dashboard,
     get_super_admin_dashboard,
@@ -30,19 +31,29 @@ router = APIRouter(tags=["platform-commission"])
 
 
 def _license_server_status() -> dict:
-    """Probe the license server (real dependency) with a short timeout."""
+    """Probe the licence authority (a real dependency) with a short timeout.
+
+    Probes `/api/v1/license/ping` — the only health route both authority
+    implementations expose. This used to probe `/health/live`, which no licence
+    authority serves, so the super-admin dashboard reported a healthy authority
+    as degraded on every load.
+    """
+    url = (settings.license_server_url or "").rstrip("/")
     try:
         import httpx
 
-        resp = httpx.get(
-            f"{settings.license_server_url}/health/live",
-            timeout=2.0,
-        )
-        if resp.status_code == 200:
-            return {"status": "operational", "url": settings.license_server_url}
-        return {"status": "degraded", "detail": f"HTTP {resp.status_code}", "url": settings.license_server_url}
+        resp = httpx.get(f"{url}{PING_PATH}", timeout=2.0)
     except Exception as e:
-        return {"status": "down", "detail": str(e)[:120], "url": settings.license_server_url}
+        return {"status": "down", "detail": str(e)[:120], "url": url}
+    if resp.status_code == 200:
+        return {"status": "operational", "url": url}
+    if resp.status_code == 404:
+        return {
+            "status": "degraded",
+            "detail": "no /api/v1/license/ping here — point LICENSE_SERVER_URL at a licence authority",
+            "url": url,
+        }
+    return {"status": "degraded", "detail": f"HTTP {resp.status_code}", "url": url}
 
 
 @router.get("/platform/health")

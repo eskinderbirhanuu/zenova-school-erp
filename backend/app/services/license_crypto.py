@@ -10,7 +10,6 @@ from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
-import httpx
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
@@ -21,6 +20,7 @@ from app.core.constants import FINGERPRINT_MATCH_THRESHOLD, OFFLINE_GRACE_DAYS
 from app.core.redis_client import get_redis
 from app.database import SessionLocal
 from app.models.license import License, LicenseStatus
+from app.services.license_authority_client import ping_license_authority, verify_license_remote
 from app.utils.circuit_breaker import CircuitBreaker
 
 # ─── Machine Fingerprinting (8 components + 75% tolerance) ─
@@ -520,16 +520,16 @@ _license_server_breaker = CircuitBreaker("license_server", failure_threshold=3, 
 
 
 def _can_reach_license_server() -> bool:
-    """Check if Super Admin license server is reachable."""
+    """Check if the configured license authority is reachable.
+
+    Delegates to the shared client: both authority implementations (a standalone
+    license server and an org-mode ZENOVA server) answer
+    `/api/v1/license/ping`.
+    """
 
     def _ping():
-        from app.config import settings
-        resp = httpx.get(
-            f"{settings.license_server_url}/api/v1/license/ping",
-            timeout=5,
-        )
-        if resp.status_code != 200:
-            raise ConnectionError(f"License server ping returned {resp.status_code}")
+        if not ping_license_authority(timeout=5):
+            raise ConnectionError("License authority ping failed")
         return True
 
     try:
@@ -548,23 +548,18 @@ def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = N
     offline grace to suspended/revoked/expired licenses."""
 
     def _verify():
-        import httpx
-
-        from app.config import settings
-        payload = {
-            "key": key,
-            "machine_fingerprint": fingerprint,
-            "tpm_sealed": tpm_sealed,
-            "environment": environment or get_active_environment(),
-        }
-        resp = httpx.post(
-            f"{settings.license_server_url}/api/v1/license/school-verify",
-            json=payload,
-            timeout=10,
+        # One client resolves the authority contracts (canonical school-verify
+        # first), so a deployment pointed at the wrong component reports a
+        # missing contract instead of silently running on offline grace.
+        result = verify_license_remote(
+            license_key=key,
+            machine_fingerprint=fingerprint,
+            tpm_sealed=tpm_sealed,
+            environment=environment or get_active_environment(),
         )
-        if resp.status_code == 200:
-            return resp.json()
-        raise ConnectionError(f"Cloud server returned {resp.status_code}")
+        if result is None:
+            raise ConnectionError("No license authority contract reachable")
+        return result
 
     try:
         result = _license_server_breaker.call(_verify)

@@ -44,7 +44,10 @@ def get_server_identity():
 def save_server_identity(server_id, server_role, school_id=None, branch_id=None):
     path = Path(SERVER_ID_FILE)
     path.parent.mkdir(parents=True, exist_ok=True)
-    sync_secret = generate_sync_secret()
+    # Preserve an existing secret: regenerating it on every call invalidated the
+    # value the peer had already been paired with and silently broke sync.
+    existing = get_server_identity() or {}
+    sync_secret = existing.get("sync_secret") or generate_sync_secret()
     data = {
         "server_id": server_id,
         "server_role": server_role,

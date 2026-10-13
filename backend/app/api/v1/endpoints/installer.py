@@ -3,7 +3,6 @@ import logging
 import secrets
 import uuid
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -23,6 +22,7 @@ from app.schemas.installer import (
     WhoAmIResponse,
 )
 from app.services import license_service
+from app.services.license_authority_client import verify_license_remote
 from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
 from app.services.sync_service import _validate_vps_url_at_connect
 
@@ -103,26 +103,37 @@ class LicenseVerifyResponse(BaseModel):
 
 @router.post("/installer/verify-license", response_model=LicenseVerifyResponse)
 def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(get_db)):
-    """Verify a license key for school setup. 
-    If ZENOVA_LICENSE_SERVER is configured, verifies against Control Center.
-    Otherwise, validates locally."""
+    """Verify a license key for school setup.
+
+    Asks the configured license authority first (the same client the runtime
+    validator uses, so both agree on which contract to speak); when no authority
+    answers — an offline install, or one whose server has not been pointed at an
+    authority yet — the key is validated against the local licence table.
+    """
     license_server_url = settings.license_server_url
 
-    # If license server is configured and not localhost, try remote verification first
+    # Local/loopback URLs are dev setups with no authority to ask.
     if license_server_url and "localhost" not in license_server_url and "127.0.0.1" not in license_server_url:
         try:
-            with httpx.Client(timeout=10.0) as client:
-                response = client.post(
-                    f"{license_server_url.rstrip('/')}/api/v1/licenses/validate-public",
-                    json={
-                        "license_key": data.license_key,
-                        "school_id": data.school_id or data.school_code or "",
-                        "domain": data.school_id or data.school_code or "",
-                    },
-                    timeout=10.0,
+            remote = verify_license_remote(
+                license_key=data.license_key,
+                school_code=data.school_code,
+                school_id=data.school_id,
+                timeout=10.0,
+            )
+            if remote is not None:
+                return LicenseVerifyResponse(
+                    valid=bool(remote.get("valid")),
+                    license_type=remote.get("license_type"),
+                    status=remote.get("status"),
+                    valid_until=remote.get("valid_until"),
+                    max_users=remote.get("max_users"),
+                    message=remote.get("message") or "",
                 )
-                if response.status_code == 200:
-                    return LicenseVerifyResponse(**response.json())
+            logger.warning(
+                "No license authority contract answered at %s; validating locally",
+                license_server_url,
+            )
         except Exception as e:
             logger.warning(f"Remote license verification failed, falling back to local: {e}")
 

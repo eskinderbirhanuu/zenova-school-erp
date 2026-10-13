@@ -18,6 +18,7 @@ from app.database import SessionLocal
 from app.licensing.coreval_wrapper import has_c_extension
 from app.licensing.coreval_wrapper import verify_lic_file as c_verify_lic
 from app.models.license import License
+from app.services.license_authority_client import verify_license_remote
 from app.services.license_crypto import (
     encode_hardware_components,
     get_active_environment,
@@ -66,20 +67,21 @@ _license_breaker_validator = CircuitBreaker("license_validator", failure_thresho
 
 
 def _check_cloud_license(key: str, fingerprint: str) -> dict:
-    """Verify license against cloud license server (superadmin.free.nf)."""
+    """Verify a `.lic` key against the configured license authority.
+
+    Uses the shared client so this path and the runtime validator speak the same
+    contract; previously this called the admin-only `/license/verify` route,
+    which a school server has no credentials for.
+    """
 
     def _verify():
-        import httpx
-
-        from app.config import settings
-        resp = httpx.post(
-            f"{settings.license_server_url}/api/v1/license/verify",
-            json={"key": key, "machine_fingerprint": fingerprint},
-            timeout=10,
+        result = verify_license_remote(
+            license_key=key,
+            machine_fingerprint=fingerprint,
         )
-        if resp.status_code == 200:
-            return resp.json()
-        raise ConnectionError(f"Cloud server returned {resp.status_code}")
+        if result is None:
+            raise ConnectionError("No license authority contract reachable")
+        return result
 
     try:
         return _license_breaker_validator.call(_verify)

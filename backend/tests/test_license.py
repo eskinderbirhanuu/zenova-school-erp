@@ -1409,16 +1409,19 @@ class TestFullDeviceChangeFlow:
         assert lic.key in call_args["body_text"]
 
     def test_flow_cloud_verify_receives_tpm_data(self):
-        """_verify_cloud_license passes tpm_sealed and environment in payload"""
-        import httpx
+        """_verify_cloud_license passes tpm_sealed and environment in payload
 
+        The request is issued by the shared licence-authority client, so the
+        canonical contract is asserted alongside the payload fields.
+        """
         from app.services.license_crypto import _verify_cloud_license
 
-        with patch.object(httpx, "post") as mock_post:
+        with patch("app.services.license_authority_client.httpx.Client") as client_cls:
+            mock_client = client_cls.return_value.__enter__.return_value
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_response.json.return_value = {"valid": True}
-            mock_post.return_value = mock_response
+            mock_client.post.return_value = mock_response
 
             result = _verify_cloud_license(
                 key="ZNV-test",
@@ -1428,8 +1431,9 @@ class TestFullDeviceChangeFlow:
             )
 
         assert result["valid"] is True
-        mock_post.assert_called_once()
-        call_payload = mock_post.call_args[1]["json"]
+        mock_client.post.assert_called_once()
+        assert mock_client.post.call_args[0][0].endswith("/api/v1/license/school-verify")
+        call_payload = mock_client.post.call_args[1]["json"]
         assert call_payload["key"] == "ZNV-test"
         assert call_payload["tpm_sealed"] == "sw1:sealed-data"
         assert call_payload["environment"] == "bare_metal"

@@ -1,5 +1,4 @@
 import hashlib
-import hmac
 import json
 import time
 from datetime import UTC, datetime, timedelta
@@ -15,6 +14,7 @@ from app.database import get_db
 from app.models.sync_queue import SyncQueue, SyncStatus
 from app.models.user import User
 from app.services import sync_service
+from app.services.sync_signature import verify_sync_signature
 
 router = APIRouter(tags=["sync"])
 
@@ -110,16 +110,19 @@ def purge_old_sync(
 
 
 def _verify_sync_signature(payload: dict, signature: str, secret: str, server_id: str, sync_ts: str) -> bool:
-    """HMAC over `{server_id}.{ts}.{sha256(canonical_body)}` — body-bound (H4).
+    """HMAC over `<server_id>.<ts>.<sha256(canonical_body)>` — body-bound (H4).
 
-    The legacy `{server_id}.{ts}` format (no body hash, allows post-signing
-    payload tampering) was removed: any sender still emitting it now fails
-    verification and must upgrade to the body-bound signature."""
-    body_str = json.dumps(payload, sort_keys=True, default=str)
-    body_hash = hashlib.sha256(body_str.encode()).hexdigest()
-    msg = f"{server_id}.{sync_ts}.{body_hash}".encode()
-    expected = hmac.new(secret.encode(), msg, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, signature)
+    Delegates to `services.sync_signature` so this side and the sender can never
+    drift apart again: the legacy `<server_id>.<ts>` format (no body hash, allows
+    post-signing payload tampering) was removed, and every sender must sign the
+    payload it actually ships."""
+    return verify_sync_signature(
+        secret=secret,
+        server_id=server_id,
+        sync_ts=sync_ts,
+        payload=payload,
+        signature=signature,
+    )
 
 
 @router.post("/sync/receive")
@@ -131,9 +134,19 @@ def receive_sync(
     db: Session = Depends(get_db),
 ):
     identity = get_server_identity() or {}
-    secret = identity.get("sync_secret")
+    # SYNC_SECRET (settings.sync_secret) is authoritative so both peers sign and
+    # verify with the same value; the per-server value in server_id.json is a
+    # fallback for deployments that predate it. No secret at all means the
+    # payload cannot be authenticated — refuse it instead of trusting the body.
+    secret = sync_service.resolve_sync_secret(identity)
     if not secret:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="Sync not configured")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Sync not configured: set SYNC_SECRET to the same value on both "
+                "servers (see docs/REMOTE_CONTROL.md) before enabling sync."
+            ),
+        )
 
     # ── Sender binding validation (SYNC-002) ─────────────────────────
     # Verify the sender server_id is registered and bound to a school.
