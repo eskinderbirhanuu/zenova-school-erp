@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
@@ -5,14 +7,69 @@ from app.api.v1.deps import get_current_user, get_db, get_include_deleted
 from app.core.permissions import Permission, require_permission
 from app.models.role import Role
 from app.models.user import User
-from app.schemas.user import RoleResponse, UserResponse, UserUpdate
+from app.schemas.user import RoleResponse, UserPreferencesUpdate, UserResponse, UserUpdate
 
 router = APIRouter()
 ADMIN = [require_permission(Permission.SETTINGS_MANAGE)]
+# UI audit F1-B: per-user appearance preferences (theme, surface) so the
+# choice follows the account across devices. Stored as a JSON blob on
+# users.preferences; only known keys with valid values are accepted.
+VALID_THEMES = {"day", "night", "sky", "ocean", "mint", "forest", "glass", "aurora"}
+VALID_SURFACES = {"flat", "glass", "clay", "neumorph", "skeuo"}
 # Account directory is staff-sensitive: settings-manage (ADMIN) or staff-management
 # capability (DIRECTOR's TEACHER_CREATE/STAFF_CREATE for its registrars page).
 # The old any-of included STUDENT_VIEW, which exposed the full user list to TEACHER.
 VIEW_USERS = [require_permission(Permission.SETTINGS_MANAGE, Permission.TEACHER_CREATE, Permission.STAFF_CREATE)]
+
+
+def _read_preferences(u: User) -> dict:
+    """Parse the stored preferences JSON blob defensively — corrupt or
+    non-dict content reads as empty rather than 500-ing every request."""
+    raw = getattr(u, "preferences", None)
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+@router.get("/users/me/preferences")
+def get_my_preferences(current_user: User = Depends(get_current_user)):
+    """The signed-in user's stored appearance preferences (empty dict when
+    nothing has been saved yet)."""
+    return _read_preferences(current_user)
+
+
+@router.put("/users/me/preferences")
+def update_my_preferences(
+    data: UserPreferencesUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Merge appearance preferences for the signed-in user. Partial body:
+    omitted keys keep their stored value; unknown keys are rejected by the
+    schema."""
+    update_data = data.model_dump(exclude_none=True)
+    if "theme" in update_data and update_data["theme"] not in VALID_THEMES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid theme; must be one of {sorted(VALID_THEMES)}",
+        )
+    if "surface" in update_data and update_data["surface"] not in VALID_SURFACES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid surface; must be one of {sorted(VALID_SURFACES)}",
+        )
+    u = db.query(User).filter(User.id == current_user.id).first()
+    if not u:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    prefs = _read_preferences(u)
+    prefs.update(update_data)
+    u.preferences = json.dumps(prefs)
+    db.commit()
+    return prefs
 
 
 @router.get("/users", response_model=list[UserResponse], dependencies=VIEW_USERS)

@@ -75,6 +75,8 @@ class TestParentPortalDashboard:
         assert result["parent"]["full_name"] == "Parent User"
         assert len(result["children"]) == 1
         assert result["children"][0]["full_name"].replace("  ", " ") == "Alice Smith"
+        # "name" feeds the dashboard child-selector buttons (unlabeled if missing)
+        assert result["children"][0]["name"] == "Alice Smith"
 
 
 class TestGetLinkedStudentIds:

@@ -60,32 +60,13 @@ def _require_role_managed(current_user: User, target_user: User, role: Role) -> 
         raise ForbiddenException(f"Cannot assign the '{role.name}' role")
 
 
-# ─── GET /roles — list all roles ───────────────────────────────────
-@router.get("/roles", response_model=list[dict])
-def list_roles(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    # The full role→permission matrix is RBAC configuration — staff only.
-    if not current_user.is_superuser and \
-            not has_permission(current_user, Permission.SETTINGS_MANAGE) and \
-            not has_permission(current_user, Permission.AUDIT_VIEW):
-        from app.core.exceptions import ForbiddenException
-        raise ForbiddenException("You do not have permission to view roles")
 
-    roles = db.query(Role).filter(Role.deleted_at.is_(None)).order_by(Role.name).all()
-    return [
-        {
-            "id": r.id,
-            "name": r.name,
-            "description": r.description,
-            "level": r.level,
-            "is_active": r.is_active,
-            "school_id": r.school_id,
-            "permissions": get_role_permissions(r.name),
-        }
-        for r in roles
-    ]
+# NOTE: the canonical GET /roles route is defined in users.py, which is
+# included BEFORE this router (see api/v1/router.py). A duplicate handler
+# lived here, was unreachable, and only produced a duplicate OpenAPI
+# operation id. What is served today: users.list_roles - a VIEW_USERS
+# gate returning the RoleResponse shape (id, name, level, description,
+# is_active).
 
 
 # ─── GET /users/{user_id}/roles — list user's roles ────────────────

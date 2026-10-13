@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class UserResponse(BaseModel):
@@ -26,6 +26,16 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
     role_id: str | None = None
     is_view_only: bool | None = None
+
+
+class UserPreferencesUpdate(BaseModel):
+    """Partial update of the signed-in user's appearance preferences
+    (UI audit F1-B). Unknown keys are rejected; omitted keys are kept."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    theme: str | None = None
+    surface: str | None = None
 
 
 class RoleResponse(BaseModel):

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
+from datetime import UTC, datetime
 from app.api.v1.deps import get_current_user, get_db, get_include_deleted
 from app.core.pagination import build_paginated_response, paginate
 from app.core.permissions import Permission, require_permission
@@ -267,6 +268,48 @@ def get_wallet(student_id: str, db: Session = Depends(get_db), current_user=Depe
 @router.post("/wallet/{student_id}/transactions", response_model=WalletTransactionResponse, dependencies=FINANCE)
 def wallet_transaction(student_id: str, data: WalletTransactionCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     return finance_service.wallet_transaction(db, student_id, current_user.school_id, data, current_user.id)
+
+
+@router.get("/wallet/my/transactions", response_model=list[WalletTransactionResponse])
+def my_wallet_transactions(
+    limit: int = Query(200, ge=1, le=500),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Ownership-scoped wallet transactions for PARENT/STUDENT callers.
+
+    Students see their own wallet transactions; parents see their linked
+    children's (Phase-3 scoping via resolve_accessible_student_ids).
+    Staff viewers get the school-wide view; the staff pages keep using
+    /wallets. Deny-by-default: any other authenticated role gets an empty
+    list. Prevents the parent/student wallet pages from hitting the
+    staff-only GET /wallets (403).
+    """
+    from app.core.student_scoping import resolve_accessible_student_ids
+    from app.models.wallet import Wallet
+
+    if not current_user.school_id:
+        raise HTTPException(status_code=400, detail="User has no school association")
+
+    accessible = resolve_accessible_student_ids(db, current_user)
+    q = db.query(Wallet).filter(Wallet.school_id == current_user.school_id)
+    if accessible is not None:
+        if not accessible:
+            return []
+        q = q.filter(Wallet.student_id.in_(accessible))
+
+    wallets = q.all()
+    if not wallets:
+        return []
+
+    include_deleted = current_user.can_include_deleted()
+    txns: list = []
+    for w in wallets:
+        txns.extend(
+            finance_service.get_wallet_transactions(db, w.id, current_user.school_id, include_deleted=include_deleted)
+        )
+    txns.sort(key=lambda t: t.created_at or datetime.min.replace(tzinfo=UTC), reverse=True)
+    return txns[:limit]
 
 
 @router.get("/wallet/{student_id}/transactions", response_model=list[WalletTransactionResponse], dependencies=VIEW_FINANCE)

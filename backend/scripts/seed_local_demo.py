@@ -10,8 +10,14 @@ Creates:
   - 24 students, 8 teachers, fee types/structures for Finance pages
 """
 import itertools
+import sys
 import uuid
+from pathlib import Path
 from datetime import UTC, date, datetime, time, timedelta
+
+# Allow running directly:  python scripts/seed_local_demo.py  (from backend/)
+# without setting PYTHONPATH=.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.security import get_password_hash
 from app.database import SessionLocal
@@ -170,12 +176,14 @@ def main():
         # ── Students (linked profiles, no user accounts) ──────────
         # NOTE: genders cycled so zip() never truncates the roster
         # (GENDERS*3 had only 6 entries -> only 6 students were created).
-        existing_ids = {
-            s.student_id for s in db.query(Student).filter(Student.school_id == school_id).all()
-        }
+        # student_id is GLOBALLY unique (ix_students_student_id), so the
+        # idempotency check must look across ALL schools, not just ours.
+        existing_ids = {s.student_id for s in db.query(Student).all()}
         created = 0
         for i, (fn, ln, g) in enumerate(zip(FIRST_NAMES, LAST_NAMES, itertools.cycle(GENDERS))):
-            sid = f"STU{i + 1:04d}"
+            # "DSTU" prefix: STU#### ids are usually taken by other schools
+            # (student_id is globally unique), so demo students can't collide.
+            sid = f"DSTU{i + 1:04d}"
             if sid in existing_ids:
                 continue
             db.add(Student(
@@ -214,7 +222,11 @@ def main():
         from app.models.parent_student_link import ParentStudentLink
         parent_user = users.get("parent")
         if parent_user:
-            parent = db.query(Parent).filter(Parent.user_id == parent_user.id).first()
+            # parent_id is GLOBALLY unique too
+            parent = db.query(Parent).filter(Parent.parent_id == "DEMO-PAR-001").first()
+            if parent:
+                parent.user_id = parent_user.id
+                db.flush()
             if not parent:
                 parent = Parent(
                     id=str(uuid.uuid4()), parent_id="DEMO-PAR-001",

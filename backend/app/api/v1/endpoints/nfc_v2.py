@@ -280,7 +280,7 @@ def get_card_qr_code(
     current_user: User = Depends(get_current_user),
 ):
     from app.services.card_qr_service import generate_card_qr_png, resolve_card_type
-    card_type = resolve_card_type(card_uid, db)
+    card_type = resolve_card_type(card_uid, db, current_user.school_id if not current_user.is_superuser else None)
     if not card_type:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Card not found")
     png = generate_card_qr_png(card_uid)

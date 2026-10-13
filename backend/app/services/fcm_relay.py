@@ -26,6 +26,11 @@ _SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 _token_cache = {"token": None, "expires_at": 0}
 
 
+def _token_url() -> str:
+    # settings override (local test harness); falls back to the real endpoint.
+    return settings.fcm_oauth_token_url or _TOKEN_URL
+
+
 def push_enabled() -> bool:
     return settings.feature_push and bool(settings.fcm_project_id and settings.fcm_credentials_json)
 
@@ -42,11 +47,12 @@ def _get_access_token() -> str:
     creds = _parse_credentials()
     iat = now
     exp = iat + 3600
+    token_url = _token_url()
     assertion = jwt.encode(
         {
             "iss": creds["client_email"],
             "scope": _SCOPE,
-            "aud": _TOKEN_URL,
+            "aud": token_url,
             "iat": iat,
             "exp": exp,
         },
@@ -54,7 +60,7 @@ def _get_access_token() -> str:
         algorithm="RS256",
     )
     resp = httpx.post(
-        _TOKEN_URL,
+        token_url,
         data={
             "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
             "assertion": assertion,
@@ -71,7 +77,7 @@ def _get_access_token() -> str:
 def _send_to_fcm(token: str, title: str, message: str, notification_type: str) -> str | None:
     """Send one push; return an error code if the token is stale."""
     access_token = _get_access_token()
-    url = f"https://fcm.googleapis.com/v1/projects/{settings.fcm_project_id}/messages:send"
+    url = f"{settings.fcm_api_base_url}/v1/projects/{settings.fcm_project_id}/messages:send"
     body = {
         "message": {
             "token": token,
@@ -92,15 +98,20 @@ def _send_to_fcm(token: str, title: str, message: str, notification_type: str) -
     return None
 
 
-def _prefs_allow_push(db: Session, user_id: str) -> bool:
-    pref = db.query(NotificationPreference).filter(NotificationPreference.user_id == user_id).first()
+def _prefs_allow_push(db: Session, user_id: str, school_id: str | None = None) -> bool:
+    query = db.query(NotificationPreference).filter(NotificationPreference.user_id == user_id)
+    if school_id:
+        # Tenant isolation (defense-in-depth): user_id is a globally unique PK,
+        # but scope the preference to the notification's school anyway.
+        query = query.filter(NotificationPreference.school_id == school_id)
+    pref = query.first()
     return pref.push_on if pref else True
 
 
 def send_push(db: Session, notification: Notification) -> None:
     if not push_enabled():
         return
-    if not _prefs_allow_push(db, notification.user_id):
+    if not _prefs_allow_push(db, notification.user_id, notification.school_id):
         return
 
     devices = (
@@ -110,8 +121,10 @@ def send_push(db: Session, notification: Notification) -> None:
             PushDevice.is_active.is_(True),
             PushDevice.deleted_at.is_(None),
         )
-        .all()
     )
+    if notification.school_id:
+        devices = devices.filter(PushDevice.school_id == notification.school_id)
+    devices = devices.all()
     if not devices:
         return
 

@@ -19,6 +19,7 @@ from app.models.monthly_platform_invoice import MonthlyPlatformInvoice
 from app.models.platform_fee import PlatformFee
 from app.models.school import School
 from app.models.user import User
+from app.services.health_alert_service import notify_health_flip
 from app.services.platform_commission_service import (
     get_school_dashboard,
     get_super_admin_dashboard,
@@ -26,6 +27,148 @@ from app.services.platform_commission_service import (
 )
 
 router = APIRouter(tags=["platform-commission"])
+
+
+def _license_server_status() -> dict:
+    """Probe the license server (real dependency) with a short timeout."""
+    try:
+        import httpx
+
+        resp = httpx.get(
+            f"{settings.license_server_url}/health/live",
+            timeout=2.0,
+        )
+        if resp.status_code == 200:
+            return {"status": "operational", "url": settings.license_server_url}
+        return {"status": "degraded", "detail": f"HTTP {resp.status_code}", "url": settings.license_server_url}
+    except Exception as e:
+        return {"status": "down", "detail": str(e)[:120], "url": settings.license_server_url}
+
+
+@router.get("/platform/health")
+def platform_health(
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
+):
+    """Super admin health overview — REAL infrastructure checks, no mocks.
+
+    Returns the live status of each core dependency plus alerts derived from
+    actual failures (services down, expired/suspended licenses, sync backlog).
+    """
+    import time as _time
+
+    from sqlalchemy import text as _text
+
+    from app.core import server_identity
+
+    services = []
+    alerts = []
+
+    # Database (core dependency)
+    try:
+        t0 = _time.perf_counter()
+        db.execute(_text("SELECT 1"))
+        latency = round((_time.perf_counter() - t0) * 1000, 1)
+        services.append({"name": "Database", "status": "operational", "detail": f"{latency}ms"})
+    except Exception as e:
+        services.append({"name": "Database", "status": "down", "detail": str(e)[:120]})
+        alerts.append({"severity": "critical", "message": "Database is unreachable", "source": "database"})
+
+    # Redis (rate limiting, license status cache)
+    try:
+        from app.core.redis_client import get_redis
+
+        get_redis().ping()
+        services.append({"name": "Redis", "status": "operational", "detail": None})
+    except Exception as e:
+        services.append({"name": "Redis", "status": "down", "detail": str(e)[:120]})
+        alerts.append({"severity": "warning", "message": "Redis is unreachable (rate limiting degraded)", "source": "redis"})
+
+    # License server (external dependency for cloud-verified licenses)
+    lic_status = _license_server_status()
+    services.append({"name": "License Server", **lic_status})
+    if lic_status["status"] != "operational":
+        alerts.append({
+            "severity": "warning",
+            "message": f"License server is {lic_status['status']} — cloud license verification degraded",
+            "source": "license_server",
+        })
+
+    # API process (this request serving proves it)
+    identity = server_identity.get_server_identity()
+    services.append({
+        "name": "API",
+        "status": "operational",
+        "detail": f"role={identity.get('server_role') or 'unknown'}",
+    })
+
+    # Expired / suspended licenses (real license rows)
+    try:
+        from app.models.license import License, LicenseStatus
+
+        # valid_until may be naive (seeded rows carry no tzinfo) — compare with naive UTC.
+        now = datetime.now(UTC).replace(tzinfo=None)
+        expired = (
+            db.query(func.count(License.id))
+            .filter(License.valid_until.isnot(None), License.valid_until < now)
+            .scalar() or 0
+        )
+        suspended = (
+            db.query(func.count(License.id))
+            .filter(License.status == LicenseStatus.SUSPENDED)
+            .scalar() or 0
+        )
+        if expired:
+            alerts.append({
+                "severity": "warning",
+                "message": f"{expired} license(s) expired",
+                "source": "licenses",
+            })
+        if suspended:
+            alerts.append({
+                "severity": "critical",
+                "message": f"{suspended} license(s) suspended",
+                "source": "licenses",
+            })
+        services.append({"name": "Licenses", "status": "operational", "detail": f"{expired} expired, {suspended} suspended"})
+    except Exception as e:
+        logger.warning("License status check failed", exc_info=True)
+        services.append({"name": "Licenses", "status": "unknown", "detail": str(e)[:120]})
+
+    # Sync backlog (real sync queue)
+    try:
+        from app.models.sync_queue import SyncQueue
+
+        pending = (
+            db.query(func.count(SyncQueue.id))
+            .filter(SyncQueue.status.in_(["pending", "retrying"]))
+            .scalar() or 0
+        )
+        if pending > 100:
+            alerts.append({
+                "severity": "warning",
+                "message": f"Sync backlog: {pending} pending items",
+                "source": "sync",
+            })
+        services.append({"name": "Sync Worker", "status": "operational", "detail": f"{pending} pending"})
+    except Exception:
+        services.append({"name": "Sync Worker", "status": "unknown", "detail": None})
+
+    critical = [a for a in alerts if a["severity"] == "critical"]
+    overall = "critical" if critical else ("degraded" if alerts else "ok")
+
+    # Notify super-admins (in-app + WebSocket) when health flips to critical.
+    try:
+        notify_health_flip(db, overall, critical)
+    except Exception:
+        logger.warning("Health flip notification failed", exc_info=True)
+
+    return {
+        "status": overall,
+        "timestamp": datetime.now(UTC).isoformat(),
+        "services": services,
+        "alerts": alerts,
+    }
 
 
 @router.get("/platform/dashboard")

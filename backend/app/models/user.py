@@ -38,6 +38,9 @@ class User(Base):
     mfa_secret = Column(String(255), nullable=True)
     mfa_backup_codes = Column(Text, nullable=True)
     must_change_password = Column(Boolean, default=False)
+    # UI audit F1-B: JSON blob of per-user appearance preferences (theme,
+    # surface) so the choice follows the account across devices.
+    preferences = Column(Text, nullable=True, comment="JSON per-user UI preferences (theme, surface)")
     last_login_at = Column(DateTime, nullable=True)
     role_id = Column(String(36), ForeignKey("roles.id"), nullable=True, index=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=True, index=True)

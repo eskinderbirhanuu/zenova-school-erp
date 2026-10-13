@@ -11,6 +11,7 @@ from app.api.v1.deps import get_current_user
 from app.config import settings
 from app.core.payment_gateway import PaymentGatewayFactory
 from app.database import get_db
+from app.models.invoice import Invoice
 from app.models.parent import Parent
 from app.models.parent_student_link import ParentStudentLink
 from app.models.payment import Payment
@@ -156,6 +157,81 @@ def initialize_chapa_payment(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/parent-payments/session/{session_id}")
+def get_payment_session_status(
+    session_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Status of one payment session, for the gateway return pages.
+
+    The gateway redirects the parent back to /parent/payment/success (or
+    /failed) with ?session=<id>, and the receipt is written asynchronously by
+    the webhook — so those pages poll this endpoint until receipt_id appears.
+    Only the parent who owns the session can read it.
+    """
+    from app.services.parent_service import get_parent_for_user
+
+    parent = get_parent_for_user(db, current_user.id, current_user.school_id)
+    if not parent:
+        raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
+
+    session = db.query(PaymentSession).filter(
+        PaymentSession.session_id == session_id,
+        PaymentSession.parent_id == parent.id,
+        PaymentSession.school_id == current_user.school_id,
+    ).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Payment session not found")
+
+    student = db.query(Student).filter(Student.id == session.student_id).first()
+    invoice = None
+    if session.invoice_id:
+        invoice = db.query(Invoice).filter(Invoice.id == session.invoice_id).first()
+
+    # The webhook records the gateway reference on the Payment; initialize
+    # stored that same reference on the session, so it is the stable link
+    # between a session and its asynchronously created payment/receipt.
+    payment = None
+    if session.gateway_reference:
+        payment = db.query(Payment).filter(
+            Payment.reference == session.gateway_reference,
+            Payment.school_id == session.school_id,
+        ).first()
+    receipt = None
+    if payment is not None:
+        receipt = db.query(Receipt).filter(Receipt.payment_id == payment.id).first()
+
+    error_message = session.webhook_last_error
+    if not error_message and session.status == "failed":
+        error_message = "The payment was declined by the payment provider."
+
+    student_name = None
+    if student is not None:
+        student_name = " ".join(
+            part for part in (student.first_name, student.middle_name, student.last_name) if part
+        )
+
+    return {
+        "session_id": session.session_id,
+        "status": session.status,
+        "amount": float(session.amount),
+        "currency": session.currency or "ETB",
+        "payment_method": session.payment_method,
+        "gateway": session.gateway,
+        "gateway_reference": session.gateway_reference,
+        "student_id": session.student_id,
+        "student_name": student_name,
+        "invoice_id": session.invoice_id,
+        "invoice_number": invoice.invoice_number if invoice else None,
+        "receipt_id": receipt.id if receipt else None,
+        "receipt_number": receipt.receipt_number if receipt else None,
+        "error_message": error_message,
+        "expires_at": session.expires_at.isoformat() if session.expires_at else None,
+        "created_at": session.created_at.isoformat() if session.created_at else None,
+    }
 
 
 @router.post("/parent-payments/chapa/webhook")

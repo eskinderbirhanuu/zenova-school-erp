@@ -118,6 +118,7 @@ def parent_portal_dashboard(
 
         children_data.append({
             "id": student.id,
+            "name": f"{student.first_name} {student.last_name}",
             "full_name": f"{student.first_name} {student.middle_name or ''} {student.last_name}",
             "student_id": student.student_id,
             "class_name": parent_class.name if parent_class else "\u2014",

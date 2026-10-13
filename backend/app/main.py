@@ -305,6 +305,16 @@ def startup():
     except Exception as e:
         logger.warning("License validation skipped (first run?): %s", e)
 
+    # Capture the uvicorn event loop so sync endpoints (threadpool threads)
+    # can schedule WebSocket pushes back onto the loop (health-flip alerts).
+    try:
+        import asyncio as _asyncio
+
+        from app.services.health_alert_service import set_main_loop
+        set_main_loop(_asyncio.get_running_loop())
+    except Exception:
+        logger.warning("Could not capture main event loop for WS pushes", exc_info=True)
+
     _start_sync_worker()
     from app.core.scheduler import start_scheduler
     start_scheduler()

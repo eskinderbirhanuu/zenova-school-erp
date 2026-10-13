@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     feature_push: bool = False
     fcm_project_id: str = ""
     fcm_credentials_json: str = ""
+    # Overridable so a local test harness (backend/scripts/fcm_push_harness.py)
+    # can point the relay at fake OAuth/FCM servers; defaults are the real ones.
+    fcm_api_base_url: str = "https://fcm.googleapis.com"
+    fcm_oauth_token_url: str = "https://oauth2.googleapis.com/token"
 
     payment_gateway: str = "chapa"
     payment_currency: str = "ETB"

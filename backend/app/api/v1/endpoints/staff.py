@@ -1,3 +1,6 @@
+import logging
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -14,6 +17,7 @@ from app.schemas.staff import (
 from app.services import id_service, staff_service
 
 router = APIRouter(tags=["staff"])
+logger = logging.getLogger("zenova.staff")
 
 
 @router.post("/staff", response_model=StaffResponse, status_code=status.HTTP_201_CREATED)
@@ -28,7 +32,12 @@ def create_staff(
     school_id = (data.school_id if current_user.is_superuser else None) or current_user.school_id
     branch_id = (data.branch_id if current_user.is_superuser else None) or current_user.branch_id
     staff_id = id_service.generate_id(db, "staff", school_id)
-    password = data.password or "changeme123"
+    # Security: never fall back to a predictable default password. Generate a
+    # cryptographically secure temporary password and return it once to the
+    # creating DIRECTOR over TLS; the account is created with
+    # must_change_password=True so it must be rotated at first login.
+    generated_password = data.password is None
+    password = data.password or secrets.token_urlsafe(12)
 
     try:
         result = staff_service.create_staff(
@@ -50,9 +59,12 @@ def create_staff(
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
+    temporary_password = password if generated_password else None
+
     return StaffResponse(
         id=result["profile"].id,
         staff_id=result["profile"].staff_id,
+        user_id=result["profile"].user_id,
         full_name=result["user"].full_name,
         email=result["user"].email,
         phone=result["user"].phone,
@@ -62,6 +74,7 @@ def create_staff(
         photo_url=result["user"].photo_url,
         is_active=result["user"].is_active,
         created_at=result["user"].created_at,
+        temporary_password=temporary_password,
     )
 
 

@@ -30,6 +30,10 @@ class StaffResponse(BaseModel):
     photo_url: str | None
     is_active: bool
     created_at: datetime
+    # Present only when the backend auto-generated the password (no email/SMS
+    # channel yet). Delivered once to the creating DIRECTOR over TLS; the
+    # account requires a password change at first login.
+    temporary_password: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
