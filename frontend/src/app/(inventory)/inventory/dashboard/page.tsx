@@ -71,9 +71,9 @@ export default function InventoryDashboard() {
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StaggerItem><KPICard title="Total Items" value={totalItems} icon={Package} /></StaggerItem>
-            <StaggerItem><KPICard title="Low Stock Items" value={lowStock} icon={AlertTriangle} accentColor="bg-red-500" /></StaggerItem>
+            <StaggerItem><KPICard title="Low Stock Items" value={lowStock} icon={AlertTriangle} iconColor="text-destructive" /></StaggerItem>
             <StaggerItem><KPICard title="Suppliers" value={suppliers} icon={Truck} /></StaggerItem>
-            <StaggerItem><KPICard title="Stock Value" value={formatCurrency(stockValue)} icon={DollarSign} accentColor="bg-emerald-500" /></StaggerItem>
+            <StaggerItem><KPICard title="Stock Value" value={formatCurrency(stockValue)} icon={DollarSign} iconColor="text-success" /></StaggerItem>
           </div>
         </StaggerContainer>,
         <FadeInUp delay={0.2} key="section"><SectionHeader title="Stock Analytics" description="Inventory levels and recent activity" /></FadeInUp>,

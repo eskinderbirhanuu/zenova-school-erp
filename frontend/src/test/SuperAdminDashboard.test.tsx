@@ -1,17 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen } from "@testing-library/react"
 import SuperAdminDashboard from "@/app/(super-admin)/super-admin/dashboard/page"
-import { usePlatformAdminDashboard } from "@/hooks/queries"
+import { usePlatformAdminDashboard, usePlatformHealth } from "@/hooks/queries"
 
 vi.mock("@/hooks/queries", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/queries")>()
   return {
     ...actual,
     usePlatformAdminDashboard: vi.fn(),
+    usePlatformHealth: vi.fn(),
   }
 })
 
 const mockedPlatform = vi.mocked(usePlatformAdminDashboard)
+const mockedHealth = vi.mocked(usePlatformHealth)
 
 const q = (data: unknown, isLoading = false) => ({ data, isLoading }) as never
 
@@ -48,6 +50,7 @@ const PLATFORM = {
 beforeEach(() => {
   vi.clearAllMocks()
   mockedPlatform.mockReturnValue(q(PLATFORM))
+  mockedHealth.mockReturnValue(q(undefined))
 })
 
 describe("SuperAdminDashboard", () => {
@@ -100,5 +103,37 @@ describe("SuperAdminDashboard", () => {
     render(<SuperAdminDashboard />)
     expect(screen.getByText("No school revenue recorded yet")).toBeInTheDocument()
     expect(screen.getByText("No fees recorded yet")).toBeInTheDocument()
+  })
+
+  it("renders the real system health services from /platform/health", () => {
+    mockedHealth.mockReturnValue(q({
+      status: "ok",
+      services: [
+        { name: "Database", status: "operational", detail: "1.2ms" },
+        { name: "Redis", status: "operational", detail: null },
+        { name: "License Server", status: "degraded", detail: "HTTP 503" },
+      ],
+      alerts: [{ severity: "warning", message: "License server is degraded", source: "license_server" }],
+    }))
+    render(<SuperAdminDashboard />)
+    expect(screen.getByText("System Health")).toBeInTheDocument()
+    expect(screen.getByText("Database")).toBeInTheDocument()
+    expect(screen.getByText("Redis")).toBeInTheDocument()
+    expect(screen.getByText("License Server")).toBeInTheDocument()
+    expect(screen.getByText("License server is degraded")).toBeInTheDocument()
+    // Fabricated service names from the old mock must never appear
+    expect(screen.queryByText("Authentication Service")).not.toBeInTheDocument()
+  })
+
+  it("shows the all-clear state when there are no alerts", () => {
+    mockedHealth.mockReturnValue(q({ status: "ok", services: [{ name: "Database", status: "operational" }], alerts: [] }))
+    render(<SuperAdminDashboard />)
+    expect(screen.getByText("No active alerts")).toBeInTheDocument()
+  })
+
+  it("omits the health section entirely when /platform/health has no data", () => {
+    mockedHealth.mockReturnValue(q(undefined))
+    render(<SuperAdminDashboard />)
+    expect(screen.queryByText("System Health")).not.toBeInTheDocument()
   })
 })

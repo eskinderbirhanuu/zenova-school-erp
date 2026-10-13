@@ -66,8 +66,8 @@ export default function StudentDashboard() {
               </div>
               {assignments.length > 0 && (
                 <div className="flex items-center gap-2 rounded-full bg-amber-500/10 px-4 py-2 border border-amber-500/20">
-                  <Flame className="h-4 w-4 text-amber-500" />
-                  <span className="text-sm font-semibold text-amber-600">
+                  <Flame className="h-4 w-4 text-warning" />
+                  <span className="text-sm font-semibold text-warning">
                     {assignments.length} upcoming assignment{assignments.length !== 1 ? "s" : ""}
                   </span>
                 </div>
@@ -79,7 +79,7 @@ export default function StudentDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Attendance Rate" value={`${d.attendance_pct || 0}%`} icon={ClipboardCheck} trend={{ value: `${d.present_days || 0}/${d.total_days || 0} days`, positive: (d.attendance_pct || 0) >= 80 }} accentColor="bg-emerald-500" /></StaggerItem>
+            <StaggerItem><KPICard title="Attendance Rate" value={`${d.attendance_pct || 0}%`} icon={ClipboardCheck} trend={{ value: `${d.present_days || 0}/${d.total_days || 0} days`, positive: (d.attendance_pct || 0) >= 80 }} iconColor="text-success" /></StaggerItem>
             <StaggerItem><KPICard title="My Results" value={grades.length} icon={Award} trend={{ value: "Subjects", positive: true }} /></StaggerItem>
             <StaggerItem><KPICard title="Timetable" value={`${schedule.length} today`} icon={Calendar} trend={{ value: "periods", positive: true }} /></StaggerItem>
             <StaggerItem><KPICard title="Wallet Balance" value={formatCurrency(d.wallet_balance || 0)} icon={Wallet} trend={{ value: "-", positive: true }} /></StaggerItem>
@@ -93,12 +93,12 @@ export default function StudentDashboard() {
               <CardContent className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-1"><span className="text-sm text-muted-foreground">Attendance</span><span className="text-sm font-semibold">{d.present_days || 0} / {d.total_days || 0}</span></div>
-                  <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${d.attendance_pct || 0}%` }} /></div>
+                  <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-success" style={{ width: `${d.attendance_pct || 0}%` }} /></div>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-green-500">Present: {d.present_days || 0}</span>
-                  <span className="text-red-500">Absent: {d.absent_days || 0}</span>
-                  <span className="text-yellow-500">Late: {d.late_days || 0}</span>
+                  <span className="text-success">Present: {d.present_days || 0}</span>
+                  <span className="text-destructive">Absent: {d.absent_days || 0}</span>
+                  <span className="text-warning">Late: {d.late_days || 0}</span>
                 </div>
               </CardContent>
             </Card>

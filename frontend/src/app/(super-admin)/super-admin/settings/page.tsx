@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PageHeader } from "@/components/ui/page-header"
 import { Globe, Lock, Bell, Database, Save } from "lucide-react"
+import { AppearanceSettings } from "@/components/settings/appearance-settings"
 
 const tabs = ["General", "Security", "Notifications", "Data"]
 
@@ -158,6 +159,10 @@ export default function SuperAdminSettings() {
   return (
     <div className="space-y-6">
       <PageHeader title="System Settings" description="Configure global system preferences" />
+
+      {/* Appearance — per-user theme + surface preferences (audit M1/F2). */}
+      <AppearanceSettings />
+
       <Card>
         <CardContent className="p-0">
           <div className="flex border-b">

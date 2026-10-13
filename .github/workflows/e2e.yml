@@ -68,6 +68,10 @@ jobs:
         run: |
           python scripts/seed_local_demo.py
           python scripts/seed_ci_e2e.py
+          # parent.spec.ts logs in as roleparent@zenova.app — the identity
+          # graph (parent + DSTU0001-0004 + invoice contract) that only
+          # seed-e2e-users.py creates. Idempotent; safe after the other seeds.
+          python ../scripts/seed-e2e-users.py
 
       - name: Start backend (uvicorn)
         working-directory: backend

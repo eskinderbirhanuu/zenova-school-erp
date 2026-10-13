@@ -204,3 +204,12 @@ export function useAuth() {
   if (!context) throw new Error("useAuth must be used within AuthProvider")
   return context
 }
+
+/**
+ * Like useAuth but tolerates rendering outside an AuthProvider — returns
+ * undefined instead of throwing. For hooks that must also run on signed-out
+ * surfaces (e.g. use-theme's per-user preference keys).
+ */
+export function useOptionalAuth(): AuthContextType | undefined {
+  return useContext(AuthContext)
+}

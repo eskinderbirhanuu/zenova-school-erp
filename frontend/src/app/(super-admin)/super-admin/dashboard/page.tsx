@@ -2,12 +2,13 @@
 
 import { KPICard } from "@/components/ui/kpi-card"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PageHeader } from "@/components/ui/page-header"
 import { formatCurrency } from "@/lib/currency"
-import { usePlatformAdminDashboard } from "@/hooks/queries"
+import { usePlatformAdminDashboard, usePlatformHealth } from "@/hooks/queries"
 import {
   Building2, Key, DollarSign,
-  Plus, Receipt, ReceiptText, CheckCircle2,
+  Plus, Receipt, ReceiptText, CheckCircle2, AlertTriangle,
 } from "lucide-react"
 import Link from "next/link"
 
@@ -24,8 +25,8 @@ import ChartsGrid from "@/components/dashboard/charts-grid"
  *  - no fabricated school-growth or revenue time series (no such series is
  *    returned by the API) — school growth is rendered as the real
  *    school_rankings revenue table instead;
- *  - no fake health radar, alert center, or metric badges (no monitoring
- *    feed exists in this payload) — cards are omitted rather than invented;
+ *  - health/alerts come from the real /platform/health endpoint (live DB,
+ *    Redis, license-server, and license checks) — never invented client-side;
  *  - KPI trends/sparklines are omitted unless backed by real series.
  */
 
@@ -34,6 +35,7 @@ const formatNumber = (n: number) =>
 
 export default function SuperAdminDashboard() {
   const { data: dashboard, isLoading } = usePlatformAdminDashboard()
+  const { data: health } = usePlatformHealth()
   const d = (dashboard ?? {}) as Record<string, any>
 
   const rankings = Array.isArray(d.school_rankings) ? d.school_rankings : []
@@ -115,6 +117,81 @@ export default function SuperAdminDashboard() {
             emptyMessage="No fees recorded yet"
           />
         </ChartsGrid>,
+
+        ...(health ? [
+          <FadeInUp delay={0.2} key="health-section">
+            <div className="px-1">
+              <h2 className="text-lg font-semibold tracking-tight">System Health</h2>
+              <p className="text-sm text-muted-foreground">Live infrastructure checks from /platform/health, auto-refreshed every 30s</p>
+            </div>
+          </FadeInUp>,
+          <ChartsGrid key="health">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <CheckCircle2 className="h-4 w-4 text-primary" /> Services
+                  <span className="ml-auto text-xs font-normal text-muted-foreground">{String(health.status ?? "unknown")}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {Array.isArray(health.services)
+                    ? (health.services as Record<string, any>[]).map((s) => (
+                        <div key={s.name} className="flex items-center justify-between text-sm">
+                          <span>{s.name}</span>
+                          <span className="flex items-center gap-2">
+                            {s.detail && <span className="text-xs text-muted-foreground">{s.detail}</span>}
+                            <span
+                              className={
+                                s.status === "operational"
+                                  ? "text-success text-xs font-medium"
+                                  : s.status === "down"
+                                    ? "text-destructive text-xs font-medium"
+                                    : "text-warning text-xs font-medium"
+                              }
+                            >
+                              {s.status}
+                            </span>
+                          </span>
+                        </div>
+                      ))
+                    : <p className="text-sm text-muted-foreground">No service checks available</p>}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <AlertTriangle className="h-4 w-4 text-warning" /> Alerts
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {Array.isArray(health.alerts) && (health.alerts as Record<string, any>[]).length > 0 ? (
+                  <div className="space-y-2">
+                    {(health.alerts as Record<string, any>[]).map((a, i) => (
+                      <div key={i} className="flex items-start gap-2 text-sm">
+                        <span
+                          className={
+                            a.severity === "critical"
+                              ? "text-destructive text-xs font-medium mt-0.5"
+                              : "text-warning text-xs font-medium mt-0.5"
+                          }
+                        >
+                          {a.severity}
+                        </span>
+                        <span>{a.message}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-success" /> No active alerts
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </ChartsGrid>,
+        ] : []),
       ]}
     />
   )

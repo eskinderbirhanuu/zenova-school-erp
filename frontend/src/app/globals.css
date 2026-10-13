@@ -78,11 +78,12 @@
 
   /* Ethiopic fallbacks are appended to every stack so Amharic text renders
      with correct shapes instead of tofu boxes. */
-  /* --font-inter / --font-jetbrains-mono are injected by next/font (self-hosted,
-     offline-safe). Ethiopic fallbacks keep Amharic rendering correct either way. */
-  --font-sans: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Ethiopic', 'Nyala', 'Abyssinica SIL', sans-serif;
-  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
-  --font-heading: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Ethiopic', sans-serif;
+  /* --font-inter / --font-jetbrains-mono / --font-noto-ethiopic are injected by
+     next/font (self-hosted, offline-safe). The system names after the vars are
+     fallbacks that keep Amharic rendering correct either way. */
+  --font-sans: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', var(--font-noto-ethiopic), 'Noto Sans Ethiopic', 'Nyala', 'Abyssinica SIL', sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Mono', var(--font-noto-ethiopic), 'Noto Sans Ethiopic', monospace;
+  --font-heading: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', var(--font-noto-ethiopic), 'Noto Sans Ethiopic', sans-serif;
 
   /* Type scale — body 14px (ERP density). 12px is the floor for content;
      11px is only for keyboard hints. */
@@ -280,11 +281,20 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Focus is never removed — a visible 2px ring with an offset stays legible on
-   every surface, in both themes. */
+   every surface, in both themes. This base rule is the single ring source;
+   components may add their own focus:ring on top but never need to re-invent it. */
 :focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+}
+
+/* Zero-specificity coverage for interactive surfaces that ship no focus styles
+   of their own (table rows, summaries, custom role widgets). :where() keeps
+   specificity at 0 so any explicit component focus style still wins. */
+:where(a, button, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="radio"], [role="tab"], [role="option"], [tabindex]):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -315,6 +325,22 @@ h1, h2, h3, h4, h5, h6 {
   --glass-bg: rgba(13, 18, 30, 0.86);
   --glass-border: hsl(var(--border) / 0.9);
   --glass-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Dark-mode baseline for raw form controls on pages that predate the theme
+   system. :where() keeps specificity at zero so shadcn components with explicit
+   bg-transparent / bg-background utilities are untouched. */
+.dark :where(
+  input:not([class*="bg-"]):not([class*="border-input"]),
+  select:not([class*="bg-"]):not([class*="border-input"]),
+  textarea:not([class*="bg-"])
+) {
+  background-color: hsl(var(--input));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+.dark :where(input::placeholder, textarea::placeholder) {
+  color: hsl(var(--muted-foreground));
 }
 
 /* Aligned data — numbers in tables, metrics and money never wobble. */
@@ -488,6 +514,30 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ---------------------------------------------------------------------------
+   prefers-contrast: more — token bumps only, so every component inherits the
+   stronger borders, darker muted text and thicker focus ring automatically.
+   ------------------------------------------------------------------------- */
+@media (prefers-contrast: more) {
+  :root {
+    --border: 214 24% 52%;
+    --border-strong: 214 22% 38%;
+    --muted-foreground: 215 20% 28%;
+    --input: 214 20% 58%;
+    --ring: 214 90% 30%;
+  }
+  .dark {
+    --border: 220 20% 46%;
+    --border-strong: 218 18% 62%;
+    --muted-foreground: 216 18% 84%;
+    --input: 220 20% 48%;
+    --ring: 213 95% 78%;
+  }
+  :focus-visible {
+    outline-width: 3px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Print — tables, report cards and receipts must survive paper.
    ------------------------------------------------------------------------- */
 @media print {
@@ -537,4 +587,196 @@ h1, h2, h3, h4, h5, h6 {
 *::-webkit-scrollbar-thumb:hover {
   background-color: hsl(var(--muted-foreground) / 0.6);
   background-clip: content-box;
+}
+
+/* ---------------------------------------------------------------------------
+   ZENOVA theme system — 8 themes (port of the Control Center registry).
+   A `theme-<id>` class on <html> (set by hooks/use-theme.ts + the boot script
+   in app/layout.tsx) selects the accent. Day/Night are this app's native blue
+   and need no overrides. Only the brand triplets change per theme; surfaces
+   come from the light :root block or the .dark block, so charts, focus rings
+   and role accents follow automatically. The SUPER_ADMIN `.org-shell` wrapper
+   re-declares its own tokens, so the command-center identity is untouched.
+   ------------------------------------------------------------------------- */
+
+/* Sky — light indigo */
+html.theme-sky {
+  --primary: 243 75% 59%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 243 75% 59%;
+  --chart-1: 243 75% 59%;
+  --zenova-blue: 243 75% 59%;
+  --sidebar-accent: 243 60% 95%;
+}
+
+/* Ocean — dark indigo */
+html.theme-ocean {
+  --primary: 234 89% 74%;
+  --primary-foreground: 232 45% 12%;
+  --ring: 234 89% 74%;
+  --chart-1: 234 89% 74%;
+  --zenova-blue: 234 89% 74%;
+  --sidebar-accent: 234 35% 24%;
+}
+
+/* Mint — light green (600 darkened so white labels keep ≥ 4.5:1) */
+html.theme-mint {
+  --primary: 163 94% 24%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 163 94% 24%;
+  --chart-1: 163 80% 32%;
+  --zenova-emerald: 163 80% 32%;
+  --sidebar-accent: 163 55% 93%;
+}
+
+/* Forest — dark green */
+html.theme-forest {
+  --primary: 158 64% 52%;
+  --primary-foreground: 160 60% 10%;
+  --ring: 158 64% 52%;
+  --chart-1: 158 64% 52%;
+  --zenova-emerald: 158 64% 52%;
+  --sidebar-accent: 158 30% 20%;
+}
+
+/* Glass — dark glassmorphism: translucent surfaces over a fixed indigo/cyan
+   aurora. Surface translucency overrides the Tailwind theme vars (v4 opacity
+   modifiers compile to color-mix over these, so bg-card/80 keeps working). */
+html.theme-glass {
+  --primary: 234 89% 74%;
+  --primary-foreground: 232 45% 12%;
+  --ring: 234 89% 74%;
+  --chart-1: 234 89% 74%;
+  --zenova-blue: 234 89% 74%;
+  --sidebar-accent: 234 35% 24%;
+
+  --color-card: hsl(222 32% 14% / 0.62);
+  --color-popover: hsl(222 26% 12% / 0.92);
+  --color-sidebar: hsl(222 30% 10% / 0.5);
+  --glass-bg: rgba(13, 18, 30, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+}
+
+html.theme-glass body {
+  background:
+    radial-gradient(1100px 750px at 12% -8%, hsl(243 75% 40% / 0.4), transparent 60%),
+    radial-gradient(900px 650px at 108% 12%, hsl(190 90% 40% / 0.22), transparent 55%),
+    radial-gradient(850px 850px at 50% 118%, hsl(265 76% 45% / 0.28), transparent 60%),
+    #0b1120 !important;
+  background-attachment: fixed !important;
+}
+
+/* Aurora — light glassmorphism: frosted white surfaces over a pastel aurora
+   (Dribbble-style reference). Same mechanics as Glass. */
+html.theme-aurora {
+  --primary: 243 75% 59%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 243 75% 59%;
+  --chart-1: 243 75% 59%;
+  --zenova-blue: 243 75% 59%;
+  --sidebar-accent: 243 60% 95%;
+
+  --color-card: hsl(0 0% 100% / 0.62);
+  --color-popover: hsl(0 0% 100% / 0.92);
+  --color-sidebar: hsl(0 0% 100% / 0.45);
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --shadow-xs: 0 1px 2px 0 rgb(100 116 139 / 0.05);
+  --shadow-sm: 0 2px 8px 0 rgb(100 116 139 / 0.10), 0 1px 2px -1px rgb(100 116 139 / 0.06);
+  --shadow-md: 0 8px 24px -4px rgb(100 116 139 / 0.16), 0 2px 6px -2px rgb(100 116 139 / 0.08);
+}
+
+html.theme-aurora body {
+  background:
+    radial-gradient(1000px 700px at 85% -5%, rgba(147, 197, 253, 0.45), transparent 60%),
+    radial-gradient(900px 700px at -10% 25%, rgba(196, 181, 253, 0.4), transparent 55%),
+    radial-gradient(800px 600px at 12% 112%, rgba(249, 168, 212, 0.38), transparent 60%),
+    radial-gradient(700px 500px at 105% 108%, rgba(253, 230, 138, 0.4), transparent 55%),
+    linear-gradient(160deg, #eef2ff 0%, #f5f3ff 45%, #fdf4ff 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* ---------------------------------------------------------------------------
+   SURFACE STYLES — the second appearance axis. Composes with ANY of the 8
+   color themes above: the color theme owns hues/tokens, the surface style
+   owns depth (shadows, radii, translucency). Applied via a `surface-<id>`
+   class on <html>; the default "flat" needs no CSS of its own. Targets are
+   the Tailwind utilities as they appear in the DOM (.bg-card, .bg-popover,
+   .bg-sidebar) plus the .glass header utility. !important mirrors the theme
+   blocks above (dark: variants + utilities emit with matching specificity).
+   --------------------------------------------------------------------------- */
+
+/* Glass — frosted translucency derived from the ACTIVE color theme's card
+   triplet, so "Day + Glass" and "Night + Glass" both read correctly. */
+html.surface-glass {
+  --color-card: hsl(var(--card) / 0.72);
+  --color-popover: hsl(var(--popover) / 0.92);
+  --color-sidebar: hsl(var(--sidebar) / 0.5);
+  --glass-bg: hsl(var(--card) / 0.72);
+}
+html.surface-glass .bg-card,
+html.surface-glass .bg-popover,
+html.surface-glass .bg-sidebar {
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Clay — soft, puffy depth: big radii, lifted drop shadows, top highlight. */
+html.surface-clay .bg-card,
+html.surface-clay .bg-popover {
+  border-radius: 1.25rem !important;
+  border-color: transparent !important;
+  background-color: color-mix(in srgb, hsl(var(--card)) 88%, hsl(var(--primary)) 12%) !important;
+  box-shadow:
+    0 14px 34px -10px rgb(2 6 23 / 0.28),
+    0 4px 10px rgb(2 6 23 / 0.10),
+    inset 0 2px 6px rgb(255 255 255 / 0.14),
+    inset 0 -4px 10px rgb(2 6 23 / 0.06) !important;
+}
+
+/* Neumorph — extruded same-tone surfaces with paired light/dark shadows.
+   Shadow direction flips with the mode: light themes emboss outward on a
+   bright surface, dark themes carve with a stronger dark cast. */
+html.surface-neumorph .bg-card,
+html.surface-neumorph .bg-popover {
+  border-color: transparent !important;
+  border-radius: 1rem !important;
+}
+html.surface-neumorph:not(.dark) .bg-card,
+html.surface-neumorph:not(.dark) .bg-popover {
+  box-shadow:
+    9px 9px 20px rgb(15 23 42 / 0.14),
+    -9px -9px 20px rgb(255 255 255 / 0.95),
+    inset 0 0 0 1px rgb(255 255 255 / 0.4) !important;
+}
+html.surface-neumorph.dark .bg-card,
+html.surface-neumorph.dark .bg-popover {
+  box-shadow:
+    8px 8px 18px rgb(0 0 0 / 0.55),
+    -6px -6px 16px rgb(255 255 255 / 0.05) !important;
+}
+
+/* Skeuomorph — beveled realism: gradient fills, crisp inner bevel, tight
+   drop shadow, small radii. */
+html.surface-skeuo .bg-card,
+html.surface-skeuo .bg-popover {
+  border-radius: 10px !important;
+}
+html.surface-skeuo:not(.dark) .bg-card,
+html.surface-skeuo:not(.dark) .bg-popover {
+  border-color: rgb(2 6 23 / 0.22) !important;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(241 245 249 / 0.9) 55%, rgb(226 232 240 / 0.95)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -2px 4px rgb(2 6 23 / 0.08),
+    0 3px 8px rgb(2 6 23 / 0.18) !important;
+}
+html.surface-skeuo.dark .bg-card,
+html.surface-skeuo.dark .bg-popover {
+  border-color: rgb(148 163 184 / 0.25) !important;
+  background-image: linear-gradient(180deg, rgb(51 65 85 / 0.9), rgb(30 41 59 / 0.95)) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    inset 0 -2px 6px rgb(0 0 0 / 0.45),
+    0 3px 10px rgb(0 0 0 / 0.45) !important;
 }

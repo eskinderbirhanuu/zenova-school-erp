@@ -1,10 +1,10 @@
 "use client"
 
 import { GenericListPage } from "@/components/ui/generic-list-page"
-import { useWalletTransactions } from "@/hooks/queries"
+import { useMyWalletTransactions } from "@/hooks/queries"
 
 export default function ParentWalletPage() {
-  const { data: rawTxns, isLoading: loading } = useWalletTransactions({ limit: 200 })
+  const { data: rawTxns, isLoading: loading } = useMyWalletTransactions({ limit: 200 })
 
   const txns = (rawTxns ?? []).map((t: any) => {
     const amount = Number(t.amount) || 0

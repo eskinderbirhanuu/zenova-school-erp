@@ -127,6 +127,14 @@ export const authService = {
     api.post("/auth/mfa/backup-codes"),
 }
 
+/** Per-user appearance preferences (UI audit F1-B): server-side source of
+ * truth for cross-device theme sync. */
+export const userPreferencesService = {
+  get: (): ApiResponse<Record<string, string>> => api.get("/users/me/preferences"),
+  update: (data: Partial<{ theme: string; surface: string }>): ApiResponse<Record<string, string>> =>
+    api.put("/users/me/preferences", data),
+}
+
 export const studentService = {
   list: (params?: Record<string, unknown>): ApiResponse<Student[]> => api.get("/students", { params }),
   get: (id: string): ApiResponse<Student> => api.get(`/students/${id}`),
@@ -282,6 +290,10 @@ export const financeService = {
     list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/wallets", { params }),
     listForStudent: (studentId: string, params?: Record<string, unknown>): ApiResponse<any[]> => api.get(`/wallet/${studentId}/transactions`, { params }),
     create: (studentId: string, data: Record<string, unknown>): ApiResponse<any> => api.post(`/wallet/${studentId}/transactions`, data),
+  },
+  // Ownership-scoped: students see their own, parents their linked children's.
+  myWalletTransactions: {
+    list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/wallet/my/transactions", { params }),
   },
 }
 
@@ -556,6 +568,7 @@ export const studentPortalService = {
 
 export const platformService = {
   adminDashboard: (): ApiResponse<Record<string, unknown>> => api.get("/platform/admin/dashboard"),
+  platformHealth: (): ApiResponse<Record<string, unknown>> => api.get("/platform/health"),
   dailyReport: (date?: string): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/daily", { params: { date_str: date } }),
   monthlyReport: (month?: number, year?: number): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/monthly", { params: { month, year } }),
   schoolReport: (): ApiResponse<Record<string, unknown>[]> => api.get("/platform/reports/schools"),

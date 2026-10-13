@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useApiQuery, useApiMutation, unwrapPaginated } from "./use-api"
+import { useRef } from "react"
+import { useApiQuery, useApiMutation, unwrapPaginated, retryUnlessClientError } from "./use-api"
 import type {
   Student, Parent, Teacher, Staff,
   Class, Section, Subject, AcademicYear, Semester, Exam, ExamType, ExamResult, TimetableEntry,
@@ -847,6 +848,16 @@ export function usePlatformAdminDashboard() {
   return useApiQuery<Record<string, unknown>>(["platform", "admin", "dashboard"], () => platformService.adminDashboard())
 }
 
+export function usePlatformHealth(refetchIntervalMs?: number) {
+  return useApiQuery<Record<string, unknown>>(["platform", "health"], () => platformService.platformHealth(), {
+    // Auto-refresh: the health endpoint is cheap (DB SELECT 1 + Redis ping +
+    // a 2s-timeout license-server probe) and a stale "critical" status on a
+    // monitoring widget is worse than a slightly chatty one. TanStack pauses
+    // the interval while the tab is hidden (refetchIntervalInBackground=false).
+    refetchInterval: refetchIntervalMs ?? 30 * 1000,
+  })
+}
+
 // ─── Device Reviews ─────────────────────────────────────
 
 export function useDeviceReviews(status?: string) {
@@ -964,6 +975,16 @@ export function useWalletTransactions(params?: Record<string, unknown>) {
   return useApiQuery<any[]>(["wallet", "transactions", params], async () => {
     const res = await financeService.walletTransactions.list(params)
     // /wallets returns a paginated envelope — unwrap to the items array.
+    return unwrapPaginated<any>(res.data)
+  })
+}
+
+/** Ownership-scoped wallet transactions: students see their own, parents
+ *  their linked children's (GET /wallet/my/transactions — plain array).
+ *  The staff-only /wallets list 403s for PARENT/STUDENT roles. */
+export function useMyWalletTransactions(params?: Record<string, unknown>) {
+  return useApiQuery<any[]>(["wallet", "my-transactions", params], async () => {
+    const res = await financeService.myWalletTransactions.list(params)
     return unwrapPaginated<any>(res.data)
   })
 }
@@ -1095,8 +1116,33 @@ export function useParentPaymentsDashboard() {
   return useApiQuery<any>(["parent-payments", "dashboard"], () => api.get("/parent-payments/dashboard"))
 }
 
-export function usePaymentSession(sessionId?: string) {
-  return useApiQuery<any>(["parent-payments", "session", sessionId], () => api.get(`/parent-payments/session/${sessionId}`), { enabled: !!sessionId })
+/**
+ * One payment session, for the gateway return pages.
+ *
+ * The receipt is written by the gateway webhook, so right after the redirect
+ * back the session can still be `pending`/`processing`. Poll until it settles
+ * (`completed`/`failed`/…) — bounded to 2 minutes so an abandoned tab cannot
+ * poll forever.
+ */
+export function usePaymentSession(sessionId?: string, maxPollMs = 120_000) {
+  const startedAt = useRef(Date.now())
+  return useApiQuery<any>(
+    ["parent-payments", "session", sessionId],
+    () => api.get(`/parent-payments/session/${sessionId}`),
+    {
+      enabled: !!sessionId,
+      staleTime: 0,
+      // A missing/foreign session is a definitive 404 — retrying it just keeps
+      // the page in a loading state before the honest "not found" message.
+      retry: retryUnlessClientError,
+      refetchInterval: (query) => {
+        const status = String(query.state.data?.status ?? "").toLowerCase()
+        const unsettled = status === "pending" || status === "processing" || status === ""
+        if (!unsettled) return false
+        return Date.now() - startedAt.current > maxPollMs ? false : 3000
+      },
+    },
+  )
 }
 
 export function useReceipts() {

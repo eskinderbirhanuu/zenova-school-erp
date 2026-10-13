@@ -9,6 +9,7 @@ import { useInstallerWhoami, useSettings } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { Save, Bell, Lock, Calendar, Globe, Server, CheckCircle2, AlertCircle, Loader2, ArrowRight } from "lucide-react"
 import { PasskeyManager } from "@/components/auth/passkey-manager"
+import { AppearanceSettings } from "@/components/settings/appearance-settings"
 
 const sectionDefs = [
   { key: "academic", title: "Academic Settings", icon: Calendar, description: "Term dates, grading scale, and academic year configuration", fields: [
@@ -109,6 +110,11 @@ export default function AdminSettings() {
           <Save className="h-4 w-4" /> {saving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
+
+      {/* Appearance — per-user theme + surface preferences (audit M1/F2).
+          Persists instantly to localStorage; the Save button above only
+          applies the school-wide form fields. */}
+      <AppearanceSettings />
 
       {isLocal && (
         <Card className="border-2 border-dashed border-blue-500/30 bg-blue-500/5">

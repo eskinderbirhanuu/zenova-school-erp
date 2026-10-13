@@ -25,7 +25,8 @@ export interface MetricCardProps {
   trend?: { value: string; positive: boolean; label?: string }
   /** Token class for the icon chip, e.g. `text-success`. */
   iconColor?: string
-  /** Legacy prop kept for API compatibility; maps to a coloured rail. */
+  /** Deprecated no-op kept for API compatibility — the rail is derived from
+   * `iconColor` (see RAIL_BY_ICON). New code must pass a semantic token. */
   accentColor?: string
   sparklineData?: number[]
   previousValue?: string | number

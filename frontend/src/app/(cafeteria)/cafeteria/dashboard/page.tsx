@@ -70,7 +70,7 @@ export default function CafeteriaDashboard() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StaggerItem><KPICard title="Products" value={totals?.products ?? 0} icon={Coffee} /></StaggerItem>
             <StaggerItem><KPICard title="Orders" value={totals?.orders ?? 0} icon={ShoppingCart} /></StaggerItem>
-            <StaggerItem><KPICard title="Recent Revenue (5)" value={formatCurrency(revenue)} icon={DollarSign} accentColor="bg-emerald-500" /></StaggerItem>
+            <StaggerItem><KPICard title="Recent Revenue (5)" value={formatCurrency(revenue)} icon={DollarSign} iconColor="text-success" /></StaggerItem>
             <StaggerItem><KPICard title="POS Status" value="Ready" icon={CheckCircle} /></StaggerItem>
           </div>
         </StaggerContainer>,

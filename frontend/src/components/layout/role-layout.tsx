@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/services/auth-context"
 import { NotificationBell } from "@/components/layout/notification-bell"
+import { ThemePicker } from "@/components/layout/theme-picker"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { LogOut, ChevronRight, Menu, X, ChevronDown, Search, type LucideIcon } from "lucide-react"
@@ -61,6 +62,7 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
               )}
               aria-expanded={isExpanded}
               aria-label={`${section.section} section`}
+              title={collapsed ? section.section : undefined}
             >
               {!collapsed && (
                 <>
@@ -78,6 +80,9 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={isActive ? "page" : undefined}
+                  // Collapsed mode shows only icons — native tooltip restores
+                  // the label affordance (audit V3).
+                  title={collapsed ? item.label : undefined}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 group relative",
                     isActive
@@ -216,15 +221,17 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
           "hidden lg:flex lg:flex-col lg:border-r lg:h-screen lg:sticky lg:top-0 transition-all duration-300",
           collapsed ? "lg:w-[68px]" : "lg:w-64",
           isOrg
-            ? "org-sidebar bg-[hsl(222_47%_7%)] border-r border-border"
+            ? "org-sidebar bg-sidebar border-r border-border"
             : "glass"
         )}
-        style={{ borderLeftColor: `hsl(${accent.hue}, 70%, 55%)` } as React.CSSProperties}
+        // Role accent as a CSS variable — the single source consumed by the
+        // utilities below (logo chip). No raw inline colors: the .org-sidebar
+        // token block owns the surface, and light themes just work.
+        style={{ "--role-accent": `hsl(${accent.hue} 70% 55%)` } as React.CSSProperties}
       >
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
           <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white shrink-0"
-            style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--role-accent)] font-bold text-sm text-white shrink-0"
           >
             Z
           </div>
@@ -285,14 +292,14 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             aria-label="Navigation menu"
             className={cn(
               "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r",
-              isOrg ? "org-sidebar bg-[hsl(222_47%_7%)] border-r border-border" : "glass"
+              isOrg ? "org-sidebar bg-sidebar border-r border-border" : "glass"
             )}
+            style={{ "--role-accent": `hsl(${accent.hue} 70% 55%)` } as React.CSSProperties}
           >
             <div className="flex h-14 items-center justify-between border-b border-border px-6">
               <div className="flex items-center gap-2">
                 <div
-                  className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white"
-                  style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--role-accent)] font-bold text-sm text-white"
                 >
                   Z
                 </div>
@@ -342,6 +349,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sign Out</span>
             </Button>
+            <ThemePicker />
             <NotificationBell />
           </div>
         </header>

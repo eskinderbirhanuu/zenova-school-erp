@@ -84,11 +84,11 @@ export default function ParentDashboard() {
                 <div className="flex flex-1 flex-col sm:flex-row gap-4 sm:gap-8 sm:items-center">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1.5"><span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Attendance</span><span className="text-sm font-bold">{data.attendance_pct ?? 0}%</span></div>
-                    <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${data.attendance_pct ?? 0}%` }} /></div>
+                    <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-success transition-all duration-500" style={{ width: `${data.attendance_pct ?? 0}%` }} /></div>
                   </div>
                   <div className="flex items-center gap-6">
                     <div className="text-center"><p className="text-2xl font-bold">{data.class_code || data.class_name || "—"}</p><p className="text-xs text-muted-foreground">Class</p></div>
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600"><Flame className="h-4 w-4" /><span className="text-sm font-semibold">{data.attendance_pct ?? 0}</span><span className="text-xs">% attendance</span></div>
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-warning/10 text-warning"><Flame className="h-4 w-4" /><span className="text-sm font-semibold">{data.attendance_pct ?? 0}</span><span className="text-xs">% attendance</span></div>
                   </div>
                 </div>
               </div>

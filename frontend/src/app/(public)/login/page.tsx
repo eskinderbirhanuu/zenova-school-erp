@@ -3,11 +3,12 @@
 import { Suspense } from "react"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Mail, Lock, Eye, EyeOff, User, AlertCircle, Loader2, Building2, Fingerprint, ShieldCheck } from "lucide-react"
+import { Mail, Lock, Eye, EyeOff, User, AlertCircle, Building2, Fingerprint, ShieldCheck } from "lucide-react"
 import { Logo } from "@/components/branding"
 import { useAuth, type LoginResult } from "@/services/auth-context"
 import { MfaFlow } from "@/components/auth/mfa-flow"
 import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getApiUrl } from "@/lib/runtime-config"
 
@@ -170,12 +171,14 @@ function LoginForm() {
         <Card className="border border-border bg-card shadow-lg">
           <CardContent className="p-6">
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Mode Toggle */}
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted">
+              {/* Mode Toggle — radiogroup semantics (audit M6) */}
+              <div role="radiogroup" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted">
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={mode === "email"}
                   onClick={() => setMode("email")}
-                  className={`py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                  className={`py-2.5 px-4 rounded-md text-sm font-medium transition-all ${
                     mode === "email"
                       ? "bg-card text-foreground shadow-sm border border-border"
                       : "text-muted-foreground hover:text-foreground"
@@ -185,8 +188,10 @@ function LoginForm() {
                 </button>
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={mode === "employee"}
                   onClick={() => setMode("employee")}
-                  className={`py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                  className={`py-2.5 px-4 rounded-md text-sm font-medium transition-all ${
                     mode === "employee"
                       ? "bg-card text-foreground shadow-sm border border-border"
                       : "text-muted-foreground hover:text-foreground"
@@ -196,9 +201,9 @@ function LoginForm() {
                 </button>
               </div>
 
-              {/* Identifier Input */}
+              {/* Identifier Input — label programmatically associated (audit M6) */}
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground/80">
+                <label htmlFor="login-identifier" className="text-sm font-medium text-foreground/80">
                   {mode === "email" ? "Email Address" : "Employee ID"}
                 </label>
                 <div className="relative">
@@ -208,6 +213,7 @@ function LoginForm() {
                     <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
                   )}
                   <Input
+                    id="login-identifier"
                     type={mode === "email" ? "email" : "text"}
                     name="email"
                     placeholder={mode === "email" ? "you@school.com" : "ZNV-XXX-XXXX"}
@@ -221,10 +227,11 @@ function LoginForm() {
 
               {/* Password Input */}
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground/80">Password</label>
+                <label htmlFor="login-password" className="text-sm font-medium text-foreground/80">Password</label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
                   <Input
+                    id="login-password"
                     type={showPassword ? "text" : "password"}
                     name="password"
                     placeholder="Enter your password"
@@ -236,7 +243,7 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 text-muted-foreground hover:text-foreground transition-colors"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
@@ -254,21 +261,14 @@ function LoginForm() {
                 </div>
               )}
 
-              {/* Submit Button */}
-              <button
+              {/* Submit Button — shared Button (loading + aria-busy built in) */}
+              <Button
                 type="submit"
-                disabled={loading}
-                className="w-full h-11 px-4 bg-primary text-primary-foreground rounded-lg font-semibold shadow-sm hover:bg-primary/90 active:bg-primary/95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                loading={loading}
+                className="w-full h-11"
               >
-                {loading ? (
-                  <div className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Signing in...
-                  </div>
-                ) : (
-                  "Sign In"
-                )}
-              </button>
+                {loading ? "Signing in..." : "Sign In"}
+              </Button>
 
               {/* Passkey divider */}
               <div className="relative my-4">
@@ -280,31 +280,29 @@ function LoginForm() {
                 </div>
               </div>
 
-              {/* Passkey Login */}
-              <button
+              {/* Passkey Login — shared Button outline variant */}
+              <Button
                 type="button"
+                variant="outline"
+                loading={passkeyLoading}
                 onClick={handlePasskeyLogin}
-                disabled={passkeyLoading}
-                className="w-full h-11 px-4 border border-input bg-card text-foreground rounded-lg font-semibold hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full h-11"
               >
                 {passkeyLoading ? (
-                  <div className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Authenticating...
-                  </div>
+                  "Authenticating..."
                 ) : (
                   <>
                     <Fingerprint className="w-4 h-4" />
                     Sign in with Passkey
                   </>
                 )}
-              </button>
+              </Button>
 
               {/* Forgot Password */}
               <div className="text-center pt-1">
                 <a
                   href="/forgot-password"
-                  className="text-sm text-primary hover:text-primary/80 font-medium transition-colors"
+                  className="inline-flex items-center py-2 px-1 -my-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors"
                 >
                   Forgot your password?
                 </a>

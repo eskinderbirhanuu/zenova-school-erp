@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { waitForHydration } from "./helpers"
 
 test.describe("Authentication", () => {
   test("login page loads and shows email/password fields", async ({ page }) => {
@@ -11,6 +12,7 @@ test.describe("Authentication", () => {
 
   test("login with invalid credentials shows error", async ({ page }) => {
     await page.goto("/login")
+    await waitForHydration(page)
     await page.locator('input[name="email"]').fill("invalid@test.com")
     await page.locator('input[name="password"]').fill("wrongpassword")
     await page.getByRole("button", { name: "Sign In", exact: true }).click()

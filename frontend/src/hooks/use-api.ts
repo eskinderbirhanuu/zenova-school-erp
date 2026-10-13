@@ -11,10 +11,36 @@ export function unwrapPaginated<T>(data: unknown): T[] {
   return []
 }
 
+/**
+ * react-query's refetchInterval also accepts a function, which is how a caller
+ * polls until a terminal state ("keep checking while the payment is pending,
+ * stop once it settles") without managing its own setInterval.
+ */
+export type RefetchIntervalOption =
+  | number
+  | false
+  | ((query: { state: { data: any } }) => number | false | undefined)
+
+/**
+ * Retry predicate that skips 4xx: a 404/403/400 is a definitive answer, so
+ * retrying only delays the message the user needs (and the query spends that
+ * window in a data-less `pending` state). Transport/5xx failures still retry.
+ */
+export function retryUnlessClientError(failureCount: number, error: unknown): boolean {
+  const status = (error as { response?: { status?: number } } | undefined)?.response?.status
+  if (typeof status === "number" && status >= 400 && status < 500) return false
+  return failureCount < 2
+}
+
 export function useApiQuery<TData = unknown>(
   key: unknown[],
   fetcher: () => Promise<AxiosResponse<TData> | TData>,
-  options?: { enabled?: boolean; staleTime?: number; refetchInterval?: number },
+  options?: {
+    enabled?: boolean
+    staleTime?: number
+    refetchInterval?: RefetchIntervalOption
+    retry?: number | boolean | ((failureCount: number, error: unknown) => boolean)
+  },
 ) {
   return useQuery({
     queryKey: key,
@@ -25,6 +51,7 @@ export function useApiQuery<TData = unknown>(
     enabled: options?.enabled,
     staleTime: options?.staleTime ?? 30 * 1000,
     refetchInterval: options?.refetchInterval,
+    retry: options?.retry,
   })
 }
 

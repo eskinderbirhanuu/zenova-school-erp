@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, JetBrains_Mono } from "next/font/google"
+import { Inter, JetBrains_Mono, Noto_Sans_Ethiopic } from "next/font/google"
 import Script from "next/script"
 import { Providers } from "@/services/providers"
 import { AuthProvider } from "@/services/auth-context"
@@ -18,6 +18,13 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
+  display: "swap",
+})
+// Ethiopic subset only — Amharic text across the admin pages must render with
+// correct shapes (and offline-safe) instead of system-fallback tofu boxes.
+const notoEthiopic = Noto_Sans_Ethiopic({
+  subsets: ["ethiopic"],
+  variable: "--font-noto-ethiopic",
   display: "swap",
 })
 
@@ -40,15 +47,26 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "ZENOVA - Smart School Management",
-    description: "Enterprise School Management Platform",
+    description: "Enterprise School Management Platform - Finance, HR, Academic & More",
     type: "website",
   },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${notoEthiopic.variable}`} suppressHydrationWarning>
       <head>
+        {/* Apply the saved ZENOVA theme before paint (no flash). Theme ids map
+            to `theme-<id>` classes on <html>; dark themes also get `.dark` to
+            drive the dark token block. Legacy "light"/"dark" values are
+            migrated to "day"/"night". The surface style (second appearance
+            axis) maps to a `surface-<id>` class; the default "flat" needs no
+            CSS. Mirrors hooks/use-theme.ts. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var IDS=['day','night','sky','ocean','mint','forest','glass','aurora'];var DARK={night:1,ocean:1,forest:1,glass:1};var SURFS=['flat','glass','clay','neumorph','skeuo'];var t=localStorage.getItem('erp_theme');if(t==='light')t='day';else if(t==='dark')t='night';if(IDS.indexOf(t)<0){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day';}var s=localStorage.getItem('erp_surface');if(SURFS.indexOf(s)<0)s='flat';var r=document.documentElement;for(var i=0;i<8;i++){r.classList.remove('theme-'+IDS[i]);}r.classList.add('theme-'+t);r.classList.toggle('dark',!!DARK[t]);for(i=0;i<SURFS.length;i++){r.classList.remove('surface-'+SURFS[i]);}r.classList.add('surface-'+s);}catch(e){}})();`,
+          }}
+        />
         <Script
           src="/runtime-config.js"
           strategy="beforeInteractive"
