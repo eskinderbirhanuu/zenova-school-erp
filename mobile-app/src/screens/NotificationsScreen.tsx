@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { Text, View } from "react-native"
 import PortalScreen, {
   LoadingState,
   ErrorState,
   FreshnessBadge,
   SectionCard,
 } from "../components/PortalScreen"
+import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchNotifications,
@@ -18,6 +19,7 @@ import {
 } from "../services/notifications"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { space, type as typeScale } from "../theme/tokens"
 import { createThemedStyles } from "../theme/theme"
 
 interface NotificationsScreenProps {
@@ -103,31 +105,35 @@ export default function NotificationsScreen({
   return (
     <PortalScreen theme={theme} title={t("featureMessages")} onBack={onBack}>
       <View style={styles.tabs}>
-        <Pressable
+        <TapPressable
+          label={t("notifications")}
+          selected={tab === "notifications"}
           onPress={() => setTab("notifications")}
           style={[styles.tab, tab === "notifications" && { backgroundColor: theme.primary }]}
         >
           <Text style={[styles.tabText, tab === "notifications" && styles.tabTextActive]}>
             {t("notifications")}
           </Text>
-        </Pressable>
-        <Pressable
+        </TapPressable>
+        <TapPressable
+          label={t("messages")}
+          selected={tab === "messages"}
           onPress={() => setTab("messages")}
           style={[styles.tab, tab === "messages" && { backgroundColor: theme.primary }]}
         >
           <Text style={[styles.tabText, tab === "messages" && styles.tabTextActive]}>
             {t("messages")}
           </Text>
-        </Pressable>
+        </TapPressable>
       </View>
 
       {tab === "notifications" ? (
         <>
           <FreshnessBadge freshness={notifications.freshness} />
           {notifications.data && notifItems.length > 0 ? (
-            <Pressable onPress={handleMarkAllRead} style={styles.markAll}>
+            <TapPressable label={t("markAllRead")} onPress={handleMarkAllRead} style={styles.markAll}>
               <Text style={styles.markAllText}>{t("markAllRead")}</Text>
-            </Pressable>
+            </TapPressable>
           ) : null}
           {notifications.loading && !notifications.data ? <LoadingState /> : null}
           {notifications.error && !notifications.data ? (
@@ -139,7 +145,7 @@ export default function NotificationsScreen({
             </SectionCard>
           ) : null}
           {notifItems.map((n) => (
-            <Pressable key={n.id} onPress={() => handleMarkNotificationRead(n)}>
+            <TapPressable key={n.id} label={n.title} onPress={() => handleMarkNotificationRead(n)}>
               <SectionCard>
                 <View style={styles.row}>
                   <Text style={[styles.title, !n.is_read && styles.unreadTitle]}>{n.title}</Text>
@@ -150,7 +156,7 @@ export default function NotificationsScreen({
                   {n.created_at ? `${n.created_at.slice(0, 10)} ${n.created_at.slice(11, 16)}` : ""}
                 </Text>
               </SectionCard>
-            </Pressable>
+            </TapPressable>
           ))}
         </>
       ) : (
@@ -166,7 +172,7 @@ export default function NotificationsScreen({
             </SectionCard>
           ) : null}
           {messageItems.map((m) => (
-            <Pressable key={m.id} onPress={() => handleMarkMessageRead(m)}>
+            <TapPressable key={m.id} label={m.subject} onPress={() => handleMarkMessageRead(m)}>
               <SectionCard>
                 <View style={styles.row}>
                   <Text style={[styles.title, !m.is_read && styles.unreadTitle]}>{m.subject}</Text>
@@ -178,7 +184,7 @@ export default function NotificationsScreen({
                   {m.created_at ? `${m.created_at.slice(0, 10)} ${m.created_at.slice(11, 16)}` : ""}
                 </Text>
               </SectionCard>
-            </Pressable>
+            </TapPressable>
           ))}
         </>
       )}
@@ -187,23 +193,28 @@ export default function NotificationsScreen({
 }
 
 const styles = createThemedStyles({
-  tabs: { flexDirection: "row", gap: 8, marginBottom: 14 },
+  tabs: { flexDirection: "row", gap: 8, marginBottom: space.md },
   tab: {
     flex: 1,
     backgroundColor: "rgba(255,255,255,0.15)",
     borderRadius: 10,
-    paddingVertical: 10,
+    paddingVertical: space.sm,
     alignItems: "center",
   },
-  tabText: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  tabTextActive: { color: "#fff", fontWeight: "800" },
-  markAll: { alignSelf: "flex-start", marginBottom: 10 },
-  markAllText: { color: "#fff", fontSize: 13, fontWeight: "600", textDecorationLine: "underline" },
+  tabText: { ...typeScale.label, color: colors.textOnDark },
+  tabTextActive: { color: colors.textOnDark, fontWeight: "800" },
+  markAll: { alignSelf: "flex-start", marginBottom: space.sm },
+  markAllText: {
+    ...typeScale.caption,
+    fontWeight: "600",
+    color: colors.textOnDark,
+    textDecorationLine: "underline",
+  },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { fontSize: 15, fontWeight: "800", color: colors.textPrimary, flexShrink: 1 },
+  title: { ...typeScale.label, fontWeight: "800", color: colors.textPrimary, flexShrink: 1 },
   unreadTitle: { fontWeight: "900" },
-  content: { fontSize: 13, color: colors.textSecondary, marginTop: 6, lineHeight: 19 },
-  date: { fontSize: 11, color: colors.textSecondary, marginTop: 8 },
+  content: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs, lineHeight: 19 },
+  date: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  empty: { fontSize: 13, color: colors.textSecondary, paddingVertical: 6 },
+  empty: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, paddingVertical: space.xs },
 })

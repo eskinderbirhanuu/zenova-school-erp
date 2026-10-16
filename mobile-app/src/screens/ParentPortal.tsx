@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react"
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import { StyleSheet, Text, TextInput, View } from "react-native"
 import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchParentDashboard,
@@ -13,6 +14,7 @@ import {
 } from "../services/parent"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { space, type as typeScale } from "../theme/tokens"
 import { SessionExpiredError } from "../services/api"
 import { createThemedStyles } from "../theme/theme"
 
@@ -172,9 +174,9 @@ function ParentView({
 
 function Tab({ active, label, onPress }: { active?: boolean; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
+    <TapPressable label={label} selected={active} onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
       <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-    </Pressable>
+    </TapPressable>
   )
 }
 
@@ -216,9 +218,9 @@ function ChildCard({
       ) : (
         <Text style={styles.empty}>{t("noFees")}</Text>
       )}
-      <Pressable onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
+      <TapPressable label={t("payNow")} onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
         <Text style={styles.payButtonText}>{t("payNow")}</Text>
-      </Pressable>
+      </TapPressable>
     </SectionCard>
   )
 }
@@ -265,9 +267,9 @@ function InvoicesView({
               <Text style={styles.feeLabel}>{t("status")}</Text>
               <Text style={styles.statusText}>{inv.status}</Text>
             </View>
-            <Pressable onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
+            <TapPressable label={t("payNow")} onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
               <Text style={styles.payButtonText}>{t("payNow")}</Text>
-            </Pressable>
+            </TapPressable>
           </SectionCard>
         ))
       )}
@@ -354,13 +356,14 @@ export function PayFlow({ schoolUrl, theme, onDone }: { schoolUrl: string; theme
       <TextInputField label={t("amount")} value={amount} onChangeText={setAmount} keyboardType="numeric" />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {message ? <Text style={styles.success}>{message}</Text> : null}
-      <Pressable
+      <TapPressable
+        label={busy ? t("paying") : t("payNow")}
         onPress={pay}
         disabled={busy || !amount || !invoiceId}
         style={({ pressed }) => [styles.payButton, { backgroundColor: theme.primary }, (busy || !amount || !invoiceId || pressed) && styles.dim]}
       >
         <Text style={styles.payButtonText}>{busy ? t("paying") : t("payNow")}</Text>
-      </Pressable>
+      </TapPressable>
     </SectionCard>
   )
 }
@@ -379,16 +382,18 @@ function TextInputField({
   return (
     <View style={styles.inputRow}>
       <Text style={styles.inputLabel}>{label}</Text>
-      <TextInputStyled value={value} onChangeText={onChangeText} keyboardType={keyboardType} />
+      <TextInputStyled label={label} value={value} onChangeText={onChangeText} keyboardType={keyboardType} />
     </View>
   )
 }
 
 function TextInputStyled({
+  label,
   value,
   onChangeText,
   keyboardType,
 }: {
+  label: string
   value: string
   onChangeText: (v: string) => void
   keyboardType?: "numeric"
@@ -399,6 +404,7 @@ function TextInputStyled({
       value={value}
       onChangeText={onChangeText}
       keyboardType={keyboardType ?? "default"}
+      accessibilityLabel={label}
       placeholderTextColor={colors.textSecondary}
       autoCapitalize="none"
       autoCorrect={false}
@@ -434,49 +440,49 @@ const styles = createThemedStyles({
     backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 12,
     padding: 4,
-    marginBottom: 14,
+    marginBottom: space.md,
   },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center" },
+  tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
   tabActive: { backgroundColor: "rgba(255,255,255,0.92)" },
-  tabText: { fontSize: 13, fontWeight: "600", color: "rgba(255,255,255,0.9)" },
+  tabText: { ...typeScale.label, color: "rgba(255,255,255,0.9)" },
   tabTextActive: { color: colors.textPrimary },
-  childName: { fontSize: 16, fontWeight: "800", color: colors.textPrimary },
-  childMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  statRow: { flexDirection: "row", marginTop: 10, gap: 8 },
-  stat: { flex: 1, backgroundColor: "#F3F4F6", borderRadius: 10, padding: 8, alignItems: "center" },
-  statValue: { fontSize: 15, fontWeight: "800", color: colors.textPrimary },
-  statLabel: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
-  feesList: { marginTop: 10, gap: 6 },
+  childName: { ...typeScale.bodyStrong, fontWeight: "800", color: colors.textPrimary },
+  childMeta: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
+  statRow: { flexDirection: "row", marginTop: space.sm, gap: 8 },
+  stat: { flex: 1, backgroundColor: colors.sunken, borderRadius: 10, padding: 8, alignItems: "center" },
+  statValue: { ...typeScale.data, fontWeight: "800", color: colors.textPrimary },
+  statLabel: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
+  feesList: { marginTop: space.sm, gap: space.xs },
   feeRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginVertical: 2 },
-  feeLabel: { fontSize: 13, color: colors.textPrimary, flex: 1 },
-  feeAmount: { fontSize: 13, fontWeight: "700", color: colors.textPrimary },
-  empty: { fontSize: 13, color: colors.textSecondary, paddingVertical: 6 },
+  feeLabel: { ...typeScale.caption, color: colors.textPrimary, flex: 1 },
+  feeAmount: { ...typeScale.label, color: colors.textPrimary },
+  empty: { ...typeScale.caption, color: colors.textSecondary, paddingVertical: space.xs },
   payButton: {
     backgroundColor: colors.primary,
     borderRadius: 10,
-    paddingVertical: 11,
+    paddingVertical: space.md,
     alignItems: "center",
     marginTop: 12,
   },
-  payButtonText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  payButtonText: { ...typeScale.label, color: colors.textOnDark },
   dim: { opacity: 0.6 },
-  summaryRow: { flexDirection: "row", gap: 10, marginBottom: 12 },
-  summaryBox: { flex: 1, backgroundColor: "rgba(255,255,255,0.96)", borderRadius: 14, padding: 14 },
-  summaryValue: { fontSize: 18, fontWeight: "800", color: colors.textPrimary },
-  summaryLabel: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
-  statusText: { fontSize: 13, fontWeight: "700", color: colors.warning, textTransform: "capitalize" },
-  inputRow: { marginBottom: 10 },
-  inputLabel: { fontSize: 12, fontWeight: "600", color: colors.textSecondary, marginBottom: 4 },
+  summaryRow: { flexDirection: "row", gap: space.sm, marginBottom: 12 },
+  summaryBox: { flex: 1, backgroundColor: "rgba(255,255,255,0.96)", borderRadius: 14, padding: space.md },
+  summaryValue: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary },
+  summaryLabel: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
+  statusText: { ...typeScale.label, color: colors.warning, textTransform: "capitalize" },
+  inputRow: { marginBottom: space.sm },
+  inputLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginBottom: 4 },
   input: {
+    ...typeScale.body,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 15,
+    paddingVertical: space.md,
     color: colors.textPrimary,
   },
-  error: { color: colors.error, fontSize: 13, marginTop: 6 },
-  success: { color: colors.success, fontSize: 13, marginTop: 6, fontWeight: "700" },
+  error: { ...typeScale.caption, color: colors.error, marginTop: space.xs },
+  success: { ...typeScale.label, color: colors.success, marginTop: space.xs },
 })

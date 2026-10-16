@@ -1,23 +1,56 @@
-export const colors = {
-  background: "#0B0F1A",
-  surface: "#FFFFFF",
-  surfaceDark: "#111827",
-  primary: "#6366F1",
-  secondary: "#8B5CF6",
-  accent: "#EC4899",
-  warning: "#F59E0B",
-  textPrimary: "#0B0F1A",
-  textSecondary: "#6B7280",
-  textOnDark: "#FFFFFF",
-  textMutedDark: "rgba(255,255,255,0.55)",
-  border: "#E5E7EB",
-  borderDark: "rgba(255,255,255,0.10)",
-  error: "#EF4444",
-  success: "#10B981",
-  chipBg: "rgba(255,255,255,0.10)",
-} as const;
+import {
+  contrastRatio,
+  isHex,
+  mixHex,
+  palette,
+  readableOn,
+  type Scheme,
+} from "./tokens.ts"
 
-export const gradientColors = ["#6366F1", "#8B5CF6", "#EC4899", "#F59E0B"] as const;
+/**
+ * Legacy colour aliases, now derived from the token palette so they can never
+ * drift from the design language. Screens are being migrated to read roles from
+ * `useTheme()` directly; these keys keep the un-migrated ones compiling with
+ * correct values in the meantime.
+ */
+export const colors = {
+  background: palette.light.canvas,
+  surface: palette.light.surface,
+  surfaceDark: palette.light.elevated,
+  primary: palette.light.accent,
+  secondary: "#0F4C97",
+  accent: "#2C74E0",
+  warning: palette.light.warning,
+  textPrimary: palette.light.text,
+  textSecondary: palette.light.textMuted,
+  textOnDark: palette.light.brandBandText,
+  textMutedDark: "rgba(255,255,255,0.55)",
+  border: palette.light.border,
+  borderDark: "rgba(255,255,255,0.10)",
+  error: palette.light.danger,
+  success: palette.light.success,
+  chipBg: "rgba(255,255,255,0.10)",
+  /** Text/icon tints drawn on the brand band (light → strong). */
+  onBand: "rgba(255,255,255,0.9)",
+  onBandSoft: "rgba(255,255,255,0.82)",
+  onBandMuted: "rgba(255,255,255,0.72)",
+  onBandFaint: "rgba(255,255,255,0.5)",
+  onBandGhost: "rgba(255,255,255,0.35)",
+  /** Translucent band chrome: wells, borders, chips, warning chip. */
+  bandWell: "rgba(255,255,255,0.06)",
+  bandBorder: "rgba(255,255,255,0.12)",
+  bandBorderStrong: "rgba(255,255,255,0.18)",
+  bandWarningChip: "rgba(245,158,11,0.35)",
+  /** Softer band text (subtitles under the header title). */
+  bandTextSoft: "rgba(255,255,255,0.78)",
+  /** Recessed background for segmented wells on a light card. */
+  sunken: mixHex(palette.light.surface, "#000000", 0.06),
+  /** Always-dark regions (camera wells) — correct in both schemes. */
+  black: "#000000",
+} as const
+
+/** The default brand band — one blue family, deep to light. No rainbow stops. */
+export const gradientColors = [palette.light.brandBand, colors.secondary, colors.primary, colors.accent] as const
 
 export interface SchoolBranding {
   logo_url?: string | null
@@ -28,73 +61,91 @@ export interface SchoolBranding {
 }
 
 export interface SchoolTheme {
+  /** Brand accent as supplied (or the ZENOVA default). */
   primary: string
   secondary: string
   accent: string
+  /** Text/icon colour to use **on** `primary` — contrast-checked for WCAG AA. */
+  primaryText: string
+  /** `primary` darkened until it is readable **on** a card surface. */
+  primaryOnSurface: string
   logoUrl: string | null
   tagline: string | null
+  /** Four-stop brand band, always one colour family (calm by construction). */
   gradient: [string, string, string, string]
 }
 
-function isHexColor(value: string | null | undefined): value is string {
-  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim())
-}
-
 /**
- * Relative luminance (0..1). Used to guarantee WCAG contrast for button text.
+ * Darken a colour until it reads as text/icons on a light card surface.
+ * A brand colour that is already readable is returned unchanged.
  */
-function luminance(hex: string): number {
-  const raw = hex.replace("#", "")
-  const r = parseInt(raw.slice(0, 2), 16) / 255
-  const g = parseInt(raw.slice(2, 4), 16) / 255
-  const b = parseInt(raw.slice(4, 6), 16) / 255
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+export function readableAccentOn(hex: string, surface: string, minimum = 4.5): string {
+  if (!isHex(hex)) return hex
+  let candidate = hex
+  for (let step = 0; step < 12 && contrastRatio(candidate, surface) < minimum; step += 1) {
+    candidate = mixHex(candidate, "#000000", 0.18)
+  }
+  return candidate
 }
 
-/**
- * White text on `color` must reach 4.5:1 (WCAG AA) for normal text.
- */
-function hasWhiteTextContrast(hex: string): boolean {
-  const l = luminance(hex)
-  return (1.05 / (l + 0.05)) >= 4.5
+/** One-family brand band derived from the school's accents. */
+export function brandBandFor(primary: string, accent: string): [string, string, string, string] {
+  const base = isHex(primary) ? primary : palette.light.accent
+  const tip = isHex(accent) ? accent : palette.light.accent
+  return [
+    mixHex(base, "#000000", 0.42),
+    mixHex(base, "#000000", 0.18),
+    base,
+    mixHex(tip, "#FFFFFF", 0.12),
+  ]
 }
 
-export function defaultTheme(): SchoolTheme {
+export function defaultTheme(scheme: Scheme = "light"): SchoolTheme {
+  const surface = palette[scheme].surface
+  const primary = palette[scheme].accent
   return {
-    primary: colors.primary,
-    secondary: colors.secondary,
-    accent: colors.accent,
+    primary,
+    secondary: scheme === "light" ? colors.secondary : "#3F7FD1",
+    accent: scheme === "light" ? colors.accent : "#8FBAFF",
+    primaryText: palette[scheme].accentText,
+    primaryOnSurface: readableAccentOn(primary, surface),
     logoUrl: null,
     tagline: null,
-    gradient: [...gradientColors] as [string, string, string, string],
+    gradient: brandBandFor(primary, scheme === "light" ? colors.accent : "#8FBAFF"),
   }
 }
 
 /**
- * Build a school-branded theme. Invalid or low-contrast colors fall back to the
- * ZENOVA defaults so arbitrary school branding can never break usability.
+ * Build a school-branded theme.
+ *
+ * Every supplied colour is validated as a hex literal; anything malformed falls
+ * back to ZENOVA defaults. Readability is guaranteed **by construction** rather
+ * than by rejecting a school's brand: the text colour placed on top of the
+ * brand (`primaryText`) and the accent variant used on card surfaces
+ * (`primaryOnSurface`) are both computed to clear WCAG AA against what they sit
+ * on, so an arbitrary school palette can never produce unreadable UI.
  */
-export function themeFromBranding(branding: SchoolBranding | null | undefined): SchoolTheme {
-  const theme = defaultTheme()
+export function themeFromBranding(
+  branding: SchoolBranding | null | undefined,
+  scheme: Scheme = "light",
+): SchoolTheme {
+  const theme = defaultTheme(scheme)
   if (!branding) return theme
 
+  const surface = palette[scheme].surface
   const candidate = {
-    primary: isHexColor(branding.primary_color) ? branding.primary_color.trim() : null,
-    secondary: isHexColor(branding.secondary_color) ? branding.secondary_color.trim() : null,
-    accent: isHexColor(branding.accent_color) ? branding.accent_color.trim() : null,
+    primary: isHex(branding.primary_color) ? branding.primary_color.trim() : null,
+    secondary: isHex(branding.secondary_color) ? branding.secondary_color.trim() : null,
+    accent: isHex(branding.accent_color) ? branding.accent_color.trim() : null,
   }
 
-  if (candidate.primary && hasWhiteTextContrast(candidate.primary)) theme.primary = candidate.primary
+  if (candidate.primary) theme.primary = candidate.primary
   if (candidate.secondary) theme.secondary = candidate.secondary
   if (candidate.accent) theme.accent = candidate.accent
 
-  theme.gradient = [
-    theme.primary,
-    theme.secondary,
-    theme.accent,
-    theme.accent,
-  ]
+  theme.primaryText = readableOn(theme.primary)
+  theme.primaryOnSurface = readableAccentOn(theme.primary, surface)
+  theme.gradient = brandBandFor(theme.primary, theme.accent)
 
   theme.logoUrl = branding.logo_url && branding.logo_url.length > 0 ? branding.logo_url : null
   theme.tagline = branding.tagline && branding.tagline.length > 0 ? branding.tagline : null

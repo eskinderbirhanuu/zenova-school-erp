@@ -15,6 +15,14 @@ export interface ResolvedSchool {
     tagline?: string | null
   }
   features: Record<string, boolean>
+  /**
+   * Licence state as the Control Center sees it. A school whose licence is
+   * suspended, revoked or expired cannot serve anyone, so the app must not walk
+   * a parent into a login that will fail on every call.
+   */
+  license_status?: string | null
+  locked?: boolean
+  lock_message?: string | null
 }
 
 export interface ResolveResult {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { FlatList, StyleSheet, Text, View } from "react-native"
 import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchTeacherSubjects,
@@ -23,6 +24,7 @@ import { colors, type SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
 import QrScanScreen, { type MarkOutcome } from "./QrScanScreen"
 import type { ScannedStudent } from "../services/qr"
+import { space, type as typeScale } from "../theme/tokens"
 import { createThemedStyles } from "../theme/theme"
 
 interface TeacherPortalProps {
@@ -247,10 +249,9 @@ export default function TeacherPortal({
 
   return (
     <PortalScreen theme={theme} title={title} onBack={onBack}>
-      <Pressable
+      <TapPressable
+        label={t("recheckConnection")}
         onPress={probeConnection}
-        accessibilityRole="button"
-        accessibilityLabel={t("recheckConnection")}
         style={({ pressed }) => [styles.connectionRow, pressed && styles.dim]}
       >
         <View
@@ -264,9 +265,13 @@ export default function TeacherPortal({
           {t(connectionLabelKey(connection) as TKey)}
         </Text>
         <Text style={styles.connectionAction}>{t("recheckConnection")}</Text>
-      </Pressable>
+      </TapPressable>
       {pendingCount > 0 ? (
-        <Pressable onPress={syncNow} style={({ pressed }) => [styles.syncBanner, pressed && styles.dim]}>
+        <TapPressable
+          label={syncing ? t("syncing") : t("queuedItems").replace("{count}", String(pendingCount))}
+          onPress={syncNow}
+          style={({ pressed }) => [styles.syncBanner, pressed && styles.dim]}
+        >
           <Text style={styles.syncBannerText}>
             {syncing
               ? t("syncing")
@@ -282,7 +287,7 @@ export default function TeacherPortal({
               {t("queueFailed").replace("{reason}", queueError)}
             </Text>
           ) : null}
-        </Pressable>
+        </TapPressable>
       ) : null}
       <View style={styles.tabs}>
         <Tab active={view === "subjects"} label={t("mySubjects")} onPress={() => setView("subjects")} />
@@ -370,11 +375,11 @@ function useMemoSections(timetable: TimetableEntry[] | null, subjectId: string):
 
 function Tab({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
+    <TapPressable label={label} selected={active} onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
       <Text style={[styles.tabText, active && styles.tabTextActive]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </TapPressable>
   )
 }
 
@@ -428,17 +433,23 @@ function SubjectPicker({
   return (
     <View style={styles.chips}>
       <Text style={styles.chipLabel}>{t("selectSubject")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        {subjects.map((s) => (
-          <Pressable
-            key={s.id}
+      <FlatList
+        horizontal
+        data={subjects}
+        keyExtractor={(s) => s.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsRow}
+        renderItem={({ item: s }) => (
+          <TapPressable
+            label={s.name}
+            selected={subjectId === s.id}
             onPress={() => onSubject(s.id)}
             style={[styles.chip, subjectId === s.id && styles.chipActive]}
           >
             <Text style={[styles.chipText, subjectId === s.id && styles.chipTextActive]}>{s.name}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+          </TapPressable>
+        )}
+      />
     </View>
   )
 }
@@ -457,20 +468,33 @@ function SectionPicker({
   return (
     <View style={styles.chips}>
       <Text style={styles.chipLabel}>{t("filterSection")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        <Pressable onPress={() => onSection("")} style={[styles.chip, !sectionId && styles.chipActive]}>
-          <Text style={[styles.chipText, !sectionId && styles.chipTextActive]}>{t("allSections")}</Text>
-        </Pressable>
-        {sections.map((s) => (
-          <Pressable
-            key={s.id}
+      <FlatList
+        horizontal
+        data={sections}
+        keyExtractor={(s) => s.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsRow}
+        ListHeaderComponent={
+          <TapPressable
+            label={t("allSections")}
+            selected={!sectionId}
+            onPress={() => onSection("")}
+            style={[styles.chip, !sectionId && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, !sectionId && styles.chipTextActive]}>{t("allSections")}</Text>
+          </TapPressable>
+        }
+        renderItem={({ item: s }) => (
+          <TapPressable
+            label={s.name}
+            selected={sectionId === s.id}
             onPress={() => onSection(s.id)}
             style={[styles.chip, sectionId === s.id && styles.chipActive]}
           >
             <Text style={[styles.chipText, sectionId === s.id && styles.chipTextActive]}>{s.name}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+          </TapPressable>
+        )}
+      />
     </View>
   )
 }
@@ -708,20 +732,30 @@ function AttendanceView({
       <SubjectPicker subjects={subjects} subjectId={subjectId} onSubject={onSubject} />
       <SectionPicker sections={sections} sectionId={sectionId} onSection={onSection} />
       <View style={styles.modeRow}>
-        <Pressable onPress={() => setMode("mark")} style={[styles.modeChip, mode === "mark" && styles.modeChipActive]}>
+        <TapPressable
+          label={t("markMode")}
+          selected={mode === "mark"}
+          onPress={() => setMode("mark")}
+          style={[styles.modeChip, mode === "mark" && styles.modeChipActive]}
+        >
           <Text style={[styles.modeChipText, mode === "mark" && styles.modeChipTextActive]}>{t("markMode")}</Text>
-        </Pressable>
-        <Pressable onPress={() => setMode("fix")} style={[styles.modeChip, mode === "fix" && styles.modeChipActive]}>
+        </TapPressable>
+        <TapPressable
+          label={t("fixMode")}
+          selected={mode === "fix"}
+          onPress={() => setMode("fix")}
+          style={[styles.modeChip, mode === "fix" && styles.modeChipActive]}
+        >
           <Text style={[styles.modeChipText, mode === "fix" && styles.modeChipTextActive]}>{t("fixMode")}</Text>
-        </Pressable>
-        <Pressable
-          onPress={onScan}
-          accessibilityRole="button"
+        </TapPressable>
+        <TapPressable
+          label={t("scanTitle")}
           accessibilityHint={t("scanFrameHint")}
+          onPress={onScan}
           style={[styles.modeChip, styles.scanChip]}
         >
           <Text style={[styles.modeChipText, styles.scanChipText]}>{t("scanTitle")}</Text>
-        </Pressable>
+        </TapPressable>
       </View>
       {mode === "fix" ? (
         <FixMarksView
@@ -757,13 +791,14 @@ function AttendanceView({
                 ))}
                 {error ? <Text style={styles.error}>{error}</Text> : null}
                 {message ? <Text style={styles.success}>{message}</Text> : null}
-                <Pressable
+                <TapPressable
+                  label={t("saveAttendance")}
                   onPress={save}
                   disabled={busy}
                   style={({ pressed }) => [styles.button, { backgroundColor: colors.primary }, (busy || pressed) && styles.dim]}
                 >
                   <Text style={styles.buttonText}>{busy ? t("syncing") : t("saveAttendance")}</Text>
-                </Pressable>
+                </TapPressable>
               </>
             )
           ) : null}
@@ -826,13 +861,15 @@ function StatusRow({ studentId, value, onChange }: { studentId: string; value: s
   return (
     <View style={styles.statusRow}>
       {options.map((o) => (
-        <Pressable
+        <TapPressable
           key={o.key}
+          label={o.label}
+          selected={value === o.key}
           onPress={() => onChange(o.key)}
           style={[styles.statusChip, value === o.key && styles.statusChipActive]}
         >
           <Text style={[styles.statusText, value === o.key && styles.statusTextActive]}>{o.label}</Text>
-        </Pressable>
+        </TapPressable>
       ))}
     </View>
   )
@@ -925,20 +962,20 @@ const styles = createThemedStyles({
     backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 12,
     padding: 4,
-    marginBottom: 14,
+    marginBottom: space.md,
   },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center" },
+  tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
   tabActive: { backgroundColor: "rgba(255,255,255,0.92)" },
-  tabText: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.9)" },
+  tabText: { ...typeScale.caption, fontWeight: "600", color: colors.onBand },
   tabTextActive: { color: colors.textPrimary },
   syncBanner: {
     backgroundColor: "rgba(245,158,11,0.92)",
     borderRadius: 10,
-    padding: 10,
-    marginBottom: 10,
+    padding: space.sm,
+    marginBottom: space.sm,
     alignItems: "center",
   },
-  syncBannerDetail: { fontSize: 12, color: "#fff", opacity: 0.9, marginTop: 4 },
+  syncBannerDetail: { ...typeScale.caption, fontWeight: "400", color: colors.textOnDark, opacity: 0.9, marginTop: 4 },
   connectionRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -947,68 +984,68 @@ const styles = createThemedStyles({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    marginBottom: 10,
+    marginBottom: space.sm,
   },
   connectionDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.success },
   connectionDotOffline: { backgroundColor: colors.error },
   connectionDotChecking: { backgroundColor: colors.warning },
-  connectionText: { color: "#fff", fontSize: 13, fontWeight: "700", flexShrink: 1 },
-  connectionAction: { color: "rgba(255,255,255,0.85)", fontSize: 12, marginLeft: "auto" },
-  syncBannerText: { color: "#1F2937", fontSize: 13, fontWeight: "700" },
-  name: { fontSize: 16, fontWeight: "800", color: colors.textPrimary },
-  meta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  empty: { fontSize: 13, color: colors.textSecondary, paddingVertical: 6 },
-  chips: { marginBottom: 10 },
-  chipLabel: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.9)", marginBottom: 6 },
+  connectionText: { ...typeScale.caption, fontWeight: "700", color: colors.textOnDark, flexShrink: 1 },
+  connectionAction: { ...typeScale.caption, fontWeight: "400", color: colors.onBandSoft, marginLeft: "auto" },
+  syncBannerText: { ...typeScale.caption, fontWeight: "700", color: colors.textPrimary },
+  name: { ...typeScale.body, fontWeight: "800", color: colors.textPrimary },
+  meta: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 2 },
+  empty: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, paddingVertical: space.xs },
+  chips: { marginBottom: space.sm },
+  chipLabel: { ...typeScale.caption, fontWeight: "600", color: colors.onBand, marginBottom: space.xs },
   chipsRow: { gap: 8, paddingRight: 8 },
   chip: {
     backgroundColor: "rgba(255,255,255,0.9)",
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: space.xs,
   },
   chipActive: { backgroundColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: "600", color: colors.textPrimary },
-  chipTextActive: { color: "#fff" },
+  chipText: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary },
+  chipTextActive: { color: colors.textOnDark },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
-  time: { fontSize: 12, fontWeight: "700", color: colors.textSecondary, width: 58 },
-  subject: { fontSize: 14, color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
-  room: { fontSize: 12, color: colors.textSecondary },
-  statusRow: { flexDirection: "row", gap: 6, marginTop: 10, flexWrap: "wrap" },
-  modeRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
+  time: { ...typeScale.caption, fontWeight: "700", color: colors.textSecondary, width: 58 },
+  subject: { ...typeScale.label, fontWeight: "400", color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
+  room: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
+  statusRow: { flexDirection: "row", gap: space.xs, marginTop: space.sm, flexWrap: "wrap" },
+  modeRow: { flexDirection: "row", gap: 8, marginBottom: space.sm },
   modeChip: {
     backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
-  modeChipActive: { backgroundColor: "#fff" },
-  modeChipText: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.95)" },
+  modeChipActive: { backgroundColor: "rgba(255,255,255,0.92)" },
+  modeChipText: { ...typeScale.caption, fontWeight: "600", color: colors.onBand },
   modeChipTextActive: { color: colors.textPrimary },
   scanChip: { borderWidth: 1, borderColor: "rgba(255,255,255,0.65)" },
-  scanChipText: { color: "#FFFFFF" },
+  scanChipText: { color: colors.textOnDark },
   statusChip: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.surface,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
   },
   statusChipActive: { backgroundColor: colors.primary },
-  statusText: { fontSize: 12, color: colors.textSecondary },
-  statusTextActive: { color: "#fff", fontWeight: "700" },
+  statusText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
+  statusTextActive: { color: colors.textOnDark, fontWeight: "700" },
   button: {
     borderRadius: 12,
-    paddingVertical: 14,
+    paddingVertical: space.md,
     alignItems: "center",
     marginTop: 12,
   },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  error: { color: colors.error, fontSize: 13, marginTop: 8 },
-  success: { color: colors.success, fontSize: 13, marginTop: 8, fontWeight: "700" },
+  buttonText: { ...typeScale.bodyStrong, color: colors.textOnDark },
+  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginTop: 8 },
+  success: { ...typeScale.caption, fontWeight: "700", color: colors.success, marginTop: 8 },
   dim: { opacity: 0.7 },
-  marksheetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 4, gap: 6 },
-  marksheetName: { flex: 2, fontSize: 13, color: colors.textPrimary },
-  marksheetScore: { width: 32, textAlign: "center", fontSize: 12, color: colors.textSecondary },
-  marksheetAvg: { width: 40, textAlign: "center", fontSize: 12, fontWeight: "700", color: colors.textPrimary },
-  marksheetLabel: { flex: 2, fontSize: 11, fontWeight: "700", color: colors.textSecondary },
+  marksheetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 4, gap: space.xs },
+  marksheetName: { flex: 2, ...typeScale.caption, fontWeight: "400", color: colors.textPrimary },
+  marksheetScore: { width: 32, textAlign: "center", ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
+  marksheetAvg: { width: 40, textAlign: "center", ...typeScale.caption, fontWeight: "700", color: colors.textPrimary },
+  marksheetLabel: { flex: 2, ...typeScale.caption, fontWeight: "700", color: colors.textSecondary },
 })

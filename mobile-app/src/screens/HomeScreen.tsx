@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
-import { LinearGradient } from "expo-linear-gradient"
+import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useI18n } from "../i18n"
+import { TapPressable } from "../components/ui/pressable"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { type as typeScale, space, radius, elevation } from "../theme/tokens"
 import { APP_VERSION } from "../config/app"
 import { isStaffRole, isSupportedRole, portalsForRole } from "../services/roleRouting"
 import { createThemedStyles } from "../theme/theme"
@@ -101,7 +102,7 @@ export default function HomeScreen({
 
   if (!supported) {
     return (
-      <LinearGradient colors={theme.gradient} style={styles.container}>
+      <View style={[styles.container, { backgroundColor: theme.primary }]}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <Text style={styles.school} numberOfLines={2}>
@@ -118,123 +119,139 @@ export default function HomeScreen({
           </View>
 
           {/* School-wide announcements are safe for any signed-in account. */}
-          <Pressable
+          <TapPressable
+            label={t("featureAnnouncements")}
             onPress={() => onOpenPortal("announcements")}
-            style={({ pressed }) => [styles.tile, styles.tileFull, pressed && styles.dim]}
+            style={styles.tileFull}
           >
             <Text style={styles.tileTitle}>{t("featureAnnouncements")}</Text>
             <Text style={styles.tileHint}>{t("open")}</Text>
-          </Pressable>
+          </TapPressable>
 
-          <Pressable onPress={onChangeSchool} style={({ pressed }) => [styles.secondaryButton, pressed && styles.dim]}>
+          <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.secondaryButton}>
             <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
-          </Pressable>
-          <Pressable
+          </TapPressable>
+          <TapPressable
+            label={t("signOut")}
             onPress={onSignOut}
-            style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, pressed && styles.dim]}
+            style={[styles.button, { backgroundColor: theme.primary }]}
           >
             <Text style={styles.buttonText}>{t("signOut")}</Text>
-          </Pressable>
+          </TapPressable>
 
           <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
         </ScrollView>
-      </LinearGradient>
+      </View>
     )
   }
 
   return (
-    <LinearGradient colors={theme.gradient} style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.school} numberOfLines={1}>
-            {schoolName}
-          </Text>
-          {label ? <Text style={styles.role}>{label}</Text> : null}
-        </View>
-
-        <Text style={styles.sectionTitle}>{t("dashboard")}</Text>
-        <View style={styles.grid}>
-          {features.map((feature) => (
-            <Pressable
-              key={feature.key}
-              onPress={() => (feature.portal ? onOpenPortal(feature.portal, feature.scan) : undefined)}
-              style={({ pressed }) => [styles.tile, pressed && styles.dim]}
-            >
-              <Text style={styles.tileTitle}>{t(feature.key as never)}</Text>
-              <Text style={styles.tileHint}>
-                {feature.portal ? t("open") : t("featureComingSoon")}
+    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+      <FlatList
+        data={features}
+        keyExtractor={(feature) => feature.key}
+        numColumns={2}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        columnWrapperStyle={styles.gridRow}
+        ListHeaderComponent={
+          <>
+            <View style={styles.header}>
+              <Text style={styles.school} numberOfLines={1}>
+                {schoolName}
               </Text>
-            </Pressable>
-          ))}
-        </View>
+              {label ? <Text style={styles.role}>{label}</Text> : null}
+            </View>
+            <Text style={styles.sectionTitle}>{t("dashboard")}</Text>
+          </>
+        }
+        renderItem={({ item: feature }) => (
+          <TapPressable
+            label={t(feature.key as never)}
+            onPress={() => (feature.portal ? onOpenPortal(feature.portal, feature.scan) : undefined)}
+            style={styles.tile}
+          >
+            <Text style={styles.tileTitle}>{t(feature.key as never)}</Text>
+            <Text style={styles.tileHint}>
+              {feature.portal ? t("open") : t("featureComingSoon")}
+            </Text>
+          </TapPressable>
+        )}
+        ListFooterComponent={
+          <>
+            <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.secondaryButton}>
+              <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
+            </TapPressable>
+            <TapPressable
+              label={t("signOut")}
+              onPress={onSignOut}
+              style={[styles.button, { backgroundColor: theme.primary }]}
+            >
+              <Text style={styles.buttonText}>{t("signOut")}</Text>
+            </TapPressable>
 
-        <Pressable onPress={onChangeSchool} style={({ pressed }) => [styles.secondaryButton, pressed && styles.dim]}>
-          <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
-        </Pressable>
-        <Pressable
-          onPress={onSignOut}
-          style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, pressed && styles.dim]}
-        >
-          <Text style={styles.buttonText}>{t("signOut")}</Text>
-        </Pressable>
-
-        <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
-      </ScrollView>
-    </LinearGradient>
+            <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
+          </>
+        }
+      />
+    </View>
   )
 }
 
 const styles = createThemedStyles({
   container: { flex: 1 },
-  content: { padding: 20, paddingTop: 64, paddingBottom: 32 },
-  header: { alignItems: "center", marginBottom: 24 },
-  school: { color: colors.textOnDark, fontSize: 24, fontWeight: "800", textAlign: "center" },
+  content: { padding: space.xl, paddingTop: space.huge + space.xl, paddingBottom: space.xxxl },
+  header: { alignItems: "center", marginBottom: space.xl },
+  school: { ...typeScale.title, fontWeight: "800", color: colors.textOnDark, textAlign: "center" },
   role: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 14,
-    marginTop: 6,
+    ...typeScale.label,
     fontWeight: "600",
-    backgroundColor: "rgba(255,255,255,0.15)",
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 999,
+    color: colors.onBand,
+    marginTop: space.xs,
+    backgroundColor: colors.chipBg,
+    paddingHorizontal: space.md + 2,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
     overflow: "hidden",
   },
-  sectionTitle: { color: "rgba(255,255,255,0.9)", fontSize: 15, fontWeight: "700", marginBottom: 12 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  sectionTitle: { ...typeScale.body, fontWeight: "700", color: colors.onBand, marginBottom: space.md },
+  gridRow: { justifyContent: "space-between" },
   tile: {
     width: "47%",
-    backgroundColor: "rgba(255,255,255,0.95)",
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
     minHeight: 84,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    ...elevation.card,
   },
-  tileTitle: { fontSize: 15, fontWeight: "700", color: colors.textPrimary },
-  tileHint: { fontSize: 12, color: colors.textSecondary, marginTop: 6 },
+  tileTitle: { ...typeScale.body, fontWeight: "700", color: colors.textPrimary },
+  tileHint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs },
   button: {
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: radius.md,
+    paddingVertical: space.md + 2,
     alignItems: "center",
-    marginTop: 24,
+    marginTop: space.xl,
   },
-  secondaryButton: { alignItems: "center", marginTop: 20 },
-  secondaryText: { color: colors.textOnDark, fontSize: 14, fontWeight: "600", textDecorationLine: "underline" },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  tileFull: { width: "100%" },
+  secondaryButton: { alignItems: "center", marginTop: space.xl },
+  secondaryText: { ...typeScale.label, fontWeight: "600", color: colors.textOnDark, textDecorationLine: "underline" },
+  buttonText: { ...typeScale.bodyStrong, color: colors.textOnDark },
+  tileFull: {
+    width: "100%",
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    minHeight: 84,
+    ...elevation.card,
+  },
   unsupportedCard: {
-    backgroundColor: "rgba(255,255,255,0.95)",
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.md + 6,
+    marginBottom: space.lg,
+    ...elevation.card,
   },
-  unsupportedTitle: { fontSize: 17, fontWeight: "800", color: colors.textPrimary },
-  unsupportedBody: { fontSize: 14, color: colors.textSecondary, marginTop: 8, lineHeight: 20 },
-  unsupportedNote: { fontSize: 13, color: colors.textSecondary, marginTop: 10, fontWeight: "600" },
-  dim: { opacity: 0.7 },
-  note: { color: "rgba(255,255,255,0.7)", fontSize: 12, textAlign: "center", marginTop: 28 },
+  unsupportedTitle: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary },
+  unsupportedBody: { ...typeScale.body, fontWeight: "400", color: colors.textSecondary, marginTop: space.sm },
+  unsupportedNote: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginTop: space.md },
+  note: { ...typeScale.caption, fontWeight: "400", color: colors.onBandMuted, textAlign: "center", marginTop: space.xxxl },
 })

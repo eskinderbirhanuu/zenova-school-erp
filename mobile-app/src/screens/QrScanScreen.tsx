@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Linking,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,8 +9,11 @@ import {
 } from "react-native"
 import { CameraView, useCameraPermissions } from "expo-camera"
 
+import { TapPressable } from "../components/ui/pressable"
+
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { space, type as typeScale } from "../theme/tokens"
 import { scanCard, type QrScanOutcome, type ScannedStudent } from "../services/qr"
 import { createThemedStyles } from "../theme/theme"
 
@@ -147,18 +149,18 @@ export default function QrScanScreen({
           <Text style={styles.permissionBody}>
             {blocked ? t("cameraBlockedBody") : t("cameraPermissionBody")}
           </Text>
-          <Pressable
-            accessibilityRole="button"
+          <TapPressable
+            label={blocked ? t("openSettings") : t("allowCamera")}
             style={[styles.primaryButton, { backgroundColor: theme.primary }]}
             onPress={() => (blocked ? Linking.openSettings() : requestPermission())}
           >
-            <Text style={styles.primaryButtonText}>
+            <Text style={[styles.primaryButtonText, { color: theme.primaryText }]}>
               {blocked ? t("openSettings") : t("allowCamera")}
             </Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={onBack}>
+          </TapPressable>
+          <TapPressable label={t("cancel")} style={styles.secondaryButton} onPress={onBack}>
             <Text style={styles.secondaryButtonText}>{t("cancel")}</Text>
-          </Pressable>
+          </TapPressable>
         </View>
       </View>
     )
@@ -187,15 +189,14 @@ export default function QrScanScreen({
           </Text>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={torch ? t("torchOff") : t("torchOn")}
-          accessibilityState={{ selected: torch }}
+        <TapPressable
+          label={torch ? t("torchOff") : t("torchOn")}
+          selected={torch}
           style={styles.torchButton}
           onPress={() => setTorch((value) => !value)}
         >
           <Text style={styles.torchText}>{torch ? t("torchOff") : t("torchOn")}</Text>
-        </Pressable>
+        </TapPressable>
       </View>
 
       <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent}>
@@ -222,9 +223,9 @@ export default function QrScanScreen({
         ) : null}
 
         {!scanning && !outcome ? (
-          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={rescan}>
+          <TapPressable label={t("scanAgain")} style={styles.secondaryButton} onPress={rescan}>
             <Text style={styles.secondaryButtonText}>{t("scanAgain")}</Text>
-          </Pressable>
+          </TapPressable>
         ) : null}
       </ScrollView>
     </View>
@@ -236,9 +237,9 @@ function Header({ title, onBack, theme }: { title: string; onBack: () => void; t
   return (
     <View style={styles.header}>
       <Text style={styles.headerTitle}>{title}</Text>
-      <Pressable accessibilityRole="button" onPress={onBack} hitSlop={12}>
+      <TapPressable label={t("cancel")} onPress={onBack} hitSlop={12}>
         <Text style={[styles.headerAction, { color: theme.primary }]}>{t("cancel")}</Text>
-      </Pressable>
+      </TapPressable>
     </View>
   )
 }
@@ -283,23 +284,22 @@ function ResultCard({
               {markResult === "queued" ? t("attendanceOfflineQueued") : t("scanMarkedPresent")}
             </Text>
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ busy: marking, disabled: marking }}
+            <TapPressable
+              label={marking ? t("saving") : t("scanMarkPresent")}
               disabled={marking}
               style={[styles.primaryButton, { backgroundColor: theme.primary, opacity: marking ? 0.7 : 1 }]}
               onPress={onMarkPresent}
             >
-              <Text style={styles.primaryButtonText}>
+              <Text style={[styles.primaryButtonText, { color: theme.primaryText }]}>
                 {marking ? t("saving") : t("scanMarkPresent")}
               </Text>
-            </Pressable>
+            </TapPressable>
           )
         ) : null}
 
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={onRescan}>
+        <TapPressable label={t("scanAgain")} style={styles.secondaryButton} onPress={onRescan}>
           <Text style={styles.secondaryButtonText}>{t("scanAgain")}</Text>
-        </Pressable>
+        </TapPressable>
       </View>
     )
   }
@@ -340,9 +340,9 @@ function ResultCard({
         </Text>
       ) : null}
 
-      <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={onRescan}>
+      <TapPressable label={t("scanRetry")} style={styles.secondaryButton} onPress={onRescan}>
         <Text style={styles.secondaryButtonText}>{t("scanRetry")}</Text>
-      </Pressable>
+      </TapPressable>
     </View>
   )
 }
@@ -355,12 +355,12 @@ const styles = createThemedStyles({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingTop: 52,
+    paddingTop: space.huge,
     paddingBottom: 12,
   },
-  headerTitle: { color: colors.textOnDark, fontSize: 18, fontWeight: "700" },
-  headerAction: { fontSize: 15, fontWeight: "600" },
-  cameraWrap: { height: 320, backgroundColor: "#000" },
+  headerTitle: { ...typeScale.heading, fontWeight: "700", color: colors.textOnDark },
+  headerAction: { ...typeScale.bodyStrong },
+  cameraWrap: { height: 320, backgroundColor: colors.black },
   frameOverlay: {
     position: "absolute",
     top: 0,
@@ -378,9 +378,9 @@ const styles = createThemedStyles({
     backgroundColor: "transparent",
   },
   frameHint: {
-    marginTop: 14,
-    color: "#FFFFFF",
-    fontSize: 13,
+    ...typeScale.caption,
+    marginTop: space.md,
+    color: colors.textOnDark,
     textAlign: "center",
     paddingHorizontal: 24,
     textShadowColor: "rgba(0,0,0,0.6)",
@@ -391,14 +391,14 @@ const styles = createThemedStyles({
     right: 12,
     bottom: 12,
     backgroundColor: "rgba(0,0,0,0.55)",
-    paddingHorizontal: 14,
+    paddingHorizontal: space.md,
     paddingVertical: 8,
     borderRadius: 999,
   },
-  torchText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
+  torchText: { ...typeScale.caption, fontWeight: "600", color: colors.textOnDark },
   sheet: { flex: 1 },
   sheetContent: { padding: 16, gap: 12 },
-  statusText: { color: colors.textMutedDark, fontSize: 13, textAlign: "center" },
+  statusText: { ...typeScale.caption, color: colors.textMutedDark, textAlign: "center" },
   rowCenter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   resultCard: {
     backgroundColor: colors.surface,
@@ -406,31 +406,31 @@ const styles = createThemedStyles({
     borderWidth: 1.5,
     borderColor: colors.border,
     padding: 16,
-    gap: 6,
+    gap: space.xs,
   },
   resultCardError: { borderColor: colors.error },
-  resultBadgeOk: { color: colors.success, fontSize: 13, fontWeight: "700" },
-  resultBadgeError: { color: colors.error, fontSize: 13, fontWeight: "700" },
-  studentName: { color: colors.textPrimary, fontSize: 18, fontWeight: "700" },
-  studentMeta: { color: colors.textSecondary, fontSize: 13 },
-  resultMessage: { color: colors.textPrimary, fontSize: 15, fontWeight: "600" },
-  resultHint: { color: colors.textSecondary, fontSize: 13 },
+  resultBadgeOk: { ...typeScale.label, color: colors.success },
+  resultBadgeError: { ...typeScale.label, color: colors.error },
+  studentName: { ...typeScale.heading, fontWeight: "700", color: colors.textPrimary },
+  studentMeta: { ...typeScale.caption, color: colors.textSecondary },
+  resultMessage: { ...typeScale.bodyStrong, color: colors.textPrimary },
+  resultHint: { ...typeScale.caption, color: colors.textSecondary },
   permissionCard: {
     margin: 16,
     backgroundColor: colors.surface,
     borderRadius: 14,
     padding: 20,
-    gap: 10,
+    gap: space.sm,
   },
-  permissionTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: "700" },
-  permissionBody: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
+  permissionTitle: { ...typeScale.heading, fontWeight: "700", color: colors.textPrimary },
+  permissionBody: { ...typeScale.label, fontWeight: "400", lineHeight: 20, color: colors.textSecondary },
   primaryButton: {
     marginTop: 8,
     borderRadius: 10,
-    paddingVertical: 13,
+    paddingVertical: space.md,
     alignItems: "center",
   },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  primaryButtonText: { ...typeScale.label, fontWeight: "700" },
   secondaryButton: { marginTop: 8, borderRadius: 10, paddingVertical: 12, alignItems: "center" },
-  secondaryButtonText: { color: colors.textSecondary, fontSize: 14, fontWeight: "600" },
+  secondaryButtonText: { ...typeScale.label, color: colors.textSecondary },
 })

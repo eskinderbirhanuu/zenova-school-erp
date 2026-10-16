@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { StyleSheet, Text, View } from "react-native"
 import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchStudentDashboard,
@@ -16,6 +17,7 @@ import {
 } from "../services/student"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { space, type as typeScale } from "../theme/tokens"
 import { createThemedStyles } from "../theme/theme"
 
 interface StudentPortalProps {
@@ -99,9 +101,9 @@ export default function StudentPortal({ schoolUrl, theme, onBack, onSessionExpir
 
 function Tab({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
+    <TapPressable label={label} selected={active} onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
       <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-    </Pressable>
+    </TapPressable>
   )
 }
 
@@ -411,36 +413,36 @@ const styles = createThemedStyles({
     backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 12,
     padding: 4,
-    marginBottom: 14,
+    marginBottom: space.md,
   },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center" },
+  tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
   tabActive: { backgroundColor: "rgba(255,255,255,0.92)" },
-  tabText: { fontSize: 13, fontWeight: "600", color: "rgba(255,255,255,0.9)" },
+  tabText: { ...typeScale.label, color: "rgba(255,255,255,0.9)" },
   tabTextActive: { color: colors.textPrimary },
-  name: { fontSize: 16, fontWeight: "800", color: colors.textPrimary },
-  meta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  statRow: { flexDirection: "row", marginTop: 10, gap: 8 },
-  stat: { flex: 1, backgroundColor: "#F3F4F6", borderRadius: 10, padding: 8, alignItems: "center" },
-  statValue: { fontSize: 15, fontWeight: "800", color: colors.textPrimary },
-  statLabel: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
+  name: { ...typeScale.bodyStrong, fontWeight: "800", color: colors.textPrimary },
+  meta: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
+  statRow: { flexDirection: "row", marginTop: space.sm, gap: 8 },
+  stat: { flex: 1, backgroundColor: colors.sunken, borderRadius: 10, padding: 8, alignItems: "center" },
+  statValue: { ...typeScale.data, fontWeight: "800", color: colors.textPrimary },
+  statLabel: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   walletRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 12,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.sunken,
     borderRadius: 10,
-    padding: 10,
+    padding: space.sm,
   },
-  walletLabel: { fontSize: 13, color: colors.textSecondary },
-  walletValue: { fontSize: 15, fontWeight: "800", color: colors.textPrimary },
+  walletLabel: { ...typeScale.caption, color: colors.textSecondary },
+  walletValue: { ...typeScale.data, fontWeight: "800", color: colors.textPrimary },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
-  time: { fontSize: 13, fontWeight: "700", color: colors.textSecondary, width: 48 },
-  subject: { fontSize: 14, color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
-  room: { fontSize: 13, color: colors.textSecondary },
-  gradeText: { fontSize: 13, fontWeight: "700", color: colors.textPrimary },
-  empty: { fontSize: 13, color: colors.textSecondary, paddingVertical: 6 },
+  time: { ...typeScale.label, color: colors.textSecondary, width: 48 },
+  subject: { ...typeScale.label, fontWeight: "400", color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
+  room: { ...typeScale.caption, color: colors.textSecondary },
+  gradeText: { ...typeScale.label, color: colors.textPrimary },
+  empty: { ...typeScale.caption, color: colors.textSecondary, paddingVertical: space.xs },
   invoice: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, paddingVertical: 8 },
-  statusText: { fontSize: 12, fontWeight: "700", color: "#B45309", textTransform: "capitalize" },
-  statusPaid: { color: "#047857" },
+  statusText: { ...typeScale.caption, fontWeight: "700", color: colors.warning, textTransform: "capitalize" },
+  statusPaid: { color: colors.success },
 })

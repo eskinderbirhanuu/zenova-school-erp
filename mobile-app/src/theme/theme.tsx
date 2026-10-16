@@ -1,26 +1,27 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react"
 import { StyleSheet, useColorScheme } from "react-native"
-import { darkStyleSheet } from "./darkPaletteMap"
 import { withEthiopicFont, type AppLanguage } from "./ethiopicFont"
+import { schemeStyleSheet } from "./scheme"
 import { createStyleProxy } from "./styleProxy"
+import { palette, type ColorTokens, type Scheme } from "./tokens"
 
 /**
  * APU theming.
  *
- * The app's visual language is "school-branded gradient + light glass cards".
- * A dark scheme therefore only has to change the *surface* colours (cards,
- * inputs, borders) and the text that sits on them — everything drawn directly on
- * the gradient stays white in both schemes, so a school's brand colours keep
- * working.
+ * The visual language is "calm enterprise, data-first": a neutral canvas, opaque
+ * cards, one brand accent. A dark scheme therefore swaps **semantic roles**
+ * from the token palette (see `tokens.ts`) rather than rewriting colours
+ * ad hoc, so every surface, border and text role has exactly one value per
+ * scheme and a palette change propagates everywhere at once.
  *
  * Two APIs are exported:
  *  - `AppThemeProvider` / `useTheme()` for explicit, semantic colours;
  *  - `createThemedStyles()` to declare a screen's stylesheet once and have it
- *    resolve to the active scheme's variant at render time (no duplicated style
- *    blocks, no per-component plumbing).
+ *    resolve to the active scheme's variant at render time.
  */
 
-export type Scheme = "light" | "dark"
+export type { Scheme } from "./tokens"
+export { space, radius, type, elevation, motion, MIN_TOUCH_TARGET, HIT_SLOP, MAX_FONT_SCALE } from "./tokens"
 
 let activeScheme: Scheme = "light"
 let activeLanguage: AppLanguage = "en"
@@ -48,7 +49,7 @@ export function setEthiopicFontsReady(ready: boolean): void {
  */
 export function createThemedStyles<T extends StyleSheet.NamedStyles<T>>(defs: T): T {
   const light = StyleSheet.create(defs)
-  const dark = StyleSheet.create(darkStyleSheet(defs as Record<string, unknown>) as T)
+  const dark = StyleSheet.create(schemeStyleSheet(defs as Record<string, unknown>, "dark") as T)
   return createStyleProxy(
     () => activeScheme === "dark",
     light,
@@ -57,61 +58,44 @@ export function createThemedStyles<T extends StyleSheet.NamedStyles<T>>(defs: T)
   )
 }
 
-export interface ThemePalette {
+/**
+ * What `useTheme()` returns: every semantic role for the active scheme, plus the
+ * handful of legacy aliases the not-yet-migrated screens read.
+ */
+export interface ThemePalette extends ColorTokens {
   scheme: Scheme
-  /** Card surface drawn over the gradient. */
+  /** @deprecated use `surface`. Card surface drawn over the canvas. */
   card: string
+  /** @deprecated use `text`. */
   cardText: string
+  /** @deprecated use `textMuted`. */
   cardMuted: string
+  /** @deprecated use `border`. */
   cardBorder: string
+  /** @deprecated use `sunken`. */
   inputBg: string
+  /** @deprecated use `border`. */
   inputBorder: string
-  placeholder: string
-  /** Text/chrome drawn directly on the school gradient. */
-  onGradient: string
-  onGradientMuted: string
+  /** @deprecated use `brandBandChip`. */
   chipOnGradient: string
-  divider: string
-  danger: string
-  success: string
-  warning: string
 }
 
-const lightPalette: ThemePalette = {
-  scheme: "light",
-  card: "rgba(255,255,255,0.96)",
-  cardText: "#0B0F1A",
-  cardMuted: "#6B7280",
-  cardBorder: "#E5E7EB",
-  inputBg: "#F3F4F6",
-  inputBorder: "#E5E7EB",
-  placeholder: "#9CA3AF",
-  onGradient: "#FFFFFF",
-  onGradientMuted: "rgba(255,255,255,0.85)",
-  chipOnGradient: "rgba(255,255,255,0.15)",
-  divider: "#E5E7EB",
-  danger: "#EF4444",
-  success: "#10B981",
-  warning: "#F59E0B",
+function legacyAliases(tokens: ColorTokens, scheme: Scheme): ThemePalette {
+  return {
+    ...tokens,
+    scheme,
+    card: tokens.surface,
+    cardText: tokens.text,
+    cardMuted: tokens.textMuted,
+    cardBorder: tokens.border,
+    inputBg: tokens.sunken,
+    inputBorder: tokens.border,
+    chipOnGradient: tokens.brandBandChip,
+  }
 }
 
-const darkPalette: ThemePalette = {
-  scheme: "dark",
-  card: "rgba(17,24,39,0.92)",
-  cardText: "#F9FAFB",
-  cardMuted: "#9CA3AF",
-  cardBorder: "rgba(255,255,255,0.14)",
-  inputBg: "#1F2937",
-  inputBorder: "rgba(255,255,255,0.18)",
-  placeholder: "#6B7280",
-  onGradient: "#FFFFFF",
-  onGradientMuted: "rgba(255,255,255,0.85)",
-  chipOnGradient: "rgba(255,255,255,0.15)",
-  divider: "rgba(255,255,255,0.14)",
-  danger: "#F87171",
-  success: "#34D399",
-  warning: "#FBBF24",
-}
+const lightPalette = legacyAliases(palette.light, "light")
+const darkPalette = legacyAliases(palette.dark, "dark")
 
 const ThemeContext = createContext<ThemePalette>(lightPalette)
 
@@ -121,8 +105,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   // below this point reads the same scheme. The provider's value change
   // re-renders consumers, which is what applies a scheme change at runtime.
   activeScheme = scheme
-  const palette = useMemo(() => (scheme === "dark" ? darkPalette : lightPalette), [scheme])
-  return <ThemeContext.Provider value={palette}>{children}</ThemeContext.Provider>
+  const value = useMemo(() => (scheme === "dark" ? darkPalette : lightPalette), [scheme])
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme(): ThemePalette {

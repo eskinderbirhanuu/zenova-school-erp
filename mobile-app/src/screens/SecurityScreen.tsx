@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react"
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native"
 import QRCode from "react-native-qrcode-svg"
 import PortalScreen, { LoadingState, SectionCard } from "../components/PortalScreen"
+import { TapPressable } from "../components/ui/pressable"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { space, palette, type as typeScale } from "../theme/tokens"
 import { mfaSetup, mfaVerify, mfaDisable, mfaRegenerateBackupCodes, mfaStatus } from "../services/mfa"
 import { SessionExpiredError } from "../services/api"
 import { createThemedStyles } from "../theme/theme"
@@ -167,11 +169,12 @@ export default function SecurityScreen({
             <Text style={styles.hint}>{t("languageHint")}</Text>
             <View style={styles.languageRow}>
               {(["en", "am"] as const).map((option) => (
-                <Pressable
+                <TapPressable
                   key={option}
+                  role="radio"
+                  selected={language === option}
+                  label={option === "en" ? "English" : "አማርኛ"}
                   onPress={() => setLanguage(option)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: language === option }}
                   style={({ pressed }) => [
                     styles.languageOption,
                     language === option && styles.languageOptionActive,
@@ -186,7 +189,7 @@ export default function SecurityScreen({
                   >
                     {option === "en" ? "English" : "አማርኛ"}
                   </Text>
-                </Pressable>
+                </TapPressable>
               ))}
             </View>
           </SectionCard>
@@ -196,13 +199,14 @@ export default function SecurityScreen({
             {status.enabled ? (
               <>
                 <Text style={styles.statusEnabled}>{t("mfaEnabled")}</Text>
-                <Pressable
+                <TapPressable
+                  label={t("regenerateCodes")}
                   onPress={handleRegenerate}
                   disabled={busy}
                   style={({ pressed }) => [styles.secondaryButton, pressed && styles.dim]}
                 >
                   <Text style={styles.secondaryText}>{t("regenerateCodes")}</Text>
-                </Pressable>
+                </TapPressable>
                 <Text style={styles.disableHint}>{t("disableMfaHint")}</Text>
                 <TextInput
                   value={password}
@@ -210,10 +214,12 @@ export default function SecurityScreen({
                   placeholder={t("passwordPlaceholder")}
                   placeholderTextColor={colors.textSecondary}
                   style={styles.input}
+                  accessibilityLabel={t("passwordPlaceholder")}
                   secureTextEntry
                   autoCapitalize="none"
                 />
-                <Pressable
+                <TapPressable
+                  label={busy ? t("verifying") : t("disableMfa")}
                   onPress={handleDisable}
                   disabled={busy || !password}
                   style={({ pressed }) => [
@@ -223,12 +229,13 @@ export default function SecurityScreen({
                   ]}
                 >
                   <Text style={styles.buttonText}>{busy ? t("verifying") : t("disableMfa")}</Text>
-                </Pressable>
+                </TapPressable>
               </>
             ) : (
               <>
                 <Text style={styles.statusDisabled}>{t("mfaDisabled")}</Text>
-                <Pressable
+                <TapPressable
+                  label={busy ? t("verifying") : t("enableMfa")}
                   onPress={handleEnable}
                   disabled={busy}
                   style={({ pressed }) => [
@@ -238,7 +245,7 @@ export default function SecurityScreen({
                   ]}
                 >
                   <Text style={styles.buttonText}>{busy ? t("verifying") : t("enableMfa")}</Text>
-                </Pressable>
+                </TapPressable>
               </>
             )}
           </SectionCard>
@@ -250,7 +257,7 @@ export default function SecurityScreen({
             <Text style={styles.cardTitle}>{t("mfaSetupTitle")}</Text>
             <Text style={styles.hint}>{t("mfaSetupHint")}</Text>
             <View style={styles.qrWrap}>
-              {qrCodeUrl ? <QRCode value={qrCodeUrl} size={176} backgroundColor="#fff" /> : null}
+              {qrCodeUrl ? <QRCode value={qrCodeUrl} size={176} backgroundColor={palette.light.surface} /> : null}
             </View>
             <Text style={styles.orText}>{t("mfaOrEnterSecret")}</Text>
             <Text selectable style={styles.secret}>
@@ -263,10 +270,12 @@ export default function SecurityScreen({
               placeholderTextColor={colors.textSecondary}
               style={[styles.input, styles.codeInput]}
               keyboardType="number-pad"
+              accessibilityLabel={t("mfaCodePlaceholder")}
               maxLength={6}
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            <Pressable
+            <TapPressable
+              label={busy ? t("verifying") : t("mfaFinishSetup")}
               onPress={handleVerifyCode}
               disabled={busy || code.length !== 6}
               style={({ pressed }) => [
@@ -276,10 +285,10 @@ export default function SecurityScreen({
               ]}
             >
               <Text style={styles.buttonText}>{busy ? t("verifying") : t("mfaFinishSetup")}</Text>
-            </Pressable>
-            <Pressable onPress={reset} style={styles.back}>
+            </TapPressable>
+            <TapPressable label={t("back")} onPress={reset} style={styles.back}>
               <Text style={styles.backText}>{t("back")}</Text>
-            </Pressable>
+            </TapPressable>
           </SectionCard>
         </KeyboardAvoidingView>
       ) : null}
@@ -294,7 +303,8 @@ export default function SecurityScreen({
               </Text>
             ))}
           </View>
-          <Pressable
+          <TapPressable
+            label={t("mfaDone")}
             onPress={handleFinish}
             disabled={busy}
             style={({ pressed }) => [
@@ -304,7 +314,7 @@ export default function SecurityScreen({
             ]}
           >
             <Text style={styles.buttonText}>{t("mfaDone")}</Text>
-          </Pressable>
+          </TapPressable>
         </SectionCard>
       ) : null}
     </PortalScreen>
@@ -312,63 +322,60 @@ export default function SecurityScreen({
 }
 
 const styles = createThemedStyles({
-  languageRow: { flexDirection: "row", gap: 10, marginTop: 4 },
+  languageRow: { flexDirection: "row", gap: space.sm, marginTop: 4 },
   languageOption: {
     flex: 1,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,
-    paddingVertical: 10,
+    paddingVertical: space.sm,
     alignItems: "center",
   },
   languageOptionActive: { borderColor: colors.primary, backgroundColor: colors.surface },
-  languageOptionText: { fontSize: 14, fontWeight: "600", color: colors.textSecondary },
+  languageOptionText: { ...typeScale.label, color: colors.textSecondary },
   languageOptionTextActive: { color: colors.textPrimary },
-  cardTitle: { fontSize: 15, fontWeight: "800", color: colors.textPrimary, marginBottom: 6 },
-  hint: { fontSize: 13, color: colors.textSecondary, lineHeight: 19 },
+  cardTitle: { ...typeScale.bodyStrong, fontWeight: "800", color: colors.textPrimary, marginBottom: space.xs },
+  hint: { ...typeScale.caption, lineHeight: 19, color: colors.textSecondary },
   statusEnabled: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#16a34a",
-    marginTop: 10,
+    ...typeScale.label,
+    color: colors.success,
+    marginTop: space.sm,
     marginBottom: 4,
   },
-  statusDisabled: { fontSize: 13, fontWeight: "700", color: colors.textSecondary, marginTop: 10, marginBottom: 4 },
-  disableHint: { fontSize: 12, color: colors.textSecondary, marginTop: 12 },
+  statusDisabled: { ...typeScale.label, color: colors.textSecondary, marginTop: space.sm, marginBottom: 4 },
+  disableHint: { ...typeScale.caption, color: colors.textSecondary, marginTop: 12 },
   input: {
+    ...typeScale.body,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: space.md,
     paddingVertical: 12,
-    fontSize: 15,
     color: colors.textPrimary,
     marginTop: 8,
   },
-  codeInput: { fontSize: 22, letterSpacing: 8, textAlign: "center", fontWeight: "700" },
+  codeInput: { ...typeScale.title, letterSpacing: 8, textAlign: "center" },
   qrWrap: { alignItems: "center", marginVertical: 12 },
-  orText: { fontSize: 12, color: colors.textSecondary, textAlign: "center", marginTop: 4 },
+  orText: { ...typeScale.caption, color: colors.textSecondary, textAlign: "center", marginTop: 4 },
   secret: {
-    fontSize: 13,
-    fontWeight: "700",
+    ...typeScale.label,
     color: colors.textPrimary,
     textAlign: "center",
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,
-    paddingVertical: 10,
+    paddingVertical: space.sm,
     paddingHorizontal: 12,
-    marginTop: 6,
-    marginBottom: 14,
+    marginTop: space.xs,
+    marginBottom: space.md,
     letterSpacing: 1,
   },
-  codesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: 6, marginTop: 12 },
+  codesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: space.xs, marginTop: 12 },
   backupCode: {
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
-    fontSize: 13,
-    fontWeight: "700",
+    ...typeScale.label,
     color: colors.textPrimary,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -377,14 +384,14 @@ const styles = createThemedStyles({
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
-  button: { borderRadius: 12, paddingVertical: 14, alignItems: "center", marginTop: 16 },
+  button: { borderRadius: 12, paddingVertical: space.md, alignItems: "center", marginTop: 16 },
   buttonDim: { opacity: 0.55 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  buttonText: { ...typeScale.bodyStrong, fontWeight: "700", color: colors.textOnDark },
   secondaryButton: { marginTop: 12, alignItems: "center" },
-  secondaryText: { color: colors.textPrimary, fontSize: 14, fontWeight: "700", textDecorationLine: "underline" },
-  error: { color: colors.error, fontSize: 13, marginTop: 10 },
-  success: { color: "#16a34a", fontSize: 13, marginTop: 10, fontWeight: "600" },
-  back: { alignItems: "center", marginTop: 14 },
-  backText: { color: colors.textSecondary, fontSize: 13, textDecorationLine: "underline" },
+  secondaryText: { ...typeScale.label, fontWeight: "700", color: colors.textPrimary, textDecorationLine: "underline" },
+  error: { ...typeScale.caption, color: colors.error, marginTop: space.sm },
+  success: { ...typeScale.label, color: colors.success, marginTop: space.sm },
+  back: { alignItems: "center", marginTop: space.md },
+  backText: { ...typeScale.caption, color: colors.textSecondary, textDecorationLine: "underline" },
   dim: { opacity: 0.7 },
 })

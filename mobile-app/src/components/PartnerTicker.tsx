@@ -1,19 +1,20 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react"
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Image,
   LayoutChangeEvent,
-  Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native"
-import { LinearGradient } from "expo-linear-gradient"
+import { useI18n } from "../i18n"
 import type { Partner } from "../config/partners"
 import { colors } from "../theme/colors"
+import { type as typeScale, space, radius } from "../theme/tokens"
+import { useReducedMotion } from "../theme/useReducedMotion"
 import { createThemedStyles } from "../theme/theme"
+import { TapPressable } from "./ui/pressable"
 
 interface PartnerTickerProps {
   items: Partner[]
@@ -21,7 +22,7 @@ interface PartnerTickerProps {
   durationMs?: number
 }
 
-const ITEM_SPACING = 28
+const ITEM_SPACING = space.xxxl
 
 function PartnerLogo({ partner }: { partner: Partner }) {
   const [failed, setFailed] = useState(false)
@@ -72,18 +73,18 @@ function Row({ items }: { items: Partner[] }) {
 
 export const PartnerTicker = memo(function PartnerTicker({
   items,
-  label = "Our Partners",
+  label,
   durationMs = 42000,
 }: PartnerTickerProps) {
+  const { t } = useI18n()
   const translateX = useRef(new Animated.Value(0)).current
   const copyWidth = useRef(0)
   const currentOffset = useRef(0)
   const animRef = useRef<Animated.CompositeAnimation | null>(null)
   const paused = useRef(false)
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const reducedMotion = useReducedMotion()
 
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReducedMotion)
     const id = translateX.addListener(({ value }) => {
       currentOffset.current = value
     })
@@ -145,22 +146,13 @@ export const PartnerTicker = memo(function PartnerTicker({
   return (
     <View style={styles.container}>
       {label ? <Text style={styles.label}>{label.toUpperCase()}</Text> : null}
-      <Pressable onPressIn={handlePressIn} onPressOut={handlePressOut}>
+      <TapPressable
+        label={t("ourPartners")}
+        role="none"
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+      >
         <View style={styles.viewport}>
-          <LinearGradient
-            colors={["rgba(255,255,255,0.9)", "rgba(255,255,255,0)"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.fadeLeft}
-            pointerEvents="none"
-          />
-          <LinearGradient
-            colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.9)"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.fadeRight}
-            pointerEvents="none"
-          />
           <Animated.View
             style={[styles.track, { transform: [{ translateX }] }]}
             onLayout={onTrackLayout}
@@ -169,7 +161,7 @@ export const PartnerTicker = memo(function PartnerTicker({
             <Row items={items} />
           </Animated.View>
         </View>
-      </Pressable>
+      </TapPressable>
     </View>
   )
 })
@@ -177,22 +169,21 @@ export const PartnerTicker = memo(function PartnerTicker({
 const styles = createThemedStyles({
   container: {
     width: "100%",
-    paddingBottom: 16,
+    paddingBottom: space.lg,
   },
   label: {
     textAlign: "center",
-    color: "rgba(255,255,255,0.5)",
-    fontSize: 10,
-    fontWeight: "700",
+    color: colors.onBandFaint,
+    ...typeScale.micro,
     letterSpacing: 4,
-    marginBottom: 10,
+    marginBottom: space.md,
   },
   viewport: {
     overflow: "hidden",
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: radius.lg,
+    backgroundColor: colors.bandWell,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,255,255,0.12)",
+    borderColor: colors.bandBorder,
   },
   track: {
     flexDirection: "row",
@@ -206,7 +197,7 @@ const styles = createThemedStyles({
     flexDirection: "row",
     alignItems: "center",
     marginHorizontal: ITEM_SPACING / 2,
-    paddingVertical: 10,
+    paddingVertical: space.md,
   },
   logo: {
     width: 34,
@@ -221,41 +212,25 @@ const styles = createThemedStyles({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255,255,255,0.18)",
+    borderColor: colors.bandBorderStrong,
   },
   monogramText: {
-    color: "rgba(255,255,255,0.75)",
-    fontSize: 15,
-    fontWeight: "700",
+    ...typeScale.label,
+    color: colors.onBandMuted,
   },
   itemText: {
-    marginLeft: 10,
+    marginLeft: space.md,
   },
   name: {
-    color: "rgba(255,255,255,0.75)",
-    fontSize: 13,
+    ...typeScale.caption,
     fontWeight: "600",
+    color: colors.onBandMuted,
     maxWidth: 160,
   },
   tagline: {
-    color: "rgba(255,255,255,0.35)",
-    fontSize: 11,
+    ...typeScale.caption,
+    fontWeight: "400",
+    color: colors.onBandGhost,
     maxWidth: 160,
-  },
-  fadeLeft: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 48,
-    zIndex: 2,
-  },
-  fadeRight: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: 48,
-    zIndex: 2,
   },
 })

@@ -1,10 +1,12 @@
 import { useState } from "react"
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
-import { LinearGradient } from "expo-linear-gradient"
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import QRCode from "react-native-qrcode-svg"
 import { mfaLogin, mfaBootstrapSetup, mfaBootstrapVerify } from "../services/auth"
+import { TapPressable } from "../components/ui/pressable"
+import { BackupCodesGrid } from "../components/BackupCodesGrid"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { type as typeScale, space, radius, elevation } from "../theme/tokens"
 import { createThemedStyles } from "../theme/theme"
 
 interface MFAScreenProps {
@@ -97,11 +99,11 @@ export default function MFAScreen({
   }
 
   return (
-    <LinearGradient colors={theme.gradient} style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.primary }]}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Text style={styles.brand}>ZENOVA</Text>
+            <Text style={styles.brand}>{t("appName")}</Text>
             <Text style={styles.schoolName} numberOfLines={1}>
               {schoolName}
             </Text>
@@ -120,9 +122,11 @@ export default function MFAScreen({
                   keyboardType="number-pad"
                   autoFocus
                   maxLength={6}
+                  accessibilityLabel={t("mfaCode")}
                 />
                 {error ? <Text style={styles.error}>{error}</Text> : null}
-                <Pressable
+                <TapPressable
+                  label={t("verify")}
                   onPress={handleVerify}
                   disabled={loading || code.length !== 6}
                   style={({ pressed }) => [
@@ -132,14 +136,15 @@ export default function MFAScreen({
                   ]}
                 >
                   <Text style={styles.buttonText}>{loading ? t("verifying") : t("verify")}</Text>
-                </Pressable>
+                </TapPressable>
               </>
             ) : phase === "setup" ? (
               <>
                 <Text style={styles.heading}>{t("mfaSetupTitle")}</Text>
                 <Text style={styles.hint}>{t("mfaSetupHint")}</Text>
                 {error ? <Text style={styles.error}>{error}</Text> : null}
-                <Pressable
+                <TapPressable
+                  label={t("mfaScanCode")}
                   onPress={handleBeginSetup}
                   disabled={loading}
                   style={({ pressed }) => [
@@ -149,7 +154,7 @@ export default function MFAScreen({
                   ]}
                 >
                   <Text style={styles.buttonText}>{loading ? t("verifying") : t("mfaScanCode")}</Text>
-                </Pressable>
+                </TapPressable>
               </>
             ) : phase === "confirm" ? (
               <>
@@ -157,7 +162,7 @@ export default function MFAScreen({
                 <Text style={styles.hint}>{t("mfaSetupHint")}</Text>
                 <View style={styles.qrWrap}>
                   {qrCodeUrl ? (
-                    <QRCode value={qrCodeUrl} size={176} backgroundColor="#fff" />
+                    <QRCode value={qrCodeUrl} size={176} backgroundColor={colors.surface} />
                   ) : null}
                 </View>
                 <Text style={styles.orText}>{t("mfaOrEnterSecret")}</Text>
@@ -172,9 +177,11 @@ export default function MFAScreen({
                   style={[styles.input, styles.codeInput]}
                   keyboardType="number-pad"
                   maxLength={6}
+                  accessibilityLabel={t("mfaCode")}
                 />
                 {error ? <Text style={styles.error}>{error}</Text> : null}
-                <Pressable
+                <TapPressable
+                  label={t("mfaFinishSetup")}
                   onPress={handleConfirmSetup}
                   disabled={loading || code.length !== 6}
                   style={({ pressed }) => [
@@ -184,21 +191,16 @@ export default function MFAScreen({
                   ]}
                 >
                   <Text style={styles.buttonText}>{loading ? t("verifying") : t("mfaFinishSetup")}</Text>
-                </Pressable>
+                </TapPressable>
               </>
             ) : (
               <>
                 <Text style={styles.heading}>{t("mfaBackupCodesTitle")}</Text>
                 <Text style={styles.hint}>{t("mfaBackupCodesHint")}</Text>
-                <View style={styles.codesGrid}>
-                  {backupCodes.map((c) => (
-                    <Text key={c} selectable style={styles.backupCode}>
-                      {c}
-                    </Text>
-                  ))}
-                </View>
+                <BackupCodesGrid codes={backupCodes} />
                 {error ? <Text style={styles.error}>{error}</Text> : null}
-                <Pressable
+                <TapPressable
+                  label={t("mfaDone")}
                   onPress={handleFinishSetup}
                   disabled={loading}
                   style={({ pressed }) => [
@@ -208,42 +210,38 @@ export default function MFAScreen({
                   ]}
                 >
                   <Text style={styles.buttonText}>{loading ? t("verifying") : t("mfaDone")}</Text>
-                </Pressable>
+                </TapPressable>
               </>
             )}
-            <Pressable onPress={onBack} style={styles.back}>
+            <TapPressable label={t("backToLogin")} onPress={onBack} style={styles.back}>
               <Text style={styles.backText}>{t("backToLogin")}</Text>
-            </Pressable>
+            </TapPressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   )
 }
 
 const styles = createThemedStyles({
   container: { flex: 1 },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingTop: 40 },
-  header: { alignItems: "center", marginBottom: 24 },
-  brand: { color: colors.textOnDark, fontSize: 30, fontWeight: "800", letterSpacing: 1 },
-  schoolName: { color: "rgba(255,255,255,0.85)", fontSize: 14, marginTop: 8, fontWeight: "600" },
+  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.giant },
+  header: { alignItems: "center", marginBottom: space.xxl },
+  brand: { ...typeScale.display, fontWeight: "800", color: colors.textOnDark, letterSpacing: 1 },
+  schoolName: { ...typeScale.label, color: colors.onBandSoft, marginTop: space.sm },
   card: {
-    backgroundColor: "rgba(255,255,255,0.95)",
-    borderRadius: 20,
-    padding: 20,
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: space.xl,
+    ...elevation.overlay,
   },
-  heading: { fontSize: 16, fontWeight: "700", color: colors.textPrimary },
-  hint: { fontSize: 13, color: colors.textSecondary, marginTop: 6, marginBottom: 14 },
-  qrWrap: { alignItems: "center", marginVertical: 12 },
-  orText: { fontSize: 12, color: colors.textSecondary, textAlign: "center", marginTop: 4 },
+  heading: { ...typeScale.bodyStrong, color: colors.textPrimary },
+  hint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs, marginBottom: space.md + 2 },
+  qrWrap: { alignItems: "center", marginVertical: space.md },
+  orText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textAlign: "center", marginTop: space.xs },
   secret: {
-    fontSize: 13,
+    ...typeScale.caption,
     fontWeight: "700",
     color: colors.textPrimary,
     textAlign: "center",
@@ -251,45 +249,33 @@ const styles = createThemedStyles({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginTop: 6,
-    marginBottom: 14,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md + 2,
+    marginTop: space.xs,
+    marginBottom: space.md + 2,
     letterSpacing: 1,
-  },
-  codesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: 6 },
-  backupCode: {
-    fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.textPrimary,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
   },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md + 2,
+    paddingVertical: space.md,
+    ...typeScale.body,
+    fontWeight: "400",
     color: colors.textPrimary,
   },
-  codeInput: { fontSize: 22, letterSpacing: 8, textAlign: "center", fontWeight: "700" },
-  error: { color: colors.error, fontSize: 13, marginTop: 10 },
+  codeInput: { ...typeScale.title, letterSpacing: 8, textAlign: "center" },
+  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginTop: space.md },
   button: {
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: radius.md,
+    paddingVertical: space.md + 2,
     alignItems: "center",
-    marginTop: 16,
+    marginTop: space.lg,
   },
   buttonDim: { opacity: 0.55 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  back: { alignItems: "center", marginTop: 14 },
-  backText: { color: colors.textSecondary, fontSize: 13, textDecorationLine: "underline" },
+  buttonText: { ...typeScale.bodyStrong, color: colors.textOnDark },
+  back: { alignItems: "center", marginTop: space.md + 2 },
+  backText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
 })
