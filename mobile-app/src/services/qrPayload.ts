@@ -2,7 +2,7 @@
  * ZENOVA QR payload contract (client side).
  *
  * The backend generates a QR *card* whose encoded value is the card `uuid`
- * (see `POST /api/v1/students/{id}/generate-qr` → `{ uuid, reference_type,
+ * (see `POST /api/v1/students/{id}/generate-qr` -> `{ uuid, reference_type,
  * reference_id }`). Validation is `GET /api/v1/qr/{uuid}`.
  *
  * This module is deliberately free of React Native / Expo imports so the

@@ -16,7 +16,7 @@ export const MAX_BACKOFF_MS = 15 * 60 * 1000
 
 /**
  * Delay before the next attempt, given how many attempts already failed.
- * attempts=0 → 0 (send now), 1 → 5s, 2 → 10s, 3 → 20s … capped at 15 min.
+ * attempts=0 -> 0 (send now), 1 -> 5s, 2 -> 10s, 3 -> 20s ... capped at 15 min.
  */
 export function backoffDelayMs(attempts: number): number {
   const safe = Number.isFinite(attempts) ? Math.max(0, Math.floor(attempts)) : 0
