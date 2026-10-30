@@ -238,48 +238,94 @@ def transfer_student(db: Session, student_id: str, grade_id: str, section_id: st
     return student
 
 
-def bulk_create_students(db: Session, students_data: list[dict]) -> dict:
+IMPORTABLE_STUDENT_FIELDS = frozenset({
+    "student_id", "first_name", "middle_name", "last_name", "gender",
+    "date_of_birth", "grade_id", "section_id", "academic_year_id",
+    "address", "nationality", "stream", "medical_notes", "blood_group",
+    "photo_url", "emergency_contact", "admission_date", "status",
+    "school_id", "branch_id", "registered_by", "user_id",
+})
+
+
+def _prepare_import_row(data: dict) -> dict:
+    """Validate a single import row without touching the session.
+
+    Raises ValueError with a user-facing message. Separating validation from
+    insertion is the fix for VER-003: the previous implementation called
+    ``db.rollback()`` inside the loop, which discarded rows staged by earlier
+    iterations while still counting them as created.
+    """
     from datetime import date as _date
-    created = []
-    errors = []
-    valid_columns = {
-        "student_id", "first_name", "middle_name", "last_name", "gender",
-        "date_of_birth", "grade_id", "section_id", "academic_year_id",
-        "address", "nationality", "stream", "medical_notes", "blood_group",
-        "photo_url", "emergency_contact", "admission_date", "status",
-        "school_id", "branch_id", "registered_by", "user_id",
+
+    clean = {
+        k: v for k, v in data.items()
+        if k in IMPORTABLE_STUDENT_FIELDS and v is not None and str(v).strip() != ""
     }
-    for idx, data in enumerate(students_data, start=1):
-        clean = {}
-        for k, v in data.items():
-            if k in valid_columns and v is not None and str(v).strip() != "":
-                clean[k] = v
-        if not clean.get("first_name") or not clean.get("last_name"):
-            errors.append(f"Row {idx}: first_name and last_name are required")
-            continue
-        if not clean.get("gender"):
-            errors.append(f"Row {idx}: gender is required")
-            continue
-        for date_field in ("date_of_birth", "admission_date"):
-            if clean.get(date_field):
-                try:
-                    clean[date_field] = _date.fromisoformat(str(clean[date_field])[:10])
-                except ValueError:
-                    errors.append(f"Row {idx}: {date_field} must be YYYY-MM-DD")
-                    break
-        else:
-            clean.setdefault("admission_date", _date.today())
-        if errors and errors[-1].startswith(f"Row {idx}"):
+    if not clean.get("first_name") or not clean.get("last_name"):
+        raise ValueError("first_name and last_name are required")
+    if not clean.get("gender"):
+        raise ValueError("gender is required")
+    for date_field in ("date_of_birth", "admission_date"):
+        if clean.get(date_field):
+            try:
+                clean[date_field] = _date.fromisoformat(str(clean[date_field])[:10])
+            except (ValueError, TypeError):
+                raise ValueError(f"{date_field} must be YYYY-MM-DD") from None
+    clean.setdefault("admission_date", _date.today())
+    return clean
+
+
+def bulk_create_students(
+    db: Session,
+    students_data: list[dict],
+    *,
+    allowed_user_ids: set[str] | None = None,
+    row_numbers: list[int] | None = None,
+) -> dict:
+    """Create validated students in one transaction.
+
+    Two phases: every row is validated first, then valid rows are inserted and
+    committed once. A failure during insertion rolls the whole batch back
+    (verified reports an error instead of silently losing earlier rows).
+
+    ``allowed_user_ids`` is the set of user accounts the caller may link to a
+    student. When it is None (direct service callers) any ``user_id`` is
+    rejected: only the import endpoint, which validates ownership, may link an
+    account (VER-001). ``row_numbers`` maps positions back to the caller's
+    original row numbers so error messages stay accurate after filtering.
+    """
+    created: list[Student] = []
+    errors: list[str] = []
+    prepared: list[tuple[int, dict]] = []
+
+    for pos, data in enumerate(students_data):
+        idx = row_numbers[pos] if row_numbers and pos < len(row_numbers) else pos + 1
+        if not isinstance(data, dict):
+            errors.append(f"Row {idx}: each row must be an object")
             continue
         try:
-            student = Student(**clean)
-            db.add(student)
-            created.append(student)
+            clean = _prepare_import_row(data)
+        except ValueError as exc:
+            errors.append(f"Row {idx}: {exc}")
+            continue
+        user_id = clean.get("user_id")
+        if user_id and (allowed_user_ids is None or user_id not in allowed_user_ids):
+            errors.append(
+                f"Row {idx}: user_id is not an unlinked student account in this school"
+            )
+            continue
+        prepared.append((idx, clean))
+
+    if prepared:
+        try:
+            for _idx, clean in prepared:
+                student = Student(**clean)
+                db.add(student)
+                created.append(student)
+            db.commit()
         except Exception as exc:
             db.rollback()
-            errors.append(f"Row {idx}: {str(exc)}")
-    if created:
-        db.commit()
+            return {"created": [], "errors": errors + [f"Import failed: {exc}"]}
         for s in created:
             db.refresh(s)
             school_id = getattr(s, "school_id", None)

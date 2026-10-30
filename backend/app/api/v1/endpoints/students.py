@@ -16,6 +16,7 @@ from app.models.user import User
 from app.schemas.student import (
     PromoteRequest,
     StudentCreate,
+    StudentImportRow,
     StudentResponse,
     StudentUpdate,
     TransferRequest,
@@ -217,6 +218,122 @@ def assign_student_nfc(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
 
+def _allowed_import_user_ids(db: Session, user_ids: set[str], school_id: str | None) -> set[str]:
+    """Accounts an import row may link to a student.
+
+    An account qualifies only when it belongs to the same school, is active, is
+    not a superuser, holds the STUDENT role and is not already linked to another
+    student. This is the ownership validation for VER-001: without it a caller
+    could bind a new student record to any user id, and the student portal
+    (which resolves by ``Student.user_id``) would expose that record to them.
+    """
+    if not user_ids or not school_id:
+        return set()
+    users = db.query(User).filter(
+        User.id.in_(user_ids),
+        User.school_id == school_id,
+        User.is_active.is_(True),
+        User.is_superuser.is_(False),
+    ).all()
+    student_accounts = {
+        u.id for u in users
+        if any(getattr(r, "name", None) == "STUDENT" for r in (u.roles or []))
+    }
+    if not student_accounts:
+        return set()
+    linked = db.query(Student.user_id).filter(Student.user_id.in_(student_accounts)).all()
+    linked_ids = {row[0] for row in linked if row and row[0]}
+    return student_accounts - linked_ids
+
+
+def _import_students(db: Session, rows: list, current_user: User) -> dict:
+    """Validate and create imported students (shared by JSON and Excel import).
+
+    Contract:
+      * tenant and audit fields are assigned server-side (a body `school_id` is
+        honoured only for a superuser, `registered_by` is always the caller);
+      * each row is validated before anything is written (typed
+        `StudentImportRow`), and an invalid row is reported, not fatal;
+      * `user_id` is accepted only for an unlinked STUDENT account in the
+        target school;
+      * when every submitted row failed the call returns 422 instead of a
+        misleading 200 (VER-004).
+    """
+    from pydantic import ValidationError
+
+    from app.services import id_service
+
+    errors: list[str] = []
+    parsed_rows: list[tuple[int, dict, str]] = []
+
+    for idx, raw in enumerate(rows, start=1):
+        if not isinstance(raw, dict):
+            errors.append(f"Row {idx}: each row must be an object")
+            continue
+        school_id = current_user.school_id
+        if current_user.is_superuser and raw.get("school_id"):
+            school_id = str(raw["school_id"])
+        if not school_id:
+            errors.append(f"Row {idx}: school_id is required for a superuser import")
+            continue
+        try:
+            parsed = StudentImportRow.model_validate(raw)
+        except ValidationError as exc:
+            first = exc.errors()[0]
+            field = ".".join(str(part) for part in first.get("loc", ())) or "row"
+            errors.append(f"Row {idx}: {field}: {first.get('msg', 'invalid value')}")
+            continue
+        data = parsed.model_dump(exclude_none=True)
+        data["school_id"] = school_id
+        data["registered_by"] = current_user.id  # never taken from the body
+        if not data.get("student_id"):
+            data["student_id"] = id_service.generate_id(db, "student", school_id)
+        parsed_rows.append((idx, data, school_id))
+
+    requested_by_school: dict[str, set[str]] = {}
+    for _idx, data, school_id in parsed_rows:
+        if data.get("user_id"):
+            requested_by_school.setdefault(school_id, set()).add(data["user_id"])
+    allowed_by_school = {
+        sid: _allowed_import_user_ids(db, ids, sid)
+        for sid, ids in requested_by_school.items()
+    }
+
+    accepted: list[dict] = []
+    accepted_numbers: list[int] = []
+    for idx, data, school_id in parsed_rows:
+        user_id = data.get("user_id")
+        if user_id and user_id not in allowed_by_school.get(school_id, set()):
+            errors.append(
+                f"Row {idx}: user_id is not an unlinked student account in this school"
+            )
+            continue
+        accepted.append(data)
+        accepted_numbers.append(idx)
+
+    allowed_union = set().union(*allowed_by_school.values()) if allowed_by_school else set()
+    result = student_service.bulk_create_students(
+        db,
+        accepted,
+        allowed_user_ids=allowed_union,
+        row_numbers=accepted_numbers,
+    )
+    created = result["created"]
+    errors.extend(result["errors"])
+
+    message = f"{len(created)} students imported"
+    if errors:
+        message += f". {len(errors)} row(s) skipped: {errors[0]}"
+        if len(errors) > 1:
+            message += f" (+{len(errors) - 1} more)"
+    if not created and errors:
+        raise HTTPException(
+            status_code=422,  # every submitted row failed (VER-004)
+            detail={"message": message, "count": 0, "errors": errors},
+        )
+    return {"message": message, "count": len(created), "errors": errors}
+
+
 @router.post("/students/bulk-import", status_code=status.HTTP_201_CREATED)
 def bulk_import_students(
     data: list[dict],
@@ -224,26 +341,8 @@ def bulk_import_students(
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
 ):
-    from app.services import id_service
-    # Tenant scoping: non-superusers import into their own school only; a body
-    # school_id is forced to the caller's tenant to prevent cross-tenant creation.
-    forced_school_id = current_user.school_id
-    for d in data:
-        if current_user.is_superuser and d.get("school_id"):
-            forced_school_id = d["school_id"]
-        if not d.get("student_id"):
-            d["student_id"] = id_service.generate_id(db, "student", forced_school_id)
-        d["school_id"] = forced_school_id
-        d.setdefault("registered_by", current_user.id)
-    result = student_service.bulk_create_students(db, data)
-    created = result["created"]
-    errors = result["errors"]
-    message = f"{len(created)} students imported"
-    if errors:
-        message += f". {len(errors)} row(s) skipped: {errors[0]}"
-        if len(errors) > 1:
-            message += f" (+{len(errors) - 1} more)"
-    return {"message": message, "count": len(created), "errors": errors}
+    """Import students from a JSON array (raw list, not ``{students: [...]}``)."""
+    return _import_students(db, data, current_user)
 
 
 @router.post("/students/import-excel", status_code=status.HTTP_201_CREATED)
@@ -253,25 +352,7 @@ def import_students_excel(
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
 ):
-    from app.services import id_service
-    data = parse_excel(file)
-    forced_school_id = current_user.school_id
-    for d in data:
-        if current_user.is_superuser and d.get("school_id"):
-            forced_school_id = d["school_id"]
-        if not d.get("student_id"):
-            d["student_id"] = id_service.generate_id(db, "student", forced_school_id)
-        d["school_id"] = forced_school_id
-        d.setdefault("registered_by", current_user.id)
-    result = student_service.bulk_create_students(db, data)
-    created = result["created"]
-    errors = result["errors"]
-    message = f"{len(created)} students imported"
-    if errors:
-        message += f". {len(errors)} row(s) skipped: {errors[0]}"
-        if len(errors) > 1:
-            message += f" (+{len(errors) - 1} more)"
-    return {"message": message, "count": len(created), "errors": errors}
+    return _import_students(db, parse_excel(file), current_user)
 
 
 @router.get("/students/export-excel")
