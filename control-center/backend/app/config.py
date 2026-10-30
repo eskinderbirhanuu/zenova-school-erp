@@ -52,9 +52,46 @@ class Settings(BaseSettings):
                     file=sys.stderr,
                 )
                 sys.exit(1)
-            if len(self.super_admin_password or "") < 12:
+            # ZEN-036: SUPER_ADMIN_PASSWORD_HASH is the documented hash-only
+            # mode (the plaintext value is then ignored at login). Enforcing a
+            # plaintext minimum unconditionally made that mode unable to start.
+            # Require the plaintext only when no hash is configured.
+            password_hash = (self.super_admin_password_hash or "").strip()
+            if not password_hash and len(self.super_admin_password or "") < 12:
                 print(
-                    "FATAL: SUPER_ADMIN_PASSWORD must be at least 12 characters in production",
+                    "FATAL: SUPER_ADMIN_PASSWORD must be at least 12 characters in production "
+                    "(or set SUPER_ADMIN_PASSWORD_HASH to use hash-only mode)",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            # The Control Center authenticates to the licence authority with this
+            # credential. The shipped default is published in source, so a
+            # production deployment that never overrode it logs in upstream with a
+            # public value — refuse to start instead of doing that silently.
+            weak_license_passwords = {
+                "",
+                "change-me",
+                "changeme",
+                "ChangeMe123!",
+                "change-me-license-server",
+                "password",
+                "super123",
+                "admin123",
+            }
+            license_password = self.license_server_admin_password or ""
+            if (
+                license_password in weak_license_passwords
+                # The shipped .env.cc.example uses a CHANGE_ME… placeholder; copying
+                # it verbatim must not pass for a configured deployment.
+                or license_password.upper().startswith("CHANGE_ME")
+                or len(license_password) < 12
+            ):
+                print(
+                    "FATAL: LICENSE_SERVER_ADMIN_PASSWORD is required in production — set it to "
+                    "the licence server's admin password (at least 12 characters, not a "
+                    "placeholder from .env.cc.example). The Control Center signs in to the "
+                    "licence authority with it. Generate one with: python -c \"import secrets; "
+                    "print(secrets.token_urlsafe(24))\"",
                     file=sys.stderr,
                 )
                 sys.exit(1)
