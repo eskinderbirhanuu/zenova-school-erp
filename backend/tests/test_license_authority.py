@@ -10,6 +10,9 @@ contract that the standalone license-server project provides.
 """
 from unittest.mock import MagicMock, patch
 
+import pytest
+from fastapi import HTTPException
+
 
 class TestLicenseAuthority:
     def test_ping_returns_ok(self):
@@ -92,19 +95,24 @@ class TestLicenseAuthority:
         assert result.status == "ok"
 
     def test_heartbeat_rejects_bad_hmac(self):
+        """A bad signature is refused outright (401) instead of being recorded."""
+        from fastapi import HTTPException as _HTTPException
+
         from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
 
         with patch("app.api.v1.endpoints.license_authority.settings") as m:
             m.sync_secret = "test-secret"
             db = MagicMock()
-            result = license_heartbeat(
-                HeartbeatPayload(server_id="SRV-X", school_code="ETA82444"),
-                request=MagicMock(),
-                db=db,
-                x_server_id="SRV-X",
-                x_hmac_signature="deadbeef",
-            )
-        assert result.status == "rejected"
+            with pytest.raises(_HTTPException) as exc:
+                license_heartbeat(
+                    HeartbeatPayload(server_id="SRV-X", school_code="ETA82444"),
+                    request=MagicMock(),
+                    db=db,
+                    x_server_id="SRV-X",
+                    x_hmac_signature="deadbeef",
+                )
+        assert exc.value.status_code == 401
+        db.add.assert_not_called()
 
     # ── Timestamped HMAC scheme (SEC-02) ─────────────────────
 
@@ -158,11 +166,12 @@ class TestLicenseAuthority:
         with patch("app.api.v1.endpoints.license_authority.settings") as m:
             m.sync_secret = secret
             db = MagicMock()
-            result = license_heartbeat(
-                payload, request=MagicMock(), db=db,
-                x_server_id="SRV-X", x_hmac_signature=sig,
-            )
-        assert result.status == "rejected"
+            with pytest.raises(HTTPException) as exc:
+                license_heartbeat(
+                    payload, request=MagicMock(), db=db,
+                    x_server_id="SRV-X", x_hmac_signature=sig,
+                )
+        assert exc.value.status_code == 401
 
     def test_heartbeat_timestamped_hmac_rejects_stale_timestamp(self):
         import json
@@ -178,11 +187,12 @@ class TestLicenseAuthority:
         with patch("app.api.v1.endpoints.license_authority.settings") as m:
             m.sync_secret = secret
             db = MagicMock()
-            result = license_heartbeat(
-                payload, request=MagicMock(), db=db,
-                x_server_id="SRV-X", x_hmac_signature=sig,
-            )
-        assert result.status == "rejected"
+            with pytest.raises(HTTPException) as exc:
+                license_heartbeat(
+                    payload, request=MagicMock(), db=db,
+                    x_server_id="SRV-X", x_hmac_signature=sig,
+                )
+        assert exc.value.status_code == 401
 
     def test_heartbeat_timestamped_hmac_rejects_wrong_server_id(self):
         import json
@@ -199,8 +209,101 @@ class TestLicenseAuthority:
         with patch("app.api.v1.endpoints.license_authority.settings") as m:
             m.sync_secret = secret
             db = MagicMock()
+            with pytest.raises(HTTPException) as exc:
+                license_heartbeat(
+                    payload, request=MagicMock(), db=db,
+                    x_server_id="SRV-X", x_hmac_signature=sig,
+                )
+        assert exc.value.status_code == 401
+
+
+class TestHeartbeatAuthenticationPolicy:
+    """Liveness rows must not be writable by an unauthenticated caller.
+
+    Outside production the endpoint still accepts an unsigned heartbeat so a
+    local stack can boot before secrets exist; in production a missing secret is
+    a misconfiguration and must fail closed.
+    """
+
+    def _payload(self):
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload
+
+        return HeartbeatPayload(server_id="SRV-X", school_code="ETA82444")
+
+    def test_production_without_a_secret_is_refused(self):
+        from app.api.v1.endpoints.license_authority import license_heartbeat
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = ""
+            m.is_production = True
+            db = MagicMock()
+            with pytest.raises(HTTPException) as exc:
+                license_heartbeat(self._payload(), request=MagicMock(), db=db)
+        assert exc.value.status_code == 503
+        assert "SYNC_SECRET" in str(exc.value.detail)
+        db.add.assert_not_called()
+
+    def test_production_with_a_placeholder_secret_is_refused(self):
+        """Defence in depth: a repository-published placeholder never authenticates."""
+        from app.api.v1.endpoints.license_authority import license_heartbeat
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = "CHANGE_ME_SHARED_SYNC_SECRET"
+            m.is_production = True
+            db = MagicMock()
+            with pytest.raises(HTTPException) as exc:
+                license_heartbeat(self._payload(), request=MagicMock(), db=db)
+        assert exc.value.status_code == 503
+        assert "SYNC_SECRET" in str(exc.value.detail)
+        db.add.assert_not_called()
+
+    def test_development_still_accepts_a_placeholder_secret(self):
+        """Local stacks keep working with the example value (startup warns only)."""
+        import hashlib
+        import hmac as hmac_mod
+        import json
+        from datetime import UTC, datetime
+
+        from app.api.v1.endpoints.license_authority import HeartbeatPayload, license_heartbeat
+
+        secret = "CHANGE_ME_SHARED_SYNC_SECRET"
+        ts = datetime.now(UTC).isoformat()
+        payload = HeartbeatPayload(
+            server_id="SRV-X", school_code="ETA82444", timestamp=ts,
+        )
+        body_json = json.dumps(payload.model_dump(), sort_keys=True, separators=(",", ":"))
+        sig = hmac_mod.new(
+            secret.encode(), f"{ts}|SRV-X|{body_json}".encode(), hashlib.sha256
+        ).hexdigest()
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = secret
+            m.is_production = False
+            db = MagicMock()
             result = license_heartbeat(
                 payload, request=MagicMock(), db=db,
                 x_server_id="SRV-X", x_hmac_signature=sig,
             )
-        assert result.status == "rejected"
+        assert result.status == "ok"
+
+    def test_production_requires_a_signature_when_the_secret_is_set(self):
+        from app.api.v1.endpoints.license_authority import license_heartbeat
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = "test-secret"
+            m.is_production = True
+            db = MagicMock()
+            with pytest.raises(HTTPException) as exc:
+                license_heartbeat(self._payload(), request=MagicMock(), db=db)
+        assert exc.value.status_code == 401
+        assert "X-HMAC-Signature" in str(exc.value.detail)
+
+    def test_dev_without_a_secret_is_accepted(self):
+        from app.api.v1.endpoints.license_authority import license_heartbeat
+
+        with patch("app.api.v1.endpoints.license_authority.settings") as m:
+            m.sync_secret = ""
+            m.is_production = False
+            db = MagicMock()
+            result = license_heartbeat(self._payload(), request=MagicMock(), db=db)
+        assert result.status == "ok"

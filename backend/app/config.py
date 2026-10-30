@@ -14,6 +14,35 @@ KNOWN_WEAK_KEYS = frozenset({
     "your-secret-key-change-in-production",
 })
 
+# SYNC_SECRET placeholders that ship in the example env files (or are obviously
+# fake). SYNC_SECRET signs heartbeat AND sync HMACs, so keeping one of these
+# authenticates nothing — it is a value anyone can read in the repository
+# (audit ZEN-033 / task TB-01).
+KNOWN_PLACEHOLDER_SYNC_SECRETS = frozenset({
+    "changeme",
+    "change_me_shared_sync_secret",
+    "dev-heartbeat-secret",
+})
+
+# `deploy/install.sh` writes `openssl rand -base64 32` (43 chars) — 32 is the floor.
+SYNC_SECRET_MIN_LENGTH = 32
+
+
+def is_placeholder_sync_secret(value: str | None) -> bool:
+    """Whether a *non-empty* SYNC_SECRET is a known or obviously-fake value.
+
+    Empty is not a placeholder: an unset secret leaves the control channel
+    disabled rather than faking authentication, and is handled separately by
+    `Settings.validate()`.
+    """
+    secret = (value or "").strip()
+    if not secret:
+        return False
+    if secret.lower() in KNOWN_PLACEHOLDER_SYNC_SECRETS:
+        return True
+    upper = secret.upper()
+    return upper.startswith("CHANGE_ME") or upper.startswith("CHANGEME")
+
 
 class Settings(BaseSettings):
     database_url: str = "postgresql://zenova_user:zenova_pass@localhost:5432/zenova_db"
@@ -55,6 +84,12 @@ class Settings(BaseSettings):
     rp_id: str = "localhost"   # WebAuthn Relying Party ID
     sync_secret: str = ""  # Shared secret for HMAC sync auth
     sync_clock_skew: int = 60  # Allowed clock skew in seconds for sync HMAC verification
+    # ZEN-037: the legacy heartbeat signature (HMAC over school_code only) does
+    # not bind server_id, timestamp or body, so it cannot authenticate a
+    # request. It is kept only behind this explicit, default-OFF switch for a
+    # fleet that still runs pre-timestamped school servers; enable it, migrate
+    # the fleet, then leave it off.
+    heartbeat_allow_legacy_hmac: bool = False
 
     smtp_host: str = ""
     smtp_port: int = 587
