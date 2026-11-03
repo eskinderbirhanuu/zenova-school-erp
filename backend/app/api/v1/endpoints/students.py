@@ -17,6 +17,7 @@ from app.schemas.student import (
     PromoteRequest,
     StudentCreate,
     StudentImportRow,
+    StudentsImportEnvelope,
     StudentResponse,
     StudentUpdate,
     TransferRequest,
@@ -108,6 +109,28 @@ def list_students(
         items=[StudentResponse.model_validate(s) for s in items],
         total=total, page=cur_page, page_size=cur_size, total_pages=total_pages,
     )
+
+
+@router.get("/students/export-excel")
+def export_students_excel(
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_VIEW),
+    include_deleted: bool = Depends(get_include_deleted),
+):
+    students = student_service.search_students(db, school_id=current_user.school_id, limit=5000, include_deleted=include_deleted)
+    headers = ["student_id", "first_name", "middle_name", "last_name", "gender", "date_of_birth",
+               "grade_id", "section_id", "status", "address", "nationality", "blood_group",
+               "emergency_contact", "admission_date", "stream", "medical_notes"]
+    rows = []
+    for s in students:
+        rows.append([
+            s.student_id, s.first_name, s.middle_name or "", s.last_name, s.gender,
+            str(s.date_of_birth) if s.date_of_birth else "", s.grade_id or "", s.section_id or "",
+            s.status, s.address or "", s.nationality or "", s.blood_group or "",
+            s.emergency_contact or "", str(s.admission_date) if s.admission_date else "",
+            s.stream or "", s.medical_notes or "",
+        ])
+    return excel_response(headers, rows, "students.xlsx")
 
 
 @router.get("/students/{student_id}", response_model=StudentResponse)
@@ -336,13 +359,19 @@ def _import_students(db: Session, rows: list, current_user: User) -> dict:
 
 @router.post("/students/bulk-import", status_code=status.HTTP_201_CREATED)
 def bulk_import_students(
-    data: list[dict],
+    data: list[dict] | StudentsImportEnvelope,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
 ):
-    """Import students from a JSON array (raw list, not ``{students: [...]}``)."""
-    return _import_students(db, data, current_user)
+    """Import students from a JSON array.
+
+    FORM-1: both the raw list ``[{...}, ...]`` and the envelope
+    ``{"students": [{...}, ...]}`` are accepted; each row is still validated
+    individually and reported per-row on failure.
+    """
+    rows = data.students if isinstance(data, StudentsImportEnvelope) else data
+    return _import_students(db, rows, current_user)
 
 
 @router.post("/students/import-excel", status_code=status.HTTP_201_CREATED)
@@ -353,28 +382,6 @@ def import_students_excel(
     _: None = Depends(require_licensed_feature("import")),
 ):
     return _import_students(db, parse_excel(file), current_user)
-
-
-@router.get("/students/export-excel")
-def export_students_excel(
-    db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_VIEW),
-    include_deleted: bool = Depends(get_include_deleted),
-):
-    students = student_service.search_students(db, school_id=current_user.school_id, limit=5000, include_deleted=include_deleted)
-    headers = ["student_id", "first_name", "middle_name", "last_name", "gender", "date_of_birth",
-               "grade_id", "section_id", "status", "address", "nationality", "blood_group",
-               "emergency_contact", "admission_date", "stream", "medical_notes"]
-    rows = []
-    for s in students:
-        rows.append([
-            s.student_id, s.first_name, s.middle_name or "", s.last_name, s.gender,
-            str(s.date_of_birth) if s.date_of_birth else "", s.grade_id or "", s.section_id or "",
-            s.status, s.address or "", s.nationality or "", s.blood_group or "",
-            s.emergency_contact or "", str(s.admission_date) if s.admission_date else "",
-            s.stream or "", s.medical_notes or "",
-        ])
-    return excel_response(headers, rows, "students.xlsx")
 
 
 @router.get("/students/{student_id}/transcript")

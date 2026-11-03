@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 
 class InstallerStatusResponse(BaseModel):
@@ -13,7 +13,7 @@ class InitializeSuperAdminRequest(BaseModel):
     fingerprint: str
     master_setup_key: str
     super_admin_license: str
-    email: str
+    email: EmailStr
     password: str
 
 
@@ -28,7 +28,7 @@ class InitializeMainRequest(BaseModel):
     fingerprint: str
     school_id: str
     main_license: str
-    admin_email: str
+    admin_email: EmailStr
     admin_password: str
 
 
@@ -46,7 +46,7 @@ class InitializeBranchRequest(BaseModel):
     branch_id: str
     branch_license: str
     vps_url: str = ""
-    admin_email: str | None = None
+    admin_email: EmailStr | None = None
     admin_password: str | None = None
 
 

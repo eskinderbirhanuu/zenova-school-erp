@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 INSTALLER_STATUS_LIMIT = _rate_limit("installer_status", limit=60, window_seconds=60)
 INSTALLER_INIT_LIMIT = _rate_limit("installer_init", limit=3, window_seconds=3600)
 CONNECT_VPS_LIMIT = _rate_limit("connect_vps", limit=10, window_seconds=300)
-from app.core.security import get_password_hash
+from app.core.security import get_password_hash, validate_privileged_password
 from app.models.branch import Branch
 from app.models.license import License, LicenseStatus, LicenseType
 from app.models.role import Role
@@ -41,6 +41,21 @@ from app.models.user import User
 from app.services.watermark import set_school_watermark, watermark_seed_data
 
 _roles_seeded = False
+
+
+def _require_strong_password(password: str, who: str) -> None:
+    """Installer-created accounts use the privileged password policy (ZEN-017:
+    the installer used to hash whatever arrived, so "1" became a super-admin
+    password). Checked before any DB write, so a rejected install leaves no
+    half-created user or bound licence behind.
+    """
+    valid, message = validate_privileged_password(password)
+    if not valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{who} password rejected: {message}",
+        )
+
 
 def _ensure_roles(db: Session):
     global _roles_seeded
@@ -165,6 +180,7 @@ def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(g
 
 @router.post("/installer/initialize-super-admin", response_model=InitializeSuperAdminResponse, status_code=status.HTTP_201_CREATED)
 def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = Depends(get_db), _=Depends(INSTALLER_INIT_LIMIT)):
+    _require_strong_password(data.password, "Super admin")
     _ensure_roles(db)
 
     if server_identity.is_already_registered():
@@ -231,6 +247,7 @@ def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = 
 
 @router.post("/installer/initialize-main", response_model=InitializeMainResponse, status_code=status.HTTP_201_CREATED)
 def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_db), _=Depends(INSTALLER_INIT_LIMIT)):
+    _require_strong_password(data.admin_password, "School admin")
     _ensure_roles(db)
 
     if server_identity.is_already_registered():
@@ -303,6 +320,15 @@ def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_d
 
 @router.post("/installer/initialize-branch", response_model=InitializeBranchResponse, status_code=status.HTTP_201_CREATED)
 def installer_init_branch(data: InitializeBranchRequest, db: Session = Depends(get_db), _=Depends(INSTALLER_INIT_LIMIT)):
+    if data.admin_password:
+        # A password without an email was silently discarded before; reject it
+        # instead of accepting a credential that creates nothing.
+        if not data.admin_email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Admin email is required when an admin password is provided",
+            )
+        _require_strong_password(data.admin_password, "Branch admin")
     _ensure_roles(db)
 
     if server_identity.is_already_registered():

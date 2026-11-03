@@ -76,6 +76,41 @@ HEARTBEAT_MAX_CLOCK_SKEW = timedelta(minutes=5)   # future tolerance (sender ahe
 HEARTBEAT_REPLAY_WINDOW = timedelta(minutes=10)   # past tolerance (captured request)
 
 
+def _heartbeat_seen_before(payload: HeartbeatPayload, signature: str) -> bool:
+    """Whether this exact signed heartbeat was already accepted (VER-002).
+
+    A captured request is byte-identical, so ``server_id``, ``timestamp`` and
+    the signature digest together identify a replay without any request body
+    knowledge. The marker lives only for the replay window; distinct genuine
+    heartbeats carry fresh timestamps/signatures and are never blocked.
+
+    Fail-open: if Redis is unreachable, duplicates may pass (they only create
+    duplicate telemetry rows — `_build_control` reads license state from the
+    DB, never from the payload, so replays cannot change authorization).
+    """
+    digest = hashlib.sha256(
+        f"{payload.server_id}|{payload.timestamp}|{signature}".encode()
+    ).hexdigest()
+    key = f"hb-replay:{payload.server_id}:{digest}"
+    ttl = int(HEARTBEAT_REPLAY_WINDOW.total_seconds())
+    try:
+        from app.core.redis_client import get_redis
+        redis = get_redis()
+        if redis is None:
+            return False
+        stored = redis.set(key, 1, nx=True, ex=ttl)
+        if stored is False:
+            logger.warning(
+                "Heartbeat replay blocked (repeat of an accepted signature) "
+                "from %s",
+                payload.server_id,
+            )
+        return stored is False
+    except Exception as exc:
+        logger.warning("Heartbeat replay cache unavailable; allowing request: %s", exc)
+        return False
+
+
 def _timestamp_within_bounds(ts_value: str) -> bool:
     """Whether a signed heartbeat timestamp is inside the accepted window.
 
@@ -281,6 +316,10 @@ def license_heartbeat(
                 "Heartbeat rejected: bad HMAC from %s", caller_server_id or payload.server_id
             )
             raise HTTPException(status_code=401, detail="Invalid HMAC signature")
+    # VER-002 replay dedup — run exactly once per request (the underlying
+    # set() marks the request as seen as a side effect).
+    if signature and _heartbeat_seen_before(payload, signature):
+        raise HTTPException(status_code=401, detail="Duplicate heartbeat detected")
 
     status = "ok"
     client_ip = request.client.host if request.client else None

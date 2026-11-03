@@ -8,10 +8,37 @@ from app.config import settings
 from app.core.constants import BACKUP_RETENTION_DAILY, BACKUP_RETENTION_HOURLY, BACKUP_RETENTION_WEEKLY
 from app.utils.circuit_breaker import CircuitBreaker
 
-BACKUP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "backups")
+BACKUP_DIR = (
+    os.path.abspath(settings.backup_dir)
+    if settings.backup_dir
+    else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "backups")
+)
 _cloud_backup_breaker = CircuitBreaker("cloud_backup", failure_threshold=3, recovery_timeout=120)
 MANIFEST_PATH = os.path.join(BACKUP_DIR, "manifest.json")
 os.makedirs(BACKUP_DIR, exist_ok=True)
+
+# Dump/restore of a production database can legitimately take minutes.
+RESTORE_TIMEOUT_SECONDS = 900
+
+
+def _psql_target() -> tuple[str, dict]:
+    """Connection URL (password stripped) + env carrying PGPASSWORD for psql/pg_dump.
+
+    Both the dump and the restore sides must connect the same way; keeping it in
+    one helper prevents the two from drifting (e.g. one reading the password and
+    the other silently hanging on a password prompt).
+    """
+    db_url = settings.database_url
+    env = os.environ.copy()
+    if db_url.startswith("postgresql://") or db_url.startswith("postgres://"):
+        from urllib.parse import urlparse
+        parsed = urlparse(db_url)
+        if parsed.password:
+            env["PGPASSWORD"] = parsed.password
+        query = f"?{parsed.query}" if parsed.query else ""
+        clean_url = f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}{query}"
+        return clean_url, env
+    return db_url, env
 
 
 def _load_manifest() -> list:
@@ -119,21 +146,9 @@ def create_backup(encrypt: bool | None = None) -> dict:
     pg_dump_path = shutil.which("pg_dump")
 
     if pg_dump_path:
-        db_url = settings.database_url
-        pgpassword = None
-        cmd_parts = [pg_dump_path, "--no-owner", "--no-acl", "-f", filepath]
-        if db_url.startswith("postgresql://") or db_url.startswith("postgres://"):
-            from urllib.parse import urlparse
-            parsed = urlparse(db_url)
-            pgpassword = parsed.password
-            clean_url = f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}?{parsed.query}" if parsed.query else f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}"
-            cmd = cmd_parts + [clean_url]
-        else:
-            cmd = cmd_parts + [db_url]
-        env = os.environ.copy()
-        if pgpassword:
-            env["PGPASSWORD"] = pgpassword
-        result = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        target, env = _psql_target()
+        cmd = [pg_dump_path, "--no-owner", "--no-acl", "-f", filepath, target]
+        result = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=RESTORE_TIMEOUT_SECONDS)
         if result.returncode != 0:
             raise RuntimeError(f"pg_dump failed: {result.stderr}")
         size = os.path.getsize(filepath)
@@ -244,3 +259,85 @@ def _format_size(bytes_: int) -> str:
             return f"{bytes_:.1f} {unit}"
         bytes_ /= 1024
     return f"{bytes_:.1f} TB"
+
+
+def _decrypt_backup(filepath: str) -> tuple[str, str]:
+    """Decrypt an encrypted backup to a temp file next to it.
+
+    Returns (decrypted_path, decrypted_path) — the second value is the temp file
+    the caller must remove afterwards, even on failure.
+    """
+    identity = settings.backup_decrypt_identity_file
+    if not identity or not os.path.exists(identity):
+        raise RuntimeError(
+            "Backup is encrypted; set BACKUP_DECRYPT_IDENTITY_FILE to the age/GPG "
+            "private key file to restore encrypted backups"
+        )
+    out_path = filepath + ".restored.sql"
+    if filepath.endswith(".age"):
+        tool = shutil.which("age")
+        if not tool:
+            raise RuntimeError("age is not installed — cannot decrypt the backup")
+        cmd = [tool, "-d", "-i", identity, "-o", out_path, filepath]
+    else:
+        tool = shutil.which("gpg")
+        if not tool:
+            raise RuntimeError("gpg is not installed — cannot decrypt the backup")
+        cmd = [tool, "--yes", "--batch", "-o", out_path, "--decrypt", filepath]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=RESTORE_TIMEOUT_SECONDS)
+    if result.returncode != 0:
+        raise RuntimeError(f"Backup decryption failed: {result.stderr}")
+    return out_path, out_path
+
+
+def restore_backup(filename: str) -> dict:
+    """Restore a backup file into the configured database.
+
+    Plain-SQL pg_dump output contains no DROP/CREATE statements, so applying it
+    over a live schema duplicates or conflicts on every table — the public
+    schema is wiped first and the dump applied with ON_ERROR_STOP. This is
+    deliberately destructive: the HTTP endpoint (POST /backups/{filename}/restore)
+    requires an explicit confirm flag and LICENSE_MANAGE permission, and every
+    call is audit-logged. For planned migrations between servers prefer
+    deploy/migrate.sh, which runs with the app stopped.
+    """
+    filename = os.path.basename(filename)
+    filepath = os.path.join(BACKUP_DIR, filename)
+    if not os.path.exists(filepath):
+        raise FileNotFoundError(f"Backup file not found: {filename}")
+
+    psql_path = shutil.which("psql")
+    if not psql_path:
+        raise RuntimeError("psql not found — restore requires the PostgreSQL client tools")
+
+    dump_path = filepath
+    temp_decrypted = None
+    if filename.endswith((".age", ".gpg")):
+        dump_path, temp_decrypted = _decrypt_backup(filepath)
+
+    try:
+        target, env = _psql_target()
+
+        wipe = subprocess.run(
+            [psql_path, target, "--set", "ON_ERROR_STOP=1",
+             "-c", "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"],
+            capture_output=True, text=True, env=env, timeout=RESTORE_TIMEOUT_SECONDS,
+        )
+        if wipe.returncode != 0:
+            raise RuntimeError(f"Restore failed while clearing the schema: {wipe.stderr}")
+
+        apply = subprocess.run(
+            [psql_path, target, "--set", "ON_ERROR_STOP=1", "-f", dump_path],
+            capture_output=True, text=True, env=env, timeout=RESTORE_TIMEOUT_SECONDS,
+        )
+        if apply.returncode != 0:
+            raise RuntimeError(f"Restore failed while applying the dump: {apply.stderr}")
+    finally:
+        if temp_decrypted and os.path.exists(temp_decrypted):
+            os.remove(temp_decrypted)
+
+    return {
+        "restored_from": filename,
+        "restored_at": datetime.now(UTC).isoformat(),
+        "encrypted_source": dump_path != filepath,
+    }

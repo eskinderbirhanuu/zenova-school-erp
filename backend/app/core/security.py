@@ -28,6 +28,23 @@ PASSWORD_POLICY = re.compile(
 )
 
 
+# Privileged, one-shot account creation (installer, activation) runs once on a
+# fresh server and mints the account that owns it, so it gets a longer floor
+# than the 8-character policy used for everyday users.
+PRIVILEGED_PASSWORD_MIN_LENGTH = 12
+
+
+def validate_privileged_password(password: str) -> tuple[bool, str]:
+    """Policy for privileged account creation: the everyday rules plus a 12-character floor.
+
+    Single source of truth for the installer and the public activation flows, so
+    the two cannot drift apart.
+    """
+    if not isinstance(password, str) or len(password) < PRIVILEGED_PASSWORD_MIN_LENGTH:
+        return False, f"Password must be at least {PRIVILEGED_PASSWORD_MIN_LENGTH} characters long"
+    return validate_password_strength(password)
+
+
 def validate_password_strength(password: str) -> tuple[bool, str]:
     """Returns (valid, message). Enforce strong passwords."""
     if not isinstance(password, str) or len(password) < 8:

@@ -78,6 +78,23 @@ def list_licenses(
     )
 
 
+@router.get("/licenses/device-changes", response_model=DeviceChangeListResponse)
+def list_device_changes(
+    status_filter: str | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.DEVICE_REVIEW),
+):
+    """List device change requests (SUPER_ADMIN / licensed admin only)."""
+    query = db.query(DeviceChangeRequest).execution_options(include_deleted=True)
+    if status_filter:
+        query = query.filter(DeviceChangeRequest.status == status_filter)
+    requests = query.order_by(DeviceChangeRequest.created_at.desc()).all()
+    return DeviceChangeListResponse(
+        requests=[DeviceChangeRequestResponse.model_validate(r) for r in requests],
+        total=len(requests),
+    )
+
+
 @router.get("/licenses/{license_id}", response_model=LicenseResponse)
 def get_license(
     license_id: str,
@@ -158,23 +175,6 @@ def get_license_status(
 
 
 # ─── Device Change Review ─────────────────────────────────
-
-
-@router.get("/licenses/device-changes", response_model=DeviceChangeListResponse)
-def list_device_changes(
-    status_filter: str | None = None,
-    db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.DEVICE_REVIEW),
-):
-    """List device change requests (SUPER_ADMIN / licensed admin only)."""
-    query = db.query(DeviceChangeRequest).execution_options(include_deleted=True)
-    if status_filter:
-        query = query.filter(DeviceChangeRequest.status == status_filter)
-    requests = query.order_by(DeviceChangeRequest.created_at.desc()).all()
-    return DeviceChangeListResponse(
-        requests=[DeviceChangeRequestResponse.model_validate(r) for r in requests],
-        total=len(requests),
-    )
 
 
 @router.post("/licenses/device-changes/{request_id}/approve", response_model=DeviceChangeRequestResponse)

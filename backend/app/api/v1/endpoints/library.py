@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query
+from app.core.feature_flags import require_feature
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, get_db, get_include_deleted
@@ -18,7 +19,7 @@ from app.schemas.library import (
 )
 from app.services import library_service
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_feature('library'))],)
 LIBRARY = [require_permission(Permission.LIBRARY_MANAGE)]
 VIEW_LIBRARY = [require_permission(Permission.LIBRARY_MANAGE)]
 

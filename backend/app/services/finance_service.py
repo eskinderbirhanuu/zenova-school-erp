@@ -1,5 +1,6 @@
+from collections.abc import Mapping
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
 
@@ -286,10 +287,64 @@ def _next_invoice_number(db: Session, school_id: str) -> str:
     return _next_sequence_number(db, "INV", school_id)
 
 
+def _line_field(line, name: str, default=None):
+    """Read one invoice-line field from a typed model or a plain mapping."""
+    if isinstance(line, Mapping):
+        return line.get(name, default)
+    return getattr(line, name, default)
+
+
+def _validate_invoice_lines(lines) -> list[dict]:
+    """Validate and normalise invoice lines **before** anything is written.
+
+    A line missing its description or amount, or carrying a non-numeric or
+    non-positive amount, used to raise ``KeyError``/``InvalidOperation`` in the
+    middle of the insert loop — after the invoice row and its number had already
+    been committed. Validation now happens first, so a rejected line leaves no
+    trace. HTTP callers are already covered by ``InvoiceLineCreate``; this is the
+    service-level contract for every other caller.
+    """
+    if not lines:
+        raise BadRequestException("An invoice needs at least one line")
+
+    normalised: list[dict] = []
+    for index, line in enumerate(lines, start=1):
+        description = str(_line_field(line, "description") or "").strip()
+        if not description:
+            raise BadRequestException(f"Invoice line {index} is missing a description")
+
+        raw_amount = _line_field(line, "amount")
+        if raw_amount is None:
+            raise BadRequestException(f"Invoice line {index} is missing an amount")
+        try:
+            amount = Decimal(str(raw_amount))
+        except (InvalidOperation, ValueError):
+            raise BadRequestException(f"Invoice line {index} has an invalid amount")
+        if not amount.is_finite() or amount <= 0:
+            raise BadRequestException(f"Invoice line {index} must have a positive amount")
+
+        normalised.append({
+            "description": description,
+            "amount": amount,
+            "fee_assignment_id": _line_field(line, "fee_assignment_id"),
+        })
+    return normalised
+
+
 def create_invoice(db: Session, school_id: str, data, user_id: str):
+    # Validate every input BEFORE the first write: the invoice row, its lines,
+    # the audit entry and the document number must only exist for a request the
+    # system can actually satisfy (ZEN-015).
+    lines = _validate_invoice_lines(data.lines)
+    student = db.query(Student).filter(
+        Student.id == data.student_id, Student.school_id == school_id
+    ).first()
+    if not student:
+        raise NotFoundException("Student not found")
+
     total = Decimal("0.00")
-    for line in data.lines:
-        total += Decimal(str(line["amount"]))
+    for line in lines:
+        total += line["amount"]
     invoice = Invoice(
         invoice_number=_next_invoice_number(db, school_id),
         student_id=data.student_id, academic_year_id=data.academic_year_id,
@@ -298,11 +353,11 @@ def create_invoice(db: Session, school_id: str, data, user_id: str):
     )
     db.add(invoice)
     db.flush()
-    for line in data.lines:
+    for line in lines:
         il = InvoiceLine(
             invoice_id=invoice.id, school_id=school_id,
-            fee_assignment_id=line.get("fee_assignment_id"),
-            description=line["description"], amount=Decimal(str(line["amount"])),
+            fee_assignment_id=line["fee_assignment_id"],
+            description=line["description"], amount=line["amount"],
         )
         db.add(il)
     log_audit(db, user_id, "INVOICE_CREATED", "invoice", invoice.id, f"Invoice {invoice.invoice_number} created for student {data.student_id}", school_id=school_id)
@@ -311,11 +366,7 @@ def create_invoice(db: Session, school_id: str, data, user_id: str):
 
     from app.models.parent import Parent
     from app.models.parent_student_link import ParentStudentLink
-    from app.models.student import Student
     from app.services.communication_service import send_notification
-    student = db.query(Student).filter(Student.id == data.student_id, Student.school_id == school_id).first()
-    if not student:
-        raise NotFoundException("Student not found")
     links = db.query(ParentStudentLink).filter(
         ParentStudentLink.student_id == data.student_id,
         ParentStudentLink.school_id == school_id,
@@ -381,6 +432,13 @@ def _next_payment_number(db: Session, school_id: str) -> str:
 
 
 def record_payment(db: Session, school_id: str, data, user_id: str):
+    # A payment moves money into the school: zero or negative amounts would
+    # silently reduce a paid balance and post a matching journal entry. The HTTP
+    # schema rejects them already; this is the contract for every other caller.
+    amount = Decimal(str(data.amount))
+    if not amount.is_finite() or amount <= 0:
+        raise BadRequestException("Payment amount must be greater than zero")
+
     _check_period(db, data.payment_date, school_id)
     if data.idempotency_key:
         existing = db.query(Payment).filter(
@@ -392,7 +450,7 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
     payment = Payment(
         payment_number=_next_payment_number(db, school_id),
         invoice_id=data.invoice_id, student_id=data.student_id,
-        amount=Decimal(str(data.amount)), payment_method=data.payment_method,
+        amount=amount, payment_method=data.payment_method,
         reference=data.reference, payment_date=data.payment_date,
         idempotency_key=data.idempotency_key,
         school_id=school_id, received_by=user_id,
@@ -404,7 +462,7 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
             # The invoice must exist in the caller's school — a foreign id is
             # treated the same as a missing one, never silently accepted.
             raise NotFoundException("Invoice not found")
-        total_paid = Decimal(str(inv.paid_amount)) + Decimal(str(data.amount))
+        total_paid = Decimal(str(inv.paid_amount)) + amount
         if total_paid > inv.total_amount:
             raise BadRequestException(f"Payment would exceed invoice balance ({inv.total_amount})")
         inv.paid_amount = total_paid

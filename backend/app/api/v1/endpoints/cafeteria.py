@@ -6,6 +6,7 @@ from app.core.exceptions import BadRequestException
 from app.core.pagination import build_paginated_response, paginate
 from app.core.permissions import Permission, require_permission
 from fastapi import Response
+from app.core.feature_flags import require_feature
 
 from app.models.cafeteria import CafeteriaOrder, CafeteriaOrderItem, CafeteriaProduct
 from app.schemas.cafeteria import (
@@ -18,7 +19,7 @@ from app.schemas.cafeteria import (
 )
 from app.services import cafeteria_service
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_feature('cafeteria'))],)
 CAFETERIA = [require_permission(Permission.CAFETERIA_POS)]
 VIEW_CAFE = [require_permission(Permission.CAFETERIA_POS)]
 

@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core import server_identity
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
 
 logger = logging.getLogger(__name__)
@@ -154,3 +155,23 @@ def readyz(db: Session = Depends(get_db)):
             media_type="application/json",
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
+
+
+@router.get("/update-status")
+def system_update_status(_=require_permission(Permission.SETTINGS_MANAGE)):
+    """Whether the Control Center has a newer release for this server.
+
+    Restricted to operators who can manage settings: the answer describes
+    deployment state (which version this school runs), and the update itself is
+    a deliberate, operator-driven step rather than something the school applies
+    by itself.
+    """
+    from app.services.control_center_service import check_for_update
+
+    status_payload = check_for_update()
+    status_payload["installation"] = "manual"
+    status_payload["note"] = (
+        "Updates are installed by an operator (backup, migrate, health check, "
+        "rollback on failure). ZENOVA never upgrades itself."
+    )
+    return status_payload

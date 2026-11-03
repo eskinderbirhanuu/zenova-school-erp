@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from app.core.feature_flags import require_feature
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -27,7 +28,7 @@ from app.services import nfc_v2_service
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["nfc"])
+router = APIRouter(dependencies=[Depends(require_feature('nfc'))],tags=["nfc"])
 
 NFC_PUBLIC_LOOKUP_LIMIT = _rate_limit("nfc_public_lookup", limit=60, window_seconds=60)
 

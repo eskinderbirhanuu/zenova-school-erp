@@ -229,14 +229,17 @@ def get_user_permissions(user: User) -> set[str]:
 
 
 def has_permission(user: User, permission: str) -> bool:
-    if user.is_superuser:
-        return True
     if user.is_view_only:
-        # Allow all read-only permissions for view-only users
-        # (outside school network restriction per constitution)
-        if permission.endswith(".view") or permission.endswith(".read") or permission.endswith(".list"):
+        # View-only outranks superuser: the flag means "this session must not
+        # change anything" (outside the school network, or a licensed-feature
+        # downgrade), and checking is_superuser first made SUPER_ADMIN immune to
+        # it — the restriction silently did nothing for the most powerful account.
+        # Read-only permissions stay available per the constitution.
+        if permission.endswith((".view", ".read", ".list")):
             return True
         return False
+    if user.is_superuser:
+        return True
     user_perms = get_user_permissions(user)
     return permission in user_perms
 

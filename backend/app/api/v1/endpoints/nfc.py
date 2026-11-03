@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from app.core.feature_flags import require_feature
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, require_licensed_feature
@@ -17,7 +18,7 @@ from app.schemas.nfc import (
 from app.services import nfc_service
 from app.utils.uid_hash import hash_card_uid
 
-router = APIRouter(tags=["nfc"])
+router = APIRouter(dependencies=[Depends(require_feature('nfc'))],tags=["nfc"])
 
 
 @router.post("/nfc/assign", response_model=NFCResponse, status_code=status.HTTP_201_CREATED)

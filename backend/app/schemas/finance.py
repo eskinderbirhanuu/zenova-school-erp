@@ -125,11 +125,17 @@ class FeeAssignmentResponse(BaseModel):
     created_at: datetime | None = None
 
 
+class InvoiceLineCreate(BaseModel):
+    description: str = Field(min_length=1, max_length=500)
+    amount: Decimal = Field(gt=0, max_digits=15)
+    fee_assignment_id: str | None = None
+
+
 class InvoiceCreate(BaseModel):
     student_id: str
     academic_year_id: str
     due_date: date
-    lines: list[dict]
+    lines: list[InvoiceLineCreate] = Field(min_length=1)
 
 
 class InvoiceResponse(BaseModel):
@@ -150,7 +156,7 @@ class InvoiceResponse(BaseModel):
 class PaymentCreate(BaseModel):
     invoice_id: str | None = None
     student_id: str | None = None
-    amount: Decimal
+    amount: Decimal = Field(gt=0, max_digits=15)
     payment_method: str = Field(max_length=50)
     reference: str | None = None
     payment_date: date

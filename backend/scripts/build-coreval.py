@@ -129,6 +129,10 @@ def build_linux():
         "-o", str(TARGET_DIR / "coreval.so"),
         str(SOURCE_FILE),
         f"-I{SOURCE_DIR}",
+        # coreval.c includes <Python.h>; without this the Linux build fails
+        # with 'Python.h: No such file or directory' on stock CPython installs
+        # (GitHub Actions runners, python:* Docker images, etc.).
+        f"-I{PYTHON_INC}",
     ]
     try:
         cflags = subprocess.run(

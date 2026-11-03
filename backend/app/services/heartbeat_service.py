@@ -148,6 +148,7 @@ def send_heartbeat(db: Session) -> dict:
         db.commit()
 
         apply_remote_control(db, data)
+        _report_to_control_center(db)
 
         return data
     except Exception as e:
@@ -156,6 +157,20 @@ def send_heartbeat(db: Session) -> dict:
         db.commit()
         logger.warning("Heartbeat failed: %s", e)
         return {"status": "error", "message": str(e)}
+
+
+def _report_to_control_center(db: Session) -> None:
+    """Keep the operator's fleet view current alongside the licence heartbeat.
+
+    Best-effort and independent of the licence authority: a school with no
+    Control Center configured simply skips it.
+    """
+    try:
+        from app.services.control_center_service import report_to_control_center
+
+        report_to_control_center(db, trigger="heartbeat")
+    except Exception:
+        logger.debug("Control Center report skipped", exc_info=True)
 
 
 def check_heartbeat_due(db: Session) -> bool:

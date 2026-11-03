@@ -1,7 +1,7 @@
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from jose import JWTError, jwt
+from jose import JOSEError, jwt
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -90,6 +90,15 @@ def _jwt_key() -> tuple[str, list[str]]:
 
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
+    # `roles` is what the frontend middleware authorises pages with (ZEN-008).
+    # It must come from the signed token, not from a cookie JavaScript can write.
+    # Callers pass the account's full role set; the singular `role` claim remains
+    # for compatibility, and a caller that only supplies `role` still yields a
+    # usable `roles` list.
+    if "roles" in to_encode and isinstance(to_encode["roles"], (list, tuple, set)):
+        to_encode["roles"] = sorted({str(r) for r in to_encode["roles"] if r})
+    elif to_encode.get("role"):
+        to_encode["roles"] = [to_encode["role"]]
     expire = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
     to_encode.update({"exp": expire, "type": "access", "jti": secrets.token_hex(16)})
     signing_key, algos = _jwt_key()
@@ -115,17 +124,27 @@ def create_refresh_token(data: dict) -> str:
 
 
 def decode_token(token: str) -> dict | None:
-    """Try RS256 first, fall back to HS256 for backward compatibility."""
+    """Verify a JWT against the configured key, trying one algorithm per attempt.
+
+    RS256 is attempted when an asymmetric public key is configured; anything
+    that does not verify there falls back to HS256 with the shared secret, which
+    keeps tokens minted before a key rollout valid.
+
+    Each attempt pins exactly one algorithm. Offering ``["RS256", "HS256"]``
+    together let a token choose the HMAC path while the verifier held the RSA
+    public key — jose refuses that (``JWKError``), and because only ``JWTError``
+    was caught the refusal escaped as a 500 instead of a 401.
+    """
     if settings.jwt_public_key:
         try:
-            payload = jwt.decode(token, settings.jwt_public_key, algorithms=["RS256", "HS256"])
-            return payload
-        except JWTError:
+            return jwt.decode(token, settings.jwt_public_key, algorithms=["RS256"])
+        except JOSEError:
             pass
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
-        return payload
-    except JWTError:
+        # ``settings.algorithm`` mirrors what ``_jwt_key()`` signs with, so a
+        # deployment that configured HS384/HS512 keeps verifying its own tokens.
+        return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+    except JOSEError:
         return None
 
 

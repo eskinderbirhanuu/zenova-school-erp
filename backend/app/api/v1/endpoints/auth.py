@@ -58,22 +58,22 @@ def _set_session_cookies(
     """Set the access/refresh/role cookies after a successful login (incl. MFA)."""
     response.set_cookie(
         key="access_token", value=access_token,
-        httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/",
+        httponly=True, secure=_COOKIE_SECURE, samesite="lax", path="/",
         max_age=60 * 30,
     )
     response.set_cookie(
         key="refresh_token", value=refresh_token,
-        httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/",
+        httponly=True, secure=_COOKIE_SECURE, samesite="lax", path="/",
         max_age=60 * 60 * 24 * 7,
     )
     response.set_cookie(
         key="user_role", value=role_name,
-        httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/",
+        httponly=True, secure=_COOKIE_SECURE, samesite="lax", path="/",
         max_age=60 * 60 * 24 * 7,
     )
     response.set_cookie(
         key="user_roles", value=role_names_str,
-        httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/",
+        httponly=True, secure=_COOKIE_SECURE, samesite="lax", path="/",
         max_age=60 * 60 * 24 * 7,
     )
 
@@ -87,7 +87,7 @@ def get_csrf_token(response: Response):
         value=token,
         httponly=True,
         secure=_COOKIE_SECURE,
-        samesite="strict",
+        samesite="lax",
         path="/",
         max_age=3600,
     )
@@ -288,7 +288,9 @@ def login(
     if data.device_fingerprint:
         _track_device(db, user.id, data.device_fingerprint, ip, request)
 
-    access_token = auth_service.create_access_token({"sub": user.id, "role": role_name})
+    access_token = auth_service.create_access_token(
+        {"sub": user.id, "role": role_name, "roles": role_names}
+    )
     refresh_token_str = auth_service.create_refresh_token({"sub": user.id})
 
     if redis:
@@ -344,6 +346,45 @@ def register(
     valid, msg = validate_password_strength(data.password)
     if not valid:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg)
+
+    # ZEN-006: tenant integrity for public self-registration. A caller used to
+    # be able to (a) register into a non-existent school (FK IntegrityError →
+    # 500) or (b) seed an unverified PARENT/STUDENT account into ANY existing
+    # tenant. The school must exist and be active, and the branch — if given —
+    # must belong to that school. Portal data access remains independently
+    # gated by the parent-guardian / student-account linkage; this only stops
+    # tenant-seeded accounts and 500s, it does not grant data access.
+    if data.school_id:
+        from app.models.school import School
+        school = db.query(School).filter(School.id == data.school_id).first()
+        if not school:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="School not found",
+            )
+        if not school.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Registration is not accepting new accounts for this school",
+            )
+    if data.branch_id:
+        if not data.school_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Branch selection requires a school",
+            )
+        from app.models.branch import Branch
+        branch = db.query(Branch).filter(Branch.id == data.branch_id).first()
+        if not branch:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Branch not found",
+            )
+        if data.school_id and branch.school_id != data.school_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Branch does not belong to the selected school",
+            )
 
     existing = auth_service.get_user_by_email(db, data.email)
     if existing:
@@ -435,7 +476,11 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
         )
-    new_access = auth_service.create_access_token({"sub": user.id, "role": auth_service.get_user_role_name(user)})
+    new_access = auth_service.create_access_token({
+        "sub": user.id,
+        "role": auth_service.get_user_role_name(user),
+        "roles": auth_service.get_user_role_names(user),
+    })
     new_refresh = auth_service.create_refresh_token({"sub": user.id})
     new_jti = auth_service.decode_token(new_refresh).get("jti", "")
 
@@ -451,7 +496,7 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
         value=new_access,
         httponly=True,
         secure=_COOKIE_SECURE,
-        samesite="strict",
+        samesite="lax",
         path="/",
         max_age=60 * 30,
     )
@@ -460,7 +505,7 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
         value=new_refresh,
         httponly=True,
         secure=_COOKIE_SECURE,
-        samesite="strict",
+        samesite="lax",
         path="/",
         max_age=60 * 60 * 24 * 7,
     )
@@ -469,7 +514,7 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
         value=role_name,
         httponly=False,
         secure=_COOKIE_SECURE,
-        samesite="strict",
+        samesite="lax",
         path="/",
         max_age=60 * 60 * 24 * 7,
     )
@@ -478,7 +523,7 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
         value=role_names_str,
         httponly=False,
         secure=_COOKIE_SECURE,
-        samesite="strict",
+        samesite="lax",
         path="/",
         max_age=60 * 60 * 24 * 7,
     )
@@ -517,10 +562,10 @@ def logout(
         except Exception:
             logger.warning("Failed to delete Redis session on logout")
 
-    response.set_cookie(key="access_token", value="", httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=0)
-    response.set_cookie(key="refresh_token", value="", httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=0)
-    response.set_cookie(key="user_role", value="", httponly=False, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=0)
-    response.set_cookie(key="user_roles", value="", httponly=False, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=0)
+    response.set_cookie(key="access_token", value="", httponly=True, secure=_COOKIE_SECURE, samesite="lax", path="/", max_age=0)
+    response.set_cookie(key="refresh_token", value="", httponly=True, secure=_COOKIE_SECURE, samesite="lax", path="/", max_age=0)
+    response.set_cookie(key="user_role", value="", httponly=False, secure=_COOKIE_SECURE, samesite="lax", path="/", max_age=0)
+    response.set_cookie(key="user_roles", value="", httponly=False, secure=_COOKIE_SECURE, samesite="lax", path="/", max_age=0)
     return {"message": "Logged out successfully"}
 
 
@@ -728,7 +773,9 @@ def mfa_login(
     role_name = auth_service.get_user_role_name(user)
     role_names = auth_service.get_user_role_names(user)
     role_names_str = ",".join(role_names) if role_names else ""
-    access_token = auth_service.create_access_token({"sub": user.id, "role": role_name})
+    access_token = auth_service.create_access_token(
+        {"sub": user.id, "role": role_name, "roles": role_names}
+    )
     refresh_token_str = auth_service.create_refresh_token({"sub": user.id})
 
     auth_service.update_last_login(db, user.id)

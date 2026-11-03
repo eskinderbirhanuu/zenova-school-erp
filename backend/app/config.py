@@ -1,6 +1,7 @@
 import os
+import warnings
 
-from pydantic import ValidationError, field_validator
+from pydantic import AliasChoices, Field, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 KNOWN_WEAK_KEYS = frozenset({
@@ -113,14 +114,53 @@ class Settings(BaseSettings):
     backup_cloud_url: str = ""
     backup_cloud_access_key: str = ""
     backup_cloud_secret_key: str = ""
+    # Where in-app backups (POST /backups) are written. Empty = the default
+    # repo-relative services/data/backups. Deployments must point this at a
+    # mounted persistent volume (BACKUP_DIR=/data/backups in compose) so
+    # backups survive container replacement.
+    backup_dir: str = ""
+    # Path to the age/GPG *private* identity file used to DECRYPT encrypted
+    # backups during restore. Encryption only needs the public recipient key
+    # (backup_encryption_key); restore needs the private half on the server.
+    backup_decrypt_identity_file: str = ""
 
     jwt_private_key: str = ""
     jwt_public_key: str = ""
 
     base_url: str = "http://localhost:8000"
-    license_server_url: str = "https://superadmin.free.nf"
+    # FORM-4: the org deployment has always passed `ZENOVA_LICENSE_SERVER`
+    # (it is the name in docker-compose and the docs), while the Setting is
+    # `license_server_url` (env `LICENSE_SERVER_URL`). That dual naming was
+    # previously bridged only in compose — deployments that set only the
+    # documented `ZENOVA_LICENSE_SERVER` silently fell back to the default
+    # authority URL. `ZENOVA_LICENSE_SERVER` is now a first-class alias:
+    # either env name populates the same field, `LICENSE_SERVER_URL` wins on
+    # conflict, and `settings.license_server_url` keeps working in code.
+    license_server_url: str = Field(
+        default="https://superadmin.free.nf",
+        validation_alias=AliasChoices(
+            "LICENSE_SERVER_URL", "ZENOVA_LICENSE_SERVER"
+        ),
+    )
+    # Control Center (fleet view + update channel). Empty disables both the
+    # liveness report and update checks — a school with no Control Center must
+    # behave exactly as before.
+    control_center_url: str = ""
+    school_id: str = ""
     chapa_api_url: str = "https://api.chapa.co/v1"
     feature_chapa: bool = False
+    # ZEN-021: every optional/feature module gets an explicit kill switch per
+    # the project architecture contract (AGENTS.md). Defaults are ON because
+    # these modules already ship and work — a flag defaults to *current
+    # behaviour*, and disabling one turns its API calls away and shows its
+    # nav entries as “Coming Soon” (dormant code, not deleted code).
+    feature_telebirr: bool = True
+    feature_nfc: bool = True
+    feature_qr: bool = True
+    feature_library: bool = True
+    feature_cafeteria: bool = True
+    feature_ai: bool = True
+    feature_sms: bool = True
 
     feature_push: bool = False
     fcm_project_id: str = ""
@@ -156,13 +196,63 @@ class Settings(BaseSettings):
                 self.cookie_secure = True
         else:
             if self.secret_key in KNOWN_WEAK_KEYS or len(self.secret_key) < 32:
-                import warnings
                 warnings.warn(
                     "SECRET_KEY is weak or too short. "
                     "Generate a strong key for production with: "
                     "python -c \"import secrets; print(secrets.token_urlsafe(48))\"",
                     RuntimeWarning,
                 )
+        self._validate_sync_secret()
+
+    def _validate_sync_secret(self) -> None:
+        """Refuse a placeholder or unusable SYNC_SECRET (audit ZEN-033 / TB-01).
+
+        SYNC_SECRET signs heartbeat and sync HMACs, so a value published in the
+        repository authenticates nothing. Production fails fast on a known
+        placeholder (and on anything shorter than SYNC_SECRET_MIN_LENGTH). An
+        *empty* secret is fatal only when the control channel is configured
+        (`CONTROL_CENTER_URL`) — a school that runs without one must keep
+        booting exactly as before — and otherwise logs a loud warning.
+        """
+        hint = (
+            "Generate one with:\n"
+            "  python -c \"import secrets; print(secrets.token_urlsafe(48))\"\n"
+            "and set the SAME value on every peer (school and org/CC)."
+        )
+        secret = (self.sync_secret or "").strip()
+        if secret and is_placeholder_sync_secret(secret):
+            message = (
+                "SYNC_SECRET is a known placeholder value that is published in the "
+                "repository — heartbeat and sync HMAC authentication would be "
+                "worthless.\n" + hint
+            )
+            if self.is_production:
+                raise ValueError(message)
+            warnings.warn(message, RuntimeWarning)
+            return
+        if secret and len(secret) < SYNC_SECRET_MIN_LENGTH:
+            message = (
+                f"SYNC_SECRET is shorter than {SYNC_SECRET_MIN_LENGTH} characters.\n" + hint
+            )
+            if self.is_production:
+                raise ValueError(message)
+            warnings.warn(message, RuntimeWarning)
+            return
+        if secret:
+            return
+        if self.is_production:
+            if (self.control_center_url or "").strip():
+                raise ValueError(
+                    "SYNC_SECRET must be set when CONTROL_CENTER_URL is configured: "
+                    "heartbeat and sync traffic would otherwise be unauthenticated and "
+                    "remote control could never reach this server.\n" + hint
+                )
+            warnings.warn(
+                "SYNC_SECRET is not set — the licence-authority control channel will "
+                "refuse heartbeats (503) and sync/heartbeat traffic is unsigned. Set "
+                "SYNC_SECRET to the same value on both peers to enable remote control.",
+                RuntimeWarning,
+            )
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

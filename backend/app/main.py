@@ -286,6 +286,17 @@ def startup():
     for origin in ALLOWED_ORIGINS:
         if origin == "*":
             raise RuntimeError("ALLOWED_ORIGINS must not contain wildcard '*'")
+    # ZEN-007: TRUSTED_NETWORKS now actually restricts writes. Behind a reverse
+    # proxy every request arrives from the proxy's address, so without
+    # TRUSTED_PROXIES the school would see all mutations refused. Say so loudly
+    # at boot instead of letting them discover it in production.
+    if settings.trusted_networks and not settings.trusted_proxies:
+        logger.warning(
+            "TRUSTED_NETWORKS=%s is set but TRUSTED_PROXIES is empty: behind a "
+            "reverse proxy every write will be refused as off-network. Add the "
+            "proxy address(es) to TRUSTED_PROXIES.",
+            settings.trusted_networks,
+        )
     try:
         from app.services.license_validator import validate_lic_file
         status = validate_lic_file()
@@ -314,6 +325,17 @@ def startup():
         set_main_loop(_asyncio.get_running_loop())
     except Exception:
         logger.warning("Could not capture main event loop for WS pushes", exc_info=True)
+
+    # Announce this server to the Control Center once at boot so the operator's
+    # fleet view reflects the deployment without waiting for the first hourly
+    # heartbeat. Best-effort: never blocks or fails startup.
+    try:
+        from app.services.control_center_service import report_to_control_center
+
+        if report_to_control_center(trigger="startup", force=True):
+            logger.info("Reported startup heartbeat to the Control Center")
+    except Exception:
+        logger.debug("Control Center startup report skipped", exc_info=True)
 
     _start_sync_worker()
     from app.core.scheduler import start_scheduler

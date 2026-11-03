@@ -1,6 +1,7 @@
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, get_db, get_include_deleted
@@ -136,6 +137,14 @@ def update_user(
         # Prevent escalation to SUPER_ADMIN within tenant
         if new_role.name == "SUPER_ADMIN":
             raise HTTPException(status_code=403, detail="Cannot assign SUPER_ADMIN role via this endpoint")
+        # Cross-tenant guard — mirrors _require_role_managed on POST /users/{id}/roles:
+        # a role from a different school can never be attached to this user via
+        # the PATCH path either (global defaults, school_id NULL, are allowed).
+        if not current_user.is_superuser:
+            role_school = getattr(new_role, "school_id", None)
+            tenant_school = u.school_id or current_user.school_id
+            if role_school and str(role_school) != str(tenant_school):
+                raise HTTPException(status_code=403, detail="Cannot assign a role from a different school")
 
     for key, val in update_data.items():
         setattr(u, key, val)
@@ -154,6 +163,15 @@ def update_user(
 
 
 @router.get("/roles", response_model=list[RoleResponse], dependencies=VIEW_USERS)
-def list_roles(db: Session = Depends(get_db)):
-    roles = db.query(Role).filter(Role.is_active == True).order_by(Role.name).all()
+def list_roles(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Tenant isolation: school-created (custom) roles are only visible inside
+    # their school. Global defaults (school_id NULL) stay visible to everyone;
+    # superusers manage every school and see the full list.
+    q = db.query(Role).filter(Role.is_active == True)
+    if not current_user.is_superuser:
+        q = q.filter(or_(Role.school_id.is_(None), Role.school_id == current_user.school_id))
+    roles = q.order_by(Role.name).all()
     return [RoleResponse(id=r.id, name=r.name, level=r.level, description=r.description, is_active=r.is_active) for r in roles]

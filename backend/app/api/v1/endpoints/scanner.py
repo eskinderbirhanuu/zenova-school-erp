@@ -30,7 +30,7 @@ def scan_qr_attendance(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.ATTENDANCE_MARK),
 ):
-    qr = qr_service.validate_qr(db, data.qr_uuid)
+    qr = qr_service.validate_qr(db, data.qr_uuid, current_user.school_id)
     if not qr["valid"]:
         raise HTTPException(status_code=400, detail=qr.get("message", "Invalid QR code"))
     if qr["reference_type"] != "student":

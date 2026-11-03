@@ -41,6 +41,27 @@ def get_user_agent(request: Request) -> str:
     return request.headers.get("User-Agent", "unknown")
 
 
+# Methods that change state. Reads stay available from anywhere so a teacher or
+# admin off-campus can still consult the system (the constitution's "view only"
+# rule); only mutations are restricted to the school network.
+STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+def request_is_outside_trusted_network(request: Request) -> bool:
+    """True when TRUSTED_NETWORKS is configured and this request comes from outside it.
+
+    Unset (the default) is a no-op, so existing deployments behave exactly as
+    before. An undeterminable client address is also treated as inside: refusing
+    it would lock out ASGI servers that do not populate ``request.client``.
+    """
+    if not settings.trusted_networks:
+        return False
+    ip = get_client_ip(request)
+    if ip == "unknown":
+        return False
+    return not _ip_in_networks(ip, settings.trusted_networks)
+
+
 def _is_token_blacklisted(jti: str) -> bool:
     try:
         redis = get_redis()
@@ -71,6 +92,17 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     user = get_user_by_id(db, user_id)
     if not user:
         raise UnauthorizedException("User not found or inactive")
+    # Enforced here rather than on each route (ZEN-007): every authenticated
+    # endpoint resolves the caller through this function, so one check covers
+    # permission-gated, role-gated and hand-rolled writes alike. Unauthenticated
+    # flows (login, refresh, activation, installer) never reach it.
+    if (
+        request.method in STATE_CHANGING_METHODS
+        and request_is_outside_trusted_network(request)
+    ):
+        raise ForbiddenException(
+            "View only mode: changes are only allowed from the school network",
+        )
     return user
 
 
@@ -117,15 +149,16 @@ def require_licensed_feature(feature: str = "default"):
 
 
 def require_inside_network():
+    """Mark an off-network caller as view-only.
+
+    Kept for explicit opt-in on read endpoints that want ``is_view_only``
+    reflected in the response; mutation blocking no longer depends on this
+    dependency being attached — ``get_current_user`` enforces it for every
+    authenticated write.
+    """
     def _check(request: Request, current_user: User = Depends(get_current_user)):
-        if not settings.trusted_networks:
-            return current_user
-        ip = get_client_ip(request)
-        if ip == "unknown":
-            return current_user
-        if _ip_in_networks(ip, settings.trusted_networks):
-            return current_user
-        current_user.is_view_only = True
+        if request_is_outside_trusted_network(request):
+            current_user.is_view_only = True
         return current_user
     return _check
 

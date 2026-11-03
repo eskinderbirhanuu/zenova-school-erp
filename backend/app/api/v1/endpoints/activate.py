@@ -13,6 +13,7 @@ from app.core.security import (
     get_password_hash,
     issue_password_recovery_code,
     validate_password_strength,
+    validate_privileged_password,
     verify_password,
     verify_password_recovery_code,
 )
@@ -102,8 +103,22 @@ def activate_validate(data: ActivateValidateRequest, db: Session = Depends(get_d
     )
 
 
+def _require_strong_admin_password(password: str, who: str = "Admin") -> None:
+    """Same privileged policy the installer uses (ZEN-017). Activation is public
+    and gated only by a licence key, so a weak admin password here would leave a
+    school owned by an account anyone can guess.
+    """
+    valid, message = validate_privileged_password(password)
+    if not valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{who} password rejected: {message}",
+        )
+
+
 @router.post("/activate/initialize", response_model=ActivateInitializeResponse, status_code=status.HTTP_201_CREATED)
 def activate_initialize(data: ActivateInitializeRequest, db: Session = Depends(get_db), _=Depends(ACTIVATE_INIT_LIMIT)):
+    _require_strong_admin_password(data.admin_password)
     existing = db.query(School).filter(School.is_setup_complete == True).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="System already activated")
@@ -138,6 +153,7 @@ def validate_license_type(data: ValidateLicenseTypeRequest, db: Session = Depend
 @router.post("/activate/initialize-main", response_model=InitializeMainResponse, status_code=status.HTTP_201_CREATED)
 def initialize_main(data: InitializeMainRequest, db: Session = Depends(get_db), _=Depends(ACTIVATE_INIT_LIMIT)):
     """Public: Activate school with MAIN license key. Creates school + admin."""
+    _require_strong_admin_password(data.admin_password)
     existing = db.query(School).filter(School.is_setup_complete == True).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="System already activated")

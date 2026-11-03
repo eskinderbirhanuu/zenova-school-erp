@@ -39,6 +39,17 @@ class StudentCreate(BaseModel):
     _clean_empty = model_validator(mode="before")(_empty_strings_to_none)
 
 
+class StudentsImportEnvelope(BaseModel):
+    """Alternative bulk-import body shape: ``{"students": [{...}, ...]}``.
+
+    FORM-1: the raw JSON array remains the documented primary contract, but a
+    wrapper object is now accepted too so integrations using the intuitive
+    envelope shape get a clean import instead of an opaque 422.
+    """
+
+    students: list[dict]
+
+
 class StudentImportRow(BaseModel):
     """One row of a bulk student import (JSON or Excel).
 
@@ -138,6 +149,14 @@ class StudentResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("status", mode="before")
+    @classmethod
+    def _status_default(cls, v):
+        # Rows created by legacy imports/seeds may have NULL status; the model
+        # default is "active". Coalesce so the list endpoint never 500s
+        # (QA bug B4: /students returned 500 INT_001 on NULL status rows).
+        return v if v is not None else "active"
+
 
 class StudentSearchResult(BaseModel):
     id: str
@@ -147,6 +166,13 @@ class StudentSearchResult(BaseModel):
     grade_name: str | None
     section_name: str | None
     status: str
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def _status_default(cls, v):
+        # Rows created by legacy imports/seeds may have NULL status; the model
+        # default is "active". Coalesce so the list/search endpoints never 500.
+        return v if v is not None else "active"
 
 
 class TransferRequest(BaseModel):

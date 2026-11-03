@@ -92,8 +92,14 @@ def generate_qr(
     return qr
 
 
-def validate_qr(db: Session, qr_uuid: str) -> dict:
-    qr = db.query(QRCode).filter(QRCode.uuid == qr_uuid).first()
+def validate_qr(db: Session, qr_uuid: str, school_id: str | None) -> dict:
+    if not school_id:
+        return {"valid": False, "message": "QR code not found"}
+
+    qr = db.query(QRCode).filter(
+        QRCode.uuid == qr_uuid,
+        QRCode.school_id == school_id,
+    ).first()
     if not qr:
         return {"valid": False, "message": "QR code not found"}
 
