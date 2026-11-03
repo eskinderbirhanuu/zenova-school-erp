@@ -99,7 +99,7 @@ export default function MFAScreen({
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
@@ -122,9 +122,13 @@ export default function MFAScreen({
                   keyboardType="number-pad"
                   autoFocus
                   maxLength={6}
+                  autoComplete="one-time-code"
+                  textContentType="oneTimeCode"
+                  returnKeyType="go"
+                  onSubmitEditing={handleVerify}
                   accessibilityLabel={t("mfaCode")}
                 />
-                {error ? <Text style={styles.error}>{error}</Text> : null}
+                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
                 <TapPressable
                   label={t("verify")}
                   onPress={handleVerify}
@@ -135,14 +139,16 @@ export default function MFAScreen({
                     (loading || code.length !== 6 || pressed) && styles.buttonDim,
                   ]}
                 >
-                  <Text style={styles.buttonText}>{loading ? t("verifying") : t("verify")}</Text>
+                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                    {loading ? t("verifying") : t("verify")}
+                  </Text>
                 </TapPressable>
               </>
             ) : phase === "setup" ? (
               <>
                 <Text style={styles.heading}>{t("mfaSetupTitle")}</Text>
                 <Text style={styles.hint}>{t("mfaSetupHint")}</Text>
-                {error ? <Text style={styles.error}>{error}</Text> : null}
+                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
                 <TapPressable
                   label={t("mfaScanCode")}
                   onPress={handleBeginSetup}
@@ -153,7 +159,9 @@ export default function MFAScreen({
                     (loading || pressed) && styles.buttonDim,
                   ]}
                 >
-                  <Text style={styles.buttonText}>{loading ? t("verifying") : t("mfaScanCode")}</Text>
+                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                    {loading ? t("verifying") : t("mfaScanCode")}
+                  </Text>
                 </TapPressable>
               </>
             ) : phase === "confirm" ? (
@@ -177,9 +185,14 @@ export default function MFAScreen({
                   style={[styles.input, styles.codeInput]}
                   keyboardType="number-pad"
                   maxLength={6}
+                  autoFocus
+                  autoComplete="one-time-code"
+                  textContentType="oneTimeCode"
+                  returnKeyType="go"
+                  onSubmitEditing={handleConfirmSetup}
                   accessibilityLabel={t("mfaCode")}
                 />
-                {error ? <Text style={styles.error}>{error}</Text> : null}
+                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
                 <TapPressable
                   label={t("mfaFinishSetup")}
                   onPress={handleConfirmSetup}
@@ -190,7 +203,9 @@ export default function MFAScreen({
                     (loading || code.length !== 6 || pressed) && styles.buttonDim,
                   ]}
                 >
-                  <Text style={styles.buttonText}>{loading ? t("verifying") : t("mfaFinishSetup")}</Text>
+                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                    {loading ? t("verifying") : t("mfaFinishSetup")}
+                  </Text>
                 </TapPressable>
               </>
             ) : (
@@ -198,7 +213,7 @@ export default function MFAScreen({
                 <Text style={styles.heading}>{t("mfaBackupCodesTitle")}</Text>
                 <Text style={styles.hint}>{t("mfaBackupCodesHint")}</Text>
                 <BackupCodesGrid codes={backupCodes} />
-                {error ? <Text style={styles.error}>{error}</Text> : null}
+                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
                 <TapPressable
                   label={t("mfaDone")}
                   onPress={handleFinishSetup}
@@ -209,7 +224,9 @@ export default function MFAScreen({
                     (loading || pressed) && styles.buttonDim,
                   ]}
                 >
-                  <Text style={styles.buttonText}>{loading ? t("verifying") : t("mfaDone")}</Text>
+                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                    {loading ? t("verifying") : t("mfaDone")}
+                  </Text>
                 </TapPressable>
               </>
             )}
@@ -224,12 +241,12 @@ export default function MFAScreen({
 }
 
 const styles = createThemedStyles({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.giant },
+  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl, paddingBottom: space.lg },
   header: { alignItems: "center", marginBottom: space.xxl },
-  brand: { ...typeScale.display, fontWeight: "800", color: colors.textOnDark, letterSpacing: 1 },
-  schoolName: { ...typeScale.label, color: colors.onBandSoft, marginTop: space.sm },
+  brand: { ...typeScale.display, fontWeight: "800", color: colors.textPrimary, letterSpacing: 1 },
+  schoolName: { ...typeScale.label, color: colors.textSecondary, marginTop: space.sm },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
@@ -247,7 +264,7 @@ const styles = createThemedStyles({
     textAlign: "center",
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     borderRadius: 10,
     paddingVertical: space.md,
     paddingHorizontal: space.md + 2,
@@ -258,7 +275,7 @@ const styles = createThemedStyles({
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     borderRadius: radius.md,
     paddingHorizontal: space.md + 2,
     paddingVertical: space.md,
@@ -275,7 +292,7 @@ const styles = createThemedStyles({
     marginTop: space.lg,
   },
   buttonDim: { opacity: 0.55 },
-  buttonText: { ...typeScale.bodyStrong, color: colors.textOnDark },
+  buttonText: { ...typeScale.bodyStrong },
   back: { alignItems: "center", marginTop: space.md + 2 },
   backText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
 })

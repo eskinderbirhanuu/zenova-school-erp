@@ -46,6 +46,52 @@ test("the overlay is applied to object styles and memoised per resolution", () =
   assert.equal(calls, 1, "the overlay must not run on every read")
 })
 
+test("a changed overlay key re-applies the overlay instead of pinning the first read", () => {
+  // How the Ethiopic font actually lands: the stylesheet is module-level, so
+  // readiness changes after the first render. Without the key the first read
+  // would cache "no font" forever.
+  let ready = false
+  let calls = 0
+  const styles = createStyleProxy(
+    () => false,
+    light,
+    dark,
+    (style) => {
+      calls += 1
+      return ready ? { ...(style as object), fontFamily: "NotoSansEthiopic_400Regular" } : style
+    },
+    () => (ready ? "ready" : "loading"),
+  ) as Record<string, unknown>
+
+  assert.equal((styles.label as Record<string, unknown>).fontFamily, undefined)
+  assert.equal(calls, 1)
+
+  ready = true
+  assert.equal((styles.label as Record<string, unknown>).fontFamily, "NotoSansEthiopic_400Regular")
+
+  // The memo still holds within one state: the second read is not recomputed.
+  const reused = styles.label as Record<string, unknown>
+  assert.equal(styles.label, reused)
+  assert.equal(calls, 2)
+})
+
+test("an unchanged overlay key keeps reusing the memo", () => {
+  let calls = 0
+  const styles = createStyleProxy(
+    () => false,
+    light,
+    dark,
+    (style) => {
+      calls += 1
+      return { ...(style as object), fontFamily: "X" }
+    },
+    () => "stable",
+  ) as Record<string, unknown>
+
+  for (let read = 0; read < 5; read += 1) styles.label
+  assert.equal(calls, 1)
+})
+
 test("non-object values bypass the overlay untouched", () => {
   const withRaw = { raw: "#FFFFFF", card: light.card }
   const styles = createStyleProxy(

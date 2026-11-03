@@ -11,14 +11,14 @@ import {
  *
  * Flow, and why it is two calls:
  *  1. `GET /api/v1/qr/{uuid}` — the backend's card validation (active + not
- *     expired). This endpoint is unauthenticated and **not** school-scoped, so
- *     a `valid: true` here says nothing about tenancy.
+ *     expired). The endpoint requires the signed-in session and only validates
+ *     QR codes owned by the caller's school; foreign and unknown cards have the
+ *     same generic not-found result.
  *  2. `GET /api/v1/students/{reference_id}` — school-scoped (404 outside the
- *     caller's school) and ownership-gated. This is what actually enforces that
- *     a scanned card belongs to *this* school and that the caller may see it.
+ *     caller's school) and ownership-gated. This also enforces that the caller
+ *     may read the referenced student record.
  *
- * That second call is why a card from another school is reported as
- * `wrong_school` rather than being silently accepted.
+ * QR UUID validation itself never discloses a foreign school's reference ID.
  */
 
 export interface ScannedStudent {

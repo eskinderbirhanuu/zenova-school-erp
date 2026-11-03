@@ -111,7 +111,7 @@ export default function NotificationsScreen({
           onPress={() => setTab("notifications")}
           style={[styles.tab, tab === "notifications" && { backgroundColor: theme.primary }]}
         >
-          <Text style={[styles.tabText, tab === "notifications" && styles.tabTextActive]}>
+          <Text style={[styles.tabText, tab === "notifications" && styles.tabTextActive, tab === "notifications" && { color: theme.primaryText }]}>
             {t("notifications")}
           </Text>
         </TapPressable>
@@ -121,7 +121,7 @@ export default function NotificationsScreen({
           onPress={() => setTab("messages")}
           style={[styles.tab, tab === "messages" && { backgroundColor: theme.primary }]}
         >
-          <Text style={[styles.tabText, tab === "messages" && styles.tabTextActive]}>
+          <Text style={[styles.tabText, tab === "messages" && styles.tabTextActive, tab === "messages" && { color: theme.primaryText }]}>
             {t("messages")}
           </Text>
         </TapPressable>
@@ -196,18 +196,18 @@ const styles = createThemedStyles({
   tabs: { flexDirection: "row", gap: 8, marginBottom: space.md },
   tab: {
     flex: 1,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: colors.sunken,
     borderRadius: 10,
     paddingVertical: space.sm,
     alignItems: "center",
   },
-  tabText: { ...typeScale.label, color: colors.textOnDark },
-  tabTextActive: { color: colors.textOnDark, fontWeight: "800" },
+  tabText: { ...typeScale.label, color: colors.textSecondary },
+  tabTextActive: { fontWeight: "800" },
   markAll: { alignSelf: "flex-start", marginBottom: space.sm },
   markAllText: {
     ...typeScale.caption,
     fontWeight: "600",
-    color: colors.textOnDark,
+    color: colors.primary,
     textDecorationLine: "underline",
   },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },

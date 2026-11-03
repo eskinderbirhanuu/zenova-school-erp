@@ -25,7 +25,7 @@ import { SessionExpiredError } from "../services/api"
 import QrScanScreen, { type MarkOutcome } from "./QrScanScreen"
 import type { ScannedStudent } from "../services/qr"
 import { space, type as typeScale } from "../theme/tokens"
-import { createThemedStyles } from "../theme/theme"
+import { createThemedStyles, useTheme } from "../theme/theme"
 
 interface TeacherPortalProps {
   schoolUrl: string
@@ -634,6 +634,7 @@ function AttendanceView({
   onScan: () => void
 }) {
   const { t } = useI18n()
+  const { accentText } = useTheme()
   const [mode, setMode] = useState<"mark" | "fix">("mark")
   const [marks, setMarks] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -757,6 +758,10 @@ function AttendanceView({
           <Text style={[styles.modeChipText, styles.scanChipText]}>{t("scanTitle")}</Text>
         </TapPressable>
       </View>
+      {/* Feedback belongs to both modes: a corrected mark needs its confirmation
+          just as much as a saved register does. */}
+      {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
+      {message ? <Text role="alert" style={styles.success}>{message}</Text> : null}
       {mode === "fix" ? (
         <FixMarksView
           data={existing.data?.items ?? null}
@@ -789,15 +794,15 @@ function AttendanceView({
                     <StatusRow studentId={s.id} value={marks[s.id] ?? "present"} onChange={(v) => setMarks((m) => ({ ...m, [s.id]: v }))} />
                   </SectionCard>
                 ))}
-                {error ? <Text style={styles.error}>{error}</Text> : null}
-                {message ? <Text style={styles.success}>{message}</Text> : null}
                 <TapPressable
                   label={t("saveAttendance")}
                   onPress={save}
                   disabled={busy}
                   style={({ pressed }) => [styles.button, { backgroundColor: colors.primary }, (busy || pressed) && styles.dim]}
                 >
-                  <Text style={styles.buttonText}>{busy ? t("syncing") : t("saveAttendance")}</Text>
+                  <Text style={[styles.buttonText, { color: accentText }]}>
+                    {busy ? t("syncing") : t("saveAttendance")}
+                  </Text>
                 </TapPressable>
               </>
             )
@@ -959,28 +964,30 @@ function MarksheetBody({ data }: { data: Marksheet }) {
 const styles = createThemedStyles({
   tabs: {
     flexDirection: "row",
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: colors.sunken,
     borderRadius: 12,
     padding: 4,
     marginBottom: space.md,
   },
   tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
-  tabActive: { backgroundColor: "rgba(255,255,255,0.92)" },
-  tabText: { ...typeScale.caption, fontWeight: "600", color: colors.onBand },
-  tabTextActive: { color: colors.textPrimary },
+  tabActive: { backgroundColor: colors.accentSurface },
+  tabText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
+  tabTextActive: { color: colors.primary },
   syncBanner: {
-    backgroundColor: "rgba(245,158,11,0.92)",
+    backgroundColor: colors.warningSurface,
     borderRadius: 10,
     padding: space.sm,
     marginBottom: space.sm,
     alignItems: "center",
   },
-  syncBannerDetail: { ...typeScale.caption, fontWeight: "400", color: colors.textOnDark, opacity: 0.9, marginTop: 4 },
+  syncBannerDetail: { ...typeScale.caption, fontWeight: "400", color: colors.warning, marginTop: 4 },
   connectionRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -989,24 +996,26 @@ const styles = createThemedStyles({
   connectionDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.success },
   connectionDotOffline: { backgroundColor: colors.error },
   connectionDotChecking: { backgroundColor: colors.warning },
-  connectionText: { ...typeScale.caption, fontWeight: "700", color: colors.textOnDark, flexShrink: 1 },
-  connectionAction: { ...typeScale.caption, fontWeight: "400", color: colors.onBandSoft, marginLeft: "auto" },
-  syncBannerText: { ...typeScale.caption, fontWeight: "700", color: colors.textPrimary },
+  connectionText: { ...typeScale.caption, fontWeight: "700", color: colors.textPrimary, flexShrink: 1 },
+  connectionAction: { ...typeScale.caption, fontWeight: "400", color: colors.primary, marginLeft: "auto" },
+  syncBannerText: { ...typeScale.caption, fontWeight: "700", color: colors.warning },
   name: { ...typeScale.body, fontWeight: "800", color: colors.textPrimary },
   meta: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 2 },
   empty: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, paddingVertical: space.xs },
   chips: { marginBottom: space.sm },
-  chipLabel: { ...typeScale.caption, fontWeight: "600", color: colors.onBand, marginBottom: space.xs },
+  chipLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginBottom: space.xs },
   chipsRow: { gap: 8, paddingRight: 8 },
   chip: {
-    backgroundColor: "rgba(255,255,255,0.9)",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: space.xs,
   },
-  chipActive: { backgroundColor: colors.primary },
+  chipActive: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
   chipText: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary },
-  chipTextActive: { color: colors.textOnDark },
+  chipTextActive: { color: colors.primary, fontWeight: "700" },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
   time: { ...typeScale.caption, fontWeight: "700", color: colors.textSecondary, width: 58 },
   subject: { ...typeScale.label, fontWeight: "400", color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
@@ -1014,32 +1023,34 @@ const styles = createThemedStyles({
   statusRow: { flexDirection: "row", gap: space.xs, marginTop: space.sm, flexWrap: "wrap" },
   modeRow: { flexDirection: "row", gap: 8, marginBottom: space.sm },
   modeChip: {
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 999,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  modeChipActive: { backgroundColor: "rgba(255,255,255,0.92)" },
-  modeChipText: { ...typeScale.caption, fontWeight: "600", color: colors.onBand },
-  modeChipTextActive: { color: colors.textPrimary },
-  scanChip: { borderWidth: 1, borderColor: "rgba(255,255,255,0.65)" },
-  scanChipText: { color: colors.textOnDark },
+  modeChipActive: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
+  modeChipText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
+  modeChipTextActive: { color: colors.primary, fontWeight: "700" },
+  scanChip: { borderWidth: 1, borderColor: colors.borderStrong },
+  scanChipText: { color: colors.primary },
   statusChip: {
     backgroundColor: colors.surface,
     borderRadius: 999,
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
   },
-  statusChipActive: { backgroundColor: colors.primary },
+  statusChipActive: { backgroundColor: colors.accentSurface, borderWidth: 1, borderColor: colors.primary },
   statusText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
-  statusTextActive: { color: colors.textOnDark, fontWeight: "700" },
+  statusTextActive: { fontWeight: "700" },
   button: {
     borderRadius: 12,
     paddingVertical: space.md,
     alignItems: "center",
     marginTop: 12,
   },
-  buttonText: { ...typeScale.bodyStrong, color: colors.textOnDark },
+  buttonText: { ...typeScale.bodyStrong },
   error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginTop: 8 },
   success: { ...typeScale.caption, fontWeight: "700", color: colors.success, marginTop: 8 },
   dim: { opacity: 0.7 },

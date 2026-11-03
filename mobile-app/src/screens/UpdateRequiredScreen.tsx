@@ -16,7 +16,7 @@ export default function UpdateRequiredScreen({ theme, maintenance, message }: Up
   return (
     <View style={[styles.container, { backgroundColor: theme.primary }]}>
       <View style={styles.card}>
-        <Text style={styles.title}>
+        <Text accessibilityRole="header" style={styles.title}>
           {maintenance ? t("maintenanceMode") : t("updateRequiredTitle")}
         </Text>
         <Text style={styles.body}>

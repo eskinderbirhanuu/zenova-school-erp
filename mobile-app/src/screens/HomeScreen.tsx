@@ -1,4 +1,4 @@
-import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native"
+import { FlatList, ScrollView, Text, View } from "react-native"
 import { useI18n } from "../i18n"
 import { TapPressable } from "../components/ui/pressable"
 import { colors, type SchoolTheme } from "../theme/colors"
@@ -82,6 +82,46 @@ function roleLabel(roleName: string | null, t: (k: never) => string): string | n
   return roleName
 }
 
+/**
+ * One destination. The primary destination is rendered as a wide accent card so
+ * the screen has a single obvious entry point; the rest read as a secondary grid.
+ * The chevron only appears when the tile leads somewhere — an unopenable tile
+ * carries its "coming soon" note instead of a dead affordance.
+ */
+function FeatureTile({
+  title,
+  hint,
+  variant,
+  onPress,
+}: {
+  title: string
+  hint: string | null
+  variant: "hero" | "grid" | "full"
+  onPress: (() => void) | undefined
+}) {
+  const hero = variant === "hero"
+  return (
+    <TapPressable
+      label={title}
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [
+        hero ? styles.hero : variant === "grid" ? styles.tile : styles.tileFull,
+        !onPress && styles.tileMuted,
+        pressed && styles.tilePressed,
+      ]}
+    >
+      <View style={styles.tileRow}>
+        <Text style={hero ? styles.heroTitle : styles.tileTitle} numberOfLines={2}>
+          {title}
+        </Text>
+        {onPress ? <Text style={hero ? styles.heroChevron : styles.tileChevron}>›</Text> : null}
+      </View>
+      {hint ? <Text style={hero ? styles.heroHint : styles.tileHint}>{hint}</Text> : null}
+    </TapPressable>
+  )
+}
+
 export default function HomeScreen({
   schoolName,
   roleName,
@@ -100,12 +140,33 @@ export default function HomeScreen({
   )
   const label = roleLabel(roleName, t as never)
 
+  const open = (feature: FeatureRoute) =>
+    feature.portal ? () => onOpenPortal(feature.portal!, feature.scan) : undefined
+
+  const primary = features[0] ?? null
+  const secondary = primary ? features.slice(1) : []
+
+  const actionRow = (
+    <View style={styles.actionRow}>
+      <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.secondaryButton}>
+        <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
+      </TapPressable>
+      <TapPressable
+        label={t("signOut")}
+        onPress={onSignOut}
+        style={[styles.button, { backgroundColor: theme.primary }]}
+      >
+        <Text style={[styles.buttonText, { color: theme.primaryText }]}>{t("signOut")}</Text>
+      </TapPressable>
+    </View>
+  )
+
   if (!supported) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.primary }]}>
+      <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <Text style={styles.school} numberOfLines={2}>
+            <Text accessibilityRole="header" style={styles.school} numberOfLines={2}>
               {schoolName}
             </Text>
           </View>
@@ -119,25 +180,14 @@ export default function HomeScreen({
           </View>
 
           {/* School-wide announcements are safe for any signed-in account. */}
-          <TapPressable
-            label={t("featureAnnouncements")}
+          <FeatureTile
+            title={t("featureAnnouncements")}
+            hint={null}
+            variant="full"
             onPress={() => onOpenPortal("announcements")}
-            style={styles.tileFull}
-          >
-            <Text style={styles.tileTitle}>{t("featureAnnouncements")}</Text>
-            <Text style={styles.tileHint}>{t("open")}</Text>
-          </TapPressable>
+          />
 
-          <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.secondaryButton}>
-            <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
-          </TapPressable>
-          <TapPressable
-            label={t("signOut")}
-            onPress={onSignOut}
-            style={[styles.button, { backgroundColor: theme.primary }]}
-          >
-            <Text style={styles.buttonText}>{t("signOut")}</Text>
-          </TapPressable>
+          {actionRow}
 
           <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
         </ScrollView>
@@ -146,50 +196,53 @@ export default function HomeScreen({
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={styles.container}>
       <FlatList
-        data={features}
+        data={secondary}
         keyExtractor={(feature) => feature.key}
         numColumns={2}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        columnWrapperStyle={styles.gridRow}
+        columnWrapperStyle={secondary.length > 0 ? styles.gridRow : undefined}
         ListHeaderComponent={
           <>
             <View style={styles.header}>
-              <Text style={styles.school} numberOfLines={1}>
+              <Text accessibilityRole="header" style={styles.school} numberOfLines={1}>
                 {schoolName}
               </Text>
               {label ? <Text style={styles.role}>{label}</Text> : null}
             </View>
-            <Text style={styles.sectionTitle}>{t("dashboard")}</Text>
+            {primary ? (
+              <>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>
+                  {t("homeStartHere")}
+                </Text>
+                <FeatureTile
+                  title={t(primary.key as never)}
+                  hint={primary.portal ? t("open") : t("featureComingSoon")}
+                  variant="hero"
+                  onPress={open(primary)}
+                />
+              </>
+            ) : null}
+            {secondary.length > 0 ? (
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                {t("homeMoreActions")}
+              </Text>
+            ) : null}
           </>
         }
         renderItem={({ item: feature }) => (
-          <TapPressable
-            label={t(feature.key as never)}
-            onPress={() => (feature.portal ? onOpenPortal(feature.portal, feature.scan) : undefined)}
-            style={styles.tile}
-          >
-            <Text style={styles.tileTitle}>{t(feature.key as never)}</Text>
-            <Text style={styles.tileHint}>
-              {feature.portal ? t("open") : t("featureComingSoon")}
-            </Text>
-          </TapPressable>
+          <FeatureTile
+            title={t(feature.key as never)}
+            hint={feature.portal ? null : t("featureComingSoon")}
+            variant="grid"
+            onPress={open(feature)}
+          />
         )}
         ListFooterComponent={
           <>
-            <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.secondaryButton}>
-              <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
-            </TapPressable>
-            <TapPressable
-              label={t("signOut")}
-              onPress={onSignOut}
-              style={[styles.button, { backgroundColor: theme.primary }]}
-            >
-              <Text style={styles.buttonText}>{t("signOut")}</Text>
-            </TapPressable>
-
+            {actionRow}
             <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
           </>
         }
@@ -199,42 +252,51 @@ export default function HomeScreen({
 }
 
 const styles = createThemedStyles({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xl, paddingTop: space.huge + space.xl, paddingBottom: space.xxxl },
   header: { alignItems: "center", marginBottom: space.xl },
-  school: { ...typeScale.title, fontWeight: "800", color: colors.textOnDark, textAlign: "center" },
+  school: { ...typeScale.title, fontWeight: "800", color: colors.textPrimary, textAlign: "center" },
   role: {
     ...typeScale.label,
     fontWeight: "600",
-    color: colors.onBand,
+    color: colors.primary,
     marginTop: space.xs,
-    backgroundColor: colors.chipBg,
+    backgroundColor: colors.accentSurface,
     paddingHorizontal: space.md + 2,
     paddingVertical: space.xs,
     borderRadius: radius.pill,
     overflow: "hidden",
   },
-  sectionTitle: { ...typeScale.body, fontWeight: "700", color: colors.onBand, marginBottom: space.md },
+  sectionTitle: {
+    ...typeScale.caption,
+    fontWeight: "700",
+    color: colors.textSecondary,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    marginBottom: space.md,
+    marginTop: space.xl,
+  },
   gridRow: { justifyContent: "space-between" },
+  hero: {
+    width: "100%",
+    backgroundColor: colors.accentSurface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    minHeight: 84,
+    ...elevation.card,
+  },
+  heroTitle: { flexShrink: 1, ...typeScale.heading, fontWeight: "800", color: colors.primary },
+  heroChevron: { ...typeScale.heading, fontWeight: "700", color: colors.primary },
+  heroHint: { ...typeScale.caption, fontWeight: "600", color: colors.primary, marginTop: space.xs },
   tile: {
     width: "47%",
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: space.lg,
     minHeight: 84,
+    marginBottom: space.md,
     ...elevation.card,
   },
-  tileTitle: { ...typeScale.body, fontWeight: "700", color: colors.textPrimary },
-  tileHint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs },
-  button: {
-    borderRadius: radius.md,
-    paddingVertical: space.md + 2,
-    alignItems: "center",
-    marginTop: space.xl,
-  },
-  secondaryButton: { alignItems: "center", marginTop: space.xl },
-  secondaryText: { ...typeScale.label, fontWeight: "600", color: colors.textOnDark, textDecorationLine: "underline" },
-  buttonText: { ...typeScale.bodyStrong, color: colors.textOnDark },
   tileFull: {
     width: "100%",
     backgroundColor: colors.surface,
@@ -243,6 +305,32 @@ const styles = createThemedStyles({
     minHeight: 84,
     ...elevation.card,
   },
+  tileRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  tileTitle: { flexShrink: 1, ...typeScale.body, fontWeight: "700", color: colors.textPrimary },
+  tileChevron: { ...typeScale.body, fontWeight: "700", color: colors.textSecondary },
+  tileHint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs },
+  tilePressed: { opacity: 0.82 },
+  tileMuted: { opacity: 0.6 },
+  actionRow: { flexDirection: "row", gap: space.md, marginTop: space.xl },
+  button: {
+    flexGrow: 1,
+    borderRadius: radius.md,
+    paddingVertical: space.md + 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  buttonText: { ...typeScale.bodyStrong },
+  secondaryButton: {
+    flexGrow: 1,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: space.md + 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+  },
+  secondaryText: { ...typeScale.bodyStrong, color: colors.primary },
   unsupportedCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -253,5 +341,5 @@ const styles = createThemedStyles({
   unsupportedTitle: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary },
   unsupportedBody: { ...typeScale.body, fontWeight: "400", color: colors.textSecondary, marginTop: space.sm },
   unsupportedNote: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginTop: space.md },
-  note: { ...typeScale.caption, fontWeight: "400", color: colors.onBandMuted, textAlign: "center", marginTop: space.xxxl },
+  note: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textAlign: "center", marginTop: space.xxxl },
 })

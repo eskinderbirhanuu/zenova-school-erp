@@ -25,6 +25,10 @@ export function isControlCenterConfigured(): boolean {
 export const APP_VERSION = "1.0.0"
 
 export const PARTNERS_FEED_PATH = "/api/v1/public/partners"
+/** Control Center endpoints used by the Zenova staff experience. */
+export const STAFF_LOGIN_PATH = "/api/v1/auth/login"
+export const STAFF_DASHBOARD_PATH = "/api/v1/monitoring/dashboard"
+export const STAFF_SCHOOLS_PATH = "/api/v1/monitoring/schools"
 export const SCHOOLS_FEED_PATH = "/api/v1/public/schools"
 export const SCHOOL_RESOLVE_PATH = "/api/v1/public/schools/resolve"
 export const REMOTE_CONFIG_PATH = "/api/v1/public/config"

@@ -1,6 +1,7 @@
 import { forwardRef } from "react"
 import {
   Pressable,
+  StyleSheet,
   type PressableProps,
   type AccessibilityRole,
 } from "react-native"
@@ -26,7 +27,7 @@ export interface TapPressableProps extends Omit<PressableProps, "accessibilityLa
 }
 
 export const TapPressable = forwardRef<React.ElementRef<typeof Pressable>, TapPressableProps>(
-  function TapPressable({ label, role = "button", selected, disabled, hitSlop = HIT_SLOP, ...rest }, ref) {
+  function TapPressable({ label, role = "button", selected, disabled, hitSlop = HIT_SLOP, style, ...rest }, ref) {
     const state: { disabled?: boolean; selected?: boolean; checked?: boolean } = {}
     if (disabled) state.disabled = true
     if (selected !== undefined) {
@@ -41,8 +42,16 @@ export const TapPressable = forwardRef<React.ElementRef<typeof Pressable>, TapPr
         accessibilityState={Object.keys(state).length > 0 ? state : undefined}
         disabled={disabled}
         hitSlop={hitSlop}
+        style={({ pressed, ...pressState }) => [
+          typeof style === "function" ? style({ pressed, ...pressState }) : style,
+          pressed && !disabled && typeof style !== "function" ? styles.pressed : undefined,
+        ]}
         {...rest}
       />
     )
   },
 )
+
+const styles = StyleSheet.create({
+  pressed: { opacity: 0.82 },
+})

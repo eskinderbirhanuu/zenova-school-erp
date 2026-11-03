@@ -13,15 +13,15 @@ interface PortalScreenProps {
   children: React.ReactNode
 }
 
-export default function PortalScreen({ theme, title, subtitle, onBack, children }: PortalScreenProps) {
+export default function PortalScreen({ title, subtitle, onBack, children }: PortalScreenProps) {
   const { t } = useI18n()
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={styles.container}>
       <View style={styles.header}>
         <TapPressable label={t("back")} onPress={onBack} style={styles.back}>
           <Text style={styles.backText}>‹ {t("back")}</Text>
         </TapPressable>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
           {title}
         </Text>
         <View style={styles.backSpacer} />
@@ -36,10 +36,11 @@ export default function PortalScreen({ theme, title, subtitle, onBack, children 
 
 export function LoadingState({ label }: { label?: string }) {
   const { t } = useI18n()
+  const message = label ?? t("loading")
   return (
     <View style={styles.state}>
-      <ActivityIndicator size="large" color={colors.textOnDark} />
-      <Text style={styles.stateText}>{label ?? t("loading")}</Text>
+      <ActivityIndicator size="large" color={colors.primary} accessibilityRole="progressbar" accessibilityLabel={message} />
+      <Text style={styles.stateText}>{message}</Text>
     </View>
   )
 }
@@ -48,7 +49,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   const { t } = useI18n()
   return (
     <View style={styles.state}>
-      <Text style={styles.errorText}>{message || t("loadFailed")}</Text>
+      <Text role="alert" style={styles.errorText}>{message || t("loadFailed")}</Text>
       <TapPressable label={t("retry")} onPress={onRetry} style={({ pressed }) => [styles.retry, pressed && styles.dim]}>
         <Text style={styles.retryText}>{t("retry")}</Text>
       </TapPressable>
@@ -73,62 +74,61 @@ export function FreshnessBadge({ freshness }: { freshness: number | null }) {
 function formatAge(mins: number): string {
   if (mins < 1) return "just now"
   if (mins < 60) return `${mins}m`
-  const h = Math.floor(mins / 60)
-  return `${h}h`
+  return `${Math.floor(mins / 60)}h`
 }
 
 export function SectionCard({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <View style={styles.card}>
-      {title ? <Text style={styles.cardTitle}>{title}</Text> : null}
+      {title ? <Text accessibilityRole="header" style={styles.cardTitle}>{title}</Text> : null}
       {children}
     </View>
   )
 }
 
 const styles = createThemedStyles({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: space.huge,
+    paddingTop: space.xl,
     paddingHorizontal: space.lg,
     paddingBottom: space.sm,
   },
   back: { minWidth: 70 },
-  backText: { ...typeScale.label, color: colors.textOnDark },
+  backText: { ...typeScale.label, color: colors.primary },
   backSpacer: { minWidth: 70 },
-  title: { ...typeScale.heading, fontWeight: "800", color: colors.textOnDark, flexShrink: 1, textAlign: "center" },
+  title: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary, flexShrink: 1, textAlign: "center" },
   subtitle: {
     ...typeScale.caption,
     fontWeight: "600",
-    color: colors.bandTextSoft,
+    color: colors.textSecondary,
     textAlign: "center",
     marginBottom: space.sm,
   },
   content: { padding: space.lg, paddingBottom: space.giant },
   state: { alignItems: "center", paddingVertical: space.huge, paddingHorizontal: space.xxl },
-  stateText: { ...typeScale.label, fontWeight: "400", color: colors.onBand, marginTop: space.md },
-  errorText: { ...typeScale.label, fontWeight: "400", color: colors.textOnDark, textAlign: "center", marginBottom: space.lg },
+  stateText: { ...typeScale.label, fontWeight: "400", color: colors.textSecondary, marginTop: space.md },
+  errorText: { ...typeScale.label, fontWeight: "400", color: colors.error, textAlign: "center", marginBottom: space.lg },
   retry: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.accentSurface,
     paddingHorizontal: space.xl,
     paddingVertical: space.md,
     borderRadius: 10,
   },
-  retryText: { ...typeScale.label, color: colors.textPrimary },
+  retryText: { ...typeScale.label, color: colors.primary },
   dim: { opacity: 0.7 },
   freshness: {
     alignSelf: "flex-start",
-    backgroundColor: colors.chipBg,
+    backgroundColor: colors.sunken,
     borderRadius: radius.pill,
     paddingHorizontal: space.md,
     paddingVertical: space.hair,
     marginBottom: space.md,
   },
-  freshnessStale: { backgroundColor: colors.bandWarningChip },
-  freshnessText: { ...typeScale.caption, fontWeight: "600", color: colors.textOnDark },
+  freshnessStale: { backgroundColor: colors.warningSurface },
+  freshnessText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.md + 2,

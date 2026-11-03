@@ -238,7 +238,7 @@ function Header({ title, onBack, theme }: { title: string; onBack: () => void; t
     <View style={styles.header}>
       <Text style={styles.headerTitle}>{title}</Text>
       <TapPressable label={t("cancel")} onPress={onBack} hitSlop={12}>
-        <Text style={[styles.headerAction, { color: theme.primary }]}>{t("cancel")}</Text>
+        <Text style={[styles.headerAction, { color: theme.primaryOnSurface }]}>{t("cancel")}</Text>
       </TapPressable>
     </View>
   )
@@ -358,7 +358,7 @@ const styles = createThemedStyles({
     paddingTop: space.huge,
     paddingBottom: 12,
   },
-  headerTitle: { ...typeScale.heading, fontWeight: "700", color: colors.textOnDark },
+  headerTitle: { ...typeScale.heading, fontWeight: "700", color: colors.textPrimary },
   headerAction: { ...typeScale.bodyStrong },
   cameraWrap: { height: 320, backgroundColor: colors.black },
   frameOverlay: {

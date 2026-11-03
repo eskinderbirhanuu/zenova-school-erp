@@ -13,6 +13,7 @@ import {
   setStoredSchoolBranding,
   setStoredSchoolUrl,
 } from "./src/services/storage"
+import { getStoredStaffToken, staffLogout, verifyStaffToken } from "./src/services/staff"
 import { fetchRemoteConfig, isVersionAtLeast, type RemoteConfig } from "./src/services/config"
 import { defaultTheme, themeFromBranding, type SchoolTheme } from "./src/theme/colors"
 import { APP_VERSION } from "./src/config/app"
@@ -33,13 +34,24 @@ import AnnouncementsScreen from "./src/screens/AnnouncementsScreen"
 import NotificationsScreen from "./src/screens/NotificationsScreen"
 import TeacherPortal from "./src/screens/TeacherPortal"
 import SecurityScreen from "./src/screens/SecurityScreen"
+import StaffLoginScreen from "./src/screens/StaffLoginScreen"
+import StaffDashboardScreen from "./src/screens/StaffDashboardScreen"
 import { colors } from "./src/theme/colors"
 import { resolveNotificationTarget, type DeepLinkTarget } from "./src/services/deepLink"
 import { canOpenPortal } from "./src/services/roleRouting"
 import type { Notification } from "./src/services/notifications"
 import { createThemedStyles } from "./src/theme/theme"
 
-type Stage = "booting" | "school" | "login" | "mfa" | "home" | "portal" | "update"
+type Stage =
+  | "booting"
+  | "school"
+  | "login"
+  | "mfa"
+  | "home"
+  | "portal"
+  | "update"
+  | "staffLogin"
+  | "staffDashboard"
 type Portal = "parent" | "student" | "announcements" | "teacher" | "notifications" | "security"
 
 const DEFAULT_CONFIG: RemoteConfig = {
@@ -81,6 +93,9 @@ function Root() {
   const [remoteConfig, setRemoteConfig] = useState<RemoteConfig>(DEFAULT_CONFIG)
   const [deepLink, setDeepLink] = useState<DeepLinkTarget>(null)
   const [portalScan, setPortalScan] = useState(false)
+  // Set when the CC rejects the staff token; cleared as soon as the staff
+  // member signs in again or leaves the staff flow.
+  const [staffSessionExpired, setStaffSessionExpired] = useState(false)
 
   useEffect(() => {
     ;(async () => {
@@ -124,6 +139,19 @@ function Root() {
         setSchoolName(storedUrl.replace(/^https?:\/\//, ""))
         setTheme(themeFromBranding(storedBranding))
         setStage("login")
+      } else if (await getStoredStaffToken()) {
+        // A Zenova staff member on a device with no school selected lands on
+        // the Control Center dashboard, not the school picker. The CC's JWTs
+        // expire, so the stored token is verified before it is trusted.
+        const verified = await verifyStaffToken()
+        if (verified === "rejected") {
+          await staffLogout()
+          setStage("school")
+        } else {
+          // Valid token — or the CC is merely unreachable (offline-first: the
+          // dashboard surfaces its own error state and a retry).
+          setStage("staffDashboard")
+        }
       } else {
         setStage("school")
       }
@@ -256,7 +284,7 @@ function Root() {
         </View>
       ) : null}
       {stage === "school" ? (
-        <SchoolSelectScreen onSelect={handleSelectSchool} onSelectResolved={handleSelectResolvedSchool} />
+        <SchoolSelectScreen onSelect={handleSelectSchool} onSelectResolved={handleSelectResolvedSchool} onStaffSignIn={() => setStage("staffLogin")} />
       ) : null}
       {stage === "login" ? (
         <LoginScreen
@@ -266,6 +294,28 @@ function Root() {
           onSignedIn={handleSignedIn}
           onMfaRequired={handleMfaRequired}
           onChangeSchool={handleChangeSchool}
+        />
+      ) : null}
+      {stage === "staffLogin" ? (
+        <StaffLoginScreen
+          onSignedIn={() => {
+            setStaffSessionExpired(false)
+            setStage("staffDashboard")
+          }}
+          onBack={() => {
+            setStaffSessionExpired(false)
+            setStage("school")
+          }}
+          expiryNotice={staffSessionExpired}
+        />
+      ) : null}
+      {stage === "staffDashboard" ? (
+        <StaffDashboardScreen
+          onSignedOut={() => setStage("school")}
+          onSessionExpired={() => {
+            setStaffSessionExpired(true)
+            setStage("staffLogin")
+          }}
         />
       ) : null}
       {stage === "mfa" && mfaToken ? (

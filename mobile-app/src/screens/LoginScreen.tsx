@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   KeyboardAvoidingView,
   Platform,
@@ -38,12 +38,14 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [partners, setPartners] = useState<Partner[]>([])
+  const passwordRef = useRef<React.ElementRef<typeof TextInput>>(null)
 
   useEffect(() => {
     fetchPartnerFeed().then(setPartners)
   }, [])
 
   const handleSubmit = useCallback(async () => {
+    if (loading || !identifier || !password) return
     setError("")
     setLoading(true)
     try {
@@ -63,10 +65,10 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
     } finally {
       setLoading(false)
     }
-  }, [schoolUrl, identifier, password, mode, onSignedIn, onMfaRequired, t])
+  }, [schoolUrl, identifier, password, mode, onSignedIn, onMfaRequired, loading, t])
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         <ScrollView
           style={styles.flex}
@@ -105,20 +107,30 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
               style={styles.input}
               autoCapitalize="none"
               autoCorrect={false}
+              autoComplete={mode === "email" ? "email" : "username"}
+              textContentType={mode === "email" ? "emailAddress" : "username"}
               keyboardType={mode === "email" ? "email-address" : "default"}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
               accessibilityLabel={mode === "email" ? t("email") : t("employeeId")}
             />
 
             <Text style={styles.fieldLabel}>{t("password")}</Text>
             <View>
               <TextInput
+                ref={passwordRef}
                 value={password}
                 onChangeText={setPassword}
                 placeholder={t("passwordPlaceholder")}
                 placeholderTextColor={colors.textSecondary}
                 secureTextEntry={!showPassword}
-                style={styles.input}
+                style={[styles.input, styles.inputWithAction]}
                 autoCapitalize="none"
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={handleSubmit}
                 accessibilityLabel={t("password")}
               />
               <TapPressable
@@ -130,7 +142,7 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
               </TapPressable>
             </View>
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
 
             <TapPressable
               label={t("signIn")}
@@ -138,7 +150,9 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
               onPress={handleSubmit}
               style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, (loading || !identifier || !password || pressed) && styles.buttonDim]}
             >
-              <Text style={styles.buttonText}>{loading ? t("signingIn") : t("signIn")}</Text>
+              <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                {loading ? t("signingIn") : t("signIn")}
+              </Text>
             </TapPressable>
 
             <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.changeSchool}>
@@ -176,12 +190,12 @@ function ModeButton({ label, active, onPress }: { label: string; active: boolean
 }
 
 const styles = createThemedStyles({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.giant },
+  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl, paddingBottom: space.lg },
   header: { alignItems: "center", marginBottom: space.xxl },
-  brand: { ...typeScale.display, fontWeight: "800", color: colors.textOnDark, letterSpacing: 1 },
-  schoolName: { ...typeScale.label, color: colors.onBandSoft, marginTop: space.sm },
+  brand: { ...typeScale.display, fontWeight: "800", color: colors.textPrimary, letterSpacing: 1 },
+  schoolName: { ...typeScale.label, color: colors.textSecondary, marginTop: space.sm },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
@@ -203,7 +217,7 @@ const styles = createThemedStyles({
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     borderRadius: radius.md,
     paddingHorizontal: space.md + 2,
     paddingVertical: space.md,
@@ -212,6 +226,7 @@ const styles = createThemedStyles({
     color: colors.textPrimary,
     marginBottom: space.md,
   },
+  inputWithAction: { paddingRight: space.huge + space.md },
   eye: { position: "absolute", right: space.md, top: space.md },
   eyeText: { ...typeScale.body, fontWeight: "600", color: colors.textSecondary },
   error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginBottom: space.sm },
@@ -223,10 +238,10 @@ const styles = createThemedStyles({
     marginTop: space.xs,
   },
   buttonDim: { opacity: 0.55 },
-  buttonText: { ...typeScale.bodyStrong, color: colors.textOnDark },
+  buttonText: { ...typeScale.bodyStrong },
   changeSchool: { alignItems: "center", marginTop: space.md + 2 },
   changeSchoolText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
   languageRow: { alignItems: "center", marginTop: space.md + 6, marginBottom: space.sm },
-  languageText: { ...typeScale.caption, color: colors.onBandSoft },
+  languageText: { ...typeScale.caption, color: colors.textSecondary },
   tickerWrap: { paddingHorizontal: space.lg, paddingBottom: space.md },
 })

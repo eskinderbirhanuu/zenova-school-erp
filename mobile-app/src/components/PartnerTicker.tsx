@@ -173,7 +173,7 @@ const styles = createThemedStyles({
   },
   label: {
     textAlign: "center",
-    color: colors.onBandFaint,
+    color: colors.textSecondary,
     ...typeScale.micro,
     letterSpacing: 4,
     marginBottom: space.md,
@@ -181,9 +181,9 @@ const styles = createThemedStyles({
   viewport: {
     overflow: "hidden",
     borderRadius: radius.lg,
-    backgroundColor: colors.bandWell,
+    backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.bandBorder,
+    borderColor: colors.border,
   },
   track: {
     flexDirection: "row",
@@ -208,15 +208,15 @@ const styles = createThemedStyles({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: colors.chipBg,
+    backgroundColor: colors.accentSurface,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.bandBorderStrong,
+    borderColor: colors.border,
   },
   monogramText: {
     ...typeScale.label,
-    color: colors.onBandMuted,
+    color: colors.primary,
   },
   itemText: {
     marginLeft: space.md,
@@ -224,13 +224,13 @@ const styles = createThemedStyles({
   name: {
     ...typeScale.caption,
     fontWeight: "600",
-    color: colors.onBandMuted,
+    color: colors.textPrimary,
     maxWidth: 160,
   },
   tagline: {
     ...typeScale.caption,
     fontWeight: "400",
-    color: colors.onBandGhost,
+    color: colors.textSecondary,
     maxWidth: 160,
   },
 })

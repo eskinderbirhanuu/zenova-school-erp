@@ -16,7 +16,7 @@ import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { space, type as typeScale } from "../theme/tokens"
 import { SessionExpiredError } from "../services/api"
-import { createThemedStyles } from "../theme/theme"
+import { createThemedStyles, useTheme } from "../theme/theme"
 
 interface ParentPortalProps {
   schoolUrl: string
@@ -190,6 +190,7 @@ function ChildCard({
   onPay: () => void
 }) {
   const { t } = useI18n()
+  const { accentText } = useTheme()
   return (
     <SectionCard>
       <Text style={styles.childName}>{child.full_name}</Text>
@@ -219,7 +220,7 @@ function ChildCard({
         <Text style={styles.empty}>{t("noFees")}</Text>
       )}
       <TapPressable label={t("payNow")} onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
-        <Text style={styles.payButtonText}>{t("payNow")}</Text>
+        <Text style={[styles.payButtonText, { color: accentText }]}>{t("payNow")}</Text>
       </TapPressable>
     </SectionCard>
   )
@@ -241,6 +242,7 @@ function InvoicesView({
   onPay: () => void
 }) {
   const { t } = useI18n()
+  const { accentText } = useTheme()
   if (loading && !payments) return <LoadingState />
   if (error && !payments) return <ErrorState message={error} onRetry={onRetry} />
   if (!payments) return null
@@ -268,7 +270,7 @@ function InvoicesView({
               <Text style={styles.statusText}>{inv.status}</Text>
             </View>
             <TapPressable label={t("payNow")} onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
-              <Text style={styles.payButtonText}>{t("payNow")}</Text>
+              <Text style={[styles.payButtonText, { color: accentText }]}>{t("payNow")}</Text>
             </TapPressable>
           </SectionCard>
         ))
@@ -354,15 +356,17 @@ export function PayFlow({ schoolUrl, theme, onDone }: { schoolUrl: string; theme
     <SectionCard title={t("payNow")}>
       <TextInputField label={t("invoiceId")} value={invoiceId} onChangeText={setInvoiceId} />
       <TextInputField label={t("amount")} value={amount} onChangeText={setAmount} keyboardType="numeric" />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {message ? <Text style={styles.success}>{message}</Text> : null}
+      {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
+      {message ? <Text role="alert" style={styles.success}>{message}</Text> : null}
       <TapPressable
         label={busy ? t("paying") : t("payNow")}
         onPress={pay}
         disabled={busy || !amount || !invoiceId}
         style={({ pressed }) => [styles.payButton, { backgroundColor: theme.primary }, (busy || !amount || !invoiceId || pressed) && styles.dim]}
       >
-        <Text style={styles.payButtonText}>{busy ? t("paying") : t("payNow")}</Text>
+        <Text style={[styles.payButtonText, { color: theme.primaryText }]}>
+          {busy ? t("paying") : t("payNow")}
+        </Text>
       </TapPressable>
     </SectionCard>
   )
@@ -437,15 +441,15 @@ function formatMoney(n: number): string {
 const styles = createThemedStyles({
   tabs: {
     flexDirection: "row",
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: colors.sunken,
     borderRadius: 12,
     padding: 4,
     marginBottom: space.md,
   },
-  tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
-  tabActive: { backgroundColor: "rgba(255,255,255,0.92)" },
-  tabText: { ...typeScale.label, color: "rgba(255,255,255,0.9)" },
-  tabTextActive: { color: colors.textPrimary },
+  tab: { flex: 1, backgroundColor: colors.sunken, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
+  tabActive: { backgroundColor: colors.accentSurface },
+  tabText: { ...typeScale.label, color: colors.textSecondary },
+  tabTextActive: { color: colors.primary, fontWeight: "800" },
   childName: { ...typeScale.bodyStrong, fontWeight: "800", color: colors.textPrimary },
   childMeta: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   statRow: { flexDirection: "row", marginTop: space.sm, gap: 8 },
@@ -464,10 +468,10 @@ const styles = createThemedStyles({
     alignItems: "center",
     marginTop: 12,
   },
-  payButtonText: { ...typeScale.label, color: colors.textOnDark },
+  payButtonText: { ...typeScale.label },
   dim: { opacity: 0.6 },
   summaryRow: { flexDirection: "row", gap: space.sm, marginBottom: 12 },
-  summaryBox: { flex: 1, backgroundColor: "rgba(255,255,255,0.96)", borderRadius: 14, padding: space.md },
+  summaryBox: { flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: space.md },
   summaryValue: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary },
   summaryLabel: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   statusText: { ...typeScale.label, color: colors.warning, textTransform: "capitalize" },
@@ -477,7 +481,7 @@ const styles = createThemedStyles({
     ...typeScale.body,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: space.md,

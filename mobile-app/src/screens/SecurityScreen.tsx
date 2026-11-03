@@ -8,7 +8,7 @@ import { colors, type SchoolTheme } from "../theme/colors"
 import { space, palette, type as typeScale } from "../theme/tokens"
 import { mfaSetup, mfaVerify, mfaDisable, mfaRegenerateBackupCodes, mfaStatus } from "../services/mfa"
 import { SessionExpiredError } from "../services/api"
-import { createThemedStyles } from "../theme/theme"
+import { createThemedStyles, useTheme } from "../theme/theme"
 
 interface SecurityScreenProps {
   schoolUrl: string
@@ -26,6 +26,7 @@ export default function SecurityScreen({
   onSessionExpired,
 }: SecurityScreenProps) {
   const { t, language, setLanguage } = useI18n()
+  const { textInverse } = useTheme()
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<{ enabled: boolean } | null>(null)
   const [phase, setPhase] = useState<Phase>("idle")
@@ -161,10 +162,27 @@ export default function SecurityScreen({
   return (
     <PortalScreen theme={theme} title={t("security")} onBack={onBack}>
       {loading ? <LoadingState /> : null}
+      {/* A status that could not be read leaves nothing to toggle, so say so and
+          offer the retry here instead of rendering an empty screen. */}
+      {!loading && !status ? (
+        <SectionCard>
+          <Text role="alert" style={styles.error}>{error || t("loadFailed")}</Text>
+          <TapPressable
+            label={t("retry")}
+            onPress={() => {
+              setLoading(true)
+              loadStatus()
+            }}
+            style={[styles.button, { backgroundColor: theme.primary }]}
+          >
+            <Text style={[styles.buttonText, { color: theme.primaryText }]}>{t("retry")}</Text>
+          </TapPressable>
+        </SectionCard>
+      ) : null}
       {!loading && status && phase === "idle" ? (
         <>
-          {success ? <Text style={styles.success}>{success}</Text> : null}
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {success ? <Text role="alert" style={styles.success}>{success}</Text> : null}
+          {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
           <SectionCard title={t("languageSetting")}>
             <Text style={styles.hint}>{t("languageHint")}</Text>
             <View style={styles.languageRow}>
@@ -228,7 +246,9 @@ export default function SecurityScreen({
                     (busy || !password || pressed) && styles.buttonDim,
                   ]}
                 >
-                  <Text style={styles.buttonText}>{busy ? t("verifying") : t("disableMfa")}</Text>
+                  <Text style={[styles.buttonText, { color: textInverse }]}>
+                    {busy ? t("verifying") : t("disableMfa")}
+                  </Text>
                 </TapPressable>
               </>
             ) : (
@@ -244,7 +264,9 @@ export default function SecurityScreen({
                     (busy || pressed) && styles.buttonDim,
                   ]}
                 >
-                  <Text style={styles.buttonText}>{busy ? t("verifying") : t("enableMfa")}</Text>
+                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                    {busy ? t("verifying") : t("enableMfa")}
+                  </Text>
                 </TapPressable>
               </>
             )}
@@ -273,7 +295,7 @@ export default function SecurityScreen({
               accessibilityLabel={t("mfaCodePlaceholder")}
               maxLength={6}
             />
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
             <TapPressable
               label={busy ? t("verifying") : t("mfaFinishSetup")}
               onPress={handleVerifyCode}
@@ -284,7 +306,9 @@ export default function SecurityScreen({
                 (busy || code.length !== 6 || pressed) && styles.buttonDim,
               ]}
             >
-              <Text style={styles.buttonText}>{busy ? t("verifying") : t("mfaFinishSetup")}</Text>
+              <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                {busy ? t("verifying") : t("mfaFinishSetup")}
+              </Text>
             </TapPressable>
             <TapPressable label={t("back")} onPress={reset} style={styles.back}>
               <Text style={styles.backText}>{t("back")}</Text>
@@ -296,6 +320,11 @@ export default function SecurityScreen({
         <SectionCard>
           <Text style={styles.cardTitle}>{t("mfaBackupCodesTitle")}</Text>
           <Text style={styles.hint}>{t("mfaBackupCodesHint")}</Text>
+          {/* The confirmation belongs with the codes: enabling and regenerating
+              both land on this screen, so a message shown only on the status
+              panel would never be seen. */}
+          {success ? <Text role="alert" style={styles.success}>{success}</Text> : null}
+          {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
           <View style={styles.codesGrid}>
             {backupCodes.map((c) => (
               <Text key={c} selectable style={styles.backupCode}>
@@ -313,7 +342,7 @@ export default function SecurityScreen({
               (busy || pressed) && styles.buttonDim,
             ]}
           >
-            <Text style={styles.buttonText}>{t("mfaDone")}</Text>
+            <Text style={[styles.buttonText, { color: theme.primaryText }]}>{t("mfaDone")}</Text>
           </TapPressable>
         </SectionCard>
       ) : null}
@@ -326,7 +355,7 @@ const styles = createThemedStyles({
   languageOption: {
     flex: 1,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     borderRadius: 10,
     paddingVertical: space.sm,
     alignItems: "center",
@@ -348,7 +377,7 @@ const styles = createThemedStyles({
     ...typeScale.body,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.inputBorder,
     borderRadius: 12,
     paddingHorizontal: space.md,
     paddingVertical: 12,

@@ -55,6 +55,10 @@ export function createThemedStyles<T extends StyleSheet.NamedStyles<T>>(defs: T)
     light,
     dark,
     (style) => withEthiopicFont(style, activeLanguage, ethiopicReady),
+    // A stylesheet is declared once per module, so the overlay memo must be
+    // reset when the inputs it reads change: the fonts finish loading after the
+    // first render, and a language switch changes which family applies.
+    () => `${activeLanguage}:${ethiopicReady ? "font" : "system"}`,
   )
 }
 
