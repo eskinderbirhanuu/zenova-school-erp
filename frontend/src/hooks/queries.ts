@@ -23,8 +23,9 @@ import api, {
   corporateService, licenseService, libraryService, cafeteriaService,
   deviceReviewService, auditService, notificationService, dashboardService,
   studentPortalService, platformService, announcementService, setupService, authService,
-  setupWizardService, schoolService, telegramService,
+  setupWizardService, schoolService, telegramService, systemService,
 } from "@/services/api"
+import type { UpdateStatus } from "@/services/api"
 
 // ─── Auth ───────────────────────────────────────────────
 
@@ -848,6 +849,15 @@ export function usePlatformAdminDashboard() {
   return useApiQuery<Record<string, unknown>>(["platform", "admin", "dashboard"], () => platformService.adminDashboard())
 }
 
+export function useUpdateStatus() {
+  return useApiQuery<UpdateStatus>(["system", "update-status"], () => systemService.updateStatus(), {
+    // Deployment state changes rarely; the endpoint talks to the Control Center,
+    // so there is no value in polling it aggressively.
+    staleTime: 30 * 60 * 1000,
+    retry: false,
+  })
+}
+
 export function usePlatformHealth(refetchIntervalMs?: number) {
   return useApiQuery<Record<string, unknown>>(["platform", "health"], () => platformService.platformHealth(), {
     // Auto-refresh: the health endpoint is cheap (DB SELECT 1 + Redis ping +
@@ -1125,7 +1135,10 @@ export function useParentPaymentsDashboard() {
  * poll forever.
  */
 export function usePaymentSession(sessionId?: string, maxPollMs = 120_000) {
-  const startedAt = useRef(Date.now())
+  // react-hooks/purity: `Date.now()` cannot run in the render body, so the poll
+  // window is stamped lazily on the first refetch tick (effect-owned callback)
+  // instead of at render time.
+  const startedAt = useRef<number | null>(null)
   return useApiQuery<any>(
     ["parent-payments", "session", sessionId],
     () => api.get(`/parent-payments/session/${sessionId}`),
@@ -1139,7 +1152,8 @@ export function usePaymentSession(sessionId?: string, maxPollMs = 120_000) {
         const status = String(query.state.data?.status ?? "").toLowerCase()
         const unsettled = status === "pending" || status === "processing" || status === ""
         if (!unsettled) return false
-        return Date.now() - startedAt.current > maxPollMs ? false : 3000
+        const started = (startedAt.current ??= Date.now())
+        return Date.now() - started > maxPollMs ? false : 3000
       },
     },
   )

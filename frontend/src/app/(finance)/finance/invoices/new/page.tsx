@@ -78,9 +78,9 @@ export default function NewInvoicePage() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Student</Label>
+              <Label htmlFor="invoice-student">Student</Label>
               <Select value={studentId} onValueChange={setStudentId}>
-                <SelectTrigger>
+                <SelectTrigger id="invoice-student">
                   <SelectValue placeholder={studentsLoading ? "Loading..." : "Select student..."} />
                 </SelectTrigger>
                 <SelectContent>
@@ -91,9 +91,9 @@ export default function NewInvoicePage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Academic Year</Label>
+              <Label htmlFor="invoice-year">Academic Year</Label>
               <Select value={yearId} onValueChange={setYearId}>
-                <SelectTrigger>
+                <SelectTrigger id="invoice-year">
                   <SelectValue placeholder={yearsLoading ? "Loading..." : "Select year..."} />
                 </SelectTrigger>
                 <SelectContent>
@@ -105,8 +105,8 @@ export default function NewInvoicePage() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Due Date</Label>
-            <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+            <Label htmlFor="invoice-due-date">Due Date</Label>
+            <Input id="invoice-due-date" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
           </div>
         </CardContent>
       </Card>
@@ -122,16 +122,18 @@ export default function NewInvoicePage() {
           {lines.map((line, idx) => (
             <div key={idx} className="flex items-end gap-3">
               <div className="flex-1 space-y-1">
-                <Label className="text-xs">Description</Label>
+                <Label htmlFor={`invoice-line-${idx}-description`} className="text-xs">Description</Label>
                 <Input
+                  id={`invoice-line-${idx}-description`}
                   value={line.description}
                   onChange={e => updateLine(idx, "description", e.target.value)}
                   placeholder="Tuition fee, etc."
                 />
               </div>
               <div className="w-32 space-y-1">
-                <Label className="text-xs">Amount</Label>
+                <Label htmlFor={`invoice-line-${idx}-amount`} className="text-xs">Amount</Label>
                 <Input
+                  id={`invoice-line-${idx}-amount`}
                   type="number"
                   min="0"
                   step="0.01"

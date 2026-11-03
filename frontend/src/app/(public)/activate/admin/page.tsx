@@ -90,43 +90,43 @@ export default function ActivateAdminPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
-                  <label className="text-sm font-medium">School Name</label>
-                  <Input placeholder="e.g. International School" value={data.schoolName} onChange={e => update({ schoolName: e.target.value })} required />
+                  <label className="text-sm font-medium" htmlFor="activate-admin-school-name">School Name</label>
+                  <Input id="activate-admin-school-name" placeholder="e.g. International School" value={data.schoolName} onChange={e => update({ schoolName: e.target.value })} required />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">School Code</label>
-                  <Input placeholder="e.g. INT001" value={data.schoolCode} onChange={e => update({ schoolCode: e.target.value })} required />
+                  <label className="text-sm font-medium" htmlFor="activate-admin-school-code">School Code</label>
+                  <Input id="activate-admin-school-code" placeholder="e.g. INT001" value={data.schoolCode} onChange={e => update({ schoolCode: e.target.value })} required />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">School Logo URL <span className="text-muted-foreground">(optional)</span></label>
-                  <Input placeholder="https://school.com/logo.png" value={data.logoUrl} onChange={e => update({ logoUrl: e.target.value })} />
+                  <label className="text-sm font-medium" htmlFor="activate-admin-school-logo-url-optional">School Logo URL <span className="text-muted-foreground">(optional)</span></label>
+                  <Input id="activate-admin-school-logo-url-optional" placeholder="https://school.com/logo.png" value={data.logoUrl} onChange={e => update({ logoUrl: e.target.value })} />
                 </div>
               </div>
 
             <div className="border-t pt-4">
               <p className="text-sm font-semibold mb-3">Admin Account</p>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Full Name</label>
-                <Input placeholder="Full name" value={data.adminFullName} onChange={e => update({ adminFullName: e.target.value })} required />
+                <label className="text-sm font-medium" htmlFor="activate-admin-full-name">Full Name</label>
+                <Input id="activate-admin-full-name" placeholder="Full name" value={data.adminFullName} onChange={e => update({ adminFullName: e.target.value })} required />
               </div>
               <div className="grid gap-4 sm:grid-cols-2 mt-2">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Email</label>
-                  <Input type="email" placeholder="admin@school.com" value={data.adminEmail} onChange={e => update({ adminEmail: e.target.value })} required />
+                  <label className="text-sm font-medium" htmlFor="activate-admin-email">Email</label>
+                  <Input id="activate-admin-email" type="email" placeholder="admin@school.com" value={data.adminEmail} onChange={e => update({ adminEmail: e.target.value })} required />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Phone</label>
-                  <Input type="tel" placeholder="+251..." value={data.adminPhone} onChange={e => update({ adminPhone: e.target.value })} />
+                  <label className="text-sm font-medium" htmlFor="activate-admin-phone">Phone</label>
+                  <Input id="activate-admin-phone" type="tel" placeholder="+251..." value={data.adminPhone} onChange={e => update({ adminPhone: e.target.value })} />
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2 mt-2">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Password</label>
-                  <Input type="password" placeholder="Min 8 characters" value={data.adminPassword} onChange={e => update({ adminPassword: e.target.value })} required minLength={8} />
+                  <label className="text-sm font-medium" htmlFor="activate-admin-password">Password</label>
+                  <Input id="activate-admin-password" type="password" placeholder="Min 8 characters" value={data.adminPassword} onChange={e => update({ adminPassword: e.target.value })} required minLength={8} />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Confirm Password</label>
-                  <Input type="password" placeholder="Re-enter password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required minLength={8} />
+                  <label className="text-sm font-medium" htmlFor="activate-admin-confirm-password">Confirm Password</label>
+                  <Input id="activate-admin-confirm-password" type="password" placeholder="Re-enter password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required minLength={8} />
                 </div>
               </div>
             </div>

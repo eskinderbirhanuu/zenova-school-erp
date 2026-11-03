@@ -10,7 +10,11 @@ declare global {
   }
 }
 
-const DEFAULT_URL = "http://localhost:8000/api/v1"
+// Same-origin relative default: works through nginx in production (proxies
+// /api/v1/ to the backend) and the /api/v1 rewrite in `next dev`. The previous
+// hard fallback (http://localhost:8000/api/v1) silently sent browser calls to
+// the wrong server whenever this module evaluated before /runtime-config.js.
+const DEFAULT_URL = "/api/v1"
 const DEFAULT_MODE = "school"
 
 function runtimeUrl(): string | undefined {

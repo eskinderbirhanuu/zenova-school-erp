@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast"
 import { Save, Bell, Lock, Calendar, Globe, Server, CheckCircle2, AlertCircle, Loader2, ArrowRight } from "lucide-react"
 import { PasskeyManager } from "@/components/auth/passkey-manager"
 import { AppearanceSettings } from "@/components/settings/appearance-settings"
+import { UpdateBanner } from "@/components/system/update-banner"
 
 const sectionDefs = [
   { key: "academic", title: "Academic Settings", icon: Calendar, description: "Term dates, grading scale, and academic year configuration", fields: [
@@ -115,6 +116,10 @@ export default function AdminSettings() {
           Persists instantly to localStorage; the Save button above only
           applies the school-wide form fields. */}
       <AppearanceSettings />
+
+      {/* Deployment freshness — reported by the Control Center, installed by an
+          operator. Renders nothing when there is nothing to say. */}
+      <UpdateBanner />
 
       {isLocal && (
         <Card className="border-2 border-dashed border-blue-500/30 bg-blue-500/5">

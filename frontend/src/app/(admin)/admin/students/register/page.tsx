@@ -154,28 +154,28 @@ export default function StudentRegistrationPage() {
             <h2 className="text-lg font-semibold mb-4">Student Details</h2>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">First Name *</label>
-                <input type="text" value={form.first_name}
+                <label htmlFor="reg-first-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">First Name *</label>
+                <input id="reg-first-name" type="text" value={form.first_name}
                   onChange={(e) => setForm({ ...form, first_name: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Middle Name</label>
-                <input type="text" value={form.middle_name}
+                <label htmlFor="reg-middle-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Middle Name</label>
+                <input id="reg-middle-name" type="text" value={form.middle_name}
                   onChange={(e) => setForm({ ...form, middle_name: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Last Name *</label>
-                <input type="text" value={form.last_name}
+                <label htmlFor="reg-last-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Last Name *</label>
+                <input id="reg-last-name" type="text" value={form.last_name}
                   onChange={(e) => setForm({ ...form, last_name: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gender</label>
-                <select value={form.gender}
+                <label htmlFor="reg-gender" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gender</label>
+                <select id="reg-gender" value={form.gender}
                   onChange={(e) => setForm({ ...form, gender: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm">
                   <option value="male">Male</option>
@@ -183,14 +183,14 @@ export default function StudentRegistrationPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date of Birth *</label>
-                <input type="date" value={form.date_of_birth}
+                <label htmlFor="reg-date-of-birth" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date of Birth *</label>
+                <input id="reg-date-of-birth" type="date" value={form.date_of_birth}
                   onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Blood Group</label>
-                <select value={form.blood_group}
+                <label htmlFor="reg-blood-group" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Blood Group</label>
+                <select id="reg-blood-group" value={form.blood_group}
                   onChange={(e) => setForm({ ...form, blood_group: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm">
                   <option value="">Select</option>
@@ -201,28 +201,28 @@ export default function StudentRegistrationPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address</label>
-              <input type="text" value={form.address}
+              <label htmlFor="reg-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address</label>
+              <input id="reg-address" type="text" value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg text-sm" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nationality</label>
-                <input type="text" value={form.nationality}
+                <label htmlFor="reg-nationality" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nationality</label>
+                <input id="reg-nationality" type="text" value={form.nationality}
                   onChange={(e) => setForm({ ...form, nationality: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Emergency Contact</label>
-                <input type="text" value={form.emergency_contact}
+                <label htmlFor="reg-emergency-contact" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Emergency Contact</label>
+                <input id="reg-emergency-contact" type="text" value={form.emergency_contact}
                   onChange={(e) => setForm({ ...form, emergency_contact: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Medical Notes</label>
-              <textarea value={form.medical_notes}
+              <label htmlFor="reg-medical-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Medical Notes</label>
+              <textarea id="reg-medical-notes" value={form.medical_notes}
                 onChange={(e) => setForm({ ...form, medical_notes: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg text-sm" rows={2} />
             </div>
@@ -233,8 +233,8 @@ export default function StudentRegistrationPage() {
           <div className="space-y-4">
             <h2 className="text-lg font-semibold mb-4">Class Assignment</h2>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Class (Grade) *</label>
-              <select value={form.class_id}
+              <label htmlFor="reg-class-grade" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Class (Grade) *</label>
+              <select id="reg-class-grade" value={form.class_id}
                 onChange={(e) => setForm({ ...form, class_id: e.target.value, section_id: "" })}
                 className="w-full px-3 py-2 border rounded-lg text-sm">
                 <option value="">Select class</option>
@@ -243,8 +243,8 @@ export default function StudentRegistrationPage() {
             </div>
             {(sections || []).length > 0 && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Section</label>
-                <select value={form.section_id}
+                <label htmlFor="reg-section" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Section</label>
+                <select id="reg-section" value={form.section_id}
                   onChange={(e) => setForm({ ...form, section_id: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm">
                   <option value="">No section</option>
@@ -253,8 +253,8 @@ export default function StudentRegistrationPage() {
               </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Academic Year</label>
-              <select value={form.academic_year_id}
+              <label htmlFor="reg-academic-year" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Academic Year</label>
+              <select id="reg-academic-year" value={form.academic_year_id}
                 onChange={(e) => setForm({ ...form, academic_year_id: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg text-sm">
                 <option value="">Select year</option>
@@ -294,6 +294,7 @@ export default function StudentRegistrationPage() {
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    aria-label="Search existing parents by name or phone"
                     value={parentQuery}
                     onChange={(e) => setParentQuery(e.target.value)}
                     placeholder="Search by name or phone..."
@@ -307,8 +308,8 @@ export default function StudentRegistrationPage() {
                 {parentResults.length > 0 && (
                   <div className="space-y-2">
                     {parentResults.slice(0, 5).map((p: any) => (
-                      <label key={p.id} className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                        <input type="radio" name="parent" value={p.id}
+                      <label key={p.id} htmlFor={`reg-parent-${p.id}`} className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <input type="radio" id={`reg-parent-${p.id}`} name="parent" value={p.id}
                           onChange={() => {
                             setParentForm({ ...parentForm, full_name: p.full_name || p.name || "" })
                           }}
@@ -323,8 +324,8 @@ export default function StudentRegistrationPage() {
                 )}
                 {parentForm.full_name && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship</label>
-                    <select value={parentForm.relationship}
+                    <label htmlFor="reg-relationship" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship</label>
+                    <select id="reg-relationship" value={parentForm.relationship}
                       onChange={(e) => setParentForm({ ...parentForm, relationship: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm">
                       <option value="father">Father</option>
@@ -341,14 +342,14 @@ export default function StudentRegistrationPage() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Full Name *</label>
-                    <input type="text" value={parentForm.full_name}
+                    <label htmlFor="reg-full-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Full Name *</label>
+                    <input id="reg-full-name" type="text" value={parentForm.full_name}
                       onChange={(e) => setParentForm({ ...parentForm, full_name: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship</label>
-                    <select value={parentForm.relationship}
+                    <label htmlFor="reg-relationship-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship</label>
+                    <select id="reg-relationship-2" value={parentForm.relationship}
                       onChange={(e) => setParentForm({ ...parentForm, relationship: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm">
                       <option value="father">Father</option>
@@ -360,21 +361,21 @@ export default function StudentRegistrationPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone *</label>
-                    <input type="text" value={parentForm.phone_1}
+                    <label htmlFor="reg-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone *</label>
+                    <input id="reg-phone" type="text" value={parentForm.phone_1}
                       onChange={(e) => setParentForm({ ...parentForm, phone_1: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone 2</label>
-                    <input type="text" value={parentForm.phone_2}
+                    <label htmlFor="reg-phone-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone 2</label>
+                    <input id="reg-phone-2" type="text" value={parentForm.phone_2}
                       onChange={(e) => setParentForm({ ...parentForm, phone_2: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Occupation</label>
-                  <input type="text" value={parentForm.occupation}
+                  <label htmlFor="reg-occupation" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Occupation</label>
+                  <input id="reg-occupation" type="text" value={parentForm.occupation}
                     onChange={(e) => setParentForm({ ...parentForm, occupation: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg text-sm" />
                 </div>

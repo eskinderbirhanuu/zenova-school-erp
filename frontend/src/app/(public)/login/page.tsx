@@ -216,6 +216,7 @@ function LoginForm() {
                     id="login-identifier"
                     type={mode === "email" ? "email" : "text"}
                     name="email"
+                    autoComplete={mode === "email" ? "email" : "username"}
                     placeholder={mode === "email" ? "you@school.com" : "ZNV-XXX-XXXX"}
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
@@ -234,6 +235,7 @@ function LoginForm() {
                     id="login-password"
                     type={showPassword ? "text" : "password"}
                     name="password"
+                    autoComplete="current-password"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

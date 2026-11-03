@@ -214,8 +214,9 @@ export default function SetupWizardPage() {
               <h2 className="text-lg font-semibold mb-4">Academic Year</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Year Name</label>
+                  <label htmlFor="setup-year-name" className="block text-sm font-medium text-gray-700 mb-1">Year Name</label>
                   <input
+                    id="setup-year-name"
                     type="text"
                     value={academicYear.name}
                     onChange={(e) => setAcademicYear({ ...academicYear, name: e.target.value })}
@@ -225,8 +226,9 @@ export default function SetupWizardPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                    <label htmlFor="setup-start-date" className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
                     <input
+                      id="setup-start-date"
                       type="date"
                       value={academicYear.start_date}
                       onChange={(e) => setAcademicYear({ ...academicYear, start_date: e.target.value })}
@@ -234,8 +236,9 @@ export default function SetupWizardPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                    <label htmlFor="setup-end-date" className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
                     <input
+                      id="setup-end-date"
                       type="date"
                       value={academicYear.end_date}
                       onChange={(e) => setAcademicYear({ ...academicYear, end_date: e.target.value })}
@@ -259,8 +262,9 @@ export default function SetupWizardPage() {
                 {classes.map((c, i) => (
                   <div key={i} className="flex gap-3 items-end border-b pb-3">
                     <div className="flex-1">
-                      <label className="block text-xs text-gray-500 mb-1">Name</label>
+                      <label htmlFor={`setup-class-${i}-name`} className="block text-xs text-gray-500 mb-1">Name</label>
                       <input
+                        id={`setup-class-${i}-name`}
                         type="text"
                         value={c.name}
                         onChange={(e) => updateClass(i, "name", e.target.value)}
@@ -269,8 +273,9 @@ export default function SetupWizardPage() {
                       />
                     </div>
                     <div className="w-24">
-                      <label className="block text-xs text-gray-500 mb-1">Code</label>
+                      <label htmlFor={`setup-class-${i}-code`} className="block text-xs text-gray-500 mb-1">Code</label>
                       <input
+                        id={`setup-class-${i}-code`}
                         type="text"
                         value={c.code}
                         onChange={(e) => updateClass(i, "code", e.target.value)}
@@ -313,12 +318,13 @@ export default function SetupWizardPage() {
                 {sections.map((s, i) => (
                   <div key={i} className="flex gap-3 items-end border-b pb-3">
                     <div className="w-40">
-                      <label className="block text-xs text-gray-500 mb-1">Class</label>
+                      <span className="block text-xs text-gray-500 mb-1">Class</span>
                       <p className="text-sm text-gray-800 py-2">{classes[s.classIndex]?.name}</p>
                     </div>
                     <div className="flex-1">
-                      <label className="block text-xs text-gray-500 mb-1">Section Name</label>
+                      <label htmlFor={`setup-section-${i}-name`} className="block text-xs text-gray-500 mb-1">Section Name</label>
                       <input
+                        id={`setup-section-${i}-name`}
                         type="text"
                         value={s.name}
                         onChange={(e) => updateSection(i, "name", e.target.value)}
@@ -327,8 +333,9 @@ export default function SetupWizardPage() {
                       />
                     </div>
                     <div className="w-24">
-                      <label className="block text-xs text-gray-500 mb-1">Capacity</label>
+                      <label htmlFor={`setup-section-${i}-capacity`} className="block text-xs text-gray-500 mb-1">Capacity</label>
                       <input
+                        id={`setup-section-${i}-capacity`}
                         type="number"
                         value={s.capacity}
                         onChange={(e) => updateSection(i, "capacity", parseInt(e.target.value) || 0)}
@@ -370,12 +377,13 @@ export default function SetupWizardPage() {
                 {subjects.map((s, i) => (
                   <div key={i} className="flex gap-3 items-end border-b pb-3">
                     <div className="w-36">
-                      <label className="block text-xs text-gray-500 mb-1">Class</label>
+                      <span className="block text-xs text-gray-500 mb-1">Class</span>
                       <p className="text-sm text-gray-800 py-2">{classes[s.classIndex]?.name}</p>
                     </div>
                     <div className="flex-1">
-                      <label className="block text-xs text-gray-500 mb-1">Subject Name</label>
+                      <label htmlFor={`setup-subject-${i}-name`} className="block text-xs text-gray-500 mb-1">Subject Name</label>
                       <input
+                        id={`setup-subject-${i}-name`}
                         type="text"
                         value={s.name}
                         onChange={(e) => updateSubject(i, "name", e.target.value)}
@@ -384,8 +392,9 @@ export default function SetupWizardPage() {
                       />
                     </div>
                     <div className="w-24">
-                      <label className="block text-xs text-gray-500 mb-1">Code</label>
+                      <label htmlFor={`setup-subject-${i}-code`} className="block text-xs text-gray-500 mb-1">Code</label>
                       <input
+                        id={`setup-subject-${i}-code`}
                         type="text"
                         value={s.code}
                         onChange={(e) => updateSubject(i, "code", e.target.value)}
@@ -426,8 +435,9 @@ export default function SetupWizardPage() {
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-xs text-gray-500 mb-1">Full Name</label>
+                        <label htmlFor={`setup-teacher-${i}-name`} className="block text-xs text-gray-500 mb-1">Full Name</label>
                         <input
+                          id={`setup-teacher-${i}-name`}
                           type="text"
                           value={t.full_name}
                           onChange={(e) => updateTeacher(i, "full_name", e.target.value)}
@@ -436,8 +446,9 @@ export default function SetupWizardPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-gray-500 mb-1">Email</label>
+                        <label htmlFor={`setup-teacher-${i}-email`} className="block text-xs text-gray-500 mb-1">Email</label>
                         <input
+                          id={`setup-teacher-${i}-email`}
                           type="email"
                           value={t.email}
                           onChange={(e) => updateTeacher(i, "email", e.target.value)}
@@ -446,8 +457,9 @@ export default function SetupWizardPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-gray-500 mb-1">Password</label>
+                        <label htmlFor={`setup-teacher-${i}-password`} className="block text-xs text-gray-500 mb-1">Password</label>
                         <input
+                          id={`setup-teacher-${i}-password`}
                           type="text"
                           value={t.password}
                           onChange={(e) => updateTeacher(i, "password", e.target.value)}
@@ -456,8 +468,9 @@ export default function SetupWizardPage() {
                       </div>
                     </div>
                     <div className="mt-3">
-                      <label className="block text-xs text-gray-500 mb-1">Assign Subject</label>
+                      <label htmlFor={`setup-teacher-${i}-subject`} className="block text-xs text-gray-500 mb-1">Assign Subject</label>
                       <select
+                        id={`setup-teacher-${i}-subject`}
                         value={t.subjectIndex}
                         onChange={(e) => updateTeacher(i, "subjectIndex", parseInt(e.target.value))}
                         className="w-full px-3 py-2 border rounded-lg text-sm"

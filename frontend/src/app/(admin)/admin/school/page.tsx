@@ -90,22 +90,22 @@ export default function AdminSchool() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-sm font-medium">School Name</label>
-              <Input value={form.name} onChange={e => update({ name: e.target.value })} />
+              <label htmlFor="school-name" className="text-sm font-medium">School Name</label>
+              <Input id="school-name" value={form.name} onChange={e => update({ name: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2"><Hash className="h-3 w-3" /> School Code</label>
-              <Input value={form.code} onChange={e => update({ code: e.target.value })} />
+              <label htmlFor="school-code" className="text-sm font-medium flex items-center gap-2"><Hash className="h-3 w-3" /> School Code</label>
+              <Input id="school-code" value={form.code} onChange={e => update({ code: e.target.value })} />
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2"><Calendar className="h-3 w-3" /> Founded Year</label>
-              <Input value={form.founded} onChange={e => update({ founded: e.target.value })} />
+              <label htmlFor="school-founded" className="text-sm font-medium flex items-center gap-2"><Calendar className="h-3 w-3" /> Founded Year</label>
+              <Input id="school-founded" value={form.founded} onChange={e => update({ founded: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">School Motto</label>
-              <Input value={form.motto} onChange={e => update({ motto: e.target.value })} />
+              <label htmlFor="school-motto" className="text-sm font-medium">School Motto</label>
+              <Input id="school-motto" value={form.motto} onChange={e => update({ motto: e.target.value })} />
             </div>
           </div>
         </CardContent>
@@ -121,21 +121,21 @@ export default function AdminSchool() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium flex items-center gap-2"><MapPin className="h-3 w-3" /> Address</label>
-            <Input value={form.address} onChange={e => update({ address: e.target.value })} />
+            <label htmlFor="school-address" className="text-sm font-medium flex items-center gap-2"><MapPin className="h-3 w-3" /> Address</label>
+            <Input id="school-address" value={form.address} onChange={e => update({ address: e.target.value })} />
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2"><Phone className="h-3 w-3" /> Phone</label>
-              <Input value={form.phone} onChange={e => update({ phone: e.target.value })} />
+              <label htmlFor="school-phone" className="text-sm font-medium flex items-center gap-2"><Phone className="h-3 w-3" /> Phone</label>
+              <Input id="school-phone" value={form.phone} onChange={e => update({ phone: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2"><Mail className="h-3 w-3" /> Email</label>
-              <Input type="email" value={form.email} onChange={e => update({ email: e.target.value })} />
+              <label htmlFor="school-email" className="text-sm font-medium flex items-center gap-2"><Mail className="h-3 w-3" /> Email</label>
+              <Input id="school-email" type="email" value={form.email} onChange={e => update({ email: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2"><Globe className="h-3 w-3" /> Website</label>
-              <Input value={form.website} onChange={e => update({ website: e.target.value })} />
+              <label htmlFor="school-website" className="text-sm font-medium flex items-center gap-2"><Globe className="h-3 w-3" /> Website</label>
+              <Input id="school-website" value={form.website} onChange={e => update({ website: e.target.value })} />
             </div>
           </div>
         </CardContent>
@@ -152,12 +152,12 @@ export default function AdminSchool() {
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Timezone</label>
-              <Input value={form.timezone} onChange={e => update({ timezone: e.target.value })} />
+              <label htmlFor="school-timezone" className="text-sm font-medium">Timezone</label>
+              <Input id="school-timezone" value={form.timezone} onChange={e => update({ timezone: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Default Language</label>
-              <Input value={form.language} onChange={e => update({ language: e.target.value })} />
+              <label htmlFor="school-language" className="text-sm font-medium">Default Language</label>
+              <Input id="school-language" value={form.language} onChange={e => update({ language: e.target.value })} />
             </div>
           </div>
         </CardContent>

@@ -4,6 +4,8 @@ import { useState } from "react"
 import { academicService } from "@/services/api"
 import { useClasses, useTeachers, useSections, useTimetable, useSubjects } from "@/hooks/queries"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { toast } from "@/hooks/use-toast"
 import { Pencil, Trash2, X, Check, AlertTriangle, Loader2 } from "lucide-react"
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -15,6 +17,7 @@ export default function TimetableBuilderPage() {
   const [editEntry, setEditEntry] = useState<any>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null)
   const [formData, setFormData] = useState({
     subject: "",
     teacher: "",
@@ -85,11 +88,21 @@ export default function TimetableBuilderPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this timetable entry?")) return
     try {
       await academicService.timetable.delete(id)
+      toast({ title: "Lesson removed from the timetable" })
       refetchTimetable()
-    } catch {}
+    } catch (err: any) {
+      toast({ title: "Failed to remove lesson", description: err?.response?.data?.detail, variant: "destructive" })
+    }
+  }
+
+  // Name the slot in the confirmation so the dialog says which lesson goes away.
+  const openDeleteConfirm = (entry: any) => {
+    const day = DAYS[entry.day_of_week] ?? ""
+    const start = String(parseInt(entry.start_time, 10)).padStart(2, "0")
+    const end = String(parseInt(entry.end_time, 10)).padStart(2, "0")
+    setDeleteTarget({ id: entry.id, label: `${day} ${start}:00–${end}:00`.trim() })
   }
 
   const getEntry = (day: number, hour: number) =>
@@ -188,7 +201,7 @@ export default function TimetableBuilderPage() {
                                   <button onClick={(e) => { e.stopPropagation(); openEditForm(entry) }} className="text-gray-500 hover:text-blue-600">
                                     <Pencil className="h-3 w-3" />
                                   </button>
-                                  <button onClick={(e) => { e.stopPropagation(); handleDelete(entry.id) }} className="text-gray-500 hover:text-red-600">
+                                  <button onClick={(e) => { e.stopPropagation(); openDeleteConfirm(entry) }} className="text-gray-500 hover:text-red-600">
                                     <Trash2 className="h-3 w-3" />
                                   </button>
                                 </div>
@@ -308,6 +321,20 @@ export default function TimetableBuilderPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}
+        title="Delete lesson?"
+        description={
+          deleteTarget
+            ? <>This removes the lesson in the <span className="font-semibold">{deleteTarget.label}</span> slot from the timetable. It reappears only if you add it again, so this cannot be undone.</>
+            : ""
+        }
+        confirmLabel="Delete lesson"
+        variant="destructive"
+        onConfirm={async () => { if (deleteTarget) await handleDelete(deleteTarget.id) }}
+      />
     </div>
   )
 }

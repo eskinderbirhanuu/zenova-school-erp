@@ -168,8 +168,8 @@ export default function ParentProfile() {
                 <form onSubmit={handleSave} className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">First Name</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-first-name">First Name</label>
+                      <Input id="parent-profile-first-name"
                         value={form.first_name}
                         onChange={(e) => setForm({ ...form, first_name: e.target.value })}
                         disabled
@@ -177,8 +177,8 @@ export default function ParentProfile() {
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Last Name</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-last-name">Last Name</label>
+                      <Input id="parent-profile-last-name"
                         value={form.last_name}
                         onChange={(e) => setForm({ ...form, last_name: e.target.value })}
                         disabled
@@ -186,8 +186,8 @@ export default function ParentProfile() {
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Email</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-email">Email</label>
+                      <Input id="parent-profile-email"
                         type="email"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -196,22 +196,22 @@ export default function ParentProfile() {
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Phone</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-phone">Phone</label>
+                      <Input id="parent-profile-phone"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Occupation</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-occupation">Occupation</label>
+                      <Input id="parent-profile-occupation"
                         value={form.occupation}
                         onChange={(e) => setForm({ ...form, occupation: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Relationship</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-relationship">Relationship</label>
+                      <Input id="parent-profile-relationship"
                         value={form.relationship}
                         onChange={(e) => setForm({ ...form, relationship: e.target.value })}
                         disabled
@@ -219,8 +219,8 @@ export default function ParentProfile() {
                       <p className="text-xs text-muted-foreground">Contact the school office to change name, email or relationship.</p>
                     </div>
                     <div className="flex flex-col gap-1.5 md:col-span-2">
-                      <label className="text-sm font-medium">Address</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-address">Address</label>
+                      <Input id="parent-profile-address"
                         value={form.address}
                         onChange={(e) => setForm({ ...form, address: e.target.value })}
                       />

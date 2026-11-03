@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { academicService } from "@/services/api"
@@ -26,6 +27,8 @@ export default function AdminClassesPage() {
   const [sections, setSections] = useState<Record<string, any[]>>({})
   const [sectionForms, setSectionForms] = useState<Record<string, { name: string; capacity: string }>>({})
   const [savingSection, setSavingSection] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  const [deleteSectionTarget, setDeleteSectionTarget] = useState<{ id: string; classId: string; name: string } | null>(null)
 
   const resetForm = () => {
     setForm({ name: "", code: "", description: "" })
@@ -56,7 +59,6 @@ export default function AdminClassesPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this class and all associated data?")) return
     try {
       await deleteClass.mutateAsync(id)
       toast({ title: "Class deleted" })
@@ -93,7 +95,6 @@ export default function AdminClassesPage() {
   }
 
   const handleDeleteSection = async (sectionId: string, classId: string) => {
-    if (!confirm("Delete this section?")) return
     try {
       await deleteSectionMutation.mutateAsync(sectionId)
       const res = await academicService.sections.list({ class_id: classId })
@@ -168,7 +169,7 @@ export default function AdminClassesPage() {
                     </div>
                     <div className="flex gap-1 shrink-0">
                       <Button variant="ghost" size="icon" onClick={() => handleEdit(c)}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(c.id)}><Trash2 className="h-3.5 w-3.5 text-red-400" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => setDeleteTarget({ id: c.id, name: c.name })}><Trash2 className="h-3.5 w-3.5 text-red-400" /></Button>
                     </div>
                   </div>
 
@@ -177,7 +178,7 @@ export default function AdminClassesPage() {
                       {(sections[c.id] || []).map((s: any) => (
                         <div key={s.id} className="flex items-center gap-3">
                           <span className="text-sm flex-1">{s.name} {s.capacity ? <span className="text-xs text-muted-foreground">(capacity: {s.capacity})</span> : null}</span>
-                          <Button variant="ghost" size="icon" onClick={() => handleDeleteSection(s.id, c.id)} className="h-7 w-7">
+                          <Button variant="ghost" size="icon" onClick={() => setDeleteSectionTarget({ id: s.id, classId: c.id, name: s.name })} className="h-7 w-7">
                             <Trash2 className="h-3 w-3 text-red-400" />
                           </Button>
                         </div>
@@ -208,6 +209,34 @@ export default function AdminClassesPage() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}
+        title="Delete class?"
+        description={
+          deleteTarget
+            ? <>This deletes <span className="font-semibold">{deleteTarget.name}</span>, every section in it and all data attached to the class. Students in those sections lose their placement, so this cannot be undone.</>
+            : ""
+        }
+        confirmLabel="Delete class"
+        variant="destructive"
+        onConfirm={async () => { if (deleteTarget) await handleDelete(deleteTarget.id) }}
+      />
+
+      <ConfirmDialog
+        open={!!deleteSectionTarget}
+        onOpenChange={(o) => { if (!o) setDeleteSectionTarget(null) }}
+        title="Delete section?"
+        description={
+          deleteSectionTarget
+            ? <>This removes section <span className="font-semibold">{deleteSectionTarget.name}</span> from the class. Attendance and timetable entries recorded against it are affected, so this cannot be undone.</>
+            : ""
+        }
+        confirmLabel="Delete section"
+        variant="destructive"
+        onConfirm={async () => { if (deleteSectionTarget) await handleDeleteSection(deleteSectionTarget.id, deleteSectionTarget.classId) }}
+      />
     </div>
   )
 }

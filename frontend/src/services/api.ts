@@ -566,6 +566,24 @@ export const studentPortalService = {
   documents: (): ApiResponse<Record<string, unknown>[]> => api.get("/student-portal/documents"),
 }
 
+export interface UpdateStatus {
+  configured: boolean
+  current_version: string
+  latest_version?: string
+  update_available: boolean
+  is_mandatory?: boolean
+  changelog?: string
+  file_size?: number
+  message?: string
+  installation?: string
+  note?: string
+  checked_at?: string
+}
+
+export const systemService = {
+  updateStatus: (): ApiResponse<UpdateStatus> => api.get("/health/update-status"),
+}
+
 export const platformService = {
   adminDashboard: (): ApiResponse<Record<string, unknown>> => api.get("/platform/admin/dashboard"),
   platformHealth: (): ApiResponse<Record<string, unknown>> => api.get("/platform/health"),

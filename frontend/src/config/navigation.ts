@@ -47,8 +47,15 @@ export const SUPER_ADMIN_NAV: NavSection[] = [
     { href: "/super-admin/reports", label: "Reports", icon: FileText },
     { href: "/super-admin/audit", label: "Audit Center", icon: ClipboardList },
   ]},
+  // ZEN-011: platform-wide revenue/services views existed but no nav linked them.
+  { section: "Platform", items: [
+    { href: "/platform/admin", label: "Platform Revenue", icon: BarChart3 },
+    { href: "/platform/services", label: "Platform Services", icon: CreditCard },
+  ]},
   { section: "System", items: [
     { href: "/super-admin/settings", label: "Settings", icon: Settings },
+    // ZEN-011: the whole backup UI was unreachable by clicking.
+    { href: "/super-admin/backups", label: "Backups", icon: HardDrive },
   ]},
 ]
 
@@ -76,6 +83,10 @@ export const ADMIN_NAV: NavSection[] = [
   { section: "Communication", items: [
     { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
     { href: "/admin/telegram", label: "Telegram Bot", icon: MessageSquare },
+  ]},
+  // ZEN-011: the offline password-recovery workflow had no navigation entry.
+  { section: "Security", items: [
+    { href: "/admin/password-recovery", label: "Password Recovery", icon: Key },
   ]},
   { section: "Monitoring", items: [
     { href: "/admin/reports", label: "Reports", icon: FileText },

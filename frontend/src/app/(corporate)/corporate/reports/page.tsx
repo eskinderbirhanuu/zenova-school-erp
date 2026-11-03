@@ -46,6 +46,10 @@ export default function CorporateReportsPage() {
             <StaggerItem><KPICard title="Recent Hires (30d)" value={String((list as any[]).filter(e => {
               const d = e.employment_date || (e.created_at || "").slice(0, 10)
               if (!d) return false
+              // react-hooks/purity: the window is wall-clock relative and there is
+              // no external store to subscribe to, so the clock is read here on
+              // purpose. It is a read-only derivation for a KPI label.
+              // eslint-disable-next-line react-hooks/purity
               return (Date.now() - new Date(d).getTime()) < 30 * 86400_000
             }).length)} icon={Clock} accentColor="bg-sky-500" /></StaggerItem>
           </div>

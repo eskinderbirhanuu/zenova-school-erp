@@ -25,8 +25,14 @@ export default function EditEmployeePage() {
   })
   const [saving, setSaving] = useState(false)
 
+  // react-hooks/set-state-in-effect: this effect seeds an EDITABLE form from
+  // fetched server data. It must re-seed whenever `employee` changes (a refetch
+  // or a different employee id), which a lazy useState initialiser cannot do,
+  // and the form is not submitted in the same tick as the fetch. Resetting the
+  // draft on data change is the intended behaviour.
   useEffect(() => {
     if (employee) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm({
         full_name: (employee as any).full_name || "",
         email: (employee as any).email || "",

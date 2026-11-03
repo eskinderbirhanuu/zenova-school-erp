@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { toast } from "@/hooks/use-toast"
 import { MessageSquare, Link2, Link2Off, Bot, RefreshCw, Loader2, CheckCircle2, XCircle } from "lucide-react"
 import { useTelegramStatus } from "@/hooks/queries"
@@ -15,6 +16,7 @@ export default function AdminTelegram() {
   const queryClient = useQueryClient()
   const [saving, setSaving] = useState(false)
   const [disconnecting, setDisconnecting] = useState(false)
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
   const [token, setToken] = useState("")
 
   const { data: statusData, isLoading } = useTelegramStatus()
@@ -49,7 +51,6 @@ export default function AdminTelegram() {
   }
 
   const handleDisconnect = async () => {
-    if (!confirm("Disconnect this Telegram bot? Parents linked via this bot will no longer receive notifications.")) return
     setDisconnecting(true)
     try {
       await api.delete("/telegram/bot/disconnect")
@@ -125,7 +126,7 @@ export default function AdminTelegram() {
               Parents can link their Telegram by sending <code className="bg-muted px-1 rounded">/link &lt;student_id&gt; &lt;password&gt;</code> to your bot.
             </p>
             <div className="pt-4">
-              <Button variant="destructive" onClick={handleDisconnect} disabled={disconnecting}>
+              <Button variant="destructive" onClick={() => setConfirmDisconnect(true)} disabled={disconnecting}>
                 {disconnecting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Link2Off className="h-4 w-4 mr-2" />}
                 {disconnecting ? "Disconnecting..." : "Disconnect Bot"}
               </Button>
@@ -187,6 +188,16 @@ export default function AdminTelegram() {
           </ol>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={confirmDisconnect}
+        onOpenChange={setConfirmDisconnect}
+        title="Disconnect Telegram bot?"
+        description="Parents linked through this bot stop receiving absence alerts on Telegram immediately. In-app notifications keep working, and parents can be re-linked after a new bot is connected."
+        confirmLabel="Disconnect bot"
+        variant="destructive"
+        onConfirm={handleDisconnect}
+      />
     </div>
   )
 }

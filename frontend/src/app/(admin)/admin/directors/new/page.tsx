@@ -66,27 +66,27 @@ export default function NewDirectorPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Full Name</label>
-              <Input placeholder="e.g. Dr. John Smith" value={form.name} onChange={e => update({ name: e.target.value })} required />
+              <label className="text-sm font-medium" htmlFor="director-new-full-name">Full Name</label>
+              <Input id="director-new-full-name" placeholder="e.g. Dr. John Smith" value={form.name} onChange={e => update({ name: e.target.value })} required />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2"><Mail className="h-3 w-3" /> Email</label>
-                <Input type="email" placeholder="director@school.edu" value={form.email} onChange={e => update({ email: e.target.value })} required />
+                <label className="text-sm font-medium flex items-center gap-2" htmlFor="director-new-email"><Mail className="h-3 w-3" /> Email</label>
+                <Input id="director-new-email" type="email" placeholder="director@school.edu" value={form.email} onChange={e => update({ email: e.target.value })} required />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2"><Phone className="h-3 w-3" /> Phone</label>
-                <Input type="tel" placeholder="+251..." value={form.phone} onChange={e => update({ phone: e.target.value })} />
+                <label className="text-sm font-medium flex items-center gap-2" htmlFor="director-new-phone"><Phone className="h-3 w-3" /> Phone</label>
+                <Input id="director-new-phone" type="tel" placeholder="+251..." value={form.phone} onChange={e => update({ phone: e.target.value })} />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2"><Briefcase className="h-3 w-3" /> Department</label>
-                <Input placeholder="e.g. Academics" value={form.department} onChange={e => update({ department: e.target.value })} />
+                <label className="text-sm font-medium flex items-center gap-2" htmlFor="director-new-department"><Briefcase className="h-3 w-3" /> Department</label>
+                <Input id="director-new-department" placeholder="e.g. Academics" value={form.department} onChange={e => update({ department: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Password</label>
-                <Input type="password" placeholder="Set initial password" value={form.password} onChange={e => update({ password: e.target.value })} required />
+                <label className="text-sm font-medium" htmlFor="director-new-password">Password</label>
+                <Input id="director-new-password" type="password" placeholder="Set initial password" value={form.password} onChange={e => update({ password: e.target.value })} required />
               </div>
             </div>
 

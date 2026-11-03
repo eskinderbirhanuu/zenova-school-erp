@@ -125,8 +125,16 @@ export function useTheme() {
   // current choice without re-running on every state change.
   const themeRef = useRef(theme)
   const surfaceRef = useRef(surface)
-  themeRef.current = theme
-  surfaceRef.current = surface
+  // Ref writes belong in an effect, not in the render body (react-hooks/refs):
+  // mutating a ref while rendering is not idempotent and breaks the compiler's
+  // render purity assumptions. The refs still hold the last committed choice
+  // when the server-sync effect below runs, which is exactly what it compares.
+  useEffect(() => {
+    themeRef.current = theme
+  }, [theme])
+  useEffect(() => {
+    surfaceRef.current = surface
+  }, [surface])
 
   // Server is the source of truth when signed in: pull stored prefs once per
   // sign-in and adopt them when they differ from the local cache. Best-effort —
@@ -189,6 +197,14 @@ export function useTheme() {
     const tKey = themeKeyFor(userId)
     const sKey = surfaceKeyFor(userId)
 
+    // react-hooks/set-state-in-effect: the two setState calls below adopt a
+    // value read from an EXTERNAL store (localStorage/matchMedia) once per
+    // sign-in, which is the documented purpose of an effect. The alternative
+    // (useSyncExternalStore) cannot express the write-back + <html> class sync
+    // this hook also owns, and a lazy useState initialiser cannot react to a
+    // userId change after mount. The reads are keyed on [userId], so this runs
+    // at most once per account per mount — not a cascading-render loop.
+    /* eslint-disable react-hooks/set-state-in-effect */
     let stored = normalize(localStorage.getItem(tKey))
     if (!stored && userId) {
       // First load for this account: adopt the browser-global preference as
@@ -222,6 +238,7 @@ export function useTheme() {
     const storedSurface = SURFACES.some((s) => s.id === rawSurface) ? (rawSurface as SurfaceId) : "flat"
     setSurfaceState(storedSurface)
     applySurface(storedSurface)
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [userId])
 
   const setTheme = useCallback(

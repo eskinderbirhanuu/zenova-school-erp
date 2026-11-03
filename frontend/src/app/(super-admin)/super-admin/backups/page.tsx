@@ -1,7 +1,9 @@
 "use client"
 
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { PageHeader } from "@/components/ui/page-header"
 import { useApiQuery, useApiMutation } from "@/hooks/use-api"
 import api from "@/services/api"
@@ -13,6 +15,9 @@ export default function SuperAdminBackups() {
   const { toast } = useToast()
   const { data, isLoading, refetch } = useApiQuery(["backups"], () => api.get("/backups"))
   const backups = (data as any)?.backups || []
+  // Deleting a backup is irreversible, so the filename is held here until the
+  // operator confirms in the dialog (ZEN-012).
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null)
 
   const createMutation = useApiMutation(() => api.post("/backups"), {
     onSuccess: () => { toast({ title: "Backup created" }); refetch() },
@@ -25,7 +30,15 @@ export default function SuperAdminBackups() {
   })
 
   const handleCreate = () => createMutation.mutate()
-  const handleDelete = (filename: string) => deleteMutation.mutate(filename)
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return
+    try {
+      await deleteMutation.mutateAsync(pendingDelete)
+    } catch {
+      // The mutation's onError already reported it; the dialog closes either way.
+    }
+  }
 
   const handleDownload = (filename: string) => {
     const a = document.createElement("a")
@@ -60,40 +73,58 @@ export default function SuperAdminBackups() {
           ) : backups.length === 0 ? (
             <div className="p-8 text-center text-muted-foreground">No backups yet. Click &quot;Create Backup&quot; to start.</div>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-4 font-medium">Filename</th>
-                  <th className="p-4 font-medium">Size</th>
-                  <th className="p-4 font-medium">Created</th>
-                  <th className="p-4 font-medium w-24">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {backups.map((b: any, i: number) => (
-                  <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="p-4 font-mono text-xs font-medium">{b.filename}</td>
-                    <td className="p-4 text-muted-foreground">{b.size_display || "—"}</td>
-                    <td className="p-4 text-muted-foreground text-xs">
-                      {b.created_at ? new Date(b.created_at).toLocaleString() : "—"}
-                    </td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => handleDownload(b.filename)} title="Download">
-                          <Download className="h-4 w-4" />
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => handleDelete(b.filename)} title="Delete">
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
-                      </div>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-muted-foreground">
+                    <th className="p-4 font-medium">Filename</th>
+                    <th className="p-4 font-medium">Size</th>
+                    <th className="p-4 font-medium">Created</th>
+                    <th className="p-4 font-medium w-24">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {backups.map((b: any, i: number) => (
+                    <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
+                      <td className="p-4 font-mono text-xs font-medium">{b.filename}</td>
+                      <td className="p-4 text-muted-foreground">{b.size_display || "—"}</td>
+                      <td className="p-4 text-muted-foreground text-xs">
+                        {b.created_at ? new Date(b.created_at).toLocaleString() : "—"}
+                      </td>
+                      <td className="p-4">
+                        <div className="flex items-center gap-1">
+                          <Button size="sm" variant="ghost" onClick={() => handleDownload(b.filename)} title="Download" aria-label={`Download ${b.filename}`}>
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setPendingDelete(b.filename)} title="Delete" aria-label={`Delete ${b.filename}`}>
+                            <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null) }}
+        title="Delete this backup?"
+        description={
+          <>
+            This permanently deletes{" "}
+            <span className="font-mono text-foreground">{pendingDelete}</span> from the server.
+            The file cannot be recovered from this screen.
+          </>
+        }
+        confirmLabel="Delete backup"
+        variant="destructive"
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

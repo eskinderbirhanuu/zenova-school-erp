@@ -62,7 +62,7 @@ export default function AlertCenterCard({
         </CardHeader>
         <CardContent>
           {alerts.length > 0 ? (
-            <div className="space-y-2">
+            <div className="space-y-2" aria-live="polite" role="region" aria-label="Active alerts">
               {alerts.map((alert, i) => {
                 const SeverityIcon = alertIcons[alert.severity] || Info
                 return (

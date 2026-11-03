@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { academicService } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { useClasses, useSubjects } from "@/hooks/queries"
@@ -18,6 +19,7 @@ export default function AdminSubjectsPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState({ name: "", code: "", class_id: "" })
   const [saving, setSaving] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
 
   const resetForm = () => {
     setForm({ name: "", code: "", class_id: "" })
@@ -55,7 +57,6 @@ export default function AdminSubjectsPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this subject?")) return
     try {
       await academicService.subjects.delete(id)
       toast({ title: "Subject deleted" })
@@ -145,7 +146,7 @@ export default function AdminSubjectsPage() {
                     <td className="p-4">
                       <div className="flex gap-1">
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(s)}><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(s.id)}><Trash2 className="h-3.5 w-3.5 text-red-400" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => setDeleteTarget({ id: s.id, name: s.name })}><Trash2 className="h-3.5 w-3.5 text-red-400" /></Button>
                       </div>
                     </td>
                   </tr>
@@ -155,6 +156,20 @@ export default function AdminSubjectsPage() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}
+        title="Delete subject?"
+        description={
+          deleteTarget
+            ? <>This removes <span className="font-semibold">{deleteTarget.name}</span> from the class. Timetable entries that reference the subject are affected, so this cannot be undone.</>
+            : ""
+        }
+        confirmLabel="Delete subject"
+        variant="destructive"
+        onConfirm={async () => { if (deleteTarget) await handleDelete(deleteTarget.id) }}
+      />
     </div>
   )
 }

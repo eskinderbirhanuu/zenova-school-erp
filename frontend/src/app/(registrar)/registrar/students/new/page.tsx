@@ -36,36 +36,41 @@ function SectionCard({ icon: Icon, title, children, className = "" }: { icon: an
 }
 
 function Field({ label, name, type = "text", required, placeholder, options, className = "", form = {}, handleChange = () => {} }: any) {
+  // ZEN-009: the label was not associated with its control, so screen readers
+  // announced an unnamed combobox/textbox. The id is derived from `name`, which
+  // is unique within the form.
+  const id = `field-${name}`
+  const shared = {
+    id,
+    name,
+    required,
+    value: (form as any)[name] ?? "",
+    onChange: handleChange,
+    "aria-invalid": Boolean((form as any).errors?.[name]),
+  }
   return (
     <div className={`space-y-1.5 ${className}`}>
-      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label} {required && <span className="text-red-400">*</span>}</label>
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label} {required && <span className="text-red-400">*</span>}</label>
       {type === "select" ? (
         <select
-          name={name}
-          value={(form as any)[name] ?? ""}
-          onChange={handleChange}
+          {...shared}
           className="flex h-11 w-full rounded-xl border border-border/60 bg-background/80 px-4 py-2 text-sm backdrop-blur-sm
             focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all duration-200 cursor-pointer"
-          required={required}
         >
           <option value="">Select {label}</option>
           {options?.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : type === "textarea" ? (
         <textarea
-          name={name}
+          {...shared}
           rows={3}
-          value={(form as any)[name] ?? ""}
-          onChange={handleChange}
+          placeholder={placeholder}
           className="flex w-full rounded-xl border border-border/60 bg-background/80 px-4 py-3 text-sm backdrop-blur-sm resize-none
             focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all duration-200"
-          placeholder={placeholder}
         />
       ) : (
         <div className="relative">
-          <Input name={name} type={type} required={required} placeholder={placeholder}
-            value={(form as any)[name] ?? ""}
-            onChange={handleChange}
+          <Input {...shared} type={type} placeholder={placeholder}
             className="h-11 rounded-xl border-border/60 bg-background/80 backdrop-blur-sm
               focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all duration-200" />
         </div>
@@ -271,6 +276,8 @@ export default function RegisterStudentPage() {
                   <div className="relative">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
+                      id="parent-search"
+                      aria-label="Search parents by name or phone number"
                       className="pl-10 h-11 rounded-xl border-border/60 bg-background/80 backdrop-blur-sm
                         focus:ring-2 focus:ring-primary/40 focus:border-primary/50"
                       placeholder="Search by name or phone number..."
@@ -328,13 +335,13 @@ export default function RegisterStudentPage() {
                     <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent" />
                     <h4 className="text-sm font-medium text-muted-foreground">New Parent</h4>
                     <div className="grid gap-3 md:grid-cols-3">
-                      <Input placeholder="Full Name" value={newParent.full_name}
+                      <Input id="new-parent-name" aria-label="New parent full name" placeholder="Full Name" value={newParent.full_name}
                         onChange={e => setNewParent({...newParent, full_name: e.target.value})}
                         className="rounded-xl h-11" />
-                      <Input placeholder="Phone Number" value={newParent.phone_1}
+                      <Input id="new-parent-phone" aria-label="New parent phone number" placeholder="Phone Number" value={newParent.phone_1}
                         onChange={e => setNewParent({...newParent, phone_1: e.target.value})}
                         className="rounded-xl h-11" />
-                      <select value={newParent.relationship}
+                      <select id="new-parent-relationship" aria-label="New parent relationship to student" value={newParent.relationship}
                         onChange={e => setNewParent({...newParent, relationship: e.target.value})}
                         className="flex h-11 w-full rounded-xl border border-border/60 bg-background/80 px-4 py-2 text-sm">
                         <option value="">Relationship</option>

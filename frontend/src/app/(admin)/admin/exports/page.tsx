@@ -7,6 +7,19 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Download, FileSpreadsheet, Calendar, Users, DollarSign, BookOpen, Loader2 } from "lucide-react"
 import api from "@/services/api"
+import { toast } from "@/hooks/use-toast"
+
+// The export request uses responseType "blob", so an error body arrives as a Blob
+// rather than JSON — the status code is the only reliable signal here.
+function exportErrorMessage(err: any): string {
+  const status = err?.response?.status
+  const data = err?.response?.data
+  if (typeof data?.detail === "string" && data.detail) return data.detail
+  if (status === 401 || status === 403) return "Your role cannot export this data."
+  if (status === 404) return "This export is not available on this server."
+  if (!err?.response) return "The server could not be reached. Check your connection."
+  return "Check permissions and try again."
+}
 
 const EXPORT_TYPES = [
   { id: "students", label: "Students", icon: Users, endpoint: "/students/export-excel", description: "All student records with class and status" },
@@ -41,8 +54,12 @@ export default function ExportCenterPage() {
       a.download = `${selected}.xlsx`
       a.click()
       URL.revokeObjectURL(url)
-    } catch {
-      alert("Export failed. Check permissions and try again.")
+    } catch (err: any) {
+      toast({
+        title: `Export of ${exportType.label.toLowerCase()} failed`,
+        description: exportErrorMessage(err),
+        variant: "destructive",
+      })
     } finally {
       setLoading(null)
     }

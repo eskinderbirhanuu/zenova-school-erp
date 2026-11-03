@@ -123,9 +123,10 @@ export function ConfirmDialog({
 }
 
 /**
- * useConfirm — imperative helper for one-off confirmations inside tables.
- * Usage: `const confirm = useConfirm()` then `await confirm({...})`.
- * Keeps a single dialog instance per page instead of N mounted dialogs.
+ * ConfirmDialogHost — renders one dialog from state the page owns (the
+ * `target` / `onOpenChange` pattern used in finance/approvals and
+ * corporate/employees). Pages that confirm several row actions keep a single
+ * host instead of mounting one dialog per row.
  */
 export function ConfirmDialogHost({
   state,

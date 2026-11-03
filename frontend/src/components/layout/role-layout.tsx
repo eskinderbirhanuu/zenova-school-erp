@@ -11,6 +11,35 @@ import { Separator } from "@/components/ui/separator"
 import { LogOut, ChevronRight, Menu, X, ChevronDown, Search, type LucideIcon } from "lucide-react"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { ROLE_ACCENT, type RoleAccent } from "@/config/navigation"
+import { useFeatures, type FeatureKey } from "@/hooks/use-features"
+
+// ZEN-021: optional-module nav entries are gated behind feature flags.
+// A module switched off via FEATURE_*=env stays visually present but renders
+// as a non-interactive "Coming Soon" entry (AGENTS.md dormant-behaviour rule)
+// instead of linking to pages that would be rejected by the backend.
+const FEATURE_PREFIXES: Array<[FeatureKey, string[]]> = [
+  ["nfc", ["/registrar/nfc", "/corporate/nfc-scan"]],
+  ["qr", ["/registrar/qr", "/corporate/qr-scan"]],
+  ["library", ["/library"]],
+  ["cafeteria", ["/cafeteria"]],
+  ["ai", ["/ai"]],
+  ["sms", ["/sms"]],
+]
+
+function featureForHref(href: string): FeatureKey | null {
+  for (const [key, prefixes] of FEATURE_PREFIXES) {
+    for (const prefix of prefixes) {
+      if (href === prefix) return key
+      // Match the module tree, not adjacent labels: "/registrar/nfc" matches
+      // "/registrar/nfc/fix" but never "/registrar/nfc-scan" — every nav
+      // prefix here is either a single segment ("/library") or an exact.
+      // two-segment path, so require the next char to be "/" when consuming.
+      const sub = href.startsWith(prefix + "/")
+      if (sub) return key
+    }
+  }
+  return null
+}
 
 interface NavItem {
   href: string
@@ -35,6 +64,7 @@ function SkipLink() {
 }
 
 function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean }) {
+  const { isFeatureEnabled, loading: featuresLoading } = useFeatures()
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() =>
     new Set(items.map((s: any) => s.section))
   )
@@ -74,6 +104,37 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
             </button>
             {isExpanded && section.items.map((item: any) => {
               const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
+              // ZEN-021: disabled optional module → disabled entry, real label,
+              // no navigation. Not clickable, keyboard focusable=no (it is
+              // announced as "Coming Soon", aria-disabled, not a link).
+              const featureKey = featureForHref(item.href)
+              const isModuleDisabled =
+                featureKey !== null &&
+                !featuresLoading &&
+                !isFeatureEnabled(featureKey)
+              if (isModuleDisabled) {
+                return (
+                  <div
+                    key={item.href}
+                    role="link"
+                    aria-disabled="true"
+                    title={`${item.label} — Coming Soon`}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium cursor-not-allowed opacity-50",
+                      collapsed && "justify-center px-2"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                    {!collapsed && <span>{item.label}</span>}
+                    {!collapsed && (
+                      <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/80">
+                        Soon
+                      </span>
+                    )}
+                    {collapsed && <span className="sr-only">{item.label} — Coming Soon</span>}
+                  </div>
+                )
+              }
               return (
                 <Link
                   key={item.href}
