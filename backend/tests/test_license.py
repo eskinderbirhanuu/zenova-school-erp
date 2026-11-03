@@ -595,6 +595,9 @@ class TestFingerprintBinding:
             patch("app.services.license_validator.verify_license_file", return_value=payload),
             patch("app.services.license_validator.get_machine_fingerprint", return_value="some-hash"),
             patch("app.services.license_crypto._collect_fingerprint_components", return_value=current),
+            # The C extension verifies the REAL file on disk; stub it out so
+            # this test exercises only the Python 75%-matching logic.
+            patch("app.services.license_validator.has_c_extension", return_value=False),
             patch("app.services.license_validator.SessionLocal") as mock_session,
         ):
             mock_db = MagicMock()
@@ -636,6 +639,7 @@ class TestFingerprintBinding:
             patch("app.services.license_validator.verify_license_file", return_value=payload),
             patch("app.services.license_validator.get_machine_fingerprint", return_value="some-hash"),
             patch("app.services.license_crypto._collect_fingerprint_components", return_value=current),
+            patch("app.services.license_validator.has_c_extension", return_value=False),
             patch("app.services.license_validator.SessionLocal") as mock_session,
         ):
             mock_db = MagicMock()

@@ -168,16 +168,80 @@ class TestLegacySignatureIsOptIn:
         payload = _payload(datetime.now(UTC) + timedelta(days=2))
         _rejects(payload, _legacy_sign(payload), legacy=True)
 
-    def test_legacy_signature_cannot_authorise_a_changed_body(self):
-        """Even when enabled, changing a field after signing must not pass.
-
-        This is the residual ZEN-037 property: the legacy digest only covers
-        school_code, so a different *body* still verifies. The test asserts the
-        documented limitation explicitly, which is why the flag is opt-in only.
-        """
+    def test_legacy_signature_does_not_bind_changed_body_when_enabled(self):
+        """The opt-in legacy digest authenticates school_code, not the body."""
         payload = _payload(datetime.now(UTC))
         signature = _legacy_sign(payload)
         payload.license_key = "ZNV-M-FORGED-DEADBEEF"
-        assert _call(payload, _legacy_sign(payload), legacy=True).status == "ok"
-        # And the timestamped scheme is what actually protects the body:
+        assert _call(payload, signature, legacy=True).status == "ok"
         _rejects(payload, signature, legacy=False)
+
+
+class TestReplayDedup:
+    """VER-002 — a byte-identical captured request must not be admitted twice.
+
+    The dedup marker is stored in Redis with the replay-window TTL. Genuine
+    heartbeats carry a fresh timestamp (and therefore a fresh signature), so
+    they are never treated as duplicates.
+    """
+
+    def test_unique_signature_is_accepted_and_persisted(self):
+        payload = _payload(datetime.now(UTC))
+        signature = _sign(payload)
+        db = MagicMock()
+        with patch("app.core.redis_client.get_redis", return_value=None):
+            assert _call(payload, signature, db=db).status == "ok"
+        db.add.assert_called_once()
+
+    def test_identical_request_is_blocked_before_persisting(self):
+        payload = _payload(datetime.now(UTC))
+        signature = _sign(payload)
+        db = MagicMock()
+
+        def _fail_open_then_seen(getter, _id, key, ex, stored=[False]):
+            stored[0] = not stored[0]
+            return stored[0]
+
+        fake_redis = MagicMock()
+        # First request sets the marker (nx → True), second is a replay (nx → False).
+        fake_redis.set.side_effect = [True, False]
+        with patch("app.core.redis_client.get_redis", return_value=fake_redis):
+            with patch(
+                "app.api.v1.endpoints.license_authority.settings",
+                MagicMock(**{"sync_secret": SECRET, "is_production": False}),
+            ):
+                from app.api.v1.endpoints.license_authority import license_heartbeat
+
+                assert license_heartbeat(
+                    payload, request=MagicMock(), db=db, x_server_id=payload.server_id,
+                    x_hmac_signature=signature,
+                ).status == "ok"
+                with pytest.raises(HTTPException) as exc:
+                    license_heartbeat(
+                        payload, request=MagicMock(), db=db,
+                        x_server_id=payload.server_id, x_hmac_signature=signature,
+                    )
+        assert exc.value.status_code == 401
+        db.add.assert_called_once()  # the replay inserted nothing
+
+    def test_redis_outage_fails_open(self):
+        """Telemetry must not break when Redis is unreachable (fail-open)."""
+        payload = _payload(datetime.now(UTC))
+        signature = _sign(payload)
+        db = MagicMock()
+        with patch(
+            "app.core.redis_client.get_redis",
+            side_effect=RuntimeError("redis down"),
+        ):
+            assert _call(payload, signature, db=db).status == "ok"
+        db.add.assert_called_once()
+
+    def test_ttl_matches_replay_window(self):
+        payload = _payload(datetime.now(UTC))
+        signature = _sign(payload)
+        fake_redis = MagicMock()
+        fake_redis.set.return_value = True
+        with patch("app.core.redis_client.get_redis", return_value=fake_redis):
+            _call(payload, signature)
+        kwargs = fake_redis.set.call_args.kwargs
+        assert kwargs.get("ex") == 600  # HEARTBEAT_REPLAY_WINDOW = 10 min

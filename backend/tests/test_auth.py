@@ -112,7 +112,9 @@ class TestRateLimiter:
 
         with patch("app.core.redis_client.get_redis") as mock_getter:
             mock_redis = MagicMock()
-            mock_redis.get.return_value = None
+            # ZEN-013: the counter is incremented atomically (EVAL script) and
+            # the *post-increment* value decides admission; there is no get() read.
+            mock_redis.eval.return_value = 1
             mock_getter.return_value = mock_redis
             ip = checker(request)
             assert ip == "10.0.0.1"
@@ -129,11 +131,65 @@ class TestRateLimiter:
 
         with patch("app.core.redis_client.get_redis") as mock_getter:
             mock_redis = MagicMock()
-            mock_redis.get.return_value = "5"
+            mock_redis.eval.return_value = 5  # post-increment count already over
             mock_getter.return_value = mock_redis
             with pytest.raises(HTTPException) as exc:
                 checker(request)
             assert exc.value.status_code == 429
+
+    def test_rate_limit_burst_never_exceeds_limit(self):
+        """ZEN-013: each concurrent request gets a unique post-increment value,
+        so exactly ``limit`` requests are admitted and the extras raise."""
+        from fastapi import HTTPException
+
+        from app.api.v1.deps import rate_limit
+        request = MagicMock()
+        request.client.host = "10.0.0.1"
+        request.headers.get.return_value = None
+
+        checker = rate_limit("burst", limit=3, window_seconds=60)
+
+        with patch("app.core.redis_client.get_redis") as mock_getter:
+            mock_redis = MagicMock()
+            mock_redis.eval.side_effect = [1, 2, 3, 4, 5, 6]
+            mock_getter.return_value = mock_redis
+            for _ in range(3):
+                checker(request)  # admitted
+            with pytest.raises(HTTPException):
+                checker(request)  # 4th under the same window
+
+    def test_rate_limit_fallback_when_eval_unsupported(self):
+        """Without EVAL support the limiter degrades to INCR + EXPIRE (still
+        increment-first, no admit-before-count race)."""
+        from app.api.v1.deps import rate_limit
+        request = MagicMock()
+        request.client.host = "10.0.0.1"
+        request.headers.get.return_value = None
+
+        checker = rate_limit("fasta", limit=5, window_seconds=60)
+
+        # First increment of the window sets the TTL exactly once (nx=True
+        # where supported); later increments must NOT re-arm the window —
+        # otherwise a burst would extend the window indefinitely.
+        with patch("app.core.redis_client.get_redis") as mock_getter:
+            mock_redis = MagicMock()
+            mock_redis.eval.side_effect = RuntimeError("EVAL disabled")
+            mock_redis.incr.return_value = 1
+            mock_getter.return_value = mock_redis
+            ip = checker(request)
+            assert ip == "10.0.0.1"
+            mock_redis.incr.assert_called_once()
+            mock_redis.expire.assert_called_once_with(mock_redis.incr.call_args[0][0], 60, nx=True)
+
+        # A returning client (2nd request in the window) must not reset TTL.
+        with patch("app.core.redis_client.get_redis") as mock_getter:
+            mock_redis = MagicMock()
+            mock_redis.eval.side_effect = RuntimeError("EVAL disabled")
+            mock_redis.incr.return_value = 2
+            mock_getter.return_value = mock_redis
+            checker(request)
+            mock_redis.incr.assert_called_once()
+            mock_redis.expire.assert_not_called()
 
 
 class TestTokenBlacklist:
