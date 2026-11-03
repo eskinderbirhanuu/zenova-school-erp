@@ -1,4 +1,4 @@
-import { readdirSync } from "fs"
+import { readdirSync, readFileSync } from "fs"
 import { join } from "path"
 
 import { describe, expect, it } from "vitest"
@@ -86,6 +86,95 @@ function isIntentionallyUnreachable(route: string): boolean {
   return INTENTIONALLY_UNREACHABLE.some((r) => route === r || route.startsWith(r + "/"))
 }
 
+// ── Inbound-link guard (ZEN-011) ─────────────────────────────────────────────
+//
+// The test above proves a role *could* open a page; it does not prove any UI
+// links to it. ZEN-011 found four fully implemented pages with zero inbound
+// links — the backup UI and the password-recovery workflow were invisible to
+// operators. This guard extracts every link target in the app (nav entries,
+// `href` props and objects, `router.push/replace`, `redirect`) and asserts each
+// modern, non-public page is the target of at least one of them. Legacy
+// `(legacy)` pages are excluded — ZEN-024 tracks that tree separately.
+const SRC_DIR = join(__dirname, "..")
+
+function collectSourceFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name === "test") continue
+      collectSourceFiles(p, out)
+    } else if (/\.tsx?$/.test(entry.name)) out.push(p)
+  }
+  return out
+}
+
+const LINK_PATTERNS = [
+  /\bhref\s*[:=]\s*["'`]([^"'`\s]+)/g, // href="/x" | href: "/x" | href=`/x`
+  /\bhref\s*[:=]\s*\{\s*["'`]([^"'`\s]+)/g, // href={"/x"}
+  /\.(?:push|replace)\(\s*["'`]([^"'`\s]+)/g, // router.push("/x")
+  /\bredirect\(\s*["'`]([^"'`\s]+)/g,
+]
+
+type LinkTarget = { target: string; file: string }
+
+function collectLinkTargets(): LinkTarget[] {
+  const targets: LinkTarget[] = []
+  for (const file of collectSourceFiles(SRC_DIR)) {
+    const source = readFileSync(file, "utf8")
+    for (const pattern of LINK_PATTERNS) {
+      for (const match of source.matchAll(pattern)) {
+        if (match[1].startsWith("/")) targets.push({ target: match[1], file })
+      }
+    }
+  }
+  return targets
+}
+
+// Entry points that nothing in the app is expected to link to: group roots that
+// immediately redirect to their dashboard, and the payment-gateway return URLs
+// the provider redirects the payer back to.
+const EXTERNAL_ENTRY_ROUTES: string[] = [
+  "/parent/payment/success",
+  "/parent/payment/failed",
+]
+
+// Genuinely unlinked detail pages found by this guard (2026-10-27), beyond the
+// four ZEN-011 routes. Wiring them needs a UI decision on the parent list page,
+// so they are tracked here instead of being silently unasserted. Remove an
+// entry once a list/detail link exists.
+const INTENTIONALLY_UNLINKED: string[] = [
+  "/admin/report-cards/:cardId", // list page renders no row action or link
+  "/registrar/students/:id/edit", // no edit entry point on the students list
+]
+
+// A page that immediately redirects (e.g. `/admin` → `/admin/dashboard`) is an
+// entry point, not a destination: nothing should link to it. Real pages that
+// call `redirect()` inside a guard still return JSX, so they stay asserted.
+function isRedirectStub(file: string): boolean {
+  const source = readFileSync(file, "utf8")
+  return source.includes("redirect(") && !/return\s*[(<]/.test(source)
+}
+
+// "[id]" routes and "${...}" / ":param" link targets are all wildcards.
+function pathSegments(path: string): string[] {
+  return path
+    .split("/")
+    .filter(Boolean)
+    .map((s) => (s.startsWith(":") || s.includes("${") ? "*" : s))
+}
+
+function linksTo(route: string, pageFile: string, targets: LinkTarget[]): boolean {
+  const routeSegs = pathSegments(route)
+  return targets.some(({ target, file }) => {
+    if (file === pageFile) return false
+    const targetSegs = pathSegments(target)
+    if (targetSegs.length !== routeSegs.length) return false
+    return routeSegs.every(
+      (seg, i) => seg === "*" || targetSegs[i] === "*" || seg === targetSegs[i],
+    )
+  })
+}
+
 describe("route reachability (§10.35)", () => {
   const pages: PageFile[] = collectPageFiles(APP_DIR)
     .map((file) => ({ file, route: toRoute(file) }))
@@ -110,6 +199,28 @@ describe("route reachability (§10.35)", () => {
       "These page routes cannot be reached by ANY role (proxy.ts bounces them " +
         "to the dashboard). Add a ROLE_PREFIXES entry, make them public, or " +
         "allowlist them in INTENTIONALLY_UNREACHABLE with a reason.",
+    ).toEqual([])
+  })
+
+  it("every modern non-public page has at least one inbound link (ZEN-011)", () => {
+    const targets = collectLinkTargets()
+    const orphans = pages
+      .filter(
+        (p) =>
+          !isPublic(p.route) &&
+          !isIntentionallyUnreachable(p.route) &&
+          !p.file.includes("(legacy)") &&
+          !EXTERNAL_ENTRY_ROUTES.includes(p.route) &&
+          !INTENTIONALLY_UNLINKED.includes(p.route) &&
+          !isRedirectStub(p.file),
+      )
+      .filter((p) => !linksTo(p.route, p.file, targets))
+      .map((p) => p.route)
+
+    expect(
+      orphans,
+      "These pages exist but no nav entry, href or router.push reaches them — " +
+        "either link them or delete them deliberately:",
     ).toEqual([])
   })
 
