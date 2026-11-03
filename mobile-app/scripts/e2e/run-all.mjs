@@ -51,11 +51,17 @@ function composeArgs() {
   return ['-f', composeFile, '--env-file', envFile];
 }
 
-// docker cp the given host file into `cid:/tmp/<name>` (cid: prefix keeps the
+// docker cp the given host file into `cid:<dir>/<name>` (cid: prefix keeps the
 // leading-slash path away from MSYS path conversion in Git Bash)
-function dockerCpTmp(hostPath, cid, name) {
-  const r = spawnSync('docker', ['cp', hostPath, `${cid}:/tmp/${name}`], { encoding: 'utf8' });
+function dockerCpTmp(hostPath, cid, name, dir = '/tmp') {
+  const r = spawnSync('docker', ['cp', hostPath, `${cid}:${dir}/${name}`], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`docker cp ${name} failed: ${(r.stderr || '').trim()}`);
+}
+
+// docker cp needs the destination directory to already exist
+function ensureDir(cid, dir) {
+  const r = spawnSync('docker', ['exec', cid, 'mkdir', '-p', dir], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`mkdir ${dir} failed: ${(r.stderr || '').trim()}`);
 }
 
 function composeExec(container, args, { env = {} } = {}) {
@@ -168,10 +174,13 @@ async function runInContainer() {
   if (cleanup.status !== 0) console.error('attendance cleanup failed (continuing):', (cleanup.stderr || '').trim());
 
   // 2) copy suites + seed ids into the frontend container
+  //    (/tmp/e2e — the dir the suites run from; they resolve .seed-ids.json
+  //     relative to their own location)
   const suiteFiles = ['config.mjs', 'helpers.mjs', 'portals.mjs', 'mfa.mjs', 'teacher.mjs', 'attendance.mjs'];
   try {
-    for (const f of suiteFiles) dockerCpTmp(path.join(here, f), fe, f);
-    dockerCpTmp(seedIdsTmp, fe, '.seed-ids.json');
+    ensureDir(fe, '/tmp/e2e');
+    for (const f of suiteFiles) dockerCpTmp(path.join(here, f), fe, f, '/tmp/e2e');
+    dockerCpTmp(seedIdsTmp, fe, '.seed-ids.json', '/tmp/e2e');
   } catch (e) {
     console.error(e.message);
     process.exit(2);

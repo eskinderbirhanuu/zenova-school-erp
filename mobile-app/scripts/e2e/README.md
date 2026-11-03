@@ -12,6 +12,7 @@ framework, no extra dependencies.
 | `mfa.mjs` | Full MFA flow: setup → verify (10 backup codes) → re-login `mfa_required`+`mfa_token` → `/auth/mfa/login` with local TOTP (current + previous window) → disable cleanup |
 | `teacher.mjs` | `/teachers/me/subjects`, `/teachers/me/students` (+ section/subject filters, 403 unassigned section), `/timetable/by-teacher`, `/exam-results/marksheet` |
 | `attendance.mjs` | `POST /attendance/bulk` with `X-Idempotency-Key`: bulk create, idempotent replay, double-mark protection, tenant validation |
+| `staff.mjs` | ZENOVA staff flow against the **Control Center**: login (bad creds 401 → `invalid`, success → bearer token), `/auth/verify`, `/monitoring/dashboard` (fleet overview parse), `/monitoring/schools` (drill-down shape, UTC-labelled `last_seen_at`), cross-endpoint online-count consistency, `classifyLastSeen` ↔ `online` agreement, online-first ordering — all applied through the app's real `src/services/staffModel.ts` classifiers |
 
 These suites cover the **API paths** the app uses. Pure logic (queue backoff, dark
 scheme mapping, Ethiopic typography, QR payload parsing, role routing, branding
@@ -39,6 +40,9 @@ npm run test:e2e:portals
 npm run test:e2e:mfa
 npm run test:e2e:teacher
 npm run test:e2e:attendance
+
+# the staff flow — targets the CONTROL CENTER, not a school backend
+npm run test:e2e:staff
 ```
 
 ## In-container mode (`--in-container`)
@@ -108,6 +112,35 @@ anytime; the runner calls it automatically.
 | `E2E_ADMIN_EMAIL` | `roleadmin@zenova.app` |
 | `E2E_TEACHER_EMAIL` | `roleteacher@zenova.app` |
 | `E2E_PYTHON` | auto-detected repo venv python |
+| `E2E_CC_URL` | `http://localhost:8001` (staff suite) |
+| `E2E_CC_EMAIL` | `admin@zenova.app` (staff suite) |
+| `E2E_CC_PASSWORD` | `change-me` (staff suite) |
+
+## The staff suite (Control Center)
+
+`npm run test:e2e:staff` runs against the ZENOVA Control Center (not the
+school backend), mirroring `src/services/staff.ts`: staff sign in with an
+email/password pair (`POST /api/v1/auth/login` → bearer token) and the staff
+dashboard reads `/api/v1/monitoring/dashboard` + `/api/v1/monitoring/schools`.
+It sends exactly ONE wrong-password attempt — the CC rate-limits login
+failures 10/5min per IP, so a 429 probe would lock out real logins for five
+minutes.
+
+For a meaningful drill-down on a fresh CC, seed deterministic demo rows first
+(idempotent, additive — never touches existing customers):
+
+```bash
+cd control-center/backend
+DATABASE_URL=sqlite:///./cc-e2e.db \
+  ../../.venv312/Scripts/python.exe ../../mobile-app/scripts/e2e/seed-cc-demo.py
+cd ../.. && cd mobile-app
+E2E_CC_URL=http://localhost:8001 npm run test:e2e:staff
+```
+
+The three seeds cover every presence state the dashboard renders:
+`CC-E2E-ONLINE` (heard from now → green dot), `CC-E2E-STALE` (30 days →
+offline with a last-seen bucket) and `CC-E2E-NEVER` (never reported →
+"Never reported", offline, no version chip).
 
 ## Running against a deployed stack (in-container seeding)
 
