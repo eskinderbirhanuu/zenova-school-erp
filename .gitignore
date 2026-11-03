@@ -49,6 +49,25 @@ control-center/backend/keys/
 control-center/backend/updates/
 control-center/backend/_smoke.db
 
+# Uploaded files and DB dumps / env backups produced by deploys (NEVER commit)
+backend/uploads/
+deploy/backups/
+deploy/*.qa-backup-*
+deploy/**/.env*.bak*
+
+# Agent tooling attachments + local test scratch
+.cloud-attachments/
+.tmp-test/
+
+# Ad-hoc archives that are not release artifacts
+docs.zip
+
+# Windows-only licensing build inputs. `backend/scripts/build-coreval.py`
+# compiles coreval.pyd/.so and links this third-party OpenSSL DLL; only the
+# Linux `coreval.so` is needed inside the image (Dockerfile COPYs the context),
+# so the 4.7MB Windows runtime stays out of the repo.
+backend/app/licensing/libcrypto-3-x64.dll
+
 # Control Center — frontend build
 control-center/frontend/.next/
 control-center/frontend/node_modules/
