@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -13,5 +15,5 @@ class Subject(Base):
     code = Column(String(50), nullable=False)
     class_id = Column(String(36), ForeignKey("classes.id"), nullable=False)
     is_optional = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

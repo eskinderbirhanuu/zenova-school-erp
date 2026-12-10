@@ -38,20 +38,20 @@ Security Notes:
 """
 
 import argparse
-import json
-import os
-import sys
 import base64
-import uuid
-import hashlib, zlib
+import hashlib
+import json
 import secrets
-from datetime import datetime, date
+import sys
+import uuid
+import zlib
+from datetime import date, datetime
 from pathlib import Path
 
 try:
-    from cryptography.hazmat.primitives import hashes, serialization
-    from cryptography.hazmat.primitives.asymmetric import rsa, padding
     from cryptography.hazmat.backends import default_backend
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
     HAS_CRYPTOGRAPHY = True
 except ImportError:
     HAS_CRYPTOGRAPHY = False
@@ -61,7 +61,7 @@ KEYS_DIR = PROJECT_DIR / "keys"
 PUBLIC_KEY_OUTPUT = PROJECT_DIR / "app" / "licensing" / "public_key.py"
 
 
-#  RSA Key Generation 
+#  RSA Key Generation
 
 def generate_rsa_keypair():
     """Generate RSA-2048 key pair for license signing."""
@@ -85,8 +85,8 @@ def generate_rsa_keypair():
         encryption_algorithm=serialization.NoEncryption(),
     )
     (KEYS_DIR / "license_private.pem").write_bytes(private_pem)
-    print(f"   Private key: keys/license_private.pem")
-    print(f"   Key is unencrypted - store securely, use HSM in production")
+    print("   Private key: keys/license_private.pem")
+    print("   Key is unencrypted - store securely, use HSM in production")
 
     # Public key
     public_pem = private_key.public_key().public_bytes(
@@ -94,14 +94,14 @@ def generate_rsa_keypair():
         format=serialization.PublicFormat.SubjectPublicKeyInfo,
     )
     (KEYS_DIR / "license_public.pem").write_bytes(public_pem)
-    print(f"   Public key: keys/license_public.pem")
+    print("   Public key: keys/license_public.pem")
 
     # Generate public_key.py for embedding in app
     _generate_public_key_py(public_pem)
 
-    print(f"\n Key pair generated successfully!")
-    print(f"   Keep keys/license_private.pem in a secure location (HSM recommended)")
-    print(f"   Distribute keys/license_public.pem with the application")
+    print("\n Key pair generated successfully!")
+    print("   Keep keys/license_private.pem in a secure location (HSM recommended)")
+    print("   Distribute keys/license_public.pem with the application")
     return private_key, public_pem
 
 
@@ -122,7 +122,7 @@ LICENSE_PUBLIC_KEY_PEM = """{pem_str}"""
     print(f"   Embedded public key: {PUBLIC_KEY_OUTPUT}")
 
 
-#  V2 Activation Key Generation 
+#  V2 Activation Key Generation
 
 def generate_v2_key(license_type: str = "MAIN") -> str:
     """Generate a V2 format activation key."""
@@ -168,7 +168,7 @@ def generate_legacy_key(license_type: str = "MAIN") -> str:
     return f"{type_prefix.get(license_type, 'ZNV')}-{'-'.join(segments)}"
 
 
-#  .lic File Signing 
+#  .lic File Signing
 
 def sign_license_file(
     school_id: str,
@@ -258,7 +258,7 @@ def sign_license_file(
     return lic_path
 
 
-#  Key Verification 
+#  Key Verification
 
 def verify_license_file(lic_path: Path):
     """Verify a .lic file's signature using the public key."""
@@ -304,7 +304,7 @@ def verify_license_file(lic_path: Path):
         return False
 
 
-#  CLI 
+#  CLI
 
 def main():
     parser = argparse.ArgumentParser(description="ZENOVA License Key Generator")

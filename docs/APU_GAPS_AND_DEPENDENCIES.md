@@ -66,7 +66,7 @@
 | R2 | LAN endpoint per school | DESIGN+BACKEND | No `local_url`/`lan_url` returned by resolve. | DONE — `Customer.local_url` + `local_url_label` (idempotent `ALTER TABLE` in CC `init_db`); resolve returns both; mobile `pickBaseUrl()`/`probeLocalEndpoint()` (probe `/api/v1/health/live`, 2s) with SecureStore per-school manual override (`zenova.localUrl.<code>`). See `APU_SCHOOL_RESOLUTION.md` §5. |
 | R3 | LAN discovery mechanism | DESIGN | mDNS vs config vs resolve field — undecided. | DONE — resolve field + manual override chosen; mDNS deferred. |
 | R4 | Self-signed LAN cert trust | DESIGN | Documented trust policy needed; never disable TLS validation app-wide. | DONE — `APU_CERT_TRUST_POLICY.md` (2026-08-09): tiers 1–3 (public cert → per-school SPKI pinning → explicit HTTP on trusted LAN), TOFU fingerprint confirmation, scope boundaries (cloud always OS-validated, pinning per-host only), rejected anti-patterns (no global trust-all, no silent downgrade). Design doc only — implementation checklist in §7. |
-| R5 | `EXPO_PUBLIC_CONTROL_CENTER_URL` empty | MOBILE/CI | Must be set at build time (CI secret). | OPEN |
+| R5 | `EXPO_PUBLIC_CONTROL_CENTER_URL` empty | MOBILE/CI | **CLOSED** (2026-08-25): runtime override added — School Select → Advanced settings → Control Center URL (SecureStore-persisted via `zenova.controlCenterUrl`, applied at boot, overrides build-time value; `controlCenterUrl()` getter in `src/config/app.ts`, i18n en+am). Build-time injection still supported (eas.json + EAS secret). |
 
 ## 8. Reports / security
 

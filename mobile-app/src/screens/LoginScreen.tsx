@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native"
-import { LinearGradient } from "expo-linear-gradient"
 import { login } from "../services/auth"
 import { fetchPartnerFeed } from "../services/partners"
 import { PartnerTicker } from "../components/PartnerTicker"
+import { TapPressable } from "../components/ui/pressable"
 import { useI18n } from "../i18n"
 import type { Partner } from "../config/partners"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { type as typeScale, space, radius, elevation } from "../theme/tokens"
+import { createThemedStyles } from "../theme/theme"
 
 interface LoginScreenProps {
   schoolUrl: string
@@ -37,12 +38,14 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [partners, setPartners] = useState<Partner[]>([])
+  const passwordRef = useRef<React.ElementRef<typeof TextInput>>(null)
 
   useEffect(() => {
     fetchPartnerFeed().then(setPartners)
   }, [])
 
   const handleSubmit = useCallback(async () => {
+    if (loading || !identifier || !password) return
     setError("")
     setLoading(true)
     try {
@@ -62,10 +65,10 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
     } finally {
       setLoading(false)
     }
-  }, [schoolUrl, identifier, password, mode, onSignedIn, onMfaRequired, t])
+  }, [schoolUrl, identifier, password, mode, onSignedIn, onMfaRequired, loading, t])
 
   return (
-    <LinearGradient colors={theme.gradient} style={styles.container}>
+    <View style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         <ScrollView
           style={styles.flex}
@@ -73,7 +76,7 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.header}>
-            <Text style={styles.brand}>ZENOVA</Text>
+            <Text style={styles.brand}>{t("appName")}</Text>
             <Text style={styles.schoolName} numberOfLines={1}>
               {t("signInTo")} {schoolName}
             </Text>
@@ -104,44 +107,63 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
               style={styles.input}
               autoCapitalize="none"
               autoCorrect={false}
+              autoComplete={mode === "email" ? "email" : "username"}
+              textContentType={mode === "email" ? "emailAddress" : "username"}
               keyboardType={mode === "email" ? "email-address" : "default"}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              accessibilityLabel={mode === "email" ? t("email") : t("employeeId")}
             />
 
             <Text style={styles.fieldLabel}>{t("password")}</Text>
             <View>
               <TextInput
+                ref={passwordRef}
                 value={password}
                 onChangeText={setPassword}
                 placeholder={t("passwordPlaceholder")}
                 placeholderTextColor={colors.textSecondary}
                 secureTextEntry={!showPassword}
-                style={styles.input}
+                style={[styles.input, styles.inputWithAction]}
                 autoCapitalize="none"
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={handleSubmit}
+                accessibilityLabel={t("password")}
               />
-              <Pressable onPress={() => setShowPassword((v) => !v)} style={styles.eye}>
-                <Text style={styles.eyeText}>{showPassword ? "🙈" : "👁"}</Text>
-              </Pressable>
+              <TapPressable
+                label={showPassword ? t("hide") : t("show")}
+                onPress={() => setShowPassword((v) => !v)}
+                style={styles.eye}
+              >
+                <Text style={styles.eyeText}>{showPassword ? t("hide") : t("show")}</Text>
+              </TapPressable>
             </View>
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
 
-            <Pressable
-              onPress={handleSubmit}
+            <TapPressable
+              label={t("signIn")}
               disabled={loading || !identifier || !password}
+              onPress={handleSubmit}
               style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, (loading || !identifier || !password || pressed) && styles.buttonDim]}
             >
-              <Text style={styles.buttonText}>{loading ? t("signingIn") : t("signIn")}</Text>
-            </Pressable>
+              <Text style={[styles.buttonText, { color: theme.primaryText }]}>
+                {loading ? t("signingIn") : t("signIn")}
+              </Text>
+            </TapPressable>
 
-            <Pressable onPress={onChangeSchool} style={styles.changeSchool}>
+            <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.changeSchool}>
               <Text style={styles.changeSchoolText}>{t("changeSchool")}</Text>
-            </Pressable>
+            </TapPressable>
           </View>
 
           <View style={styles.languageRow}>
-            <Pressable onPress={() => setLanguage(language === "en" ? "am" : "en")}>
+            <TapPressable label={t("language")} onPress={() => setLanguage(language === "en" ? "am" : "en")}>
               <Text style={styles.languageText}>{t("languageShort")} • {t("language")}</Text>
-            </Pressable>
+            </TapPressable>
           </View>
         </ScrollView>
 
@@ -149,76 +171,77 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
           <PartnerTicker items={partners} label={t("ourPartners")} />
         </View>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   )
 }
 
 function ModeButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <TapPressable
+      label={label}
+      role="tab"
+      selected={active}
       onPress={onPress}
       style={[styles.modeButton, active && styles.modeButtonActive]}
     >
       <Text style={[styles.modeText, active && styles.modeTextActive]}>{label}</Text>
-    </Pressable>
+    </TapPressable>
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
+const styles = createThemedStyles({
+  container: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingTop: 40 },
-  header: { alignItems: "center", marginBottom: 24 },
-  brand: { color: colors.textOnDark, fontSize: 30, fontWeight: "800", letterSpacing: 1 },
-  schoolName: { color: "rgba(255,255,255,0.85)", fontSize: 14, marginTop: 8, fontWeight: "600" },
+  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl, paddingBottom: space.lg },
+  header: { alignItems: "center", marginBottom: space.xxl },
+  brand: { ...typeScale.display, fontWeight: "800", color: colors.textPrimary, letterSpacing: 1 },
+  schoolName: { ...typeScale.label, color: colors.textSecondary, marginTop: space.sm },
   card: {
-    backgroundColor: "rgba(255,255,255,0.95)",
-    borderRadius: 20,
-    padding: 20,
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: space.xl,
+    ...elevation.overlay,
   },
   modeRow: {
     flexDirection: "row",
-    backgroundColor: "rgba(0,0,0,0.05)",
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 18,
+    backgroundColor: colors.sunken,
+    borderRadius: radius.md,
+    padding: space.xs,
+    marginBottom: space.md + 6,
   },
-  modeButton: { flex: 1, paddingVertical: 10, borderRadius: 9, alignItems: "center" },
-  modeButtonActive: { backgroundColor: "#fff", shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  modeText: { fontSize: 13, fontWeight: "600", color: colors.textSecondary },
+  modeButton: { flex: 1, paddingVertical: space.md, borderRadius: radius.sm + 1, alignItems: "center" },
+  modeButtonActive: { backgroundColor: colors.surface, ...elevation.card },
+  modeText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
   modeTextActive: { color: colors.textPrimary },
-  fieldLabel: { fontSize: 13, fontWeight: "600", color: colors.textPrimary, marginBottom: 6, marginTop: 4 },
+  fieldLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary, marginBottom: space.xs, marginTop: space.xs },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md + 2,
+    paddingVertical: space.md,
+    ...typeScale.body,
+    fontWeight: "400",
     color: colors.textPrimary,
-    marginBottom: 12,
+    marginBottom: space.md,
   },
-  eye: { position: "absolute", right: 12, top: 13 },
-  eyeText: { fontSize: 16 },
-  error: { color: colors.error, fontSize: 13, marginBottom: 8 },
+  inputWithAction: { paddingRight: space.huge + space.md },
+  eye: { position: "absolute", right: space.md, top: space.md },
+  eyeText: { ...typeScale.body, fontWeight: "600", color: colors.textSecondary },
+  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginBottom: space.sm },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: radius.md,
+    paddingVertical: space.md + 2,
     alignItems: "center",
-    marginTop: 4,
+    marginTop: space.xs,
   },
   buttonDim: { opacity: 0.55 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  changeSchool: { alignItems: "center", marginTop: 14 },
-  changeSchoolText: { color: colors.textSecondary, fontSize: 13, textDecorationLine: "underline" },
-  languageRow: { alignItems: "center", marginTop: 18, marginBottom: 8 },
-  languageText: { color: "rgba(255,255,255,0.8)", fontSize: 12, fontWeight: "600" },
-  tickerWrap: { paddingHorizontal: 16, paddingBottom: 12 },
+  buttonText: { ...typeScale.bodyStrong },
+  changeSchool: { alignItems: "center", marginTop: space.md + 2 },
+  changeSchoolText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
+  languageRow: { alignItems: "center", marginTop: space.md + 6, marginBottom: space.sm },
+  languageText: { ...typeScale.caption, color: colors.textSecondary },
+  tickerWrap: { paddingHorizontal: space.lg, paddingBottom: space.md },
 })

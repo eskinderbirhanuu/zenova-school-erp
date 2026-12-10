@@ -14,5 +14,5 @@ try:
     print('Total API routes in app:', len(routes))
     for p, m in sorted(routes, key=lambda x: x[0]):
         print(' ', m, p)
-except Exception as e:
+except Exception:
     traceback.print_exc()

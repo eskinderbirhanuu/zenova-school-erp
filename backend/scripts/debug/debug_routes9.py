@@ -1,5 +1,6 @@
 # Check all route types in the app
 import sys
+
 for key in list(sys.modules.keys()):
     if 'app' in key:
         del sys.modules[key]

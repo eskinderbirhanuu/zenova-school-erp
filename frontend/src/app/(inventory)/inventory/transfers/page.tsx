@@ -1,60 +1,50 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowRightLeft, Clock, Truck, CheckCircle2, Loader2 } from "lucide-react"
-import { KPICard } from "@/components/ui/kpi-card"
-import { useStockMovements } from "@/hooks/queries"
+import { GenericListPage } from "@/components/ui/generic-list-page"
+import { useStockMovements, useInventoryItems } from "@/hooks/queries"
+import { toNumber } from "@/lib/currency"
 
-const statusColor: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-700", in_transit: "bg-blue-100 text-blue-700",
-  completed: "bg-green-100 text-green-700", cancelled: "bg-red-100 text-red-700",
+const TYPE_VARIANT: Record<string, string> = {
+  in: "text-green-700 bg-green-100",
+  return: "text-green-700 bg-green-100",
+  adjustment_up: "text-green-700 bg-green-100",
+  out: "text-red-700 bg-red-100",
+  issue: "text-red-700 bg-red-100",
+  adjustment_down: "text-yellow-700 bg-yellow-100",
 }
 
 export default function InventoryTransfersPage() {
-  const { data: transfers, isLoading } = useStockMovements({ limit: 200 })
+  const { data: movements, isLoading } = useStockMovements({ limit: 200 })
+  const { data: items } = useInventoryItems({ limit: 200 })
 
-  const pending = (transfers || []).filter((t: any) => t.status === "pending").length
-  const inTransit = (transfers || []).filter((t: any) => t.status === "in_transit").length
-  const completed = (transfers || []).filter((t: any) => t.status === "completed").length
+  const itemName = (id?: string | null) =>
+    (items || []).find((i: any) => i.id === id)?.name || id?.slice(0, 8) || "—"
+
+  const rows = (movements || []).map((m: any) => ({
+    id: m.id,
+    item: itemName(m.item_id),
+    type: m.movement_type || "—",
+    qty: toNumber(m.quantity),
+    reference: m.reference || "—",
+    date: m.created_at ? new Date(m.created_at).toLocaleString() : "—",
+  }))
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Stock Transfers</h1>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KPICard title="Pending" value={isLoading ? "-" : pending} icon={Clock} iconColor="text-yellow-600" />
-        <KPICard title="In Transit" value={isLoading ? "-" : inTransit} icon={Truck} iconColor="text-blue-600" />
-        <KPICard title="Completed" value={isLoading ? "-" : completed} icon={CheckCircle2} iconColor="text-green-600" />
-        <KPICard title="Total" value={isLoading ? "-" : (transfers || []).length} icon={ArrowRightLeft} iconColor="text-purple-600" />
-      </div>
-      <Card>
-        <CardHeader><CardTitle>Transfer History</CardTitle></CardHeader>
-        <CardContent className="p-0">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-muted-foreground">
-                <th className="p-4 font-medium">ID</th><th className="p-4 font-medium">Item</th><th className="p-4 font-medium">From</th><th className="p-4 font-medium">To</th><th className="p-4 font-medium">Qty</th><th className="p-4 font-medium">Status</th><th className="p-4 font-medium">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading && <tr><td colSpan={7} className="p-8 text-center text-muted-foreground"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></td></tr>}
-              {!isLoading && (transfers || []).map((t: any) => (
-                <tr key={t.id} className="border-b last:border-0 hover:bg-muted/50">
-                  <td className="p-4 font-mono text-xs font-medium">{t.reference || t.id?.slice(0, 8)}</td>
-                  <td className="p-4 font-medium">{t.item_name || t.item_id || "Item"}</td>
-                  <td className="p-4 text-muted-foreground">{t.from_location || "—"}</td>
-                  <td className="p-4 text-muted-foreground">{t.to_location || "—"}</td>
-                  <td className="p-4">{t.quantity || 0}</td>
-                  <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${statusColor[t.status] || "bg-gray-100 text-gray-700"}`}>{t.status?.replace("_", " ") || t.status}</span></td>
-                  <td className="p-4 text-muted-foreground">{t.created_at ? new Date(t.created_at).toLocaleDateString() : "—"}</td>
-                </tr>
-              ))}
-              {!isLoading && (transfers || []).length === 0 && <tr><td colSpan={7} className="p-8 text-center text-muted-foreground"><ArrowRightLeft className="mx-auto h-8 w-8 mb-2 opacity-50" /><p>No records found</p></td></tr>}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
-    </div>
+    <GenericListPage
+      title="Stock Movements" description="Stock in/out and adjustment history"
+      columns={[
+        { key: "item", header: "Item", render: (r) => <span className="font-medium">{r.item}</span> },
+        { key: "type", header: "Type", render: (r) => (
+          <span className={`rounded-full px-2 py-0.5 text-xs capitalize ${TYPE_VARIANT[r.type] || "bg-gray-100 text-gray-700"}`}>
+            {String(r.type).replace("_", " ")}
+          </span>
+        ) },
+        { key: "qty", header: "Qty", render: (r) => <span className="font-mono">{r.qty}</span> },
+        { key: "reference", header: "Reference", render: (r) => <span className="text-muted-foreground">{r.reference}</span> },
+        { key: "date", header: "Date", render: (r) => <span className="text-muted-foreground">{r.date}</span> },
+      ]}
+      data={rows} keyExtractor={(r) => r.id}
+      loading={isLoading} emptyTitle="No stock movements recorded"
+    />
   )
 }

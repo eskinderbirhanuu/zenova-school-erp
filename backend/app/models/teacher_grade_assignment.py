@@ -1,6 +1,7 @@
 import uuid
-from datetime import datetime
-from sqlalchemy import Column, String, DateTime, ForeignKey, UniqueConstraint
+
+from sqlalchemy import Column, DateTime, ForeignKey, String, UniqueConstraint
+
 from app.database import Base
 
 

@@ -1,10 +1,10 @@
 "use client"
 
 import { GenericListPage } from "@/components/ui/generic-list-page"
-import { useExamResults } from "@/hooks/queries"
+import { useRecentExamResults } from "@/hooks/queries"
 
 export default function StudentResultsPage() {
-  const { data: raw, isLoading } = useExamResults({ limit: 200 })
+  const { data: raw, isLoading } = useRecentExamResults(200)
 
   const results = (raw || []).map((r: any) => ({
     id: r.id,

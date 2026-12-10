@@ -1,11 +1,13 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
+
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.core.permissions import require_permission, Permission
-from app.core.pagination import paginate, build_paginated_response
-from app.models.user import User
 from app.models.conflict_log import ConflictLog
+from app.models.user import User
 
 router = APIRouter(tags=["conflicts"])
 
@@ -58,6 +60,6 @@ def resolve_conflict(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Resolution must be 'local_wins' or 'incoming_wins'")
     conflict.resolution = resolution
     conflict.resolved_by = current_user.id
-    conflict.resolved_at = datetime.now(timezone.utc)
+    conflict.resolved_at = datetime.now(UTC)
     db.commit()
     return {"success": True, "resolution": resolution}

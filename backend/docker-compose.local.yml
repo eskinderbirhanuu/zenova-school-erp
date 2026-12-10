@@ -1,0 +1,9 @@
+# Local-dev override: use the pre-built zenova/backend image instead of a
+# source build (build works too but takes >10 min on this machine).
+# Started with:  docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+services:
+  api:
+    image: zenova/backend:latest
+    build: {}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

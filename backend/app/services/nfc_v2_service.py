@@ -1,22 +1,23 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.models.student_card import StudentCard
-from app.models.staff_card import StaffCard
-from app.models.parent_card import ParentCard
-from app.models.employee_card import EmployeeCard
-from app.models.nfc_scan_log import NfcScanLog
+
+from app.core.audit import log_audit
+from app.core.error_codes import ErrorCode
+from app.core.exceptions import ConflictException
 from app.models.card_print_request import CardPrintRequest
 from app.models.corporate_employee import CorporateEmployee
-from app.models.school import School
-from app.models.student import Student
-from app.models.staff_profile import StaffProfile
+from app.models.employee_card import EmployeeCard
+from app.models.nfc_scan_log import NfcScanLog
 from app.models.parent import Parent
+from app.models.parent_card import ParentCard
+from app.models.school import School
+from app.models.staff_card import StaffCard
+from app.models.staff_profile import StaffProfile
+from app.models.student import Student
+from app.models.student_card import StudentCard
 from app.models.user import User
-from app.core.audit import log_audit
-from app.core.exceptions import ConflictException
-from app.core.error_codes import ErrorCode
-from app.services.scan_event_manager import scan_event_manager
 from app.utils.uid_hash import hash_card_uid
 
 logger = logging.getLogger(__name__)
@@ -171,7 +172,9 @@ def scan_nfc(
     if not card or card.status != "active":
         return {"success": False, "card_uid": uid_hash, "reference_type": "", "reference_id": "", "person_name": None, "photo_url": None, "message": "Card not found or inactive"}
 
-    if card.expiry_date and card.expiry_date < datetime.now(timezone.utc):
+    from app.core.timeutils import is_past
+
+    if is_past(card.expiry_date):
         return {"success": False, "card_uid": uid_hash, "reference_type": ref_type, "reference_id": ref_id, "person_name": None, "photo_url": None, "message": "Card has expired"}
 
     person_name = None

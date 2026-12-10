@@ -14,11 +14,20 @@ export default function ReceiptsPage() {
 
   const handleDownload = async (receiptId: string) => {
     try {
-      const res = await api.get(`/parent-payments/receipts/${receiptId}/download`);
-      const data = res.data;
-      toast({
-        title: `Receipt: ${data.receipt_number} — ETB ${data.amount_paid.toLocaleString()}`,
+      // §10.31: the endpoint streams a PDF (Content-Disposition attachment);
+      // it must be fetched as a blob, not read as JSON.
+      const res = await api.get(`/parent-payments/receipts/${receiptId}/download`, {
+        responseType: "blob",
       });
+      const url = URL.createObjectURL(res.data as Blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `receipt_${receiptId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast({ title: "Receipt downloaded." });
     } catch {
       toast({ title: "Failed to download receipt", variant: "destructive" });
     }

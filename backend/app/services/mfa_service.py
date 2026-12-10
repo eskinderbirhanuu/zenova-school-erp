@@ -1,10 +1,12 @@
 import hashlib
 import json
 import secrets
+
 import pyotp
 from sqlalchemy.orm import Session
+
+from app.core.constants import BACKUP_CODE_COUNT, MFA_ISSUER, MFA_REQUIRED_ROLES, MFA_VALID_WINDOW
 from app.models.user import User
-from app.core.constants import MFA_ISSUER, BACKUP_CODE_COUNT, MFA_REQUIRED_ROLES, MFA_VALID_WINDOW
 
 
 def generate_secret() -> str:

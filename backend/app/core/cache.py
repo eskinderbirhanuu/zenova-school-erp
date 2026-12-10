@@ -1,8 +1,10 @@
-import json
 import hashlib
+import json
+from collections.abc import Callable
 from functools import wraps
-from typing import Optional, Callable
+
 from fastapi import Request, Response
+
 from app.core.redis_client import get_redis
 
 CACHE_DEFAULT_TTL = 300

@@ -1,9 +1,11 @@
 """Fix PostgreSQL enum to include SUPER_ADMIN license type."""
 import os
 import sys
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("ENVIRONMENT", "development")
 from sqlalchemy import text
+
 from app.database import SessionLocal
 
 db = SessionLocal()

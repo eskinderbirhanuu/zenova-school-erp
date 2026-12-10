@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -13,7 +15,7 @@ class ReportCard(Base):
     semester_id = Column(String(36), ForeignKey("semesters.id"), nullable=False)
     academic_year_id = Column(String(36), ForeignKey("academic_years.id"), nullable=False)
     pdf_url = Column(String(500), nullable=True)
-    generated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    generated_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -27,5 +29,5 @@ class PromotionRecord(Base):
     to_class_id = Column(String(36), ForeignKey("classes.id"), nullable=False)
     academic_year_id = Column(String(36), ForeignKey("academic_years.id"), nullable=False)
     promoted_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

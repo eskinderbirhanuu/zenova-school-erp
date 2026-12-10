@@ -20,13 +20,16 @@ services:
     build: ./backend
     restart: unless-stopped
     ports:
-      - "${CC_API_PORT:-8001}:8000"
+      - "${CC_API_PORT:-8001}:8001"
     environment:
       DATABASE_URL: "postgresql://zenova_cc:${CC_DB_PASSWORD:-zenova_cc}@db:5432/zenova_control"
       SECRET_KEY: "${CC_SECRET_KEY:?Set CC_SECRET_KEY}"
       ENVIRONMENT: "${ENVIRONMENT:-development}"
       SUPER_ADMIN_EMAIL: "${CC_ADMIN_EMAIL:-admin@zenova.app}"
       SUPER_ADMIN_PASSWORD: "${CC_ADMIN_PASSWORD:?Set CC_ADMIN_PASSWORD}"
+      LICENSE_SERVER_URL: "${LICENSE_SERVER_URL:-http://host.docker.internal:8002}"
+      LICENSE_SERVER_ADMIN_EMAIL: "${LICENSE_SERVER_ADMIN_EMAIL:-super@zenova.app}"
+      LICENSE_SERVER_ADMIN_PASSWORD: "${LICENSE_SERVER_ADMIN_PASSWORD:-ChangeMe123!}"
     depends_on:
       db:
         condition: service_healthy
@@ -38,9 +41,9 @@ services:
     build: ./frontend
     restart: unless-stopped
     ports:
-      - "${CC_UI_PORT:-3001}:3000"
+      - "${CC_UI_PORT:-3001}:3001"
     environment:
-      NEXT_PUBLIC_API_URL: "http://localhost:${CC_API_PORT:-8001}/api/v1"
+      NEXT_PUBLIC_API_URL: "http://192.168.1.4:8001/api/v1"
     depends_on:
       - backend
 

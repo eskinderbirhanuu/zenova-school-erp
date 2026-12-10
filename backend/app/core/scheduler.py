@@ -1,4 +1,6 @@
 import logging
+from datetime import UTC, datetime, timedelta
+
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
@@ -75,11 +77,10 @@ def _cleanup_stale_sessions():
     logger.info("Stale payment session cleanup started")
     try:
         from app.database import SessionLocal
-        from datetime import timedelta
         from app.models.payment_session import PaymentSession
         db = SessionLocal()
         try:
-            cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+            cutoff = datetime.now(UTC) - timedelta(hours=24)
             stale = db.query(PaymentSession).filter(
                 PaymentSession.status == "pending",
                 PaymentSession.expires_at < cutoff,
@@ -195,10 +196,10 @@ def start_scheduler():
     )
     scheduler.add_job(
         _heartbeat_check,
-        CronTrigger(hour="*/6"),
+        CronTrigger(hour="*/1"),
         id="heartbeat_check",
         replace_existing=True,
-        name="License server heartbeat (every 6 hours)",
+        name="License server heartbeat (every 1 hour)",
     )
     scheduler.add_job(
         _daily_fee_calculation,

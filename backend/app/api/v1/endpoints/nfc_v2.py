@@ -1,22 +1,34 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from app.core.feature_flags import require_feature
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, require_licensed_feature
+from app.api.v1.deps import rate_limit as _rate_limit
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.user import User
 from app.schemas.nfc_v2 import (
-    StudentCardResponse, StaffCardResponse, ParentCardResponse, EmployeeCardResponse,
-    NfcAssignRequest, BulkAssignItem, BulkAssignResult,
-    NfcScanRequest, NfcScanResponse,
-    CardPrintRequestCreate, CardPrintRequestResponse, NfcScanLogResponse,
+    BulkAssignItem,
+    BulkAssignResult,
+    CardPrintRequestCreate,
+    CardPrintRequestResponse,
+    EmployeeCardResponse,
+    NfcAssignRequest,
+    NfcScanLogResponse,
+    NfcScanRequest,
+    NfcScanResponse,
+    ParentCardResponse,
+    StaffCardResponse,
+    StudentCardResponse,
 )
 from app.services import nfc_v2_service
-from app.api.v1.deps import get_current_user, require_licensed_feature, rate_limit as _rate_limit
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["nfc"])
+router = APIRouter(dependencies=[Depends(require_feature('nfc'))],tags=["nfc"])
 
 NFC_PUBLIC_LOOKUP_LIMIT = _rate_limit("nfc_public_lookup", limit=60, window_seconds=60)
 
@@ -269,7 +281,7 @@ def get_card_qr_code(
     current_user: User = Depends(get_current_user),
 ):
     from app.services.card_qr_service import generate_card_qr_png, resolve_card_type
-    card_type = resolve_card_type(card_uid, db)
+    card_type = resolve_card_type(card_uid, db, current_user.school_id if not current_user.is_superuser else None)
     if not card_type:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Card not found")
     png = generate_card_qr_png(card_uid)

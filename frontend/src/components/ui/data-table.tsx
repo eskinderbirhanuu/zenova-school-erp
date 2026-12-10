@@ -1,297 +1,389 @@
 "use client"
 
-import { type ReactNode, useState, useCallback, useMemo } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { ArrowUpDown, ArrowUp, ArrowDown, ChevronDown } from "lucide-react"
+import { type ReactNode, useCallback, useMemo, useState } from "react"
+import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { EmptyState } from "./empty-state"
+import { ErrorState } from "./error-state"
+import { TableSkeleton } from "./loading-state"
 
-type SortDirection = "asc" | "desc" | null
+type SortDirection = "asc" | "desc"
+type Align = "left" | "right" | "center"
 
-interface Column<T> {
+export interface Column<T> {
   key: string
   header: string
   render: (item: T) => ReactNode
+  /** Extra classes applied to every cell in this column. */
   className?: string
+  /** Numbers, money and counts must be right-aligned. */
+  align?: Align
   sortable?: boolean
+  /** Value used for sorting; falls back to `item[key]`. */
+  sortValue?: (item: T) => string | number | null | undefined
   mobileLabel?: string
+  /** Exclude from the mobile card view (low-value columns). */
   mobileHidden?: boolean
+  /** Reserve a width so columns do not jump between pages. */
+  width?: string
 }
 
-interface DataTableProps<T> {
+export interface DataTableProps<T> {
   columns: Column<T>[]
   data: T[]
   keyExtractor: (item: T) => string
+  /** Renders a right-aligned actions cell per row. */
+  rowActions?: (item: T) => ReactNode
   onRowClick?: (item: T) => void
   selectable?: boolean
   selectedKeys?: Set<string>
   onSelectionChange?: (keys: Set<string>) => void
+  /** Controls rendered once at least one row is selected. */
+  bulkActions?: ReactNode
+  /** Custom mobile card layout; falls back to a generated label/value list. */
   mobileCardRender?: (item: T) => ReactNode
   caption?: string
-  emptyMessage?: string
+  emptyTitle?: string
+  emptyDescription?: string
+  emptyAction?: { label: string; onClick: () => void }
+  loading?: boolean
+  /** User-safe message; translate API errors before passing them in. */
+  error?: string
+  onRetry?: () => void
+  /** Compact row height for dense operational tables. */
+  dense?: boolean
+  className?: string
 }
 
+const ALIGN: Record<Align, string> = {
+  left: "text-left",
+  right: "text-right",
+  center: "text-center",
+}
+
+
+/**
+ * DataTable — the workhorse of the ERP.
+ *
+ * Decisions that matter:
+ *  - Semantic <table> with a real <caption>, <th scope="col"> and `aria-sort`,
+ *    so assistive tech announces both the header and the sort state.
+ *  - Clicking a sortable header cycles ascending → descending → unsorted; the
+ *    header is a real button, not a click handler on a <th>.
+ *  - Numeric columns align right and render tabular numerals; text stays left.
+ *  - The header is sticky inside the scroll container, so long lists never lose
+ *    their column context.
+ *  - Below `md` the table becomes a card list: a data table is not usable at
+ *    360px and horizontal scrolling is never the answer.
+ *  - Loading, empty and error are first-class states with their own layout.
+ */
 export function DataTable<T>({
   columns,
   data,
   keyExtractor,
+  rowActions,
   onRowClick,
   selectable,
   selectedKeys,
   onSelectionChange,
+  bulkActions,
   mobileCardRender,
   caption,
-  emptyMessage,
+  emptyTitle = "No records found",
+  emptyDescription,
+  emptyAction,
+  loading,
+  error,
+  onRetry,
+  dense,
+  className,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null)
-  const [sortDir, setSortDir] = useState<SortDirection>(null)
-  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
+  const [sortDir, setSortDir] = useState<SortDirection | null>(null)
 
-  const handleSort = useCallback((key: string) => {
-    setSortKey((prev) => {
-      if (prev === key) {
-        setSortDir((d) => (d === "asc" ? "desc" : d === "desc" ? null : "asc"))
-        return key
+  const toggleSort = useCallback(
+    (key: string) => {
+      if (sortKey !== key) {
+        setSortKey(key)
+        setSortDir("asc")
+        return
       }
-      setSortDir("asc")
-      return key
-    })
-    if (sortKey !== key) {
-      setSortDir("asc")
-    }
-  }, [sortKey])
+      // Same column: asc → desc → cleared (tri-state)
+      if (sortDir === "asc") {
+        setSortDir("desc")
+        return
+      }
+      setSortKey(null)
+      setSortDir(null)
+    },
+    [sortKey, sortDir]
+  )
 
   const sortedData = useMemo(() => {
     if (!sortKey || !sortDir) return data
+    const column = columns.find((c) => c.key === sortKey)
     return [...data].sort((a, b) => {
-      const aVal = (a as Record<string, unknown>)[sortKey]
-      const bVal = (b as Record<string, unknown>)[sortKey]
-      if (aVal == null && bVal == null) return 0
-      if (aVal == null) return 1
-      if (bVal == null) return -1
-      const cmp = String(aVal).localeCompare(String(bVal), undefined, { numeric: true })
+      const read = (item: T) =>
+        column?.sortValue ? column.sortValue(item) : (item as Record<string, unknown>)[sortKey]
+      const av = read(a)
+      const bv = read(b)
+      if (av == null && bv == null) return 0
+      if (av == null) return 1
+      if (bv == null) return -1
+      const cmp =
+        typeof av === "number" && typeof bv === "number"
+          ? av - bv
+          : String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: "base" })
       return sortDir === "desc" ? -cmp : cmp
     })
-  }, [data, sortKey, sortDir])
+  }, [columns, data, sortKey, sortDir])
 
-  const toggleSelectAll = useCallback(() => {
-    if (!onSelectionChange || !selectable) return
-    if (selectedKeys?.size === data.length) {
-      onSelectionChange(new Set())
-    } else {
-      onSelectionChange(new Set(data.map(keyExtractor)))
-    }
-  }, [data, keyExtractor, onSelectionChange, selectable, selectedKeys])
+  const selectedCount = selectedKeys?.size ?? 0
+  const allSelected = Boolean(selectable) && data.length > 0 && selectedCount === data.length
+  const someSelected = Boolean(selectable) && selectedCount > 0 && !allSelected
+  const padY = dense ? "py-2" : "py-2.5"
+  const visibleColumns = columns.filter((c) => !c.mobileHidden)
 
-  const toggleSelect = useCallback((key: string) => {
-    if (!onSelectionChange || !selectable) return
+  const toggleSelectAll = () => {
+    if (!onSelectionChange) return
+    onSelectionChange(allSelected ? new Set() : new Set(data.map(keyExtractor)))
+  }
+
+  const toggleSelect = (key: string) => {
+    if (!onSelectionChange) return
     const next = new Set(selectedKeys)
     if (next.has(key)) next.delete(key)
     else next.add(key)
     onSelectionChange(next)
-  }, [selectedKeys, onSelectionChange, selectable])
-
-  const allSelected = selectable && data.length > 0 && selectedKeys?.size === data.length
-
-  const toggleExpand = (key: string) => {
-    setExpandedRows((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
   }
 
-  const visibleColumns = columns.filter((c: any) => !c.mobileHidden)
+  if (loading) return <TableSkeleton columns={Math.max(columns.length, 3)} className={className} />
+  if (error) return <ErrorState message={error} onRetry={onRetry} className={className} />
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        title={emptyTitle}
+        description={emptyDescription}
+        action={emptyAction}
+        icon={
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <Inbox className="h-5 w-5" aria-hidden />
+          </span>
+        }
+        className={className}
+      />
+    )
+  }
+
 
   return (
-    <div className="relative rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm shadow-sm overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.02] via-transparent to-primary/[0.01]" />
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-
-      {caption && <caption className="sr-only">{caption}</caption>}
-
-      <div className="hidden md:block relative">
-        <table className="w-full" role={selectable ? "grid" : "table"} aria-label={caption || "Data table"}>
-          <thead>
-            <tr className="border-b border-border/40 bg-muted/30">
+    <div className={cn("rounded-lg border border-border bg-card", className)}>
+      {/* Desktop / tablet — real table, sticky header, contained scroll */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full border-collapse text-body">
+          <caption className="sr-only">{caption || emptyTitle}</caption>
+          <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
+            <tr className="border-b border-border">
               {selectable && (
-                <th className="w-12 px-3 py-3.5">
+                <th scope="col" className="w-10 px-3 py-2.5">
                   <input
                     type="checkbox"
                     checked={allSelected}
+                    ref={(el) => {
+                      if (el) el.indeterminate = someSelected
+                    }}
                     onChange={toggleSelectAll}
-                    aria-label="Select all rows"
-                    className="h-4 w-4 rounded border-border accent-primary"
+                    aria-label={allSelected ? "Deselect all rows" : "Select all rows"}
+                    className="h-3.5 w-3.5 cursor-pointer rounded-sm border-border-strong accent-primary"
                   />
                 </th>
               )}
-              {columns.map((col: any) => (
-                <th
-                  key={col.key}
-                  className={`px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground ${col.className ?? ""}`}
-                  aria-sort={col.sortable ? (sortKey === col.key ? (sortDir === "asc" ? "ascending" : sortDir === "desc" ? "descending" : "none") : "none") : undefined}
-                >
-                  {col.sortable ? (
-                    <button
-                      onClick={() => handleSort(col.key)}
-                      className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
-                      aria-label={`Sort by ${col.header}`}
-                    >
-                      {col.header}
-                      {sortKey === col.key && sortDir === "asc" && <ArrowUp className="h-3 w-3" />}
-                      {sortKey === col.key && sortDir === "desc" && <ArrowDown className="h-3 w-3" />}
-                      {sortKey !== col.key && <ArrowUpDown className="h-3 w-3 opacity-40" />}
-                    </button>
-                  ) : (
-                    col.header
-                  )}
+              {columns.map((column) => {
+                const isSorted = sortKey === column.key && sortDir !== null
+                const ariaSort = isSorted ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+                return (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    aria-sort={column.sortable ? ariaSort : undefined}
+                    style={column.width ? { width: column.width } : undefined}
+                    className={cn(
+                      "px-3 py-2.5 text-caption font-semibold uppercase tracking-wide text-muted-foreground",
+                      ALIGN[column.align || "left"],
+                      column.className
+                    )}
+                  >
+                    {column.sortable ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(column.key)}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-sm font-semibold uppercase tracking-wide transition-colors hover:text-foreground",
+                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          isSorted && "text-foreground",
+                          column.align === "right" && "flex-row-reverse"
+                        )}
+                      >
+                        {column.header}
+                        {isSorted ? (
+                          sortDir === "asc" ? (
+                            <ArrowUp className="h-3 w-3" aria-hidden />
+                          ) : (
+                            <ArrowDown className="h-3 w-3" aria-hidden />
+                          )
+                        ) : (
+                          <ChevronsUpDown className="h-3 w-3 opacity-50" aria-hidden />
+                        )}
+                        <span className="sr-only">
+                          {isSorted ? `sorted ${sortDir}ending, activate to change` : "activate to sort"}
+                        </span>
+                      </button>
+                    ) : (
+                      column.header
+                    )}
+                  </th>
+                )
+              })}
+              {rowActions && (
+                <th scope="col" className="w-12 px-3 py-2.5">
+                  <span className="sr-only">Actions</span>
                 </th>
-              ))}
+              )}
             </tr>
           </thead>
+
           <tbody>
-            {sortedData.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-5 py-12 text-center text-sm text-muted-foreground">
-                  {emptyMessage || "No data available"}
-                </td>
-              </tr>
-            ) : (
-              sortedData.map((item, idx) => {
-                const key = keyExtractor(item)
-                const isSelected = selectedKeys?.has(key)
-                return (
-                  <motion.tr
-                    key={key}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.15, delay: Math.min(idx * 0.015, 0.3) }}
-                    className={cn(
-                      "group border-b border-border/30 last:border-0 transition-all duration-150",
-                      onRowClick && "cursor-pointer",
-                      isSelected && "bg-primary/5",
-                      "hover:bg-gradient-to-r hover:from-primary/[0.04] hover:via-primary/[0.02] hover:to-transparent"
-                    )}
-                    onClick={() => onRowClick?.(item)}
-                    aria-selected={isSelected}
-                    role={selectable ? "row" : undefined}
-                    tabIndex={onRowClick ? 0 : undefined}
-                    onKeyDown={(e) => {
-                      if (onRowClick && (e.key === "Enter" || e.key === " ")) {
-                        e.preventDefault()
-                        onRowClick(item)
-                      }
-                    }}
-                  >
-                    {selectable && (
-                      <td className="w-12 px-3 py-3.5" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelect(key)}
-                          aria-label={`Select row ${key}`}
-                          className="h-4 w-4 rounded border-border accent-primary"
-                        />
-                      </td>
-                    )}
-                    {columns.map((col: any) => (
-                      <td key={col.key} className={`px-5 py-3.5 text-sm ${col.className ?? ""}`}>
-                        {col.render(item)}
-                      </td>
-                    ))}
-                  </motion.tr>
-                )
-              })
-            )}
+            {sortedData.map((item) => {
+              const key = keyExtractor(item)
+              const isSelected = selectedKeys?.has(key) ?? false
+              return (
+                <tr
+                  key={key}
+                  className={cn(
+                    "border-b border-border/60 transition-colors last:border-0",
+                    isSelected ? "bg-accent/60" : "hover:bg-muted/40",
+                    onRowClick && "cursor-pointer"
+                  )}
+                  onClick={onRowClick ? () => onRowClick(item) : undefined}
+                >
+                  {selectable && (
+                    <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelect(key)}
+                        aria-label={`Select row ${key}`}
+                        className="h-3.5 w-3.5 cursor-pointer rounded-sm border-border-strong accent-primary"
+                      />
+                    </td>
+                  )}
+                  {columns.map((column, index) => (
+                    <td
+                      key={column.key}
+                      className={cn(
+                        "px-3 align-middle text-foreground",
+                        padY,
+                        ALIGN[column.align || "left"],
+                        column.align === "right" && "tnum",
+                        column.className
+                      )}
+                    >
+                      {onRowClick && index === 0 ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onRowClick(item)
+                          }}
+                          className="rounded-sm text-left font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {column.render(item)}
+                        </button>
+                      ) : (
+                        column.render(item)
+                      )}
+                    </td>
+                  ))}
+                  {rowActions && (
+                    <td className="px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                      {rowActions(item)}
+                    </td>
+                  )}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
 
-      <div className="md:hidden divide-y divide-border/30">
-        {sortedData.length === 0 ? (
-          <div className="px-4 py-12 text-center text-sm text-muted-foreground">
-            {emptyMessage || "No data available"}
-          </div>
-        ) : (
-          sortedData.map((item: any) => {
-            const key = keyExtractor(item)
-            const isExpanded = expandedRows.has(key)
-            return (
-              <div
-                key={key}
-                className={cn(
-                  "relative transition-colors",
-                  onRowClick && "cursor-pointer",
-                  selectedKeys?.has(key) && "bg-primary/5"
-                )}
-                onClick={() => {
-                  if (mobileCardRender) toggleExpand(key)
-                  else onRowClick?.(item)
-                }}
-                role={onRowClick ? "button" : undefined}
-                tabIndex={onRowClick ? 0 : undefined}
-                onKeyDown={(e) => {
-                  if (onRowClick && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault()
-                    onRowClick(item)
-                  }
-                }}
-              >
-                <div className="px-4 py-3 flex items-center justify-between gap-3">
-                  <div className="flex-1 min-w-0 space-y-1">
-                    {visibleColumns.slice(0, 3).map((col: any) => (
-                      <div key={col.key} className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground shrink-0 w-20">{col.mobileLabel || col.header}</span>
-                        <span className="text-sm font-medium truncate">{col.render(item)}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {selectable && (
-                      <input
-                        type="checkbox"
-                        checked={selectedKeys?.has(key)}
-                        onChange={() => toggleSelect(key)}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label={`Select row ${key}`}
-                        className="h-4 w-4 rounded border-border accent-primary"
-                      />
-                    )}
-                    {mobileCardRender && (
-                      <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
-                    )}
-                  </div>
-                </div>
-                <AnimatePresence>
-                  {isExpanded && mobileCardRender && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="px-4 pb-3 border-t border-border/20 pt-2">
-                        {mobileCardRender(item)}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )
-          })
-        )}
-      </div>
 
-      {selectable && selectedKeys && selectedKeys.size > 0 && (
-        <div className="relative border-t bg-muted/30 px-5 py-2.5 flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            {selectedKeys.size} of {data.length} selected
-          </span>
-          <div className="flex items-center gap-2">
+      {/* Mobile — the same data as a card list, readable at 360px */}
+      <ul className="divide-y divide-border md:hidden">
+        {sortedData.map((item) => {
+          const key = keyExtractor(item)
+          const isSelected = selectedKeys?.has(key) ?? false
+          return (
+            <li key={key} className={cn("p-3", isSelected && "bg-accent/50")}>
+              <div className="flex items-start gap-3">
+                {selectable && (
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(key)}
+                    aria-label={`Select row ${key}`}
+                    className="mt-0.5 h-4 w-4 rounded-sm border-border-strong accent-primary"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  {mobileCardRender ? (
+                    <div
+                      className={cn(onRowClick && "cursor-pointer")}
+                      onClick={onRowClick ? () => onRowClick(item) : undefined}
+                    >
+                      {mobileCardRender(item)}
+                    </div>
+                  ) : (
+                    <dl className="space-y-1.5">
+                      {visibleColumns.map((column) => (
+                        <div key={column.key} className="flex items-baseline justify-between gap-3">
+                          <dt className="shrink-0 text-caption text-muted-foreground">
+                            {column.mobileLabel || column.header}
+                          </dt>
+                          <dd className="min-w-0 text-right text-body font-medium">{column.render(item)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {!mobileCardRender && onRowClick && (
+                    <button
+                      type="button"
+                      onClick={() => onRowClick(item)}
+                      className="mt-2 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      View details
+                    </button>
+                  )}
+                </div>
+                {rowActions && <div className="shrink-0">{rowActions(item)}</div>}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      {/* Selection summary + bulk actions */}
+      {selectable && selectedCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-accent/40 px-3 py-2.5 sm:px-4">
+          <p className="text-caption text-muted-foreground">
+            <span className="tnum font-medium text-foreground">{selectedCount}</span> of{" "}
+            <span className="tnum font-medium text-foreground">{data.length}</span> selected
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {bulkActions}
             <button
+              type="button"
               onClick={() => onSelectionChange?.(new Set())}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              className="rounded-sm text-caption font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Clear selection
             </button>

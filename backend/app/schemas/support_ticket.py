@@ -1,33 +1,33 @@
-from pydantic import BaseModel, Field
-from typing import Optional
 from datetime import datetime
+
+from pydantic import BaseModel, Field
 
 
 class SupportTicketCreate(BaseModel):
     subject: str = Field(max_length=500)
-    description: Optional[str] = None
+    description: str | None = None
     priority: str = "Medium"
-    school_id: Optional[str] = None
-    school_name: Optional[str] = None
+    school_id: str | None = None
+    school_name: str | None = None
 
 
 class SupportTicketUpdate(BaseModel):
-    status: Optional[str] = None
-    priority: Optional[str] = None
-    assigned_to: Optional[str] = None
+    status: str | None = None
+    priority: str | None = None
+    assigned_to: str | None = None
 
 
 class SupportTicketResponse(BaseModel):
     id: str
     ticket_number: str
-    school_id: Optional[str] = None
-    school_name: Optional[str] = None
+    school_id: str | None = None
+    school_name: str | None = None
     subject: str
-    description: Optional[str] = None
+    description: str | None = None
     priority: str
     status: str
-    assigned_to: Optional[str] = None
-    assigned_name: Optional[str] = None
+    assigned_to: str | None = None
+    assigned_name: str | None = None
     created_by: str
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None

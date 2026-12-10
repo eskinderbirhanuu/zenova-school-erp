@@ -7,8 +7,9 @@ Create Date: 2026-08-09 14:00:00.000000
 Gap T3: an offline client replays queued bulk-attendance requests with an
 X-Idempotency-Key. The key maps to the stored response so a replay is safe.
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '12ab34cd56ef'
 down_revision = '7c3f5a9b1d2e'

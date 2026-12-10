@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "license-server/**"
+      - ".github/workflows/license-server-ci.yml"
 
 jobs:
   test:
@@ -31,12 +32,20 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest
+          pip install pytest httpx
 
       - name: Run tests
         env:
-          SECRET_KEY: ci-test-secret-key
-          SUPER_ADMIN_EMAIL: admin@test.com
-          SUPER_ADMIN_PASSWORD: testpass123
+          ENVIRONMENT: test
+          SECRET_KEY: ci-test-secret-key-not-for-production
+          SUPER_ADMIN_EMAIL: super@zenova.app
+          SUPER_ADMIN_PASSWORD: dev-admin-pass-change-me
+          HEARTBEAT_SECRET: test-heartbeat-secret
         run: |
-          python -m pytest tests/ -v --tb=short || echo "No tests directory yet"
+          set -euo pipefail
+          test_db_dir=$(mktemp -d)
+          trap 'rm -rf "$test_db_dir"' EXIT
+          export DATABASE_URL="sqlite:///$test_db_dir/license_ci.db"
+          for test_file in tests/test_*.py; do
+            python -m pytest "$test_file" -v --tb=short
+          done

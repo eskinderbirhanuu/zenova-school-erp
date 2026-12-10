@@ -1,9 +1,14 @@
-from datetime import date
-from decimal import Decimal
+from datetime import date, UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.core.exceptions import NotFoundException, BadRequestException
-from app.models.library import BookCategory, Book, BookBorrowing
+
 from app.core.audit import log_audit
+from app.core.exceptions import BadRequestException, NotFoundException
+from app.models.library import Book, BookBorrowing, BookCategory
+from app.models.library_fine import LibraryFine
+
+# Fine policy: Br 2.00 per day overdue (kept in one place for admin configurability).
+FINE_PER_DAY = 2.00
 
 
 def create_category(db: Session, school_id: str, data, user_id: str):
@@ -62,6 +67,17 @@ def borrow_book(db: Session, school_id: str, data, user_id: str):
     book = db.query(Book).filter(Book.id == data.book_id, Book.school_id == school_id).first()
     if not book: raise NotFoundException("Book not found")
     if book.available_quantity < 1: raise BadRequestException("No copies available")
+    # Duplicate-loan guard: the same borrower cannot hold two copies at once.
+    duplicate = db.query(BookBorrowing).filter(
+        BookBorrowing.book_id == data.book_id,
+        BookBorrowing.borrower_type == data.borrower_type,
+        BookBorrowing.borrower_id == data.borrower_id,
+        BookBorrowing.status == "borrowed",
+        BookBorrowing.school_id == school_id,
+        BookBorrowing.deleted_at.is_(None),
+    ).first()
+    if duplicate:
+        raise BadRequestException("This borrower already has an active loan for this book")
     br = BookBorrowing(book_id=data.book_id, borrower_type=data.borrower_type,
                        borrower_id=data.borrower_id, borrow_date=date.today(),
                        due_date=data.due_date, status="borrowed", school_id=school_id, created_by=user_id)
@@ -88,9 +104,49 @@ def return_book(db: Session, borrowing_id: str, user_id: str, school_id: str = N
         q_book = q_book.filter(Book.school_id == school_id)
     book = q_book.first()
     if book: book.available_quantity += 1
-    log_audit(db, user_id, "BOOK_RETURNED", "book_borrowing", borrowing_id, "Book returned", school_id=school_id)
+    # Overdue returns automatically accrue a fine (Br 2.00/day, from the policy constant).
+    days_overdue = (br.return_date - br.due_date).days if br.due_date and br.return_date else 0
+    fine = None
+    if days_overdue > 0:
+        fine = LibraryFine(
+            school_id=school_id or br.school_id,
+            borrowing_id=br.id,
+            member_name=_member_display_name(db, br),
+            book_title=book.title if book else None,
+            days_overdue=days_overdue,
+            amount=round(days_overdue * FINE_PER_DAY, 2),
+            status="unpaid",
+        )
+        db.add(fine)
+        db.flush()
+    log_audit(db, user_id, "BOOK_RETURNED", "book_borrowing", borrowing_id,
+              f"Book returned" + (f" — overdue {days_overdue}d, fine {fine.amount}" if fine else ""),
+              school_id=school_id)
     db.commit()
     return br
+
+
+def _member_display_name(db: Session, br: BookBorrowing) -> str | None:
+    """Resolve a borrower's display name for the fine record."""
+    from app.models.student import Student
+    from app.models.teacher_profile import TeacherProfile
+    from app.models.staff_profile import StaffProfile
+    from app.models.user import User
+    if br.borrower_type == "student":
+        s = db.query(Student).filter(Student.id == br.borrower_id).first()
+        if s:
+            return " ".join(filter(None, [s.first_name, s.middle_name, s.last_name]))
+    if br.borrower_type == "teacher":
+        t = db.query(TeacherProfile).filter(TeacherProfile.id == br.borrower_id).first()
+        if t:
+            u = db.query(User).filter(User.id == t.user_id).first()
+            return u.full_name if u else None
+    if br.borrower_type in ("staff", "employee"):
+        st = db.query(StaffProfile).filter(StaffProfile.id == br.borrower_id).first()
+        if st:
+            u = db.query(User).filter(User.id == st.user_id).first()
+            return u.full_name if u else None
+    return None
 
 
 def get_borrowings(db: Session, school_id: str, status: str = None):

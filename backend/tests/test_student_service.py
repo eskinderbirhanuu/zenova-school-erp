@@ -1,7 +1,7 @@
 """Tests for student service — CRUD, search, transfer, bulk, promote."""
-from unittest.mock import MagicMock, patch, ANY
-from datetime import date, datetime, timezone
-import pytest
+from datetime import date
+from unittest.mock import MagicMock, patch
+
 from app.services import student_service
 
 

@@ -1,23 +1,12 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { Search, Plus, SlidersHorizontal, Download } from "lucide-react"
-import { Input } from "./input"
+import { Download, Plus } from "lucide-react"
 import { Button } from "./button"
-import { DataTable } from "./data-table"
-import { EmptyState } from "./empty-state"
-import { cn } from "@/lib/utils"
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
-
-interface Column<T> {
-  key: string
-  header: string
-  render: (item: T) => ReactNode
-  className?: string
-  sortable?: boolean
-  mobileLabel?: string
-  mobileHidden?: boolean
-}
+import { ListToolbar, SegmentToggle } from "./toolbar"
+import { DataTable, type Column } from "./data-table"
+import { Pagination } from "./pagination"
+import { PageHeader, type Crumb } from "./page-header"
 
 interface GenericListPageProps<T> {
   title: string
@@ -26,7 +15,9 @@ interface GenericListPageProps<T> {
   data: T[]
   keyExtractor: (item: T) => string
   loading?: boolean
+  /** User-safe error message. Leave undefined while the request is in flight. */
   error?: string
+  onRetry?: () => void
   searchPlaceholder?: string
   onSearch?: (query: string) => void
   onRowClick?: (item: T) => void
@@ -34,7 +25,10 @@ interface GenericListPageProps<T> {
   onCreateClick?: () => void
   emptyTitle?: string
   emptyDescription?: string
+  emptyAction?: { label: string; onClick: () => void }
+  /** Extra header buttons. */
   actions?: ReactNode
+  /** Filter controls placed in the toolbar (selects, date ranges, …). */
   extraFilters?: ReactNode
   periods?: { label: string; value: string }[]
   selectedPeriod?: string
@@ -43,174 +37,212 @@ interface GenericListPageProps<T> {
   selectable?: boolean
   selectedKeys?: Set<string>
   onSelectionChange?: (keys: Set<string>) => void
+  bulkActions?: ReactNode
   onExport?: () => void
   caption?: string
+  /** Row count reported by the server; drives the record summary. */
   totalItems?: number
+  breadcrumbs?: Crumb[]
+  dense?: boolean
+  /** Force pagination on/off. Defaults to on for result sets larger than 25. */
+  paginate?: boolean
+  defaultPageSize?: number
+  /** Server-side pagination — supply these when the API already paginates. */
+  serverPagination?: {
+    page: number
+    pageSize: number
+    total: number
+    onPageChange: (page: number) => void
+    onPageSizeChange?: (size: number) => void
+  }
 }
 
+/**
+ * GenericListPage — the canonical list/index page used by every role.
+ *
+ * Composition, top to bottom:
+ *   PageHeader   → where am I, what is this, what can I create/export
+ *   ListToolbar  → search, filters, period switch
+ *   DataTable    → sortable, responsive, with mobile card fallback
+ *   Pagination   → windowed pages + rows-per-page
+ *
+ * ERP users scan, filter, then act — so the data starts immediately below the
+ * title. Decorative hero panels only push records below the fold.
+ */
 export function GenericListPage<T>({
-  title, description, columns, data, keyExtractor,
-  loading, error, searchPlaceholder = "Search...",
-  onSearch, onRowClick,
-  onCreateLabel, onCreateClick,
-  emptyTitle, emptyDescription, actions, extraFilters,
-  periods, selectedPeriod, onPeriodChange,
-  mobileCardRender, selectable, selectedKeys, onSelectionChange,
-  onExport, caption, totalItems,
+  title,
+  description,
+  columns,
+  data,
+  keyExtractor,
+  loading,
+  error,
+  onRetry,
+  searchPlaceholder = "Search…",
+  onSearch,
+  onRowClick,
+  onCreateLabel,
+  onCreateClick,
+  emptyTitle,
+  emptyDescription,
+  emptyAction,
+  actions,
+  extraFilters,
+  periods,
+  selectedPeriod,
+  onPeriodChange,
+  mobileCardRender,
+  selectable,
+  selectedKeys,
+  onSelectionChange,
+  bulkActions,
+  onExport,
+  caption,
+  totalItems,
+  breadcrumbs,
+  dense,
+  paginate,
+  defaultPageSize = 25,
+  serverPagination,
 }: GenericListPageProps<T>) {
   const [searchInput, setSearchInput] = useState("")
-  const [showFilters, setShowFilters] = useState(false)
-  const prefersReducedMotion = useReducedMotion()
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(defaultPageSize)
 
-  const handleSearch = (val: string) => {
-    setSearchInput(val)
-    onSearch?.(val)
+  const isServerPaginated = Boolean(serverPagination)
+  const shouldPaginate = paginate ?? (!isServerPaginated && data.length > 25)
+
+  const currentPage = isServerPaginated ? serverPagination!.page : page
+  const currentPageSize = isServerPaginated ? serverPagination!.pageSize : pageSize
+  const total = isServerPaginated ? serverPagination!.total : (totalItems ?? data.length)
+
+  const visibleData =
+    shouldPaginate && !isServerPaginated
+      ? data.slice((currentPage - 1) * currentPageSize, currentPage * currentPageSize)
+      : data
+
+  const handleSearch = (value: string) => {
+    setSearchInput(value)
+    if (!isServerPaginated) setPage(1)
+    onSearch?.(value)
   }
 
-  const animationProps = prefersReducedMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: -8 } as const,
-        animate: { opacity: 1, y: 0 } as const,
-        transition: { duration: 0.4, ease: "easeOut" as const },
-      }
+  const handlePageChange = (next: number) => {
+    if (isServerPaginated) serverPagination!.onPageChange(next)
+    else setPage(next)
+  }
+
+  const handlePageSizeChange = (size: number) => {
+    if (isServerPaginated) serverPagination!.onPageSizeChange?.(size)
+    else {
+      setPageSize(size)
+      setPage(1)
+    }
+  }
+
+  const showPagination = shouldPaginate && !loading && !error && data.length > 0
+
 
   return (
     <div className="space-y-5">
-      <motion.div
-        {...animationProps}
-        className="relative rounded-2xl border border-border/40 bg-gradient-to-br from-background via-background to-primary/5 p-4 sm:p-6 shadow-sm overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--primary)/3%,transparent_60%)] pointer-events-none" />
-        <div className="relative flex items-start justify-between gap-4 flex-wrap">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
-            {totalItems != null && (
-              <p className="text-xs text-muted-foreground">{totalItems} items</p>
-            )}
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
+      <PageHeader
+        title={title}
+        description={description}
+        breadcrumbs={breadcrumbs}
+        meta={
+          totalItems != null && !loading && !error ? (
+            <p className="tnum text-caption text-muted-foreground">
+              {totalItems.toLocaleString()} {totalItems === 1 ? "record" : "records"}
+            </p>
+          ) : null
+        }
+        actions={
+          <>
             {actions}
             {onExport && (
-              <Button variant="outline" size="sm" onClick={onExport} className="gap-1.5">
-                <Download className="h-3.5 w-3.5" />
+              <Button variant="outline" size="sm" onClick={onExport}>
+                <Download aria-hidden />
                 <span className="hidden sm:inline">Export</span>
-              </Button>
-            )}
-            {extraFilters && (
-              <Button variant="outline" size="sm" onClick={() => setShowFilters((f) => !f)} className="gap-1.5 sm:hidden">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filters
+                <span className="sr-only sm:hidden">Export {title}</span>
               </Button>
             )}
             {onCreateClick && (
-              <Button onClick={onCreateClick} className="shadow-md shadow-primary/20" size="sm">
-                <Plus className="mr-1.5 h-4 w-4" />{onCreateLabel || "Create"}
+              <Button size="sm" onClick={onCreateClick}>
+                <Plus aria-hidden />
+                {onCreateLabel || "New"}
               </Button>
             )}
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        <div className="relative mt-4 flex flex-wrap items-center gap-3">
-          {onSearch && (
-            <div className="relative group max-w-md flex-1 min-w-[200px]">
-              <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary/20 via-primary/10 to-transparent blur-xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-300" />
-              <div className="relative flex items-center">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                <Input
-                  className="pl-10 pr-4 h-10 bg-background/80 backdrop-blur-sm border-border/60 rounded-xl shadow-sm
-                    focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all duration-200
-                    placeholder:text-muted-foreground/60"
-                  placeholder={searchPlaceholder}
-                  value={searchInput}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  aria-label={`Search ${title}`}
-                />
-              </div>
-            </div>
-          )}
-
-          {periods && onPeriodChange && (
-            <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-muted/30 p-0.5" role="radiogroup" aria-label="Select time period">
-              {periods.map((p: any) => (
-                <button
-                  key={p.value}
-                  role="radio"
-                  aria-checked={selectedPeriod === p.value}
-                  onClick={() => onPeriodChange(p.value)}
-                  className={cn(
-                    "px-3 py-1.5 text-xs font-medium rounded-md transition-colors",
-                    selectedPeriod === p.value
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {extraFilters && (
-            <div className={cn("flex items-center gap-2 flex-wrap", !showFilters && "hidden sm:flex")}>
+      <section className="overflow-hidden rounded-lg border border-border bg-card shadow-xs" aria-label={title}>
+        <ListToolbar
+          search={
+            onSearch
+              ? {
+                  value: searchInput,
+                  onChange: handleSearch,
+                  placeholder: searchPlaceholder,
+                  label: `Search ${title}`,
+                }
+              : undefined
+          }
+          filters={
+            <>
               {extraFilters}
-            </div>
-          )}
-        </div>
-      </motion.div>
+              {periods && onPeriodChange && selectedPeriod && (
+                <SegmentToggle
+                  label="Time period"
+                  value={selectedPeriod}
+                  onChange={onPeriodChange}
+                  options={periods.map((p) => ({ label: p.label, value: p.value }))}
+                  size="sm"
+                />
+              )}
+            </>
+          }
+        />
 
-      <AnimatePresence mode="wait">
-        {loading ? (
-          <motion.div
-            key="loading"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="space-y-3"
-          >
-            {[1, 2, 3].map((i: any) => (
-              <div key={i} className="h-14 rounded-xl bg-muted/40 animate-pulse" />
-            ))}
-          </motion.div>
-        ) : error ? (
-          <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <EmptyState variant="error" title="Error" description={error} />
-          </motion.div>
-        ) : data.length === 0 ? (
-          <motion.div
-            key="empty"
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3 }}
-          >
-            <EmptyState
-              title={emptyTitle || "No items found"}
-              description={emptyDescription}
-              action={onCreateClick ? { label: onCreateLabel || "Create", onClick: onCreateClick } : undefined}
-            />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="data"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.05 }}
-          >
-            <DataTable
-              columns={columns}
-              data={data}
-              keyExtractor={keyExtractor}
-              onRowClick={onRowClick}
-              selectable={selectable}
-              selectedKeys={selectedKeys}
-              onSelectionChange={onSelectionChange}
-              mobileCardRender={mobileCardRender}
-              caption={caption || title}
-            />
-          </motion.div>
+        <DataTable
+          columns={columns}
+          data={visibleData}
+          keyExtractor={keyExtractor}
+          onRowClick={onRowClick}
+          selectable={selectable}
+          selectedKeys={selectedKeys}
+          onSelectionChange={onSelectionChange}
+          bulkActions={bulkActions}
+          mobileCardRender={mobileCardRender}
+          caption={caption || title}
+          dense={dense}
+          loading={loading}
+          error={error}
+          onRetry={onRetry}
+          emptyTitle={emptyTitle || `No ${title.toLowerCase()} yet`}
+          emptyDescription={
+            emptyDescription ||
+            (onCreateClick
+              ? "Create the first record to get started, or clear your filters to widen the search."
+              : "Clear your filters to widen the search, or check back once records exist.")
+          }
+          emptyAction={
+            emptyAction ?? (onCreateClick ? { label: onCreateLabel || "Create", onClick: onCreateClick } : undefined)
+          }
+          className="rounded-none border-0 shadow-none"
+        />
+
+        {showPagination && (
+          <Pagination
+            page={currentPage}
+            pageSize={currentPageSize}
+            total={total}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            itemLabel="records"
+          />
         )}
-      </AnimatePresence>
+      </section>
     </div>
   )
 }

@@ -1,26 +1,27 @@
+from datetime import UTC, datetime
+
+from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, Depends, Request
+from sqlalchemy import extract, func
 from sqlalchemy.orm import Session
-from sqlalchemy import func, extract
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
 from app.core.cache import get_cached_or_compute
-from app.models.server import ServerIdentity, ServerRole
-from app.models.user import User
-from app.models.student import Student
-from app.models.staff_profile import StaffProfile
-from app.models.branch import Branch
-from app.models.school import School
+from app.database import get_db
 from app.models.academic_year import AcademicYear
 from app.models.audit_log import AuditLog
+from app.models.branch import Branch
 from app.models.event import Event
-from app.models.teacher_profile import TeacherProfile
-from app.models.parent import Parent
 from app.models.invoice import Invoice
-from app.models.payment import Payment
 from app.models.license import License, LicenseStatus
-from datetime import datetime, timezone
-from dateutil.relativedelta import relativedelta
-from collections import OrderedDict
+from app.models.parent import Parent
+from app.models.payment import Payment
+from app.models.school import School
+from app.models.server import ServerIdentity
+from app.models.staff_profile import StaffProfile
+from app.models.student import Student
+from app.models.teacher_profile import TeacherProfile
+from app.models.user import User
 from app.services import analytics_service
 
 router = APIRouter(tags=["dashboard"])
@@ -74,7 +75,7 @@ def _count_branches(db: Session, school_id: int | None, is_super: bool) -> int:
 
 
 def _count_events(db: Session, school_id: int | None, is_super: bool) -> int:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     q = db.query(func.count(Event.id)).filter(Event.event_date >= now)
     if not is_super:
         q = q.filter(Event.school_id == school_id)
@@ -131,7 +132,7 @@ def _compute_dashboard_overview(db: Session, current_user: User):
         ).first()
 
     alerts = []
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     thirty_days = now_utc + relativedelta(days=30)
 
     lic_filter = [License.valid_until.between(now_utc, thirty_days), License.status == LicenseStatus.ACTIVE]
@@ -212,7 +213,7 @@ def dashboard_trends(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     month_labels = []
     for i in range(months - 1, -1, -1):
         d = now - relativedelta(months=i)

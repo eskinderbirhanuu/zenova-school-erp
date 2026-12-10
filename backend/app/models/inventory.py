@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, DECIMAL, Text, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, String, Text
+
 from app.database import Base
 
 
@@ -11,7 +13,7 @@ class InventoryCategory(Base):
     name = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -28,8 +30,8 @@ class InventoryItem(Base):
     min_quantity = Column(DECIMAL(15, 2), default=0.00)
     unit_price = Column(DECIMAL(15, 2), default=0.00)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -44,7 +46,7 @@ class StockMovement(Base):
     notes = Column(Text, nullable=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
     created_by = Column(String(36), ForeignKey("users.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -58,5 +60,5 @@ class Supplier(Base):
     email = Column(String(255), nullable=True)
     address = Column(Text, nullable=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

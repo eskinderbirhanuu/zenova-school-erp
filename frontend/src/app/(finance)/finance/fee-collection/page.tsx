@@ -1,0 +1,198 @@
+"use client"
+
+import { useMemo } from "react"
+import { PageHeader } from "@/components/ui/page-header"
+import { SectionHeader } from "@/components/ui/section-header"
+import { KPICard } from "@/components/ui/kpi-card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { useInvoices, useStudents } from "@/hooks/queries"
+import { AlertTriangle, Coins, PiggyBank, TrendingUp, Wallet } from "lucide-react"
+import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
+import { formatCurrency, toNumber } from "@/lib/currency"
+import { formatDualDate } from "@/lib/ethiopian-date"
+import type { Invoice, Student } from "@/types/api"
+
+const LIMIT = 200
+const UNASSIGNED = "Unassigned"
+
+interface GradeRow {
+  grade: string
+  invoices: number
+  invoiced: number
+  collected: number
+  outstanding: number
+  rate: number
+}
+
+/**
+ * Fee collection by grade. Invoices are aggregated client-side over the most
+ * recent page of records, and the page SAYS SO (plus warns when the page is
+ * full) rather than presenting partial figures as institution-wide totals — an
+ * exact report needs the GET /finance/analytics/collection aggregate endpoint.
+ */
+export default function FeeCollectionPage() {
+  const { data: invoices, isLoading: loadingInvoices } = useInvoices({ limit: LIMIT } as Record<string, unknown>)
+  const { data: students, isLoading: loadingStudents } = useStudents({ limit: LIMIT } as Record<string, unknown>)
+
+  const isLoading = loadingInvoices || loadingStudents
+  const invoiceList = (invoices ?? []) as Invoice[]
+  const studentList = (students ?? []) as Student[]
+  const mayBeTruncated = invoiceList.length >= LIMIT || studentList.length >= LIMIT
+
+  const { rows, totals } = useMemo(() => {
+    const gradeByStudent = new Map<string, string>()
+    for (const s of studentList) gradeByStudent.set(s.id, s.grade_name || UNASSIGNED)
+
+    const map = new Map<string, GradeRow>()
+    let invoiced = 0
+    let collected = 0
+
+    for (const inv of invoiceList) {
+      const grade = (inv.student_id && gradeByStudent.get(inv.student_id)) || UNASSIGNED
+      const total = toNumber(inv.total_amount ?? inv.amount)
+      const paid = toNumber(inv.paid_amount)
+      invoiced += total
+      collected += paid
+
+      const row = map.get(grade) ?? { grade, invoices: 0, invoiced: 0, collected: 0, outstanding: 0, rate: 0 }
+      row.invoices += 1
+      row.invoiced += total
+      row.collected += paid
+      map.set(grade, row)
+    }
+
+    const rows = [...map.values()]
+      .map((r) => ({ ...r, outstanding: r.invoiced - r.collected, rate: r.invoiced > 0 ? (r.collected / r.invoiced) * 100 : 0 }))
+      .sort((a, b) => b.invoiced - a.invoiced)
+
+    return {
+      rows,
+      totals: {
+        invoiced,
+        collected,
+        outstanding: invoiced - collected,
+        rate: invoiced > 0 ? (collected / invoiced) * 100 : 0,
+      },
+    }
+  }, [invoiceList, studentList])
+
+  return (
+    <div className="space-y-8">
+      <FadeInUp>
+        <PageHeader
+          title="Fee Collection"
+          description="Invoiced, collected and outstanding fees by grade."
+        />
+      </FadeInUp>
+
+      <StaggerContainer>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <StaggerItem>
+            <KPICard title="Invoiced" value={isLoading ? "—" : formatCurrency(totals.invoiced)} icon={Coins} />
+          </StaggerItem>
+          <StaggerItem>
+            <KPICard title="Collected" value={isLoading ? "—" : formatCurrency(totals.collected)} icon={PiggyBank} iconColor="text-success" />
+          </StaggerItem>
+          <StaggerItem>
+            <KPICard title="Outstanding" value={isLoading ? "—" : formatCurrency(totals.outstanding)} icon={Wallet} iconColor="text-destructive" />
+          </StaggerItem>
+          <StaggerItem>
+            <KPICard title="Collection Rate" value={isLoading ? "—" : `${totals.rate.toFixed(1)}%`} icon={TrendingUp} />
+          </StaggerItem>
+        </div>
+      </StaggerContainer>
+
+      <FadeInUp delay={0.15}>
+        <SectionHeader title="By Grade" description={`As of ${formatDualDate(new Date())}`} />
+      </FadeInUp>
+
+      <FadeInUp delay={0.2}>
+        <Card shadow="colored">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Coins className="h-4 w-4 text-primary" /> Collection by Grade
+            </CardTitle>
+            <CardDescription>
+              Aggregated from the {invoiceList.length} most recently loaded invoice{invoiceList.length !== 1 ? "s" : ""}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {mayBeTruncated && (
+              <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 p-4">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+                <p className="text-xs text-muted-foreground">
+                  The fetch hit its {LIMIT}-record limit, so these figures may be partial. An exact,
+                  server-side collection report needs the <code>GET /finance/analytics/collection</code> aggregate.
+                </p>
+              </div>
+            )}
+
+            {isLoading ? (
+              <div className="space-y-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-12 animate-pulse rounded-lg bg-muted/40" />
+                ))}
+              </div>
+            ) : rows.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No invoices yet — collection figures appear once fees are billed.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm" aria-label="Fee collection by grade">
+                  <thead>
+                    <tr className="border-b border-border/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                      <th scope="col" className="py-2 pr-4 font-medium">Grade</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">Invoices</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">Invoiced</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">Collected</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">Outstanding</th>
+                      <th scope="col" className="py-2 text-right font-medium">Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.grade} className="border-b border-border/30 last:border-0">
+                        <td className="py-2.5 pr-4 font-medium">{r.grade}</td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums">{r.invoices}</td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums">{formatCurrency(r.invoiced)}</td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums text-success">{formatCurrency(r.collected)}</td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums text-destructive">{formatCurrency(r.outstanding)}</td>
+                        <td className="py-2.5 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <div
+                              className="h-2 w-16 overflow-hidden rounded-full bg-muted/40"
+                              role="meter"
+                              aria-valuenow={Math.round(r.rate)}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${r.grade} collection rate`}
+                            >
+                              <div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, Math.max(0, r.rate))}%` }} />
+              
+                            </div>
+                            <span className="w-12 tabular-nums">{r.rate.toFixed(1)}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-border/60 font-semibold">
+                      <td className="py-2.5 pr-4">Total</td>
+                      <td className="py-2.5 pr-4 text-right tabular-nums">{invoiceList.length}</td>
+                      <td className="py-2.5 pr-4 text-right tabular-nums">{formatCurrency(totals.invoiced)}</td>
+                      <td className="py-2.5 pr-4 text-right tabular-nums text-success">{formatCurrency(totals.collected)}</td>
+                      <td className="py-2.5 pr-4 text-right tabular-nums text-destructive">{formatCurrency(totals.outstanding)}</td>
+                      <td className="py-2.5 text-right tabular-nums">{totals.rate.toFixed(1)}%</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </FadeInUp>
+    </div>
+  )
+}

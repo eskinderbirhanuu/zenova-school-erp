@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app.models.currency import Currency
 
 DEFAULT_CURRENCIES = [

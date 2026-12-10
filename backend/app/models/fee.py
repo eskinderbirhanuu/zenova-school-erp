@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, Boolean, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Boolean, Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -12,7 +14,7 @@ class FeeType(Base):
     frequency = Column(String(20), nullable=False)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
     account_id = Column(String(36), ForeignKey("accounts.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -25,7 +27,7 @@ class FeeStructure(Base):
     class_id = Column(String(36), ForeignKey("classes.id"), nullable=True)
     amount = Column(DECIMAL(15, 2), nullable=False)
     due_date = Column(String(100), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -39,5 +41,5 @@ class FeeAssignment(Base):
     academic_year_id = Column(String(36), ForeignKey("academic_years.id"), nullable=False)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
     is_waived = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

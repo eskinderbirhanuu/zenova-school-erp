@@ -1,0 +1,18 @@
+{
+  "counts": {
+    "raw-hex": 0,
+    "literal-font-size": 0,
+    "off-scale-spacing": 0,
+    "pressable-label": 0,
+    "pressable-role": 0,
+    "pressable-state": 0,
+    "input-label": 0,
+    "emoji-icon": 0,
+    "gradient-surface": 0,
+    "unmapped-color": 0,
+    "unvirtualised-list": 0,
+    "motion-not-reduced": 0,
+    "hardcoded-copy": 0
+  },
+  "total": 0
+}

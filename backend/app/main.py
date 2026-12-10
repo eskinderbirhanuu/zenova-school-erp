@@ -1,26 +1,27 @@
 import hmac
 import os
 import threading
+
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-from app.api.v1.router import router as v1_router
-from app.database import Base, engine, SessionLocal
-from app.config import settings
-from app.core.exceptions import AppException
-from app.core.error_codes import ErrorCode
-from app.core.constants import CSRF_EXEMPT_PATHS, CSRF_EXEMPT_PREFIXES
-from app.core.rate_limit_middleware import RateLimitMiddleware
-from app.core.upload_limit_middleware import UploadLimitMiddleware
-from app.core.logging_config import configure_logging
+
 from app.api.v1.endpoints.metrics import MetricsMiddleware
-from app.core.request_logging_middleware import RequestLoggingMiddleware
+from app.api.v1.router import router as v1_router
+from app.config import settings
+from app.core.constants import CSRF_EXEMPT_PATHS, CSRF_EXEMPT_PREFIXES
+from app.core.error_codes import ErrorCode
+from app.core.exceptions import AppException
+from app.core.logging_config import configure_logging
+from app.core.rate_limit_middleware import RateLimitMiddleware
 from app.core.request_id_middleware import RequestIDMiddleware, get_request_id
-from app.core.tenant import set_tenant_context, clear_tenant_context
+from app.core.request_logging_middleware import RequestLoggingMiddleware
+from app.core.tenant import clear_tenant_context, set_tenant_context
+from app.core.upload_limit_middleware import UploadLimitMiddleware
+from app.database import SessionLocal
 
 logger = configure_logging(settings.environment)
 
@@ -37,13 +38,28 @@ ALLOWED_ORIGINS = [
 ]
 if os.getenv("ALLOWED_ORIGINS"):
     ALLOWED_ORIGINS.extend(os.getenv("ALLOWED_ORIGINS").split(","))
+elif settings.allowed_origins:
+    # Local/dev runs without a compose-provided env var: honor the .env-backed
+    # Settings value so extra dev origins (e.g. http://localhost:51772) work.
+    ALLOWED_ORIGINS.extend(
+        o.strip() for o in settings.allowed_origins.split(",") if o.strip()
+    )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    # Next.js dev server binds a random free port on every start (51772,
+    # 52500, ...), so an explicit per-port allow-list keeps breaking. Allow any
+    # localhost port in non-production; CSRF middleware still guards mutations.
+    allow_origin_regex=(
+        None if os.getenv("ENVIRONMENT") == "production"
+        else r"^https?://(localhost|127\.0\.0\.1):\d+$"
+    ),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-CSRF-Token", "X-Zenova-Build"],
+    # Frontend reads X-Total-Count for real totals; without this it is invisible cross-origin.
+    expose_headers=["X-Total-Count"],
 )
 
 
@@ -127,11 +143,11 @@ class TenantMiddleware(BaseHTTPMiddleware):
                     auth_header = request.headers.get("Authorization", "")
                     if auth_header.startswith("Bearer "):
                         token = auth_header[7:]
-                
+
                 if token:
-                    from app.services.auth_service import decode_token, get_user_by_id
                     from app.database import SessionLocal
-                    
+                    from app.services.auth_service import decode_token, get_user_by_id
+
                     payload = decode_token(token)
                     if payload and payload.get("type") == "access":
                         user_id = payload.get("sub")
@@ -150,7 +166,7 @@ class TenantMiddleware(BaseHTTPMiddleware):
             except Exception:
                 # Don't fail the request if tenant context setup fails
                 pass
-        
+
         try:
             response = await call_next(request)
             return response
@@ -227,16 +243,15 @@ async def global_exception_handler(request: Request, exc: Exception):
     In non-development environments, returns a generic 500
     with a sanitized message and logs the full traceback server-side.
     """
-    import traceback
     rid = get_request_id()
-    
+
     # Always log the full exception
     logger.error("Unhandled exception: %s", exc, exc_info=True)
-    
+
     # In dev/debug mode, allow the default behavior (shows stack trace)
     if settings.environment in ("development", "dev", "local"):
         raise exc
-    
+
     # In all other environments, return a sanitized 500
     return JSONResponse(
         status_code=500,
@@ -271,6 +286,17 @@ def startup():
     for origin in ALLOWED_ORIGINS:
         if origin == "*":
             raise RuntimeError("ALLOWED_ORIGINS must not contain wildcard '*'")
+    # ZEN-007: TRUSTED_NETWORKS now actually restricts writes. Behind a reverse
+    # proxy every request arrives from the proxy's address, so without
+    # TRUSTED_PROXIES the school would see all mutations refused. Say so loudly
+    # at boot instead of letting them discover it in production.
+    if settings.trusted_networks and not settings.trusted_proxies:
+        logger.warning(
+            "TRUSTED_NETWORKS=%s is set but TRUSTED_PROXIES is empty: behind a "
+            "reverse proxy every write will be refused as off-network. Add the "
+            "proxy address(es) to TRUSTED_PROXIES.",
+            settings.trusted_networks,
+        )
     try:
         from app.services.license_validator import validate_lic_file
         status = validate_lic_file()
@@ -289,6 +315,27 @@ def startup():
             logger.info("License validated via .lic file: %s", status.message)
     except Exception as e:
         logger.warning("License validation skipped (first run?): %s", e)
+
+    # Capture the uvicorn event loop so sync endpoints (threadpool threads)
+    # can schedule WebSocket pushes back onto the loop (health-flip alerts).
+    try:
+        import asyncio as _asyncio
+
+        from app.services.health_alert_service import set_main_loop
+        set_main_loop(_asyncio.get_running_loop())
+    except Exception:
+        logger.warning("Could not capture main event loop for WS pushes", exc_info=True)
+
+    # Announce this server to the Control Center once at boot so the operator's
+    # fleet view reflects the deployment without waiting for the first hourly
+    # heartbeat. Best-effort: never blocks or fails startup.
+    try:
+        from app.services.control_center_service import report_to_control_center
+
+        if report_to_control_center(trigger="startup", force=True):
+            logger.info("Reported startup heartbeat to the Control Center")
+    except Exception:
+        logger.debug("Control Center startup report skipped", exc_info=True)
 
     _start_sync_worker()
     from app.core.scheduler import start_scheduler

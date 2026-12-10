@@ -1,15 +1,17 @@
-import uuid
-import secrets
 import json
-from base64 import b64encode, b64decode, urlsafe_b64encode, urlsafe_b64decode
-from datetime import datetime, timezone
-from sqlalchemy.orm import Session
-from app.models.qr_code import QRCode
-from app.core.audit import log_audit
-from app.config import settings
+import secrets
+import uuid
+from base64 import b64decode, urlsafe_b64decode, urlsafe_b64encode
+from datetime import UTC, datetime
+
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from cryptography.hazmat.primitives import hashes
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.core.audit import log_audit
+from app.models.qr_code import QRCode
 
 
 def _get_qr_encryption_key() -> bytes:
@@ -27,7 +29,7 @@ def _generate_encrypted_token(reference_type: str, reference_id: str) -> str:
         "type": reference_type,
         "id": reference_id,
         "nonce": secrets.token_hex(8),
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
     }).encode()
     key = _get_qr_encryption_key()
     aesgcm = AESGCM(key)
@@ -90,15 +92,23 @@ def generate_qr(
     return qr
 
 
-def validate_qr(db: Session, qr_uuid: str) -> dict:
-    qr = db.query(QRCode).filter(QRCode.uuid == qr_uuid).first()
+def validate_qr(db: Session, qr_uuid: str, school_id: str | None) -> dict:
+    if not school_id:
+        return {"valid": False, "message": "QR code not found"}
+
+    qr = db.query(QRCode).filter(
+        QRCode.uuid == qr_uuid,
+        QRCode.school_id == school_id,
+    ).first()
     if not qr:
         return {"valid": False, "message": "QR code not found"}
 
     if not qr.is_active:
         return {"valid": False, "message": "QR code is deactivated"}
 
-    if qr.expires_at and qr.expires_at < datetime.now(timezone.utc):
+    from app.core.timeutils import is_past
+
+    if is_past(qr.expires_at):
         return {"valid": False, "message": "QR code has expired"}
 
     return {

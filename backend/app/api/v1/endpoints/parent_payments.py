@@ -1,40 +1,36 @@
 """Parent Payment API Endpoints."""
-import json
 import logging
 from decimal import Decimal
-from typing import Optional, List
+
 logger = logging.getLogger(__name__)
-from fastapi import APIRouter, Depends, HTTPException, status, Request, BackgroundTasks, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.database import get_db
 from app.api.v1.deps import get_current_user
-from app.models.user import User
+from app.config import settings
+from app.core.payment_gateway import PaymentGatewayFactory
+from app.database import get_db
+from app.models.invoice import Invoice
 from app.models.parent import Parent
 from app.models.parent_student_link import ParentStudentLink
-from app.models.student import Student
-from app.models.invoice import Invoice
 from app.models.payment import Payment
-from app.models.receipt import Receipt
 from app.models.payment_session import PaymentSession
-from app.models.refund import Refund
+from app.models.receipt import Receipt
+from app.models.student import Student
+from app.models.user import User
 from app.services.parent_payment_service import (
-    get_parent_dashboard,
-    get_parent_children_invoices,
-    create_payment_session,
-    process_chapa_payment,
-    request_refund,
-    approve_refund,
-    process_refund,
-    get_receipt_by_id,
     PaymentError,
+    approve_refund,
+    create_payment_session,
+    get_parent_children_invoices,
+    get_parent_dashboard,
+    get_receipt_by_id,
+    process_chapa_payment,
+    process_refund,
+    request_refund,
 )
-from app.core.payment_gateway import PaymentGatewayFactory, ChapaPaymentGateway
 from app.services.receipt_service import generate_receipt_pdf
-from app.core.audit import log_audit
-from app.config import settings
 
 router = APIRouter(tags=["parent-payments"])
 
@@ -74,7 +70,7 @@ def create_payment_session_endpoint(
     student_id: str,
     amount: Decimal,
     payment_method: str,
-    invoice_id: Optional[str] = None,
+    invoice_id: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -163,6 +159,81 @@ def initialize_chapa_payment(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/parent-payments/session/{session_id}")
+def get_payment_session_status(
+    session_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Status of one payment session, for the gateway return pages.
+
+    The gateway redirects the parent back to /parent/payment/success (or
+    /failed) with ?session=<id>, and the receipt is written asynchronously by
+    the webhook — so those pages poll this endpoint until receipt_id appears.
+    Only the parent who owns the session can read it.
+    """
+    from app.services.parent_service import get_parent_for_user
+
+    parent = get_parent_for_user(db, current_user.id, current_user.school_id)
+    if not parent:
+        raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
+
+    session = db.query(PaymentSession).filter(
+        PaymentSession.session_id == session_id,
+        PaymentSession.parent_id == parent.id,
+        PaymentSession.school_id == current_user.school_id,
+    ).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Payment session not found")
+
+    student = db.query(Student).filter(Student.id == session.student_id).first()
+    invoice = None
+    if session.invoice_id:
+        invoice = db.query(Invoice).filter(Invoice.id == session.invoice_id).first()
+
+    # The webhook records the gateway reference on the Payment; initialize
+    # stored that same reference on the session, so it is the stable link
+    # between a session and its asynchronously created payment/receipt.
+    payment = None
+    if session.gateway_reference:
+        payment = db.query(Payment).filter(
+            Payment.reference == session.gateway_reference,
+            Payment.school_id == session.school_id,
+        ).first()
+    receipt = None
+    if payment is not None:
+        receipt = db.query(Receipt).filter(Receipt.payment_id == payment.id).first()
+
+    error_message = session.webhook_last_error
+    if not error_message and session.status == "failed":
+        error_message = "The payment was declined by the payment provider."
+
+    student_name = None
+    if student is not None:
+        student_name = " ".join(
+            part for part in (student.first_name, student.middle_name, student.last_name) if part
+        )
+
+    return {
+        "session_id": session.session_id,
+        "status": session.status,
+        "amount": float(session.amount),
+        "currency": session.currency or "ETB",
+        "payment_method": session.payment_method,
+        "gateway": session.gateway,
+        "gateway_reference": session.gateway_reference,
+        "student_id": session.student_id,
+        "student_name": student_name,
+        "invoice_id": session.invoice_id,
+        "invoice_number": invoice.invoice_number if invoice else None,
+        "receipt_id": receipt.id if receipt else None,
+        "receipt_number": receipt.receipt_number if receipt else None,
+        "error_message": error_message,
+        "expires_at": session.expires_at.isoformat() if session.expires_at else None,
+        "created_at": session.created_at.isoformat() if session.created_at else None,
+    }
+
+
 @router.post("/parent-payments/chapa/webhook")
 async def chapa_webhook_handler(
     request: Request,
@@ -185,10 +256,34 @@ async def chapa_webhook_handler(
 
     try:
         if status == "success":
+            from decimal import Decimal as _Decimal
             from app.models.payment_session import PaymentSession
             ps = db.query(PaymentSession).filter(PaymentSession.session_id == tx_ref).first()
             verification = gateway.verify_transaction(tx_ref)
             if verification.success:
+                # Amount binding against the *provider-verified* values: the
+                # verified amount must match what the session was created
+                # for, and the verified reference must not belong to a
+                # different session. (Amount currency is ETB by construction
+                # — see create_payment_session.)
+                verified_amount = verification.raw.get("data", {}).get("amount")
+                if ps is not None and verified_amount is not None:
+                    try:
+                        if _Decimal(str(verified_amount)) != _Decimal(str(ps.amount)):
+                            raise HTTPException(
+                                status_code=400,
+                                detail=(f"Verified amount {verified_amount} does not match "
+                                        f"the session amount {ps.amount}"))
+                    except ValueError:
+                        raise HTTPException(status_code=400, detail="Verified amount is not numeric")
+                verified_ref = verification.raw.get("data", {}).get("reference")
+                if ps is not None and verified_ref:
+                    existing_ref = db.query(Payment).filter(
+                        Payment.reference == verified_ref,
+                        Payment.school_id == ps.school_id,
+                    ).first()
+                    if existing_ref:
+                        raise HTTPException(status_code=400, detail="Payment already processed")
                 payment = process_chapa_payment(db, tx_ref, data)
 
                 background_tasks.add_task(
@@ -323,7 +418,7 @@ def approve_refund_endpoint(
     current_user: User = Depends(get_current_user),
 ):
     """Approve a refund request (Admin only)."""
-    from app.core.permissions import has_permission, Permission
+    from app.core.permissions import Permission, has_permission
     if not has_permission(current_user, Permission.FINANCE_ENTRY):
         raise HTTPException(status_code=403, detail="Finance permission required")
     try:
@@ -344,7 +439,7 @@ def process_refund_endpoint(
     current_user: User = Depends(get_current_user),
 ):
     """Process an approved refund (Finance only)."""
-    from app.core.permissions import has_permission, Permission
+    from app.core.permissions import Permission, has_permission
     if not has_permission(current_user, Permission.FINANCE_ENTRY):
         raise HTTPException(status_code=403, detail="Finance permission required")
     try:

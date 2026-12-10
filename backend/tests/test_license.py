@@ -1,10 +1,11 @@
 """Tests for license management — verify, create, activate, status."""
-import json
 import base64
-from unittest.mock import MagicMock, patch, ANY
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock, patch
+
 import pytest
-from app.models.license import License, LicenseType, LicenseStatus
+
+from app.models.license import License, LicenseStatus, LicenseType
 
 LEGACY_KEY = "ZNV-AAAA-AAAA-AAAA-AAAA"
 
@@ -14,6 +15,15 @@ def db():
     return MagicMock()
 
 
+@pytest.fixture(autouse=True)
+def reset_tpm_cache():
+    """Reset TPM availability cache between tests to prevent test pollution."""
+    from app.services import tpm_service
+    tpm_service._TPM_AVAILABLE = None
+    yield
+    tpm_service._TPM_AVAILABLE = None
+
+
 def _make_license(**kwargs):
     lic = MagicMock(spec=License)
     for k, v in {
@@ -21,8 +31,8 @@ def _make_license(**kwargs):
         "key": LEGACY_KEY,
         "license_type": LicenseType.MAIN,
         "status": LicenseStatus.ACTIVE,
-        "valid_from": datetime.now(timezone.utc) - timedelta(days=30),
-        "valid_until": datetime.now(timezone.utc) + timedelta(days=335),
+        "valid_from": datetime.now(UTC) - timedelta(days=30),
+        "valid_until": datetime.now(UTC) + timedelta(days=335),
         "max_users": 1000,
         "school_id": "school-1",
         "branch_id": None,
@@ -34,6 +44,93 @@ def _make_license(**kwargs):
     }.items():
         setattr(lic, k, kwargs.get(k, v))
     return lic
+
+
+class TestTamperedLicenseFile:
+    """TEST H of the license matrix — tampered/modified .lic data must be rejected."""
+
+    @staticmethod
+    def _make_lic_bytes(payload: dict, signature: bytes) -> str:
+        import json as _json
+        inner = _json.dumps(
+            {"payload": payload, "signature": base64.b64encode(signature).decode()},
+            separators=(",", ":"),
+        )
+        return base64.b64encode(inner.encode()).decode()
+
+    def test_modified_expiry_field_rejected(self, tmp_path, monkeypatch):
+        """Editing valid_until inside the payload must fail signature verification."""
+        import json as _json
+
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+        from app.services import license_crypto
+
+        # Generate a real RSA keypair for the test
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        pem = key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+        payload = {
+            "version": 2, "school_id": "school-1", "school_name": "T",
+            "machine_fingerprint": "*", "valid_until": "2099-01-01T00:00:00",
+            "created_at": "2026-01-01T00:00:00",
+        }
+        sig = key.sign(
+            _json.dumps(payload, separators=(",", ":")).encode(),
+            padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=32),
+            hashes.SHA256(),
+        )
+        # TAMPER: extend the expiry without re-signing
+        payload["valid_until"] = "3099-01-01T00:00:00"
+        lic_b64 = self._make_lic_bytes(payload, sig)
+
+        lic_file = tmp_path / "license.lic"
+        lic_file.write_text(lic_b64)
+        monkeypatch.setattr(license_crypto, "read_lic_file", lambda path=None: lic_b64)
+        pub = key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        monkeypatch.setattr(license_crypto, "get_license_public_key", lambda: pub.decode())
+
+        result = license_crypto.verify_license_file(lic_b64)
+        assert result is None, "Tampered license payload must fail signature verification"
+
+    def test_replaced_signature_rejected(self, monkeypatch):
+        """A signature from a different payload must not verify."""
+        import json as _json
+
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+        from app.services import license_crypto
+
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        payload_a = {"school_id": "school-1", "valid_until": "2099-01-01"}
+        payload_b = {"school_id": "school-999", "valid_until": "3099-01-01"}
+        sig_for_a = key.sign(
+            _json.dumps(payload_a, separators=(",", ":")).encode(),
+            padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=32),
+            hashes.SHA256(),
+        )
+        lic_b64 = self._make_lic_bytes(payload_b, sig_for_a)
+
+        pub = key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        monkeypatch.setattr(license_crypto, "get_license_public_key", lambda: pub.decode())
+
+        assert license_crypto.verify_license_file(lic_b64) is None
+
+    def test_garbage_file_rejected(self):
+        from app.services import license_crypto
+        assert license_crypto.verify_license_file("not-a-license") is None
+        assert license_crypto.verify_license_file("") is None
 
 
 class TestVerifyLicense:
@@ -57,7 +154,7 @@ class TestVerifyLicense:
 
     def test_verify_expired_license(self, db):
         from app.services.license_service import verify_license
-        lic = _make_license(valid_until=datetime.now(timezone.utc) - timedelta(days=1))
+        lic = _make_license(valid_until=datetime.now(UTC) - timedelta(days=1))
         db.query.return_value.filter.return_value.first.return_value = lic
 
         result = verify_license(db, LEGACY_KEY)
@@ -158,8 +255,8 @@ class TestCreateLicense:
             create_license(db, "ZNV-TEST-1234-5678", "bogus_type")
 
     def test_create_license_duplicate_key_raises(self, db):
-        from app.services.license_service import create_license
         from app.core.exceptions import ConflictException
+        from app.services.license_service import create_license
         db.query.return_value.filter.return_value.first.return_value = _make_license()
 
         with pytest.raises(ConflictException):
@@ -169,8 +266,8 @@ class TestCreateLicense:
 class TestCreateSchoolWithLicense:
     def test_create_school_with_license_key_creates_license(self, db):
         """Regression: /setup/school accepted license_key but never created a License row."""
-        from app.services.license_service import create_school
         from app.models.license import License
+        from app.services.license_service import create_school
 
         db.query.return_value.filter.return_value.first.side_effect = [None, None]
         school = MagicMock()
@@ -228,8 +325,8 @@ class TestCreateSchoolWithLicense:
         assert m_school.call_args.kwargs.get("logo_url") == "https://school.com/logo.png"
 
     def test_create_school_duplicate_license_key_raises(self, db):
-        from app.services.license_service import create_school
         from app.core.exceptions import ConflictException
+        from app.services.license_service import create_school
 
         db.query.return_value.filter.return_value.first.side_effect = [None, _make_license()]
         school = MagicMock()
@@ -247,6 +344,7 @@ class TestSchoolsEndpointBugs:
         """Regression: GET /schools 500'd — School model has no motto column and
         `func` was not imported for the branch-count aggregation."""
         import inspect
+
         from app.api.v1.endpoints import schools as schools_module
 
         src = inspect.getsource(schools_module)
@@ -347,7 +445,8 @@ class TestFingerprintBinding:
 
     def test_encode_decode_hardware_components_roundtrip(self):
         from app.services.license_crypto import (
-            encode_hardware_components, decode_hardware_components,
+            decode_hardware_components,
+            encode_hardware_components,
         )
         components = {
             "mac": "00:11:22:33:44:55",
@@ -365,8 +464,9 @@ class TestFingerprintBinding:
 
     def test_match_fingerprint_components_exact_match(self):
         from app.services.license_crypto import (
-            encode_hardware_components, match_fingerprint_components,
             FINGERPRINT_COMPONENT_NAMES,
+            encode_hardware_components,
+            match_fingerprint_components,
         )
         components = {k: f"val-{i}" for i, k in enumerate(FINGERPRINT_COMPONENT_NAMES)}
         encoded = encode_hardware_components(components)
@@ -380,8 +480,9 @@ class TestFingerprintBinding:
 
     def test_match_fingerprint_components_6_of_8_passes(self):
         from app.services.license_crypto import (
-            encode_hardware_components, match_fingerprint_components,
             FINGERPRINT_COMPONENT_NAMES,
+            encode_hardware_components,
+            match_fingerprint_components,
         )
         stored = {k: f"val-{i}" for i, k in enumerate(FINGERPRINT_COMPONENT_NAMES)}
         current = dict(stored)
@@ -398,8 +499,9 @@ class TestFingerprintBinding:
 
     def test_match_fingerprint_components_5_of_8_fails(self):
         from app.services.license_crypto import (
-            encode_hardware_components, match_fingerprint_components,
             FINGERPRINT_COMPONENT_NAMES,
+            encode_hardware_components,
+            match_fingerprint_components,
         )
         stored = {k: f"val-{i}" for i, k in enumerate(FINGERPRINT_COMPONENT_NAMES)}
         current = dict(stored)
@@ -417,7 +519,8 @@ class TestFingerprintBinding:
 
     def test_bind_license_to_hardware_stores_both_fields(self):
         from app.services.license_crypto import (
-            bind_license_to_hardware, get_machine_fingerprint,
+            bind_license_to_hardware,
+            get_machine_fingerprint,
         )
         lic = MagicMock(spec=License)
         lic.machine_fingerprint = None
@@ -447,8 +550,9 @@ class TestFingerprintBinding:
 
     def test_hardware_id_contains_all_8_components(self):
         from app.services.license_crypto import (
-            bind_license_to_hardware, decode_hardware_components,
             FINGERPRINT_COMPONENT_NAMES,
+            bind_license_to_hardware,
+            decode_hardware_components,
         )
         lic = MagicMock(spec=License)
         lic.machine_fingerprint = None
@@ -463,10 +567,11 @@ class TestFingerprintBinding:
             assert key in decoded, f"Missing component: {key}"
 
     def test_validate_lic_file_uses_75_percent_matching(self):
-        from app.services.license_validator import validate_lic_file
         from app.services.license_crypto import (
-            encode_hardware_components, FINGERPRINT_COMPONENT_NAMES,
+            FINGERPRINT_COMPONENT_NAMES,
+            encode_hardware_components,
         )
+        from app.services.license_validator import validate_lic_file
 
         stored = {k: f"val-{i}" for i, k in enumerate(FINGERPRINT_COMPONENT_NAMES)}
         current = dict(stored)
@@ -482,7 +587,7 @@ class TestFingerprintBinding:
         payload = {
             "machine_fingerprint": "some-hash",
             "school_id": "school-1",
-            "valid_until": (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(),
+            "valid_until": (datetime.now(UTC) + timedelta(days=365)).isoformat(),
         }
 
         with (
@@ -490,6 +595,9 @@ class TestFingerprintBinding:
             patch("app.services.license_validator.verify_license_file", return_value=payload),
             patch("app.services.license_validator.get_machine_fingerprint", return_value="some-hash"),
             patch("app.services.license_crypto._collect_fingerprint_components", return_value=current),
+            # The C extension verifies the REAL file on disk; stub it out so
+            # this test exercises only the Python 75%-matching logic.
+            patch("app.services.license_validator.has_c_extension", return_value=False),
             patch("app.services.license_validator.SessionLocal") as mock_session,
         ):
             mock_db = MagicMock()
@@ -502,10 +610,11 @@ class TestFingerprintBinding:
         assert result.restrict_nfc is False
 
     def test_validate_lic_file_rejects_5_of_8_match(self):
-        from app.services.license_validator import validate_lic_file
         from app.services.license_crypto import (
-            encode_hardware_components, FINGERPRINT_COMPONENT_NAMES,
+            FINGERPRINT_COMPONENT_NAMES,
+            encode_hardware_components,
         )
+        from app.services.license_validator import validate_lic_file
 
         stored = {k: f"val-{i}" for i, k in enumerate(FINGERPRINT_COMPONENT_NAMES)}
         current = dict(stored)
@@ -522,7 +631,7 @@ class TestFingerprintBinding:
         payload = {
             "machine_fingerprint": "some-hash",
             "school_id": "school-1",
-            "valid_until": (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(),
+            "valid_until": (datetime.now(UTC) + timedelta(days=365)).isoformat(),
         }
 
         with (
@@ -530,6 +639,7 @@ class TestFingerprintBinding:
             patch("app.services.license_validator.verify_license_file", return_value=payload),
             patch("app.services.license_validator.get_machine_fingerprint", return_value="some-hash"),
             patch("app.services.license_crypto._collect_fingerprint_components", return_value=current),
+            patch("app.services.license_validator.has_c_extension", return_value=False),
             patch("app.services.license_validator.SessionLocal") as mock_session,
         ):
             mock_db = MagicMock()
@@ -596,7 +706,7 @@ class TestEnvironmentDetection:
         assert "machine_id" in comp
 
     def test_bind_license_to_hardware_stores_environment(self):
-        from app.services.license_crypto import bind_license_to_hardware, get_active_environment
+        from app.services.license_crypto import bind_license_to_hardware
 
         lic = MagicMock(spec=License)
         lic.machine_fingerprint = None
@@ -721,8 +831,8 @@ class TestTpmIntegration:
 
 
     def test_approve_device_change_reseals_tpm_data(self):
-        from app.services.device_review_service import approve_device_change
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import approve_device_change
 
         db = MagicMock()
         change_req = MagicMock(spec=DeviceChangeRequest)
@@ -733,8 +843,8 @@ class TestTpmIntegration:
         change_req.new_hardware_id = None
         change_req.match_count = 4
         change_req.total_components = 8
-        change_req.expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
-        change_req.created_at = datetime.now(timezone.utc)
+        change_req.expires_at = datetime.now(UTC) + timedelta(hours=24)
+        change_req.created_at = datetime.now(UTC)
         change_req.deleted_at = None
         change_req.requested_by = None
         change_req.reviewed_by = None
@@ -849,8 +959,8 @@ class TestDeviceReview:
         assert result.status == "auto_approved"
 
     def test_approve_device_change(self):
-        from app.services.device_review_service import approve_device_change
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import approve_device_change
 
         db = MagicMock()
         change_req = MagicMock(spec=DeviceChangeRequest)
@@ -878,8 +988,8 @@ class TestDeviceReview:
         assert result is None
 
     def test_approve_device_change_already_processed(self):
-        from app.services.device_review_service import approve_device_change
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import approve_device_change
 
         db = MagicMock()
         change_req = MagicMock(spec=DeviceChangeRequest)
@@ -892,8 +1002,8 @@ class TestDeviceReview:
         assert result is None
 
     def test_reject_device_change_suspends_license(self):
-        from app.services.device_review_service import reject_device_change
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import reject_device_change
 
         db = MagicMock()
         change_req = MagicMock(spec=DeviceChangeRequest)
@@ -925,8 +1035,10 @@ class TestDeviceReview:
         assert result.requests == []
 
     def test_auto_approve_expired_requests(self):
-        from app.services.device_review_service import auto_approve_expired_requests
+        """M9: expired pending requests resolve as 'expired' — NO rebind, NO
+        license status reset (fail-closed until Super Admin review)."""
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import auto_approve_expired_requests
 
         db = MagicMock()
         expired_req = MagicMock(spec=DeviceChangeRequest)
@@ -938,19 +1050,20 @@ class TestDeviceReview:
         lic = self._make_license_record()
         db.query.return_value.filter.return_value.all.return_value = [expired_req]
 
-        with patch("app.services.license_crypto.get_machine_fingerprint", return_value="new-hash"):
-            with patch("app.services.license_crypto.encode_hardware_components", return_value="new-b64"):
-                auto_approve_expired_requests(db)
+        auto_approve_expired_requests(db)
 
-        assert expired_req.status == "auto_approved"
+        assert expired_req.status == "expired"
+        # License untouched — no fingerprint/hardware rebind on auto-expiry
+        expired_req.status = "expired"
+        db.query.return_value.filter.return_value.first.assert_not_called()
 
 
 class TestArchiveDeviceChanges:
     """Tests for archiving old device change requests."""
 
     def test_archive_old_device_changes_archives_old_resolved(self):
-        from app.services.device_review_service import archive_old_device_changes
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import archive_old_device_changes
 
         db = MagicMock()
         old_req = MagicMock(spec=DeviceChangeRequest)
@@ -1001,7 +1114,7 @@ class TestGracePeriodEnforcer:
             machine_fingerprint="hash",
             hardware_id="b64",
             runtime_environment="bare_metal",
-            offline_grace_start=datetime.now(timezone.utc) - timedelta(days=60),
+            offline_grace_start=datetime.now(UTC) - timedelta(days=60),
         )
         db = MagicMock()
         db.query.return_value.filter.return_value.all.return_value = [lic]
@@ -1019,7 +1132,7 @@ class TestGracePeriodEnforcer:
             machine_fingerprint="hash",
             hardware_id="b64",
             runtime_environment="bare_metal",
-            offline_grace_start=datetime.now(timezone.utc) - timedelta(days=10),
+            offline_grace_start=datetime.now(UTC) - timedelta(days=10),
         )
         db = MagicMock()
         db.query.return_value.filter.return_value.all.return_value = [lic]
@@ -1077,11 +1190,12 @@ class TestFullDeviceChangeFlow:
 
     def test_flow_approve_device_change_full_lifecycle(self):
         """device change request → admin approve → TPM reseal → archive"""
-        from app.services.device_review_service import (
-            create_device_change_request, approve_device_change,
-            archive_old_device_changes,
-        )
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import (
+            approve_device_change,
+            archive_old_device_changes,
+            create_device_change_request,
+        )
 
         db = MagicMock()
         lic = MagicMock(spec=License)
@@ -1122,7 +1236,7 @@ class TestFullDeviceChangeFlow:
         old_resolved = MagicMock(spec=DeviceChangeRequest)
         old_resolved.id = "req-flow-1"
         old_resolved.status = "approved"
-        old_resolved.updated_at = datetime.now(timezone.utc) - timedelta(days=31)
+        old_resolved.updated_at = datetime.now(UTC) - timedelta(days=31)
 
         def query_side_effect(model):
             q = MagicMock()
@@ -1138,10 +1252,11 @@ class TestFullDeviceChangeFlow:
 
     def test_flow_reject_device_change_suspends_license_then_new_license(self):
         """device change request → reject → license suspended"""
-        from app.services.device_review_service import (
-            create_device_change_request, reject_device_change,
-        )
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import (
+            create_device_change_request,
+            reject_device_change,
+        )
 
         db = MagicMock()
         lic = MagicMock(spec=License)
@@ -1196,7 +1311,7 @@ class TestFullDeviceChangeFlow:
         offline_lic = _make_license(
             id="lic-grace-1",
             runtime_environment="bare_metal",
-            offline_grace_start=datetime.now(timezone.utc) - timedelta(days=60),
+            offline_grace_start=datetime.now(UTC) - timedelta(days=60),
             status=LicenseStatus.ACTIVE,
         )
         db = MagicMock()
@@ -1211,7 +1326,7 @@ class TestFullDeviceChangeFlow:
         """license offline but within grace → NOT expired"""
         from app.services.grace_period_enforcer import enforce_offline_grace_periods
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         within_grace = now - timedelta(hours=12)
 
         lic = _make_license(
@@ -1249,7 +1364,7 @@ class TestFullDeviceChangeFlow:
         from app.services.license_crypto import validate_license_at_startup
         db2 = MagicMock()
         db2.query.return_value.filter.return_value.first.return_value = lic
-        lic.valid_until = datetime.now(timezone.utc) + timedelta(days=30)
+        lic.valid_until = datetime.now(UTC) + timedelta(days=30)
         lic.machine_fingerprint = None  # clear fingerprint to skip matching
 
         with patch("app.services.license_crypto._can_reach_license_server", return_value=True):
@@ -1262,7 +1377,6 @@ class TestFullDeviceChangeFlow:
     def test_flow_email_notification_sent_on_device_change_request(self):
         """device change request triggers email to super admins with email"""
         from app.services.device_review_service import create_device_change_request
-        from app.services.email_service import send_email
 
         lic = MagicMock(spec=License)
         lic.id = "lic-email-1"
@@ -1299,16 +1413,19 @@ class TestFullDeviceChangeFlow:
         assert lic.key in call_args["body_text"]
 
     def test_flow_cloud_verify_receives_tpm_data(self):
-        """_verify_cloud_license passes tpm_sealed and environment in payload"""
-        import httpx
+        """_verify_cloud_license passes tpm_sealed and environment in payload
 
+        The request is issued by the shared licence-authority client, so the
+        canonical contract is asserted alongside the payload fields.
+        """
         from app.services.license_crypto import _verify_cloud_license
 
-        with patch.object(httpx, "post") as mock_post:
+        with patch("app.services.license_authority_client.httpx.Client") as client_cls:
+            mock_client = client_cls.return_value.__enter__.return_value
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_response.json.return_value = {"valid": True}
-            mock_post.return_value = mock_response
+            mock_client.post.return_value = mock_response
 
             result = _verify_cloud_license(
                 key="ZNV-test",
@@ -1318,19 +1435,22 @@ class TestFullDeviceChangeFlow:
             )
 
         assert result["valid"] is True
-        mock_post.assert_called_once()
-        call_payload = mock_post.call_args[1]["json"]
+        mock_client.post.assert_called_once()
+        assert mock_client.post.call_args[0][0].endswith("/api/v1/license/school-verify")
+        call_payload = mock_client.post.call_args[1]["json"]
         assert call_payload["key"] == "ZNV-test"
         assert call_payload["tpm_sealed"] == "sw1:sealed-data"
         assert call_payload["environment"] == "bare_metal"
 
     def test_flow_request_archive_full_cycle(self):
-        """pending request → expires after 48h → auto_approved → eventually archived"""
-        from app.services.device_review_service import (
-            create_device_change_request, auto_approve_expired_requests,
-            archive_old_device_changes,
-        )
+        """pending request → expires after 24h → 'expired' → eventually archived
+        (M9: expiry no longer auto-approves or rebinds the license)"""
         from app.models.device_change_request import DeviceChangeRequest
+        from app.services.device_review_service import (
+            archive_old_device_changes,
+            auto_approve_expired_requests,
+            create_device_change_request,
+        )
 
         db = MagicMock()
         lic = MagicMock(spec=License)
@@ -1359,10 +1479,10 @@ class TestFullDeviceChangeFlow:
             with patch("app.services.license_crypto.encode_hardware_components", return_value="new-b64"):
                 auto_approve_expired_requests(db)
 
-        assert expired_req.status == "auto_approved"
+        assert expired_req.status == "expired"
 
-        expired_req.status = "auto_approved"
-        expired_req.updated_at = (datetime.now(timezone.utc) - timedelta(days=31))
+        expired_req.status = "expired"
+        expired_req.updated_at = (datetime.now(UTC) - timedelta(days=31))
 
         def query_side_effect(model):
             q = MagicMock()

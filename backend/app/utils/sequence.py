@@ -1,18 +1,19 @@
-from datetime import datetime, timezone
-from typing import Optional
-from sqlalchemy.orm import Session
+from datetime import UTC, datetime
+
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from app.models.number_sequence import NumberSequence
 
 
-def next_sequence_number(db: Session, prefix: str, school_id: str, year: Optional[int] = None) -> str:
+def next_sequence_number(db: Session, prefix: str, school_id: str, year: int | None = None) -> str:
     """Race-free document-number generator using the locked NumberSequence table.
 
     Atomically reserves the next sequence value by locking the per-(prefix, school, year) row.
     Retries up to 3 times on first-insert race conditions.
     """
     if year is None:
-        year = datetime.now(timezone.utc).year
+        year = datetime.now(UTC).year
 
     for attempt in range(3):
         seq = db.query(NumberSequence).filter(

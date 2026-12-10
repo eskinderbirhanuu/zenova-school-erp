@@ -1,5 +1,7 @@
-import { createContext, useContext, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import type { ReactNode } from "react"
+import { kvGet, kvSet } from "../services/kv"
+import { setActiveLanguage } from "../theme/theme"
 
 export type Language = "en" | "am"
 
@@ -10,6 +12,11 @@ const en = {
   searchPlaceholder: "Search by school name",
   orEnterManually: "or enter your school address manually",
   manualPlaceholder: "https://school.zenova.et",
+  advancedSettings: "Advanced settings",
+  controlCenterUrl: "Control Center URL",
+  controlCenterPlaceholder: "https://cc.zenova.et (leave empty for default)",
+  saveControlCenter: "Save Control Center URL",
+  controlCenterSaved: "Control Center URL saved",
   continue: "Continue",
   useThisSchool: "Use this school",
   signInTo: "Sign in to",
@@ -24,6 +31,8 @@ const en = {
   or: "or",
   forgotPassword: "Forgot your password?",
   invalidCredentials: "Invalid credentials. Please try again.",
+  show: "Show",
+  hide: "Hide",
   ourPartners: "Our Partners",
   welcomeBack: "Welcome Back",
   signedIn: "Signed in",
@@ -33,6 +42,8 @@ const en = {
   schoolRequired: "Select or enter your school first.",
   language: "English",
   languageShort: "EN",
+  languageSetting: "Language",
+  languageHint: "Choose the language used across the app.",
   changeSchool: "Change school",
   entering: "Entering...",
   schoolId: "Enter School ID",
@@ -42,6 +53,7 @@ const en = {
   schoolNotFound: "School not found. Check the ID or search by name below.",
   resolveError: "Could not resolve school. Check your connection.",
   resolveConfigError: "School lookup is not configured. Please update the app.",
+  schoolLocked: "This school is temporarily unavailable. Contact the school office.",
   localAddressPlaceholder: "Local server address (optional)",
   updateRequiredTitle: "Update required",
   updateRequired: "This version of ZENOVA is no longer supported. Please update the app to continue.",
@@ -78,6 +90,8 @@ const en = {
   codesRegenerated: "Backup codes regenerated. Save them somewhere safe.",
   mfaAlreadyEnabled: "Two-factor authentication is already enabled.",
   dashboard: "Dashboard",
+  homeStartHere: "Start here",
+  homeMoreActions: "More actions",
   roleParent: "Parent",
   roleStudent: "Student",
   roleTeacher: "Teacher",
@@ -95,6 +109,12 @@ const en = {
   featureCafeteria: "Cafeteria",
   featureComingSoon: "Coming soon",
   open: "Open",
+  connectionLocal: "School server (local)",
+  connectionCloud: "Cloud",
+  connectionOffline: "Offline",
+  connectionChecking: "Checking connection…",
+  connectionDetail: "Connected to {endpoint}",
+  recheckConnection: "Recheck connection",
   signedInAs: "Signed in as",
   menuMyChildren: "My children",
   loading: "Loading...",
@@ -189,7 +209,70 @@ const en = {
   average: "Average",
   student: "Student",
   queuedItems: "{count} item(s) waiting to sync",
+  retryWaiting: "Retrying in {seconds}s",
+  queueFailed: "Not synced yet: {reason}",
   filterSection: "Filter by section",
+  saving: "Saving…",
+  cancel: "Cancel",
+  noClassAssigned: "No class assigned",
+  scanTitle: "Scan QR code",
+  scanFrameHint: "Hold the student card inside the frame",
+  scanIdle: "Point the camera at a student card",
+  scanValidating: "Verifying…",
+  scanAgain: "Scan another",
+  scanRetry: "Try again",
+  scanValid: "Verified card",
+  scanRejected: "Card rejected",
+  scanMalformed: "This is not a ZENOVA student card.",
+  scanNotFound: "This card is not registered.",
+  scanInactive: "This card has been deactivated by the school.",
+  scanExpired: "This card has expired.",
+  scanInvalid: "This card is not valid.",
+  scanWrongType: "This card is not a student card.",
+  scanWrongSchool: "This card belongs to another school.",
+  scanOffline: "Can't verify a card without a connection.",
+  scanOfflineHint:
+    "Nothing was accepted. You can still record attendance now — it will be sent when you're back online, but the card itself is unverified.",
+  scanError: "The school server could not check this card.",
+  scanMarkPresent: "Mark present",
+  scanMarkedPresent: "Marked present",
+  scanMarkUnverified: "Mark present without verifying",
+  torchOn: "Light on",
+  torchOff: "Light off",
+  cameraPermissionTitle: "Camera access needed",
+  cameraPermissionBody:
+    "Scanning a student card uses the camera. Nothing is recorded, stored or uploaded — the code is checked and discarded.",
+  cameraBlockedTitle: "Camera is blocked",
+  cameraBlockedBody:
+    "Camera access was permanently denied for this app. Enable it in your phone's settings to scan cards.",
+  allowCamera: "Allow camera",
+  openSettings: "Open settings",
+  unsupportedRoleTitle: "This app is for teachers, parents and students",
+  unsupportedRoleBody:
+    "Your account role does not have a mobile experience yet. You can still read school announcements here — sign in on the web portal for full school administration.",
+  unsupportedRoleStaffNote: "Staff accounts: use the ZENOVA web portal for administrative work.",
+  staffEntry: "ZENOVA Staff",
+  staffSignIn: "Staff sign in",
+  staffSignInTo: "Sign in to the Control Center",
+  staffEmailPlaceholder: "you@zenova.app",
+  staffDashboard: "Control Center",
+  staffSessionExpired: "Your session has expired. Please sign in again.",
+  failedToLoad: "Couldn't load the dashboard. Pull down to retry.",
+  networkError: "Cannot reach the Control Center. Check your connection.",
+  ccNotConfigured: "Control Center address is not set. Contact support.",
+  tooManyAttempts: "Too many attempts. Try again in a few minutes.",
+  fleetSchools: "{count} schools",
+  fleetLicenses: "{count} active licenses",
+  fleetOnline: "{count} online now",
+  fleetWindow: "Presence counted over the last {count} minutes.",
+  fleetSchoolsHeading: "Schools",
+  fleetNoSchools: "No schools registered yet.",
+  schoolOnline: "Online",
+  schoolOffline: "Offline",
+  lastSeenNever: "Never reported",
+  lastSeenMinutes: "{count} min ago",
+  lastSeenHours: "{count} h ago",
+  lastSeenDays: "{count} d ago",
 }
 
 const am: typeof en = {
@@ -199,6 +282,11 @@ const am: typeof en = {
   searchPlaceholder: "በትምህርት ቤት ስም ይፈልጉ",
   orEnterManually: "ወይም የትምህርት ቤቱን አድራሻ በእጅ ያስገቡ",
   manualPlaceholder: "https://school.zenova.et",
+  advancedSettings: "ተጨማሪ ማስተካከያዎች",
+  controlCenterUrl: "የኮንትሮል ሴንተር አድራሻ",
+  controlCenterPlaceholder: "https://cc.zenova.et (ባዶ ከሆነ ነባሩ ይጠቀማል)",
+  saveControlCenter: "አድራሻውን አስቀምጥ",
+  controlCenterSaved: "የኮንትሮል ሴንተር አድራሻ ተቀምጧል",
   continue: "ቀጥል",
   useThisSchool: "ይህንን ትምህርት ቤት ተጠቀም",
   signInTo: "ወደ ውስጥ ግባ",
@@ -213,6 +301,8 @@ const am: typeof en = {
   or: "ወይም",
   forgotPassword: "የይለፍ ቃል ረስተዋል?",
   invalidCredentials: "የተሳሳተ የመግቢያ መረጃ። እባክዎ እንደገና ይሞክሩ።",
+  show: "አሳይ",
+  hide: "ደብቅ",
   ourPartners: "አጋሮቻችን",
   welcomeBack: "እንኳን ደህና መጡ",
   signedIn: "ገብተዋል",
@@ -222,6 +312,8 @@ const am: typeof en = {
   schoolRequired: "በመጀመሪያ ትምህርት ቤትዎን ይምረጡ ወይም ያስገቡ።",
   language: "አማርኛ",
   languageShort: "አማ",
+  languageSetting: "ቋንቋ",
+  languageHint: "በመተግበሪያው ውስጥ የሚያገለግል ቋንቋ ይምረጡ።",
   changeSchool: "ትምህርት ቤት ቀይር",
   entering: "በመግባት ላይ...",
   schoolId: "የትምህርት ቤት መለያ ያስገቡ",
@@ -231,6 +323,7 @@ const am: typeof en = {
   schoolNotFound: "ትምህርት ቤት አልተገኘም። መለያውን ያረጋግጡ ወይም በስም ይፈልጉ።",
   resolveError: "ትምህርት ቤቱን መፈለግ አልተቻለም። ግንኙነትዎን ያረጋግጡ።",
   resolveConfigError: "የትምህርት ቤት ፍለጋ አልተዋቀረም። እባክዎ መተግበሪያውን ያዘምኑ።",
+  schoolLocked: "ይህ ትምህርት ቤት ለጊዜው አይገኝም። እባክዎ የትምህርት ቤቱን ጽ/ቤት ያግኙ።",
   localAddressPlaceholder: "የአካባቢ አገልጋይ አድራሻ (አማራጭ)",
   updateRequiredTitle: "ማዘመን ያስፈልጋል",
   updateRequired: "ይህ የ ZENOVA ስሪት ከእንግዲህ አይደገፍም። ለመቀጠል እባክዎ መተግበሪያውን ያዘምኑ።",
@@ -267,6 +360,8 @@ const am: typeof en = {
   codesRegenerated: "የመጠባበቂያ ኮዶች እንደገና ተፈጥረዋል። በአስተማማኝ ቦታ ያስቀምጧቸው።",
   mfaAlreadyEnabled: "ባለ ሁለት ደረጃ ማረጋገጫ ቀድሞውኑ ነቅቷል።",
   dashboard: "ዳሽቦርድ",
+  homeStartHere: "ከዚህ ይጀምሩ",
+  homeMoreActions: "ተጨማሪ አማራጮች",
   roleParent: "ወላጅ",
   roleStudent: "ተማሪ",
   roleTeacher: "መምህር",
@@ -284,6 +379,12 @@ const am: typeof en = {
   featureCafeteria: "ካፊቴሪያ",
   featureComingSoon: "በቅርቡ",
   open: "ክፈት",
+  connectionLocal: "የትምህርት ቤት ሰርቨር (አካባቢ)",
+  connectionCloud: "ክላውድ",
+  connectionOffline: "ከመስመር ውጭ",
+  connectionChecking: "ግንኙነት በመመርመር ላይ…",
+  connectionDetail: "ከ{endpoint} ጋር ተገናኝቷል",
+  recheckConnection: "ግንኙነት እንደገና ያረጋግጡ",
   signedInAs: "የገቡት በ",
   menuMyChildren: "ልጆቼ",
   loading: "በመጫን ላይ...",
@@ -378,7 +479,70 @@ const am: typeof en = {
   average: "አማካይ",
   student: "ተማሪ",
   queuedItems: "{count} እቃ(ዎች) በመጠባበቅ ላይ",
+  retryWaiting: "በ{seconds} ሰከንድ ውስጥ እንደገና ይሞክራል",
+  queueFailed: "አልተሳካም፦ {reason}",
   filterSection: "በክፍል ያጣሩ",
+  saving: "በማስቀመጥ ላይ…",
+  cancel: "ሰርዝ",
+  noClassAssigned: "ክፍል አልተመደበም",
+  scanTitle: "QR ኮድ ቃኝ",
+  scanFrameHint: "የተማሪውን ካርድ በክፈፉ ውስጥ አስገቡ",
+  scanIdle: "ካሜራውን ወደ ተማሪው ካርድ ያዙሩ",
+  scanValidating: "በማረጋገጥ ላይ…",
+  scanAgain: "ሌላ ቃኝ",
+  scanRetry: "እንደገና ሞክር",
+  scanValid: "የተረጋገጠ ካርድ",
+  scanRejected: "ካርዱ ተቀባይነት አላገኘም",
+  scanMalformed: "ይህ የZENOVA ተማሪ ካርድ አይደለም።",
+  scanNotFound: "ይህ ካርድ አልተመዘገበም።",
+  scanInactive: "ይህ ካርድ በትምህርት ቤቱ ተሰርዟል።",
+  scanExpired: "የዚህ ካርድ ጊዜ አልፎበታል።",
+  scanInvalid: "ይህ ካርድ ትክክል አይደለም።",
+  scanWrongType: "ይህ የተማሪ ካርድ አይደለም።",
+  scanWrongSchool: "ይህ ካርድ የሌላ ትምህርት ቤት ነው።",
+  scanOffline: "ከመስመር ውጭ ካርድ ማረጋገጥ አይቻልም።",
+  scanOfflineHint:
+    "ምንም አልተቀበለም። አሁንም መገኘት መመዝገብ ይችላሉ — ኢንተርኔት ሲመጣ ይላካል፣ ነገር ግን ካርዱ አልተረጋገጠም።",
+  scanError: "የትምህርት ቤቱ ሰርቨር ይህን ካርድ ማረጋገጥ አልቻለም።",
+  scanMarkPresent: "ተገኝቷል ብለህ መዝግብ",
+  scanMarkedPresent: "ተገኝቷል ተብሎ ተመዝግቧል",
+  scanMarkUnverified: "ሳይረጋገጥ ተገኝቷል ብለህ መዝግብ",
+  torchOn: "ብርሃን አብራ",
+  torchOff: "ብርሃን አጥፋ",
+  cameraPermissionTitle: "የካሜራ ፈቃድ ያስፈልጋል",
+  cameraPermissionBody:
+    "የተማሪ ካርድ ለመቃኘት ካሜራ ያስፈልጋል። ምንም ምስል አይቀረጽም፣ አይቀመጥም አይላክምም — ኮዱ ተረጋግጦ ይጣላል።",
+  cameraBlockedTitle: "ካሜራው ተዘግቷል",
+  cameraBlockedBody:
+    "የካሜራ ፈቃዱ ለዚህ መተግበሪያ እስከመጨረሻው ተከልክሏል። ካርድ ለመቃኘት በስልክዎ ቅንብሮች ውስጥ ይክፈቱት።",
+  allowCamera: "ካሜራ ፍቀድ",
+  openSettings: "ቅንብሮችን ክፈት",
+  unsupportedRoleTitle: "ይህ መተግበሪያ ለአስተማሪዎች፣ ለወላጆች እና ለተማሪዎች ነው",
+  unsupportedRoleBody:
+    "የመገለጫዎ ሚና በሞባይል አልተዘጋጀም። እዚህ የትምህርት ቤቱን ማስታወቂያዎች ማንበብ ይችላሉ — ሙሉ አስተዳደራዊ ስራ ለመስራት በዌብ ፖርታሉ ይግቡ።",
+  unsupportedRoleStaffNote: "የሰራተኛ መገለጫ፦ አስተዳደራዊ ስራዎችን በZENOVA ዌብ ፖርታል ያከናውኑ።",
+  staffEntry: "የዜኖቫ ሰራተኞች",
+  staffSignIn: "የሰራተኛ መግቢያ",
+  staffSignInTo: "ወደ ኮንትሮል ሴንተር ግባ",
+  staffEmailPlaceholder: "you@zenova.app",
+  staffDashboard: "ኮንትሮል ሴንተር",
+  staffSessionExpired: "የክፍለ-ጊዜዎ አብቋል። እባክዎ እንደገና ይግቡ።",
+  failedToLoad: "ዳሽቦርዱን መጫን አልተቻለም። እንደገና ይሞክሩ።",
+  networkError: "ኮንትሮል ሴንተሩን ማግኘት አልተቻለም። ግንኙነትዎን ያረጋግጡ።",
+  ccNotConfigured: "የኮንትሮል ሴንተር አድራሻ አልተቀመጠም። ድጋፍን ያግኙ።",
+  tooManyAttempts: "ብዙ ሙከራዎች። ጥቂት ደቂቃዎች ቆይተው ይሞክሩ።",
+  fleetSchools: "{count} ትምህርት ቤቶች",
+  fleetLicenses: "{count} ንቁ ፈቃዶች",
+  fleetOnline: "{count} አሁን ኦንላይን",
+  fleetWindow: "የመኖር ሁኔታ በመጨረሻዎቹ {count} ደቂቃዎች ውስጥ ይቆጠራል።",
+  fleetSchoolsHeading: "ትምህርት ቤቶች",
+  fleetNoSchools: "እስካሁን ትምህርት ቤት አልተመዘገበም።",
+  schoolOnline: "ኦንላይን",
+  schoolOffline: "ከመስመር ውጭ",
+  lastSeenNever: "ምንም አልላከም",
+  lastSeenMinutes: "ከ{count} ደቂቃ በፊት",
+  lastSeenHours: "ከ{count} ሰዓት በፊት",
+  lastSeenDays: "ከ{count} ቀን በፊት",
 }
 
 const translations: Record<Language, typeof en> = { en, am }
@@ -391,11 +555,33 @@ interface I18nContextValue {
 
 const I18nContext = createContext<I18nContextValue | null>(null)
 
+const LANGUAGE_KEY = "zenova.language"
+
+/**
+ * Language selection is persisted so a user only chooses once, and it is pushed
+ * into the theme layer so Amharic renders with the bundled Ethiopic font.
+ */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("en")
+  const [language, setLanguageState] = useState<Language>("en")
+  setActiveLanguage(language)
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const stored = await kvGet(LANGUAGE_KEY)
+      if (!cancelled && (stored === "en" || stored === "am")) setLanguageState(stored)
+    })().catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  const setLanguage = useCallback((lang: Language) => {
+    setLanguageState(lang)
+    void kvSet(LANGUAGE_KEY, lang)
+  }, [])
+
   const value = useMemo(
     () => ({ language, setLanguage, t: (key: keyof typeof en) => translations[language][key] }),
-    [language],
+    [language, setLanguage],
   )
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }

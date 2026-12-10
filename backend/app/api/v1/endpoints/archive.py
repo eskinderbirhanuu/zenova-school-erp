@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
+
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.core.permissions import require_permission, Permission
 from app.models.user import User
 from app.services import archive_service
 

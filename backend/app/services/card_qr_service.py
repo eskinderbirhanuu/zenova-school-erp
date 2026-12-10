@@ -1,11 +1,12 @@
 import io
+
 import qrcode
 from sqlalchemy.orm import Session
 
-from app.models.student_card import StudentCard
-from app.models.staff_card import StaffCard
-from app.models.parent_card import ParentCard
 from app.models.employee_card import EmployeeCard
+from app.models.parent_card import ParentCard
+from app.models.staff_card import StaffCard
+from app.models.student_card import StudentCard
 from app.utils.uid_hash import hash_card_uid
 
 
@@ -21,15 +22,25 @@ def generate_card_qr_png(card_uid: str) -> bytes:
     return buf.getvalue()
 
 
-def resolve_card_type(card_uid: str, db: Session) -> str | None:
-    """Check which table a card UID belongs to."""
+def resolve_card_type(card_uid: str, db: Session, school_id: str | None = None) -> str | None:
+    """Check which table a card UID belongs to.
+
+    Tenant isolation: when a school context is supplied, only cards belonging
+    to that school match — identical card UIDs across schools can never be
+    confused with each other. A None school_id (superuser) matches any school.
+    """
     uid_hash = hash_card_uid(card_uid)
-    if db.query(StudentCard).filter(StudentCard.card_uid == uid_hash).first():
+    def _match(model):
+        query = db.query(model).filter(model.card_uid == uid_hash)
+        if school_id:
+            query = query.filter(model.school_id == school_id)
+        return query.first()
+    if _match(StudentCard):
         return "student"
-    if db.query(StaffCard).filter(StaffCard.card_uid == uid_hash).first():
+    if _match(StaffCard):
         return "staff"
-    if db.query(ParentCard).filter(ParentCard.card_uid == uid_hash).first():
+    if _match(ParentCard):
         return "parent"
-    if db.query(EmployeeCard).filter(EmployeeCard.card_uid == uid_hash).first():
+    if _match(EmployeeCard):
         return "employee"
     return None

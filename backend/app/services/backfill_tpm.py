@@ -1,5 +1,7 @@
 import logging
+
 from sqlalchemy.orm import Session
+
 from app.models.license import License
 from app.services.license_crypto import get_machine_fingerprint
 

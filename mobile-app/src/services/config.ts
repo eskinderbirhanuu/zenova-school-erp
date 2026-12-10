@@ -1,4 +1,4 @@
-import { CONTROL_CENTER_URL } from "../config/app"
+﻿import { controlCenterUrl } from "../config/app"
 
 export interface RemoteConfig {
   minimum_version: string
@@ -22,11 +22,11 @@ const FALLBACK_CONFIG: RemoteConfig = {
  * the app never hard-blocks users because of a network hiccup.
  */
 export async function fetchRemoteConfig(): Promise<RemoteConfig> {
-  if (!CONTROL_CENTER_URL) return FALLBACK_CONFIG
+  if (!controlCenterUrl()) return FALLBACK_CONFIG
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
-    const res = await fetch(`${CONTROL_CENTER_URL}/api/v1/public/config`, {
+    const res = await fetch(`${controlCenterUrl()}/api/v1/public/config`, {
       signal: controller.signal,
     })
     clearTimeout(timer)

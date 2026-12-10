@@ -2,10 +2,9 @@
 C extension builder for core license validation.
 Compiles coreval.c into .pyd (Windows) or .so (Linux).
 """
-import os
-import sys
 import platform
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -27,6 +26,7 @@ VCVARS64 = MSVC_BASE / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
 
 # Python
 import sysconfig
+
 PYTHON_INC = sysconfig.get_path("include")
 PYLIB_NAME = f"python{sys.version_info.major}{sys.version_info.minor}.lib"
 PYTHON_LIB = Path(sysconfig.get_config_var("LIBDIR")) / PYLIB_NAME
@@ -129,6 +129,10 @@ def build_linux():
         "-o", str(TARGET_DIR / "coreval.so"),
         str(SOURCE_FILE),
         f"-I{SOURCE_DIR}",
+        # coreval.c includes <Python.h>; without this the Linux build fails
+        # with 'Python.h: No such file or directory' on stock CPython installs
+        # (GitHub Actions runners, python:* Docker images, etc.).
+        f"-I{PYTHON_INC}",
     ]
     try:
         cflags = subprocess.run(

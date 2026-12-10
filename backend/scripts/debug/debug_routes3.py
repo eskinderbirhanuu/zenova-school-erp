@@ -1,5 +1,4 @@
-import importlib, sys
-from app.api.v1.endpoints import health, auth, licenses, activate, setup, students, parents, teachers, staff, qr, nfc, academic, finance, hr, inventory, library, cafeteria, communication, events, users, branches, attendance, ws, schools, audit_logs, support_tickets, reports, telegram, settings
+import sys
 
 modules = ['health', 'auth', 'licenses', 'activate', 'setup', 'students', 'parents', 'teachers', 'staff', 'qr', 'nfc', 'academic', 'finance', 'hr', 'inventory', 'library', 'cafeteria', 'communication', 'events', 'users', 'branches', 'attendance', 'ws', 'schools', 'audit_logs', 'support_tickets', 'reports', 'telegram', 'settings']
 

@@ -22,9 +22,12 @@ export const ROLE_DASHBOARD: Record<string, string> = {
 
 /** URL prefixes each role is allowed to access. Mirrors ROUTE_GROUP_ACCESS below (server-side guard). */
 export const ROLE_PREFIXES: Record<string, string[]> = {
-  SUPER_ADMIN: ["/super-admin", "/platform", "/admin", "/audit", "/cafeteria", "/corporate", "/director", "/finance", "/hr", "/inventory", "/library", "/registrar", "/teacher"],
-  ADMIN: ["/admin", "/audit", "/cafeteria", "/corporate", "/director", "/finance", "/hr", "/inventory", "/library", "/registrar", "/teacher"],
-  DIRECTOR: ["/director", "/cafeteria", "/finance", "/hr", "/inventory", "/library", "/registrar", "/teacher"],
+  // "/academic/exams" is the only exam-management page ("/(legacy)/academic/exams");
+  // scoped to that one path so the rest of the unreviewed legacy tree stays unreachable.
+  // §10.34: previously no prefix covered it, so the proxy bounced every visit to the dashboard.
+  SUPER_ADMIN: ["/super-admin", "/platform", "/admin", "/academic/exams", "/audit", "/cafeteria", "/corporate", "/director", "/finance", "/hr", "/inventory", "/library", "/registrar", "/teacher"],
+  ADMIN: ["/admin", "/academic/exams", "/audit", "/cafeteria", "/corporate", "/director", "/finance", "/hr", "/inventory", "/library", "/registrar", "/teacher"],
+  DIRECTOR: ["/director", "/academic/exams", "/cafeteria", "/finance", "/hr", "/inventory", "/library", "/registrar", "/teacher"],
   REGISTRAR: ["/registrar"],
   TEACHER: ["/teacher"],
   FINANCE: ["/finance", "/inventory"],

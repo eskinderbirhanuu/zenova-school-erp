@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, Text, Date, DateTime, ForeignKey, Boolean
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text
+
 from app.database import Base
 
 
@@ -12,7 +14,7 @@ class LeaveType(Base):
     default_days = Column(Integer, nullable=False)
     is_paid = Column(Boolean, default=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -29,7 +31,7 @@ class LeaveRequest(Base):
     reason = Column(Text, nullable=True)
     status = Column(String(20), default="pending")
     approved_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 

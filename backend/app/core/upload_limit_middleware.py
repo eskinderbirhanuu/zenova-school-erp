@@ -1,8 +1,9 @@
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-from app.core.exceptions import RequestEntityTooLargeException, UnsupportedMediaTypeException
+
 from app.core.constants import MAX_UPLOAD_SIZE
+from app.core.exceptions import RequestEntityTooLargeException, UnsupportedMediaTypeException
 
 ALLOWED_UPLOAD_TYPES = {
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -27,8 +28,11 @@ class UploadLimitMiddleware(BaseHTTPMiddleware):
         if request.method in ("POST", "PUT", "PATCH") and any(
             request.url.path.startswith(p) for p in UPLOAD_PATHS
         ):
-            content_length = request.headers.get("content-length")
-            if content_length and int(content_length) > MAX_UPLOAD_SIZE:
+            try:
+                content_length = int(request.headers.get("content-length") or 0)
+            except (TypeError, ValueError):
+                content_length = 0
+            if content_length > MAX_UPLOAD_SIZE:
                 raise RequestEntityTooLargeException(f"File too large. Max size is {MAX_UPLOAD_SIZE // (1024*1024)} MB")
             content_type = request.headers.get("content-type", "")
             if "multipart/form-data" in content_type:

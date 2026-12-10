@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { readCachedFeedEntry, writeCachedFeed } from "../services/storage"
+import { getSessionSnapshot, isSessionCurrent, readAccountCache, writeAccountCache } from "../services/storage"
 import { SessionExpiredError } from "../services/api"
 
 export interface CachedResource<T> {
@@ -36,19 +36,23 @@ export function useCachedResource<T>(
       setLoading(true)
       setError("")
       setSessionExpired(false)
-      if (cacheKey) {
-        const cached = await readCachedFeedEntry<T>(cacheKey)
-        if (cached && !cancelled) {
-          setData(cached.data)
-          setFreshness(cached.savedAt)
-        }
-      }
+      setData(null)
+      setFreshness(null)
       try {
+        const snapshot = await getSessionSnapshot()
+        if (!snapshot) throw new SessionExpiredError()
+        if (cacheKey) {
+          const cached = await readAccountCache<T>(cacheKey, snapshot)
+          if (cached && !cancelled) {
+            setData(cached.data)
+            setFreshness(cached.savedAt)
+          }
+        }
         const fresh = await loader()
-        if (cancelled) return
+        if (cancelled || !await isSessionCurrent(snapshot)) return
         setData(fresh)
         setFreshness(Date.now())
-        if (cacheKey) await writeCachedFeed(cacheKey, fresh)
+        if (cacheKey) await writeAccountCache(cacheKey, fresh, snapshot)
       } catch (err) {
         if (cancelled) return
         if (err instanceof SessionExpiredError) {

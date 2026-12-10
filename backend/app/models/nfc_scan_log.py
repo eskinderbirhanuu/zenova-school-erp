@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -12,8 +14,8 @@ class NfcScanLog(Base):
     reference_type = Column(String(20), nullable=False)
     reference_id = Column(String(36), nullable=False)
     scan_type = Column(String(20), nullable=False)
-    scanned_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    scanned_at = Column(DateTime, default=lambda: datetime.now(UTC))
     reader_location = Column(String(100), nullable=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

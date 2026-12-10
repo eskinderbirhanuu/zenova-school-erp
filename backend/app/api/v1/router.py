@@ -1,19 +1,63 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import health, auth, licenses, setup, dashboard, installer, iga, backup, parent_portal, parent_payments, sync, card_design, webauthn, currencies, password_recovery
-from app.api.v1.endpoints import students, parents, teachers, staff, qr, nfc, nfc_v2, corporate, archive, conflicts, sequences, metrics, features
-from app.api.v1.endpoints import academic
-from app.api.v1.endpoints import finance
-from app.api.v1.endpoints import platform_commission
-from app.api.v1.endpoints import hr
-from app.api.v1.endpoints import inventory
-from app.api.v1.endpoints import library
-from app.api.v1.endpoints import cafeteria
-from app.api.v1.endpoints import communication
-from app.api.v1.endpoints import events
-from app.api.v1.endpoints import telegram
-from app.api.v1.endpoints import users, activate, branches, attendance, ws, schools, audit_logs, support_tickets, reports, settings, report_cards, student_portal, setup_wizard, scanner, announcements
-from app.api.v1.endpoints import roles
-from app.api.v1.endpoints import license_authority
+
+from app.api.v1.endpoints import (
+    academic,
+    activate,
+    announcements,
+    archive,
+    attendance,
+    audit_logs,
+    auth,
+    backup,
+    branches,
+    cafeteria,
+    card_design,
+    communication,
+    conflicts,
+    corporate,
+    currencies,
+    dashboard,
+    events,
+    features,
+    finance,
+    health,
+    hr,
+    iga,
+    installer,
+    inventory,
+    procurement,
+    library,
+    license_authority,
+    licenses,
+    metrics,
+    nfc,
+    nfc_v2,
+    parent_payments,
+    parent_portal,
+    parents,
+    password_recovery,
+    platform_commission,
+    qr,
+    report_cards,
+    reports,
+    roles,
+    scanner,
+    schools,
+    sequences,
+    settings,
+    setup,
+    setup_wizard,
+    staff,
+    student_portal,
+    students,
+    support_tickets,
+    sync,
+    teachers,
+    telegram,
+    users,
+    webauthn,
+    ws,
+)
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(health.router, prefix="/health", tags=["health"])
@@ -33,6 +77,7 @@ router.include_router(academic.router, prefix="", tags=["academic"])
 router.include_router(finance.router, prefix="", tags=["finance"])
 router.include_router(hr.router, prefix="", tags=["hr"])
 router.include_router(inventory.router, prefix="", tags=["inventory"])
+router.include_router(procurement.router, prefix="", tags=["procurement"])
 router.include_router(library.router, prefix="", tags=["library"])
 router.include_router(cafeteria.router, prefix="", tags=["cafeteria"])
 router.include_router(communication.router, prefix="", tags=["communication"])

@@ -1,13 +1,14 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.models.user import User
+from app.database import get_db
 from app.models.academic_year import AcademicYear
 from app.models.class_ import ClassGrade
-from app.models.subject import Subject
 from app.models.section import Section
+from app.models.subject import Subject
 from app.models.teacher_profile import TeacherProfile
+from app.models.user import User
 
 router = APIRouter(tags=["setup-wizard"])
 

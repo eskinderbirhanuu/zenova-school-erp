@@ -1,12 +1,16 @@
-from fastapi import APIRouter, Request, Depends
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
+from sqlalchemy import func, text
+from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-import time
-from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
-from sqlalchemy import text, func
-from app.database import get_db
-from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.core.auth_deps import _ip_in_networks, get_client_ip, get_current_user
 from app.core.redis_client import get_redis
+from app.database import get_db
 from app.models.sync_queue import SyncQueue
 from app.models.user import User
 
@@ -28,8 +32,31 @@ sync_pending_gauge = Gauge("zenova_sync_pending", "Pending sync queue items")
 user_count = Gauge("zenova_users_total", "Total registered users")
 
 
+def _metrics_authorized(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+):
+    """Gate Prometheus /metrics — superuser only, or any user from a trusted network.
+
+    /metrics leaks operational telemetry (DB/Redis reachability, sync queue depth,
+    and the TOTAL number of registered users) — that is sensitive business
+    intelligence and must not be public to unauthenticated callers.
+    """
+    if current_user.is_superuser:
+        return current_user
+    if settings.trusted_networks:
+        ip = get_client_ip(request)
+        if ip != "unknown" and _ip_in_networks(ip, settings.trusted_networks):
+            return current_user
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Metrics require superuser access or a trusted network",
+    )
+
+
 class MetricsMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        # Don't self-measure the /metrics endpoint itself.
         if request.url.path.endswith("/metrics"):
             return await call_next(request)
         path = request.url.path
@@ -49,7 +76,10 @@ class MetricsMiddleware(BaseHTTPMiddleware):
 
 
 @router.get("/metrics")
-async def metrics(db: Session = Depends(get_db)):
+async def metrics(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(_metrics_authorized),
+):
     try:
         db.execute(text("SELECT 1"))
         db_up.set(1)

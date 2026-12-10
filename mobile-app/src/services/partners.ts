@@ -1,6 +1,6 @@
-import { FALLBACK_PARTNERS } from "../config/partners"
+﻿import { FALLBACK_PARTNERS } from "../config/partners"
 import type { Partner } from "../config/partners"
-import { CONTROL_CENTER_URL, PARTNERS_FEED_PATH } from "../config/app"
+import { controlCenterUrl, PARTNERS_FEED_PATH } from "../config/app"
 import { PARTNER_FEED_CACHE, readCachedFeed, writeCachedFeed } from "./storage"
 
 /**
@@ -9,7 +9,7 @@ import { PARTNER_FEED_CACHE, readCachedFeed, writeCachedFeed } from "./storage"
  * not configured, so the ticker never shows empty.
  */
 export async function fetchPartnerFeed(): Promise<Partner[]> {
-  if (!CONTROL_CENTER_URL) {
+  if (!controlCenterUrl()) {
     const cached = await readCachedFeed<Partner[]>(PARTNER_FEED_CACHE)
     return cached && cached.length ? cached : FALLBACK_PARTNERS
   }
@@ -17,7 +17,7 @@ export async function fetchPartnerFeed(): Promise<Partner[]> {
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
-    const res = await fetch(`${CONTROL_CENTER_URL}${PARTNERS_FEED_PATH}`, { signal: controller.signal })
+    const res = await fetch(`${controlCenterUrl()}${PARTNERS_FEED_PATH}`, { signal: controller.signal })
     clearTimeout(timer)
     if (!res.ok) throw new Error(`feed responded ${res.status}`)
     const body = (await res.json()) as { partners?: Partner[] }

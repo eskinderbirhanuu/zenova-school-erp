@@ -1,23 +1,25 @@
-from datetime import datetime, timezone
-from decimal import Decimal
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
+
 from sqlalchemy.orm import Session
+
+from app.core.audit import log_audit
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.account import Account
-from app.models.journal import JournalEntry, JournalLine
-from app.models.fee import FeeType, FeeStructure, FeeAssignment
+from app.models.budget import Budget, BudgetItem
+from app.models.fee import FeeAssignment, FeeStructure, FeeType
 from app.models.invoice import Invoice, InvoiceLine
+from app.models.journal import JournalEntry, JournalLine
 from app.models.payment import Payment
+from app.models.payroll import PayrollRun
+from app.models.period import AccountingPeriod
+from app.models.procurement import PurchaseOrder, PurchaseRequest
+from app.models.scholarship import Scholarship
 from app.models.student import Student
 from app.models.wallet import Wallet, WalletTransaction
-from app.models.scholarship import Scholarship
-from app.models.period import AccountingPeriod
-from app.models.payroll import PayrollRun
-from app.models.budget import Budget, BudgetItem
-from app.models.procurement import PurchaseRequest, PurchaseOrder
-from app.core.audit import log_audit
 from app.services.sync_service import enqueue_sync
 from app.utils.sequence import next_sequence_number as _next_sequence_number
-
 
 ACCOUNT_TYPE_MAP = {
     "asset": "debit", "liability": "credit",
@@ -132,7 +134,7 @@ def reverse_journal_entry(db: Session, entry_id: str, reason: str, user_id: str,
     reverse_lines = []
     for line in lines:
         reverse_lines.append(type("RL", (), {"account_id": line.account_id, "debit": float(line.credit), "credit": float(line.debit), "description": f"Reversal: {reason}"})())
-    rev_data = type("RD", (), {"entry_date": datetime.now(timezone.utc).date(), "description": f"Reversal of {original.entry_number}: {reason}", "lines": reverse_lines})()
+    rev_data = type("RD", (), {"entry_date": datetime.now(UTC).date(), "description": f"Reversal of {original.entry_number}: {reason}", "lines": reverse_lines})()
     rev_entry = create_journal_entry(db, original.school_id, rev_data, user_id)
     original.is_reversed = True
     original.reversed_entry_id = rev_entry.id
@@ -156,6 +158,35 @@ def get_journal_lines(db: Session, entry_id: str, school_id: str, include_delete
     if include_deleted:
         q = q.execution_options(include_deleted=True)
     return q.all()
+
+
+def get_pending_approval_journals(db: Session, school_id: str, limit: int = 50):
+    """Unapproved, non-reversed entries awaiting finance review, newest first."""
+    return (db.query(JournalEntry)
+            .filter(JournalEntry.school_id == school_id,
+                    JournalEntry.approved_by.is_(None),
+                    JournalEntry.is_reversed == False,  # noqa: E712
+                    JournalEntry.deleted_at.is_(None))
+            .order_by(JournalEntry.created_at.desc())
+            .limit(limit).all())
+
+
+def approve_journal_entry(db: Session, entry_id: str, user_id: str, school_id: str):
+    entry = db.query(JournalEntry).filter(
+        JournalEntry.id == entry_id, JournalEntry.school_id == school_id
+    ).first()
+    if not entry:
+        raise NotFoundException("Journal entry not found")
+    if entry.is_reversed:
+        raise BadRequestException("Reversed entries cannot be approved")
+    if entry.approved_by:
+        raise BadRequestException(f"Entry {entry.entry_number} is already approved")
+    entry.approved_by = user_id
+    log_audit(db, user_id, "JOURNAL_APPROVED", "journal_entry", entry.id,
+              f"Entry {entry.entry_number} approved", school_id=school_id)
+    db.commit()
+    db.refresh(entry)
+    return entry
 
 
 def create_fee_type(db: Session, school_id: str, data, user_id: str):
@@ -195,7 +226,7 @@ def delete_fee_type(db: Session, fee_type_id: str, user_id: str, school_id: str)
     ft = db.query(FeeType).filter(FeeType.id == fee_type_id, FeeType.school_id == school_id).first()
     if not ft:
         raise NotFoundException("Fee type not found")
-    ft.deleted_at = datetime.now(timezone.utc)
+    ft.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "FEE_TYPE_DELETED", "fee_type", fee_type_id, "Fee type deleted", school_id=school_id)
     db.commit()
 
@@ -256,36 +287,86 @@ def _next_invoice_number(db: Session, school_id: str) -> str:
     return _next_sequence_number(db, "INV", school_id)
 
 
+def _line_field(line, name: str, default=None):
+    """Read one invoice-line field from a typed model or a plain mapping."""
+    if isinstance(line, Mapping):
+        return line.get(name, default)
+    return getattr(line, name, default)
+
+
+def _validate_invoice_lines(lines) -> list[dict]:
+    """Validate and normalise invoice lines **before** anything is written.
+
+    A line missing its description or amount, or carrying a non-numeric or
+    non-positive amount, used to raise ``KeyError``/``InvalidOperation`` in the
+    middle of the insert loop — after the invoice row and its number had already
+    been committed. Validation now happens first, so a rejected line leaves no
+    trace. HTTP callers are already covered by ``InvoiceLineCreate``; this is the
+    service-level contract for every other caller.
+    """
+    if not lines:
+        raise BadRequestException("An invoice needs at least one line")
+
+    normalised: list[dict] = []
+    for index, line in enumerate(lines, start=1):
+        description = str(_line_field(line, "description") or "").strip()
+        if not description:
+            raise BadRequestException(f"Invoice line {index} is missing a description")
+
+        raw_amount = _line_field(line, "amount")
+        if raw_amount is None:
+            raise BadRequestException(f"Invoice line {index} is missing an amount")
+        try:
+            amount = Decimal(str(raw_amount))
+        except (InvalidOperation, ValueError):
+            raise BadRequestException(f"Invoice line {index} has an invalid amount")
+        if not amount.is_finite() or amount <= 0:
+            raise BadRequestException(f"Invoice line {index} must have a positive amount")
+
+        normalised.append({
+            "description": description,
+            "amount": amount,
+            "fee_assignment_id": _line_field(line, "fee_assignment_id"),
+        })
+    return normalised
+
+
 def create_invoice(db: Session, school_id: str, data, user_id: str):
+    # Validate every input BEFORE the first write: the invoice row, its lines,
+    # the audit entry and the document number must only exist for a request the
+    # system can actually satisfy (ZEN-015).
+    lines = _validate_invoice_lines(data.lines)
+    student = db.query(Student).filter(
+        Student.id == data.student_id, Student.school_id == school_id
+    ).first()
+    if not student:
+        raise NotFoundException("Student not found")
+
     total = Decimal("0.00")
-    for line in data.lines:
-        total += Decimal(str(line["amount"]))
+    for line in lines:
+        total += line["amount"]
     invoice = Invoice(
         invoice_number=_next_invoice_number(db, school_id),
         student_id=data.student_id, academic_year_id=data.academic_year_id,
-        issue_date=datetime.now(timezone.utc).date(), due_date=data.due_date,
+        issue_date=datetime.now(UTC).date(), due_date=data.due_date,
         total_amount=total, school_id=school_id, created_by=user_id,
     )
     db.add(invoice)
     db.flush()
-    for line in data.lines:
+    for line in lines:
         il = InvoiceLine(
             invoice_id=invoice.id, school_id=school_id,
-            fee_assignment_id=line.get("fee_assignment_id"),
-            description=line["description"], amount=Decimal(str(line["amount"])),
+            fee_assignment_id=line["fee_assignment_id"],
+            description=line["description"], amount=line["amount"],
         )
         db.add(il)
     log_audit(db, user_id, "INVOICE_CREATED", "invoice", invoice.id, f"Invoice {invoice.invoice_number} created for student {data.student_id}", school_id=school_id)
     db.commit()
     db.refresh(invoice)
 
-    from app.services.communication_service import send_notification
-    from app.models.parent_student_link import ParentStudentLink
     from app.models.parent import Parent
-    from app.models.student import Student
-    student = db.query(Student).filter(Student.id == data.student_id, Student.school_id == school_id).first()
-    if not student:
-        raise NotFoundException("Student not found")
+    from app.models.parent_student_link import ParentStudentLink
+    from app.services.communication_service import send_notification
     links = db.query(ParentStudentLink).filter(
         ParentStudentLink.student_id == data.student_id,
         ParentStudentLink.school_id == school_id,
@@ -318,7 +399,7 @@ def get_invoices(db: Session, school_id: str, student_id: str = None, status: st
 
 def get_invoice_aging(db: Session, school_id: str) -> dict:
     from datetime import date
-    from sqlalchemy import text
+
 
     today = date.today()
     q = db.query(Invoice).filter(Invoice.school_id == school_id, Invoice.status.in_(["pending", "partial"]))
@@ -351,6 +432,13 @@ def _next_payment_number(db: Session, school_id: str) -> str:
 
 
 def record_payment(db: Session, school_id: str, data, user_id: str):
+    # A payment moves money into the school: zero or negative amounts would
+    # silently reduce a paid balance and post a matching journal entry. The HTTP
+    # schema rejects them already; this is the contract for every other caller.
+    amount = Decimal(str(data.amount))
+    if not amount.is_finite() or amount <= 0:
+        raise BadRequestException("Payment amount must be greater than zero")
+
     _check_period(db, data.payment_date, school_id)
     if data.idempotency_key:
         existing = db.query(Payment).filter(
@@ -362,7 +450,7 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
     payment = Payment(
         payment_number=_next_payment_number(db, school_id),
         invoice_id=data.invoice_id, student_id=data.student_id,
-        amount=Decimal(str(data.amount)), payment_method=data.payment_method,
+        amount=amount, payment_method=data.payment_method,
         reference=data.reference, payment_date=data.payment_date,
         idempotency_key=data.idempotency_key,
         school_id=school_id, received_by=user_id,
@@ -370,15 +458,18 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
     db.add(payment)
     if data.invoice_id:
         inv = db.query(Invoice).filter(Invoice.id == data.invoice_id, Invoice.school_id == school_id).with_for_update().first()
-        if inv:
-            total_paid = Decimal(str(inv.paid_amount)) + Decimal(str(data.amount))
-            if total_paid > inv.total_amount:
-                raise BadRequestException(f"Payment would exceed invoice balance ({inv.total_amount})")
-            inv.paid_amount = total_paid
-            if inv.paid_amount >= inv.total_amount:
-                inv.status = "paid"
-            elif inv.paid_amount > 0:
-                inv.status = "partial"
+        if not inv:
+            # The invoice must exist in the caller's school — a foreign id is
+            # treated the same as a missing one, never silently accepted.
+            raise NotFoundException("Invoice not found")
+        total_paid = Decimal(str(inv.paid_amount)) + amount
+        if total_paid > inv.total_amount:
+            raise BadRequestException(f"Payment would exceed invoice balance ({inv.total_amount})")
+        inv.paid_amount = total_paid
+        if inv.paid_amount >= inv.total_amount:
+            inv.status = "paid"
+        elif inv.paid_amount > 0:
+            inv.status = "partial"
     db.flush()
     je = _create_payment_journal_entry(db, school_id, payment, user_id)
     payment.journal_entry_id = je.id
@@ -443,30 +534,34 @@ def list_wallets(db: Session, school_id: str, student_id: str = None, page: int 
     Returns a paginated response with wallet data including student name.
     Used by finance and cafeteria admin pages.
     """
-    from app.core.pagination import paginate, build_paginated_response
+    from app.core.pagination import build_paginated_response, paginate
     from app.models.student import Student
-    
+
     q = db.query(Wallet).filter(Wallet.school_id == school_id, Wallet.deleted_at.is_(None))
     if student_id:
         q = q.filter(Wallet.student_id == student_id)
     q = q.order_by(Wallet.created_at.desc())
-    
+
     paginated_q, total, cur_page, cur_size, total_pages = paginate(q, page, page_size)
     items = paginated_q.all()
-    
+
     # Enrich with student names
     result = []
     for w in items:
         student = db.query(Student).filter(Student.id == w.student_id).first()
+        full_name = (
+            " ".join(filter(None, [student.first_name, student.middle_name, student.last_name]))
+            if student else None
+        )
         result.append({
             "id": w.id,
             "student_id": w.student_id,
-            "student_name": student.full_name if student else None,
+            "student_name": full_name,
             "balance": float(w.balance),
             "created_at": w.created_at.isoformat() if w.created_at else None,
             "updated_at": w.updated_at.isoformat() if w.updated_at else None,
         })
-    
+
     return build_paginated_response(
         items=result, total=total, page=cur_page,
         page_size=cur_size, total_pages=total_pages,
@@ -511,7 +606,7 @@ def wallet_transaction(db: Session, student_id: str, school_id: str, data, user_
     w.balance = new_bal
     db.add(wt)
     db.flush()
-    _check_period(db, datetime.now(timezone.utc).date(), school_id)
+    _check_period(db, datetime.now(UTC).date(), school_id)
     je = _create_wallet_journal_entry(db, w, wt, user_id)
     wt.journal_entry_id = je.id
     log_audit(db, user_id, "WALLET_TRANSACTION", "wallet_transaction", wt.id,
@@ -542,7 +637,7 @@ def _create_wallet_journal_entry(db: Session, wallet, wt, user_id: str):
         db.flush()
     entry = JournalEntry(
         entry_number=_next_entry_number(db, school_id),
-        entry_date=datetime.now(timezone.utc).date(),
+        entry_date=datetime.now(UTC).date(),
         description=f"Wallet {wt.transaction_type}: {wt.amount}",
         school_id=school_id, created_by=user_id,
     )
@@ -610,7 +705,7 @@ def lock_period(db: Session, period_id: str, user_id: str, school_id: str):
         raise NotFoundException("Period not found")
     p.is_locked = True
     p.locked_by = user_id
-    p.locked_at = datetime.now(timezone.utc)
+    p.locked_at = datetime.now(UTC)
     log_audit(db, user_id, "PERIOD_LOCKED", "accounting_period", period_id, "Period locked", school_id=school_id)
     db.commit()
     return p

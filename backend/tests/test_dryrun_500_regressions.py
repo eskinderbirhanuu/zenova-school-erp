@@ -11,8 +11,7 @@ Two genuine INT_001 (HTTP 500) bugs surfaced during the dry-run feature check:
 Also covered: _alert_new_device imported send_notification from app.core.notifications
 which has no such function (ImportError on new-device login).
 """
-import pytest
-from unittest.mock import MagicMock, patch, ANY
+from unittest.mock import MagicMock, patch
 
 
 class TestCorporateCreateEmployeeEndpoint:
@@ -92,8 +91,9 @@ class TestSendNotificationSchoolId:
 class TestAlertNewDevice:
     def test_uses_communication_service_not_core(self):
         """Regression: imported from app.core.notifications which has no send_notification."""
-        from app.services.communication_service import send_notification
         import inspect
+
+        from app.services.communication_service import send_notification
 
         src = inspect.getsource(send_notification)
         assert "school_id" in src

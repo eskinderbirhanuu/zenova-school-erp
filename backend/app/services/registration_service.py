@@ -1,7 +1,8 @@
 from datetime import date
+
 from sqlalchemy.orm import Session
-from app.services import student_service, parent_service, qr_service, id_service
-from app.core.audit import log_audit
+
+from app.services import id_service, parent_service, qr_service, student_service
 
 
 class RegistrationResult:

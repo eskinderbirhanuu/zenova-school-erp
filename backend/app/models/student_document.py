@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -14,5 +16,5 @@ class StudentDocument(Base):
     file_url = Column(String(500), nullable=False)
     file_type = Column(String(50), nullable=True)
     uploaded_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

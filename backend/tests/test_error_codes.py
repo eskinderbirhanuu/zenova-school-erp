@@ -1,19 +1,19 @@
 """Tests for the error code system — ErrorCode enum, exception classes, HTTP handler mapping."""
-from fastapi import HTTPException, status
-import pytest
+from fastapi import HTTPException
+
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import (
     AppException,
-    NotFoundException,
-    ConflictException,
-    UnauthorizedException,
-    ForbiddenException,
     BadRequestException,
-    ValidationException,
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
+    RequestEntityTooLargeException,
     ServiceUnavailableException,
     TooManyRequestsException,
-    RequestEntityTooLargeException,
+    UnauthorizedException,
     UnsupportedMediaTypeException,
+    ValidationException,
 )
 
 
@@ -145,9 +145,9 @@ class TestAppExceptionHandler:
         from fastapi import FastAPI, HTTPException
         from fastapi.responses import JSONResponse
         from fastapi.testclient import TestClient
-        from app.core.exceptions import AppException, NotFoundException
+
         from app.core.error_codes import ErrorCode
-        from app.core.exceptions import AppException
+        from app.core.exceptions import AppException, NotFoundException
 
         # Build minimal app with handlers matching main.py's pattern
         app = FastAPI()

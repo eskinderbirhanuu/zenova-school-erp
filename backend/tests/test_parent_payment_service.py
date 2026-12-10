@@ -1,12 +1,19 @@
 """Tests for parent payment service — sessions, invoices, dashboard."""
-from unittest.mock import MagicMock, patch, ANY
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
+from unittest.mock import MagicMock, patch
+
 import pytest
+
 from app.services.parent_payment_service import (
-    PaymentError, create_payment_session, get_parent_children_invoices,
-    get_parent_dashboard, process_chapa_payment, request_refund,
-    approve_refund, process_refund,
+    PaymentError,
+    approve_refund,
+    create_payment_session,
+    get_parent_children_invoices,
+    get_parent_dashboard,
+    process_chapa_payment,
+    process_refund,
+    request_refund,
 )
 
 
@@ -228,7 +235,7 @@ class TestProcessChapaPayment:
         with patch("app.services.parent_payment_service._validate_chapa_response",
                    return_value=True):
             with pytest.raises(PaymentError, match="already processed"):
-                process_chapa_payment(db, "session-1", {"reference": "ref-1"})
+                process_chapa_payment(db, "session-1", {"reference": "ref-1", "tx_ref": "session-1", "status": "success"})
 
 
 class TestRequestRefund:
@@ -298,3 +305,87 @@ class TestProcessRefund:
         db.query.return_value.filter.return_value.first.return_value = None
         with pytest.raises(PaymentError, match="Refund not found"):
             process_refund(db, "refund-nonexistent", "user-1", "school-1")
+
+
+class TestCallbackCorrectnessRules:
+    """§10.28: a signed callback must only settle the right session, for the
+    right amount, and only when the transaction actually succeeded."""
+
+    def _pending_session(self):
+        session = MagicMock()
+        session.status = "pending"
+        session.school_id = "school-1"
+        session.invoice_id = "inv-1"
+        session.student_id = "stu-1"
+        session.parent_id = "parent-1"
+        session.amount = Decimal("200")
+        return session
+
+    def test_failed_callback_never_settles(self, patch_audit):
+        db = MagicMock()
+        session = self._pending_session()
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = session
+        with patch("app.services.parent_payment_service._validate_chapa_response",
+                   return_value=True):
+            with pytest.raises(PaymentError, match="Refusing to settle"):
+                process_chapa_payment(
+                    db, "session-1",
+                    {"tx_ref": "session-1", "status": "failed", "reference": "ref-x"})
+
+    def test_tx_ref_mismatch_refused(self, patch_audit):
+        db = MagicMock()
+        session = self._pending_session()
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = session
+        with patch("app.services.parent_payment_service._validate_chapa_response",
+                   return_value=True):
+            with pytest.raises(PaymentError, match="tx_ref does not match"):
+                process_chapa_payment(
+                    db, "session-1",
+                    {"tx_ref": "some-other-session", "status": "success", "reference": "ref-x"})
+
+    def test_amount_mismatch_refused(self, patch_audit):
+        db = MagicMock()
+        session = self._pending_session()
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = session
+        with patch("app.services.parent_payment_service._validate_chapa_response",
+                   return_value=True):
+            with pytest.raises(PaymentError, match="does not match the session amount"):
+                process_chapa_payment(
+                    db, "session-1",
+                    {"tx_ref": "session-1", "status": "success", "reference": "ref-x",
+                     "amount": "999.00"})
+
+    def test_matching_callback_settles(self, patch_audit):
+        db = MagicMock()
+        session = self._pending_session()
+        invoice = MagicMock()
+        invoice.paid_amount = Decimal("0")
+        invoice.total_amount = Decimal("500")
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.side_effect = [
+            session, None, invoice,
+        ]
+        with patch("app.services.parent_payment_service._validate_chapa_response",
+                   return_value=True), \
+             patch("app.services.parent_payment_service._create_receipt"), \
+             patch("app.services.parent_payment_service._create_payment_journal_entry"), \
+             patch("app.services.parent_payment_service._next_sequence_number",
+                   return_value="PAY-2026-00009"), \
+             patch("app.services.platform_commission_service.record_transaction"), \
+             patch("app.services.platform_commission_service.record_platform_fee"):
+            result = process_chapa_payment(
+                db, "session-1",
+                {"tx_ref": "session-1", "status": "success", "reference": "ref-ok",
+                 "amount": "200.00"})
+            assert result.payment_method == "chapa"
+
+    def test_nonnumeric_amount_refused(self, patch_audit):
+        db = MagicMock()
+        session = self._pending_session()
+        db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = session
+        with patch("app.services.parent_payment_service._validate_chapa_response",
+                   return_value=True):
+            with pytest.raises(PaymentError, match="not a valid number"):
+                process_chapa_payment(
+                    db, "session-1",
+                    {"tx_ref": "session-1", "status": "success", "reference": "ref-x",
+                     "amount": "lots"})

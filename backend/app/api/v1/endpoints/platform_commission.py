@@ -1,35 +1,185 @@
 """Platform Commission API Endpoints — director dashboard, super admin dashboard, invoice payment."""
 import logging
-from decimal import Decimal
-from typing import Optional
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
-from app.database import get_db
+from fastapi import Request
+
 from app.api.v1.deps import get_current_user
-from app.models.user import User
-from app.models.school import School
-from app.models.platform_fee import PlatformFee
+from app.config import settings
+from app.core.payment_gateway import PaymentGatewayFactory
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
 from app.models.monthly_platform_invoice import MonthlyPlatformInvoice
-from app.models.school_transaction import SchoolTransaction
+from app.models.platform_fee import PlatformFee
+from app.models.school import School
+from app.models.user import User
+from app.services.health_alert_service import notify_health_flip
+from app.services.license_authority_client import PING_PATH
 from app.services.platform_commission_service import (
     get_school_dashboard,
     get_super_admin_dashboard,
     mark_invoice_paid,
-    PlatformCommissionError,
-    PLATFORM_FEE_PER_TRANSACTION,
 )
-from app.core.payment_gateway import PaymentGatewayFactory
-from app.core.audit import log_audit
-from app.core.permissions import require_permission, Permission
-from app.config import settings
-from fastapi import Request
 
 router = APIRouter(tags=["platform-commission"])
+
+
+def _license_server_status() -> dict:
+    """Probe the licence authority (a real dependency) with a short timeout.
+
+    Probes `/api/v1/license/ping` — the only health route both authority
+    implementations expose. This used to probe `/health/live`, which no licence
+    authority serves, so the super-admin dashboard reported a healthy authority
+    as degraded on every load.
+    """
+    url = (settings.license_server_url or "").rstrip("/")
+    try:
+        import httpx
+
+        resp = httpx.get(f"{url}{PING_PATH}", timeout=2.0)
+    except Exception as e:
+        return {"status": "down", "detail": str(e)[:120], "url": url}
+    if resp.status_code == 200:
+        return {"status": "operational", "url": url}
+    if resp.status_code == 404:
+        return {
+            "status": "degraded",
+            "detail": "no /api/v1/license/ping here — point LICENSE_SERVER_URL at a licence authority",
+            "url": url,
+        }
+    return {"status": "degraded", "detail": f"HTTP {resp.status_code}", "url": url}
+
+
+@router.get("/platform/health")
+def platform_health(
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
+):
+    """Super admin health overview — REAL infrastructure checks, no mocks.
+
+    Returns the live status of each core dependency plus alerts derived from
+    actual failures (services down, expired/suspended licenses, sync backlog).
+    """
+    import time as _time
+
+    from sqlalchemy import text as _text
+
+    from app.core import server_identity
+
+    services = []
+    alerts = []
+
+    # Database (core dependency)
+    try:
+        t0 = _time.perf_counter()
+        db.execute(_text("SELECT 1"))
+        latency = round((_time.perf_counter() - t0) * 1000, 1)
+        services.append({"name": "Database", "status": "operational", "detail": f"{latency}ms"})
+    except Exception as e:
+        services.append({"name": "Database", "status": "down", "detail": str(e)[:120]})
+        alerts.append({"severity": "critical", "message": "Database is unreachable", "source": "database"})
+
+    # Redis (rate limiting, license status cache)
+    try:
+        from app.core.redis_client import get_redis
+
+        get_redis().ping()
+        services.append({"name": "Redis", "status": "operational", "detail": None})
+    except Exception as e:
+        services.append({"name": "Redis", "status": "down", "detail": str(e)[:120]})
+        alerts.append({"severity": "warning", "message": "Redis is unreachable (rate limiting degraded)", "source": "redis"})
+
+    # License server (external dependency for cloud-verified licenses)
+    lic_status = _license_server_status()
+    services.append({"name": "License Server", **lic_status})
+    if lic_status["status"] != "operational":
+        alerts.append({
+            "severity": "warning",
+            "message": f"License server is {lic_status['status']} — cloud license verification degraded",
+            "source": "license_server",
+        })
+
+    # API process (this request serving proves it)
+    identity = server_identity.get_server_identity()
+    services.append({
+        "name": "API",
+        "status": "operational",
+        "detail": f"role={identity.get('server_role') or 'unknown'}",
+    })
+
+    # Expired / suspended licenses (real license rows)
+    try:
+        from app.models.license import License, LicenseStatus
+
+        # valid_until may be naive (seeded rows carry no tzinfo) — compare with naive UTC.
+        now = datetime.now(UTC).replace(tzinfo=None)
+        expired = (
+            db.query(func.count(License.id))
+            .filter(License.valid_until.isnot(None), License.valid_until < now)
+            .scalar() or 0
+        )
+        suspended = (
+            db.query(func.count(License.id))
+            .filter(License.status == LicenseStatus.SUSPENDED)
+            .scalar() or 0
+        )
+        if expired:
+            alerts.append({
+                "severity": "warning",
+                "message": f"{expired} license(s) expired",
+                "source": "licenses",
+            })
+        if suspended:
+            alerts.append({
+                "severity": "critical",
+                "message": f"{suspended} license(s) suspended",
+                "source": "licenses",
+            })
+        services.append({"name": "Licenses", "status": "operational", "detail": f"{expired} expired, {suspended} suspended"})
+    except Exception as e:
+        logger.warning("License status check failed", exc_info=True)
+        services.append({"name": "Licenses", "status": "unknown", "detail": str(e)[:120]})
+
+    # Sync backlog (real sync queue)
+    try:
+        from app.models.sync_queue import SyncQueue
+
+        pending = (
+            db.query(func.count(SyncQueue.id))
+            .filter(SyncQueue.status.in_(["pending", "retrying"]))
+            .scalar() or 0
+        )
+        if pending > 100:
+            alerts.append({
+                "severity": "warning",
+                "message": f"Sync backlog: {pending} pending items",
+                "source": "sync",
+            })
+        services.append({"name": "Sync Worker", "status": "operational", "detail": f"{pending} pending"})
+    except Exception:
+        services.append({"name": "Sync Worker", "status": "unknown", "detail": None})
+
+    critical = [a for a in alerts if a["severity"] == "critical"]
+    overall = "critical" if critical else ("degraded" if alerts else "ok")
+
+    # Notify super-admins (in-app + WebSocket) when health flips to critical.
+    try:
+        notify_health_flip(db, overall, critical)
+    except Exception:
+        logger.warning("Health flip notification failed", exc_info=True)
+
+    return {
+        "status": overall,
+        "timestamp": datetime.now(UTC).isoformat(),
+        "services": services,
+        "alerts": alerts,
+    }
 
 
 @router.get("/platform/dashboard")
@@ -46,9 +196,9 @@ def platform_dashboard(
 @router.get("/platform/admin/dashboard")
 def platform_admin_dashboard(
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.AUDIT_VIEW),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Super admin dashboard — platform revenue overview."""
+    """Super admin dashboard — platform revenue overview (super-admin only)."""
     return get_super_admin_dashboard(db)
 
 
@@ -139,10 +289,10 @@ async def platform_invoice_webhook(
 def daily_revenue_report(
     date_str: str | None = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Daily platform revenue report."""
-    from datetime import date as dt_date, datetime
+    """Daily platform revenue report (super-admin only)."""
+    from datetime import date as dt_date
     target = dt_date.fromisoformat(date_str) if date_str else dt_date.today()
 
     fees = db.query(PlatformFee).filter(
@@ -163,13 +313,12 @@ def daily_revenue_report(
 @router.get("/platform/reports/monthly")
 def monthly_revenue_report(
     month: int | None = None,
-    year: Optional[int] = None,
+    year: int | None = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Monthly platform revenue report."""
-    from datetime import datetime
-    now = datetime.now(timezone.utc)
+    """Monthly platform revenue report (super-admin only)."""
+    now = datetime.now(UTC)
     m = month or now.month
     y = year or now.year
 
@@ -196,12 +345,9 @@ def monthly_revenue_report(
 @router.get("/platform/reports/schools")
 def school_revenue_report(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Per-school revenue breakdown."""
-    from datetime import datetime
-    now = datetime.now(timezone.utc)
-
+    """Per-school revenue breakdown (super-admin only)."""
     schools = db.query(School).filter(School.is_active == True).all()
     school_ids = [s.id for s in schools]
 

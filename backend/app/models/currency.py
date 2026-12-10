@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, Boolean, DateTime
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Boolean, Column, DateTime, String
+
 from app.database import Base
 
 
@@ -14,5 +16,5 @@ class Currency(Base):
     exchange_rate_to_etb = Column(DECIMAL(15, 6), nullable=False, default=1.0)
     is_base = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

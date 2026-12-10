@@ -1,7 +1,8 @@
 """Tests for APU Phase 2 teacher backend changes — roster filter (T1) and
 bulk-attendance idempotency (T3)."""
-from unittest.mock import MagicMock, patch
 from datetime import date
+from unittest.mock import MagicMock, patch
+
 import pytest
 from fastapi import HTTPException
 

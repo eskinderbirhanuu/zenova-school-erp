@@ -5,9 +5,9 @@ Revises: fd71dab89712
 Create Date: 2026-07-16 12:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "6d478aefeea0"
 down_revision = "fd71dab89712"

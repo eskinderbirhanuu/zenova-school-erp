@@ -1,8 +1,8 @@
 """Tests for settings endpoint — schema validation, unknown keys rejection."""
-from unittest.mock import MagicMock, patch
 import pytest
-from app.schemas.settings import SchoolSettingsPayload, SchoolSettingsUpdate
 from pydantic import ValidationError
+
+from app.schemas.settings import SchoolSettingsPayload, SchoolSettingsUpdate
 
 
 class TestSchoolSettingsSchema:

@@ -1,8 +1,11 @@
-import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Text, Enum as SAEnum, Integer
-from app.database import Base
 import enum
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Enum as SAEnum
+
+from app.database import Base
 
 
 class SyncOperation(str, enum.Enum):
@@ -32,6 +35,6 @@ class SyncQueue(Base):
     source_version = Column(String(20), nullable=True)
     school_id = Column(String(36), nullable=True, index=True)
     branch_id = Column(String(36), nullable=True, index=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
     synced_at = Column(DateTime, nullable=True)

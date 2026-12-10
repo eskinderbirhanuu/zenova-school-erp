@@ -1,20 +1,63 @@
-import json
 import base64
-import struct
 import hashlib
-import secrets
+import json
 import logging
-from typing import Optional
+import secrets
+import struct
+from urllib.parse import urlparse
+
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
-from cryptography.exceptions import InvalidSignature
 
-from app.core.constants import CHALLENGE_LENGTH, RP_NAME
 from app.config import settings
+from app.core.constants import CHALLENGE_LENGTH
 
 RP_ID = settings.rp_id
 
 logger = logging.getLogger(__name__)
+
+
+def expected_origins() -> set[str]:
+    """Server-side WebAuthn origin allowlist.
+
+    WebAuthn clientData JSON carries the origin of the page that issued the
+    ceremony. The server MUST compare that origin against the origins it
+    trusts — never echo back a client-supplied value. We trust:
+      - the origin of ``settings.base_url`` (API/deploy origin)
+      - every ``settings.allowed_origins`` CORS entry (frontends we already trust)
+      - ``https://<rp_id>`` (and ``http://<rp_id>`` in dev)
+    """
+    origins = set()
+    base = (settings.base_url or "").rstrip("/")
+    if base:
+        try:
+            parsed = urlparse(base)
+            origins.add(f"{parsed.scheme}://{parsed.netloc}".rstrip("/"))
+        except Exception:
+            pass
+    for raw in (settings.allowed_origins or "").split(","):
+        raw = raw.strip().rstrip("/")
+        if raw:
+            origins.add(raw)
+    rp_host = (RP_ID or "").strip()
+    if rp_host:
+        origins.add(f"https://{rp_host}")
+        if settings.environment in ("development", "dev", "local"):
+            origins.add(f"http://{rp_host}")
+    return origins
+
+
+def origin_is_trusted(origin: str) -> bool:
+    """Normalize and check a client-reported WebAuthn origin against the allowlist."""
+    if not origin:
+        return False
+    try:
+        parsed = urlparse(origin)
+        normalized = f"{parsed.scheme}://{parsed.netloc}".rstrip("/")
+    except Exception:
+        return False
+    return normalized in expected_origins()
 
 
 def _b64url(data: bytes) -> str:
@@ -108,9 +151,12 @@ def verify_attestation(
     attestation_object: str,
     challenge: str,
     origin: str,
-) -> Optional[str]:
+) -> str | None:
     """Verify a WebAuthn registration response. Returns COSE public key hex on success."""
     try:
+        # Origin MUST be validated server-side against the configured allowlist.
+        if not origin_is_trusted(origin):
+            return None
         cd = json.loads(client_data_json)
         if cd.get("type") != "webauthn.create":
             return None
@@ -173,6 +219,10 @@ def verify_assertion(
 ) -> bool:
     """Verify a WebAuthn authentication assertion."""
     try:
+        # Origin MUST be validated against the server-side allowlist — never
+        # against a client-supplied value (the client controls both fields).
+        if not origin_is_trusted(origin):
+            return False
         cd = json.loads(client_data_json)
         if cd.get("type") != "webauthn.get":
             return False
@@ -183,6 +233,20 @@ def verify_assertion(
 
         auth_data = _b64url_decode(authenticator_data)
         sig = _b64url_decode(signature)
+
+        # The authenticator signs over authData which contains the RP ID hash —
+        # it MUST match OUR RP ID (prevents a credential minted for a different
+        # RP ID from being replayed here).
+        if len(auth_data) < 37:
+            return False
+        rp_id_hash = auth_data[:32]
+        if rp_id_hash != hashlib.sha256(RP_ID.encode()).digest():
+            return False
+        # User Presence flag (bit 0) must be set, proving the user interacted
+        # with the authenticator during this assertion ceremony.
+        flags = auth_data[32]
+        if not (flags & 0x01):
+            return False
 
         client_data_hash = hashlib.sha256(client_data_json.encode()).digest()
         signed_data = auth_data + client_data_hash

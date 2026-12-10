@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, time, timezone
-from sqlalchemy import Column, String, Integer, Time, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Time
+
 from app.database import Base
 
 
@@ -16,5 +18,5 @@ class TimetableEntry(Base):
     teacher_id = Column(String(36), ForeignKey("teacher_profiles.id"), nullable=True)
     section_id = Column(String(36), ForeignKey("sections.id"), nullable=False)
     classroom_id = Column(String(36), ForeignKey("classrooms.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

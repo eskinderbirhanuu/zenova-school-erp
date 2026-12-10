@@ -1,26 +1,27 @@
 import json
-from datetime import date, datetime, time, timezone, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
+from app.config import settings
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
 from app.models.attendance import Attendance
 from app.models.attendance_batch import AttendanceBatch
-from app.models.user import User
-from app.models.student import Student
 from app.models.school import School
 from app.models.section import Section
+from app.models.student import Student
+from app.models.user import User
 from app.schemas.hr import AttendanceBulkItem, AttendanceBulkResponse, AttendanceResponse, AttendanceUpdate
-from app.services.hr_service import get_attendance as hr_get_attendance
 from app.services.notification_service import notify_parents_of_absence
 from app.utils.excel import excel_response
-from app.config import settings
 
 
 def _now_ethiopia() -> datetime:
     """Return current time in Ethiopian timezone (UTC+3)."""
-    return datetime.now(timezone.utc) + timedelta(hours=settings.attendance_utc_offset)
+    return datetime.now(UTC) + timedelta(hours=settings.attendance_utc_offset)
 
 
 def _attendance_window_open() -> bool:
@@ -37,6 +38,23 @@ def _notify_absence(db: Session, student_id: str, date_str: str, school_id: str)
     notify_parents_of_absence(db, student_id, date_str, school_id, school_name)
 
 router = APIRouter(tags=["attendance"])
+
+
+def _scoped_attendance_student_ids(db: Session, current_user: User) -> set[str] | None:
+    """Student-id restriction for PARENT/STUDENT callers (attendance).
+
+    Thin alias for the unified scoping helper in
+    ``app.core.student_scoping`` — the single source of truth for student
+    ownership across the API.
+
+    Returns:
+      None            — staff viewer: no extra restriction (school-wide allowed)
+      set of ids      — the only student ids this user may read
+      empty set       — parent/student with no authorized students
+    """
+    from app.core.student_scoping import resolve_accessible_student_ids
+
+    return resolve_accessible_student_ids(db, current_user)
 
 
 @router.post("/attendance/bulk", response_model=AttendanceBulkResponse, status_code=status.HTTP_201_CREATED)
@@ -153,12 +171,19 @@ def query_attendance(
     Accessible by TEACHER, HR, ADMIN, DIRECTOR roles.
     `section_id` (Gap fixMark) restricts to attendance for students in a section
     so a teacher can load today's marks for a class and correct them."""
-    from app.core.pagination import paginate, build_paginated_response
+    from app.core.pagination import build_paginated_response, paginate
     school_id = current_user.school_id
     if not school_id:
         raise HTTPException(status_code=400, detail="User has no school association")
 
     q = db.query(Attendance).filter(Attendance.school_id == school_id)
+
+    # Parent/Student users may only read attendance of their own children/self.
+    allowed = _scoped_attendance_student_ids(db, current_user)
+    if allowed is not None:
+        if not allowed or (student_id and student_id not in allowed):
+            return build_paginated_response(items=[], total=0, page=1, page_size=page_size, total_pages=0)
+        q = q.filter(Attendance.student_id.in_(allowed))
 
     if date_filter:
         try:
@@ -271,13 +296,23 @@ def export_attendance(
 ):
     school_id = current_user.school_id
     q = db.query(Attendance).filter(Attendance.school_id == school_id)
-    if date_from:
-        q = q.filter(Attendance.date >= date.fromisoformat(date_from))
-    if date_to:
-        q = q.filter(Attendance.date <= date.fromisoformat(date_to))
-    if status_filter:
-        q = q.filter(Attendance.status == status_filter)
-    records = q.order_by(Attendance.date.desc()).all()
+
+    # Parent/Student users may only export attendance of their own children/self.
+    allowed = _scoped_attendance_student_ids(db, current_user)
+    if allowed is not None and not allowed:
+        records = []
+        q = None
+    elif allowed is not None:
+        q = q.filter(Attendance.student_id.in_(allowed))
+
+    if q is not None:
+        if date_from:
+            q = q.filter(Attendance.date >= date.fromisoformat(date_from))
+        if date_to:
+            q = q.filter(Attendance.date <= date.fromisoformat(date_to))
+        if status_filter:
+            q = q.filter(Attendance.status == status_filter)
+        records = q.order_by(Attendance.date.desc()).all()
 
     # Batch-load student names to avoid N+1 queries
     student_ids = {r.student_id for r in records if r.student_id}

@@ -11,9 +11,8 @@ initial migration never created:
 Without these, fresh installs cannot seed/activate a SUPER_ADMIN license
 (the installer flow fails with "invalid input value for enum licensetype").
 """
-from alembic import op
-import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '3f5a9c1d2e4b'

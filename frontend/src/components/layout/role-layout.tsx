@@ -5,11 +5,41 @@ import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/services/auth-context"
 import { NotificationBell } from "@/components/layout/notification-bell"
+import { ThemePicker } from "@/components/layout/theme-picker"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { LogOut, ChevronRight, Menu, X, ChevronDown, Search, type LucideIcon } from "lucide-react"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { ROLE_ACCENT, type RoleAccent } from "@/config/navigation"
+import { useFeatures, type FeatureKey } from "@/hooks/use-features"
+
+// ZEN-021: optional-module nav entries are gated behind feature flags.
+// A module switched off via FEATURE_*=env stays visually present but renders
+// as a non-interactive "Coming Soon" entry (AGENTS.md dormant-behaviour rule)
+// instead of linking to pages that would be rejected by the backend.
+const FEATURE_PREFIXES: Array<[FeatureKey, string[]]> = [
+  ["nfc", ["/registrar/nfc", "/corporate/nfc-scan"]],
+  ["qr", ["/registrar/qr", "/corporate/qr-scan"]],
+  ["library", ["/library"]],
+  ["cafeteria", ["/cafeteria"]],
+  ["ai", ["/ai"]],
+  ["sms", ["/sms"]],
+]
+
+function featureForHref(href: string): FeatureKey | null {
+  for (const [key, prefixes] of FEATURE_PREFIXES) {
+    for (const prefix of prefixes) {
+      if (href === prefix) return key
+      // Match the module tree, not adjacent labels: "/registrar/nfc" matches
+      // "/registrar/nfc/fix" but never "/registrar/nfc-scan" — every nav
+      // prefix here is either a single segment ("/library") or an exact.
+      // two-segment path, so require the next char to be "/" when consuming.
+      const sub = href.startsWith(prefix + "/")
+      if (sub) return key
+    }
+  }
+  return null
+}
 
 interface NavItem {
   href: string
@@ -34,6 +64,7 @@ function SkipLink() {
 }
 
 function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean }) {
+  const { isFeatureEnabled, loading: featuresLoading } = useFeatures()
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() =>
     new Set(items.map((s: any) => s.section))
   )
@@ -61,6 +92,7 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
               )}
               aria-expanded={isExpanded}
               aria-label={`${section.section} section`}
+              title={collapsed ? section.section : undefined}
             >
               {!collapsed && (
                 <>
@@ -72,12 +104,46 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
             </button>
             {isExpanded && section.items.map((item: any) => {
               const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
+              // ZEN-021: disabled optional module → disabled entry, real label,
+              // no navigation. Not clickable, keyboard focusable=no (it is
+              // announced as "Coming Soon", aria-disabled, not a link).
+              const featureKey = featureForHref(item.href)
+              const isModuleDisabled =
+                featureKey !== null &&
+                !featuresLoading &&
+                !isFeatureEnabled(featureKey)
+              if (isModuleDisabled) {
+                return (
+                  <div
+                    key={item.href}
+                    role="link"
+                    aria-disabled="true"
+                    title={`${item.label} — Coming Soon`}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium cursor-not-allowed opacity-50",
+                      collapsed && "justify-center px-2"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+                    {!collapsed && <span>{item.label}</span>}
+                    {!collapsed && (
+                      <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/80">
+                        Soon
+                      </span>
+                    )}
+                    {collapsed && <span className="sr-only">{item.label} — Coming Soon</span>}
+                  </div>
+                )
+              }
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={isActive ? "page" : undefined}
+                  // Collapsed mode shows only icons — native tooltip restores
+                  // the label affordance (audit V3).
+                  title={collapsed ? item.label : undefined}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 group relative",
                     isActive
@@ -216,15 +282,17 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
           "hidden lg:flex lg:flex-col lg:border-r lg:h-screen lg:sticky lg:top-0 transition-all duration-300",
           collapsed ? "lg:w-[68px]" : "lg:w-64",
           isOrg
-            ? "org-sidebar bg-[hsl(222_47%_7%)] border-r border-border"
+            ? "org-sidebar bg-sidebar border-r border-border"
             : "glass"
         )}
-        style={{ borderLeftColor: `hsl(${accent.hue}, 70%, 55%)` } as React.CSSProperties}
+        // Role accent as a CSS variable — the single source consumed by the
+        // utilities below (logo chip). No raw inline colors: the .org-sidebar
+        // token block owns the surface, and light themes just work.
+        style={{ "--role-accent": `hsl(${accent.hue} 70% 55%)` } as React.CSSProperties}
       >
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
           <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white shrink-0"
-            style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--role-accent)] font-bold text-sm text-white shrink-0"
           >
             Z
           </div>
@@ -285,14 +353,14 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             aria-label="Navigation menu"
             className={cn(
               "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r",
-              isOrg ? "org-sidebar bg-[hsl(222_47%_7%)] border-r border-border" : "glass"
+              isOrg ? "org-sidebar bg-sidebar border-r border-border" : "glass"
             )}
+            style={{ "--role-accent": `hsl(${accent.hue} 70% 55%)` } as React.CSSProperties}
           >
             <div className="flex h-14 items-center justify-between border-b border-border px-6">
               <div className="flex items-center gap-2">
                 <div
-                  className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white"
-                  style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--role-accent)] font-bold text-sm text-white"
                 >
                   Z
                 </div>
@@ -342,6 +410,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sign Out</span>
             </Button>
+            <ThemePicker />
             <NotificationBell />
           </div>
         </header>

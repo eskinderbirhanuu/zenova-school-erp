@@ -1,5 +1,1017 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body { font-family: system-ui, -apple-system, sans-serif; }
+/* =============================================================================
+   DESIGN TOKENS — CSS Custom Properties
+   ============================================================================= */
+
+:root {
+  /* Brand Colors — accent-driven theme palette.
+     Themes override the --brand-rgb-* channel triplets below; the color vars
+     derive from them, so Tailwind utilities (mapped to the same vars with
+     <alpha-value>) and plain CSS both follow the active theme.
+     Default accent: indigo (Day / Night). */
+  --brand-rgb-50:  238 242 255;
+  --brand-rgb-100: 224 231 255;
+  --brand-rgb-200: 199 210 254;
+  --brand-rgb-300: 165 180 252;
+  --brand-rgb-400: 129 140 248;
+  --brand-rgb-500: 99 102 241;
+  --brand-rgb-600: 79 70 229;
+  --brand-rgb-700: 67 56 202;
+  --brand-rgb-800: 55 48 163;
+  --brand-rgb-900: 49 46 129;
+  --brand-rgb-950: 30 27 75;
+
+  --color-brand-50:  rgb(var(--brand-rgb-50));
+  --color-brand-100: rgb(var(--brand-rgb-100));
+  --color-brand-200: rgb(var(--brand-rgb-200));
+  --color-brand-300: rgb(var(--brand-rgb-300));
+  --color-brand-400: rgb(var(--brand-rgb-400));
+  --color-brand-500: rgb(var(--brand-rgb-500));
+  --color-brand-600: rgb(var(--brand-rgb-600));
+  --color-brand-700: rgb(var(--brand-rgb-700));
+  --color-brand-800: rgb(var(--brand-rgb-800));
+  --color-brand-900: rgb(var(--brand-rgb-900));
+  --color-brand-950: rgb(var(--brand-rgb-950));
+
+  /* Semantic Colors */
+  --color-success-50:  #ecfdf5;
+  --color-success-100: #d1fae5;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
+
+  --color-warning-50:  #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+
+  --color-error-50:  #fef2f2;
+  --color-error-100: #fee2e2;
+  --color-error-500: #ef4444;
+  --color-error-600: #dc2626;
+  --color-error-700: #b91c1c;
+
+  --color-info-50:  #eff6ff;
+  --color-info-100: #dbeafe;
+  --color-info-500: #3b82f6;
+  --color-info-600: #2563eb;
+  --color-info-700: #1d4ed8;
+
+  /* Neutral / Surface */
+  --color-bg-primary:   #f8fafc;
+  --color-bg-secondary: #ffffff;
+  --color-bg-tertiary:  #f1f5f9;
+  --color-bg-hover:     #f1f5f9;
+  --color-bg-active:    #e2e8f0;
+  --color-bg-disabled:  #f8fafc;
+
+  --color-border-primary:   #e2e8f0;
+  --color-border-secondary: #cbd5e1;
+  --color-border-focus:     rgb(var(--brand-rgb-500));
+  --color-border-error:     #ef4444;
+
+  --color-text-primary:   #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-tertiary:  #64748b;
+  --color-text-quaternary: #94a3b8;
+  --color-text-inverse:   #ffffff;
+  --color-text-disabled:  #cbd5e1;
+  --color-text-link:      #4f46e5;
+
+  /* Shadow System */
+  --shadow-xs:  0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm:  0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md:  0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg:  0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl:  0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+  --shadow-focus: 0 0 0 3px var(--color-brand-500) / 0.25;
+
+  /* Border Radius */
+  --radius-xs:  2px;
+  --radius-sm:  4px;
+  --radius-md:  6px;
+  --radius-lg:  8px;
+  --radius-xl:  12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.25rem;  /* 20px */
+  --space-6: 1.5rem;   /* 24px */
+  --space-8: 2rem;     /* 32px */
+  --space-10: 2.5rem;  /* 40px */
+  --space-12: 3rem;    /* 48px */
+  --space-16: 4rem;    /* 64px */
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
+
+  --text-xs:    0.75rem;  /* 12px */
+  --text-sm:    0.875rem; /* 14px */
+  --text-base:  1rem;     /* 16px */
+  --text-lg:    1.125rem; /* 18px */
+  --text-xl:    1.25rem;  /* 20px */
+  --text-2xl:   1.5rem;   /* 24px */
+  --text-3xl:   1.875rem; /* 30px */
+  --text-4xl:   2.25rem;  /* 36px */
+
+  --font-normal:  400;
+  --font-medium:  500;
+  --font-semibold: 600;
+  --font-bold:    700;
+
+  /* Transitions */
+  --transition-fast: 100ms ease;
+  --transition-normal: 150ms ease;
+  --transition-slow: 250ms ease;
+
+  /* Z-Index Layers */
+  --z-dropdown:   100;
+  --z-sticky:     200;
+  --z-fixed:      300;
+  --z-modal-backdrop: 400;
+  --z-modal:      500;
+  --z-popover:    600;
+  --z-tooltip:    700;
+  --z-toast:      800;
+}
+
+/* Dark Mode Tokens.
+   The `dark` class (set by the theme toggle / boot script) is the source of
+   truth. The media query keeps an automatic OS-preference fallback for
+   visitors who have never made an explicit choice (we add `.light` once they
+   pick light, which opts them out of the media fallback). */
+.dark {
+  --color-bg-primary:   #0f172a;
+  --color-bg-secondary: #1e293b;
+  --color-bg-tertiary:  #0f172a;
+  --color-bg-hover:     #1e293b;
+  --color-bg-active:    #334155;
+  --color-bg-disabled:  #1e293b;
+
+  --color-border-primary:   #334155;
+  --color-border-secondary: #475569;
+  --color-border-focus:     rgb(var(--brand-rgb-400));
+  --color-border-error:     #ef4444;
+
+  --color-text-primary:   #f1f5f9;
+  --color-text-secondary: #e2e8f0;
+  --color-text-tertiary:  #94a3b8;
+  --color-text-quaternary: #64748b;
+  --color-text-inverse:   #0f172a;
+  --color-text-disabled:  #475569;
+  --color-text-link:      #818cf8;
+
+  --shadow-focus: 0 0 0 3px var(--color-brand-400) / 0.35;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --color-bg-primary:   #0f172a;
+    --color-bg-secondary: #1e293b;
+    --color-bg-tertiary:  #0f172a;
+    --color-bg-hover:     #1e293b;
+    --color-bg-active:    #334155;
+    --color-bg-disabled:  #1e293b;
+
+    --color-border-primary:   #334155;
+    --color-border-secondary: #475569;
+    --color-border-focus:     rgb(var(--brand-rgb-400));
+    --color-border-error:     #ef4444;
+
+    --color-text-primary:   #f1f5f9;
+    --color-text-secondary: #e2e8f0;
+    --color-text-tertiary:  #94a3b8;
+    --color-text-quaternary: #64748b;
+    --color-text-inverse:   #0f172a;
+    --color-text-disabled:  #475569;
+    --color-text-link:      #818cf8;
+
+    --shadow-focus: 0 0 0 3px var(--color-brand-400) / 0.35;
+  }
+}
+
+/* =============================================================================
+   ACCENT THEMES — Telegram-style light/dark pairs.
+   Each theme overrides only the brand accent; surfaces come from the light
+   defaults or the .dark token block. Day/Night (indigo) is the default and
+   needs no accent class. The Glass theme also enables dark mode (registry
+   sets .dark alongside .theme-glass).
+   ============================================================================= */
+
+.theme-sky,
+.theme-ocean {
+  --brand-rgb-50:  239 246 255;
+  --brand-rgb-100: 219 234 254;
+  --brand-rgb-200: 191 219 254;
+  --brand-rgb-300: 147 197 253;
+  --brand-rgb-400: 96 165 250;
+  --brand-rgb-500: 59 130 246;
+  --brand-rgb-600: 37 99 235;
+  --brand-rgb-700: 29 78 216;
+  --brand-rgb-800: 30 64 175;
+  --brand-rgb-900: 30 58 138;
+  --brand-rgb-950: 23 37 84;
+}
+
+.theme-mint,
+.theme-forest {
+  /* 600 is a darkened emerald so white text on brand-600 keeps ≥ 4.5:1. */
+  --brand-rgb-50:  236 253 245;
+  --brand-rgb-100: 209 250 229;
+  --brand-rgb-200: 167 243 208;
+  --brand-rgb-300: 110 231 183;
+  --brand-rgb-400: 52 211 153;
+  --brand-rgb-500: 16 185 129;
+  --brand-rgb-600: 4 120 87;
+  --brand-rgb-700: 6 95 70;
+  --brand-rgb-800: 6 78 59;
+  --brand-rgb-900: 4 60 45;
+  --brand-rgb-950: 2 44 34;
+}
+
+/* Glass — glassmorphism: dark surfaces become translucent and blurred over a
+   fixed aurora gradient built from the active accent. The background-color /
+   border-color overrides need !important because the dark: utilities they
+   intentionally replace are emitted after this block with :is(.dark *)
+   specificity; backdrop-filter is uncontested and stays normal. */
+html.theme-glass body {
+  background:
+    radial-gradient(1200px 800px at 15% -10%, rgb(var(--brand-rgb-700) / 0.55), transparent 60%),
+    radial-gradient(1000px 700px at 110% 15%, rgb(var(--brand-rgb-500) / 0.35), transparent 55%),
+    radial-gradient(900px 900px at 50% 120%, rgba(56, 189, 248, 0.22), transparent 60%),
+    #0b1120 !important;
+  background-attachment: fixed !important;
+}
+.theme-glass .card,
+.theme-glass .stat-card,
+.theme-glass .modal-content,
+.theme-glass .dropdown {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+.theme-glass .card-header,
+.theme-glass .card-footer {
+  background-color: rgba(15, 23, 42, 0.35) !important;
+}
+.theme-glass .form-input,
+.theme-glass .form-select,
+.theme-glass .form-textarea {
+  background-color: rgba(15, 23, 42, 0.5) !important;
+}
+.theme-glass .table th { background-color: rgba(15, 23, 42, 0.45) !important; }
+.theme-glass .table tbody tr:hover { background-color: rgba(148, 163, 184, 0.08) !important; }
+.theme-glass .topbar {
+  background-color: rgba(15, 23, 42, 0.5) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(148, 163, 184, 0.15) !important;
+}
+.theme-glass .layout-sidebar {
+  background: linear-gradient(to bottom, rgb(var(--brand-rgb-900) / 0.72), rgb(var(--brand-rgb-950) / 0.8));
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+.theme-glass .login-shell,
+.theme-glass .shell-loader {
+  background: transparent !important;
+}
+
+/* Aurora — light glassmorphism (Dribbble-style): frosted white translucent
+   surfaces with a soft pastel aurora backdrop (periwinkle / lavender / pink /
+   peach). Same !important strategy as Glass for the same reason. */
+html.theme-aurora body {
+  background:
+    radial-gradient(1000px 700px at 85% -5%, rgba(147, 197, 253, 0.45), transparent 60%),
+    radial-gradient(900px 700px at -10% 25%, rgba(196, 181, 253, 0.4), transparent 55%),
+    radial-gradient(800px 600px at 12% 112%, rgba(249, 168, 212, 0.38), transparent 60%),
+    radial-gradient(700px 500px at 105% 108%, rgba(253, 230, 138, 0.4), transparent 55%),
+    linear-gradient(160deg, #eef2ff 0%, #f5f3ff 45%, #fdf4ff 100%) !important;
+  background-attachment: fixed !important;
+}
+.theme-aurora .card,
+.theme-aurora .stat-card,
+.theme-aurora .modal-content,
+.theme-aurora .dropdown {
+  background-color: rgba(255, 255, 255, 0.55) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 8px 32px rgba(100, 116, 139, 0.12) !important;
+}
+.theme-aurora .card-header,
+.theme-aurora .card-footer {
+  background-color: rgba(255, 255, 255, 0.35) !important;
+  border-color: rgba(226, 232, 240, 0.6) !important;
+}
+.theme-aurora .form-input,
+.theme-aurora .form-select,
+.theme-aurora .form-textarea {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  border-color: rgba(203, 213, 225, 0.7) !important;
+}
+.theme-aurora .table th { background-color: rgba(255, 255, 255, 0.45) !important; }
+.theme-aurora .topbar {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
+html.theme-aurora .layout-sidebar {
+  background: rgba(255, 255, 255, 0.4) !important;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-right: 1px solid rgba(255, 255, 255, 0.6);
+}
+/* Frosted light sidebar needs dark text (base rules assume a colored gradient). */
+.theme-aurora .sidebar-title { color: #0f172a !important; }
+.theme-aurora .sidebar-sub { color: rgb(var(--brand-rgb-600)) !important; }
+.theme-aurora .sidebar-label { color: rgb(var(--brand-rgb-600)) !important; }
+.theme-aurora .sidebar-logo-chip { background-color: rgb(var(--brand-rgb-600) / 0.14) !important; }
+.theme-aurora .sidebar-logo-chip svg { color: rgb(var(--brand-rgb-700)) !important; }
+.theme-aurora .sidebar-nav-item.inactive { color: #475569 !important; }
+.theme-aurora .sidebar-nav-item.active {
+  background-color: rgb(var(--brand-rgb-600) / 0.14) !important;
+  color: rgb(var(--brand-rgb-700)) !important;
+}
+.theme-aurora .sidebar-nav-item:hover {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+  color: #0f172a !important;
+}
+.theme-aurora .sidebar-signout { color: #475569 !important; }
+.theme-aurora .sidebar-signout:hover {
+  color: #b91c1c !important;
+  background-color: rgba(254, 226, 226, 0.6) !important;
+}
+.theme-aurora .sidebar-collapse {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  color: #475569 !important;
+}
+.theme-aurora .sidebar-collapse:hover { background-color: rgba(255, 255, 255, 0.75) !important; color: #0f172a !important; }
+.theme-aurora .login-shell,
+.theme-aurora .shell-loader {
+  background: transparent !important;
+}
+
+/* =============================================================================
+   RESET & BASE
+   ============================================================================= */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-primary);
+  min-height: 100vh;
+}
+
+#__next {
+  min-height: 100vh;
+}
+
+/* Focus Visible for Accessibility */
+*:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Selection */
+::selection {
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+.dark ::selection {
+  background-color: var(--color-brand-800);
+  color: var(--color-brand-100);
+}
+
+/* =============================================================================
+   SCROLLBAR
+   ============================================================================= */
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-secondary);
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-bg-primary);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-tertiary); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* =============================================================================
+   TYPOGRAPHY UTILITIES
+   ============================================================================= */
+
+.text-display { @apply text-4xl font-bold tracking-tight text-slate-900 dark:text-white; }
+.text-h1 { @apply text-3xl font-bold tracking-tight text-slate-900 dark:text-white; }
+.text-h2 { @apply text-2xl font-semibold tracking-tight text-slate-900 dark:text-white; }
+.text-h3 { @apply text-xl font-semibold tracking-tight text-slate-900 dark:text-white; }
+.text-h4 { @apply text-lg font-semibold text-slate-900 dark:text-white; }
+.text-body { @apply text-base leading-relaxed; }
+.text-body-sm { @apply text-sm leading-relaxed; }
+.text-caption { @apply text-xs leading-normal; }
+.text-label { @apply text-xs font-medium uppercase tracking-wider; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Buttons
+   ============================================================================= */
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 font-medium rounded-lg
+         transition-all duration-150 ease-out
+         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+         disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none
+         active:scale-[0.98];
+}
+
+.btn-sm { @apply px-3 py-1.5 text-xs gap-1.5; }
+.btn-md { @apply px-4 py-2 text-sm gap-2; }
+.btn-lg { @apply px-6 py-3 text-base gap-2.5; }
+
+.btn-primary {
+  @apply bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800
+         focus-visible:ring-brand-500 shadow-sm;
+}
+.btn-secondary {
+  @apply bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 active:bg-slate-100
+         focus-visible:ring-slate-400 shadow-sm
+         dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600
+         dark:hover:bg-slate-700 dark:active:bg-slate-700/70 dark:focus-visible:ring-slate-500;
+}
+.btn-tertiary {
+  @apply bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200
+         focus-visible:ring-slate-400;
+}
+.btn-danger {
+  @apply bg-error-600 text-white hover:bg-error-700 active:bg-error-800
+         focus-visible:ring-error-500 shadow-sm;
+}
+.btn-success {
+  @apply bg-success-600 text-white hover:bg-success-700 active:bg-success-800
+         focus-visible:ring-success-500 shadow-sm;
+}
+.btn-ghost {
+  @apply bg-transparent text-slate-600 hover:bg-slate-100 active:bg-slate-200
+         focus-visible:ring-slate-400;
+}
+.btn-outline {
+  @apply border-2 border-brand-600 text-brand-600 bg-transparent hover:bg-brand-50 active:bg-brand-100
+         focus-visible:ring-brand-500;
+}
+
+.btn-icon {
+  @apply p-2 rounded-lg;
+}
+.btn-icon-sm { @apply p-1.5; }
+.btn-icon-lg { @apply p-3; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Inputs & Forms
+   ============================================================================= */
+
+.form-field {
+  @apply w-full;
+}
+
+.form-label {
+  @apply block text-xs font-medium text-slate-700 mb-1.5;
+}
+.dark .form-label { @apply text-slate-300; }
+
+.form-input,
+.form-select,
+.form-textarea {
+  @apply w-full rounded-lg border border-slate-300 bg-white
+         px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400
+         shadow-sm transition-all duration-150
+         focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20
+         disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed
+         dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100
+         dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-400/30;
+}
+
+.form-input { @apply appearance-none; }
+.form-select { @apply appearance-none bg-no-repeat bg-right pr-10; }
+.form-textarea { @apply resize-y min-h-[80px]; }
+
+.form-error {
+  @apply mt-1.5 text-xs text-error-600 dark:text-error-400;
+}
+.form-hint {
+  @apply mt-1.5 text-xs text-slate-500 dark:text-slate-400;
+}
+
+/* =============================================================================
+   COMPONENT CLASSES — Cards & Surfaces
+   ============================================================================= */
+
+.card {
+  @apply bg-white rounded-xl border border-slate-200 shadow-sm
+         dark:bg-slate-800 dark:border-slate-700;
+}
+.card-hover {
+  @apply card transition-shadow duration-200 hover:shadow-md;
+}
+.card-interactive {
+  @apply card-hover cursor-pointer active:shadow-sm active:scale-[0.99];
+}
+
+.stat-card {
+  @apply bg-white rounded-xl border border-slate-200 p-5 shadow-sm
+         dark:bg-slate-800 dark:border-slate-700;
+}
+
+.card-header {
+  @apply px-5 py-4 border-b border-slate-200 dark:border-slate-700;
+}
+.card-body {
+  @apply p-5;
+}
+.card-footer {
+  @apply px-5 py-4 border-t border-slate-200 bg-slate-50/50 dark:border-slate-700 dark:bg-slate-900/50
+         rounded-b-xl flex items-center gap-3;
+}
+
+/* =============================================================================
+   COMPONENT CLASSES — Tables
+   ============================================================================= */
+
+.table-container {
+  @apply overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700;
+}
+.table {
+  @apply w-full text-left border-collapse;
+}
+.table th {
+  @apply text-xs font-semibold text-slate-500 uppercase tracking-wider
+         px-4 py-3 bg-slate-50 dark:bg-slate-800 dark:text-slate-400
+         border-b border-slate-200 dark:border-slate-700;
+}
+.table td {
+  @apply px-4 py-3 text-sm text-slate-700 dark:text-slate-300
+         border-b border-slate-100 dark:border-slate-700/50;
+}
+.table tbody tr {
+  @apply transition-colors duration-100 hover:bg-slate-50 dark:hover:bg-slate-800/50;
+}
+.table tbody tr:last-child td { @apply border-b-0; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Badges & Status
+   ============================================================================= */
+
+.badge {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+.badge-success { @apply bg-success-50 text-success-700 border border-success-200 dark:bg-success-900/30 dark:text-success-400 dark:border-success-800; }
+.badge-warning { @apply bg-warning-50 text-warning-700 border border-warning-200 dark:bg-warning-900/30 dark:text-warning-400 dark:border-warning-800; }
+.badge-error { @apply bg-error-50 text-error-700 border border-error-200 dark:bg-error-900/30 dark:text-error-400 dark:border-error-800; }
+.badge-info { @apply bg-info-50 text-info-700 border border-info-200 dark:bg-info-900/30 dark:text-info-400 dark:border-info-800; }
+.badge-neutral { @apply bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600; }
+.badge-brand { @apply bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-900/30 dark:text-brand-400 dark:border-brand-800; }
+
+/* Status Badge — specific to license/school status */
+.status-badge {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+.status-active    { @apply bg-success-50 text-success-700 border border-success-200 dark:bg-success-900/30 dark:text-success-400 dark:border-success-800; }
+.status-pending   { @apply bg-warning-50 text-warning-700 border border-warning-200 dark:bg-warning-900/30 dark:text-warning-400 dark:border-warning-800; }
+.status-expired   { @apply bg-error-50 text-error-700 border border-error-200 dark:bg-error-900/30 dark:text-error-400 dark:border-error-800; }
+.status-suspended { @apply bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800; }
+.status-revoked   { @apply bg-error-100 text-error-800 border border-error-300 dark:bg-error-900/30 dark:text-error-400 dark:border-error-800; }
+.status-inactive  { @apply bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-600; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Sidebar
+   ============================================================================= */
+
+.sidebar-nav-item {
+  @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+         transition-all duration-150 ease-out;
+}
+.sidebar-nav-item:hover {
+  @apply bg-white/10 text-white;
+}
+.sidebar-nav-item.active {
+  @apply bg-white/20 text-white shadow-sm;
+}
+.sidebar-nav-item.inactive {
+  @apply text-brand-200;
+}
+.dark .sidebar-nav-item.inactive { @apply text-slate-300; }
+
+/* =============================================================================
+   COMPONENT CLASSES — Animations
+   ============================================================================= */
+
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideInDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes pulseRing {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.animate-slide-in { animation: slideInUp var(--transition-normal) ease-out; }
+.animate-slide-in-down { animation: slideInDown var(--transition-normal) ease-out; }
+.animate-slide-in-left { animation: slideInLeft var(--transition-normal) ease-out; }
+.animate-slide-in-right { animation: slideInRight var(--transition-normal) ease-out; }
+.animate-fade-in { animation: fadeIn var(--transition-fast) ease-out; }
+.animate-scale-in { animation: scaleIn var(--transition-normal) ease-out; }
+.animate-pulse-ring { animation: pulseRing 2s ease-in-out infinite; }
+.animate-spin { animation: spin 1s linear infinite; }
+
+/* Staggered children animation */
+.animate-stagger > * {
+  animation: slideInUp var(--transition-normal) ease-out both;
+}
+.animate-stagger > *:nth-child(1)  { animation-delay: 0ms; }
+.animate-stagger > *:nth-child(2)  { animation-delay: 40ms; }
+.animate-stagger > *:nth-child(3)  { animation-delay: 80ms; }
+.animate-stagger > *:nth-child(4)  { animation-delay: 120ms; }
+.animate-stagger > *:nth-child(5)  { animation-delay: 160ms; }
+.animate-stagger > *:nth-child(6)  { animation-delay: 200ms; }
+.animate-stagger > *:nth-child(7)  { animation-delay: 240ms; }
+.animate-stagger > *:nth-child(8)  { animation-delay: 280ms; }
+
+/* =============================================================================
+   LAYOUT UTILITIES
+   ============================================================================= */
+
+.layout {
+  @apply flex min-h-screen;
+}
+.layout-main {
+  @apply flex-1 overflow-auto min-w-0;
+}
+/* Zero-specificity wrapper: the width/visibility utilities on the <aside>
+   (w-20 / w-64 / hidden) must win over this base rule — previously a
+   hard-coded `w-64` + `flex` here out-cascaded Tailwind's `hidden`, so the
+   collapsed and mobile-hidden states never applied and the static 256px
+   sidebar crushed the main column on small screens. */
+:where(.layout-sidebar) {
+  @apply flex-shrink-0 flex flex-col min-h-screen;
+}
+
+/* =============================================================================
+   TOAST / NOTIFICATION (to be used with a portal)
+   ============================================================================= */
+
+.toast {
+  @apply fixed bottom-6 right-6 z-[800] flex items-center gap-3
+         rounded-xl px-4 py-3 shadow-xl
+         animate-slide-in-right
+         max-w-sm w-full;
+}
+.toast-success { @apply bg-success-600 text-white; }
+.toast-error   { @apply bg-error-600 text-white; }
+.toast-warning { @apply bg-warning-600 text-white; }
+.toast-info    { @apply bg-brand-600 text-white; }
+
+/* =============================================================================
+   MODAL / DIALOG
+   ============================================================================= */
+
+.modal-backdrop {
+  @apply fixed inset-0 z-[400] bg-black/50 backdrop-blur-sm animate-fade-in;
+}
+.modal-content {
+  @apply fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[500]
+         w-full max-w-lg rounded-2xl bg-white shadow-2xl
+         dark:bg-slate-800 animate-scale-in;
+}
+.modal-header {
+  @apply flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700;
+}
+.modal-body {
+  @apply p-5 max-h-[60vh] overflow-y-auto;
+}
+.modal-footer {
+  @apply flex items-center justify-end gap-3 px-5 py-4 border-t border-slate-200 bg-slate-50/50
+         dark:border-slate-700 dark:bg-slate-900/50 rounded-b-2xl;
+}
+
+/* =============================================================================
+   DROPDOWN / POPOVER
+   ============================================================================= */
+
+.dropdown {
+  @apply absolute right-0 z-[600] mt-1.5 min-w-[180px] rounded-xl
+         bg-white border border-slate-200 shadow-lg
+         dark:bg-slate-800 dark:border-slate-700 animate-scale-in;
+}
+.dropdown-item {
+  @apply flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700
+         hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-200
+         transition-colors duration-100;
+}
+.dropdown-divider {
+  @apply h-px bg-slate-200 my-1 dark:bg-slate-700;
+}
+
+/* =============================================================================
+   TABS
+   ============================================================================= */
+
+.tabs-list {
+  @apply flex items-center gap-1 bg-slate-100 p-1 rounded-lg dark:bg-slate-800;
+}
+.tab-trigger {
+  @apply px-4 py-2 text-sm font-medium rounded-md
+         text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white
+         transition-colors duration-150;
+}
+.tab-trigger.active {
+  @apply bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400;
+}
+
+/* =============================================================================
+   TOOLTIP
+   ============================================================================= */
+
+.tooltip {
+  @apply absolute z-[700] px-2.5 py-1.5 text-xs font-medium text-white
+         bg-slate-900 rounded-lg shadow-lg
+         animate-fade-in whitespace-nowrap;
+}
+.tooltip::after {
+  content: '';
+  @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-1
+         border-4 border-transparent border-b-slate-900;
+}
+
+/* =============================================================================
+   EMPTY STATE
+   ============================================================================= */
+
+.empty-state {
+  @apply flex flex-col items-center justify-center py-16 px-6 text-center;
+}
+.empty-state-icon {
+  @apply mx-auto h-12 w-12 text-slate-300 mb-4 dark:text-slate-600;
+}
+.empty-state-title {
+  @apply text-base font-medium text-slate-900 mb-1 dark:text-white;
+}
+.empty-state-desc {
+  @apply text-sm text-slate-500 mb-6 dark:text-slate-400 max-w-xs;
+}
+
+/* =============================================================================
+   LOADING STATES
+   ============================================================================= */
+
+.skeleton {
+  @apply bg-slate-200 rounded dark:bg-slate-700 animate-pulse;
+}
+.skeleton-text {
+  @apply h-4 skeleton;
+}
+.skeleton-title {
+  @apply h-6 w-3/4 skeleton;
+}
+.skeleton-avatar {
+  @apply h-10 w-10 rounded-full skeleton;
+}
+.skeleton-card {
+  @apply p-5 space-y-3 skeleton;
+}
+
+/* =============================================================================
+   UTILITIES
+   ============================================================================= */
+
+.truncate-1 { @apply truncate; }
+.truncate-2 { @apply overflow-hidden text-ellipsis whitespace-nowrap; }
+.truncate-3 {
+  @apply overflow-hidden text-ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.visually-hidden {
+  @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
+  clip: rect(0, 0, 0, 0);
+}
+
+/* =============================================================================
+   PRINT STYLES
+   ============================================================================= */
+
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .card { box-shadow: none !important; border-color: #ccc !important; }
+  .btn { border: 1px solid #ccc !important; }
+}
+
+/* ---------------------------------------------------------------------------
+   SURFACE STYLES — the second appearance axis. Composes with ANY of the 8
+   color themes above: the color theme owns hues/tokens, the surface style
+   owns depth (shadows, radii, translucency). Applied via a `surface-<id>`
+   class on <html>; the default "flat" needs no CSS of its own. Targets are
+   CC's surface element classes (.card, .stat-card, .modal-content, .dropdown,
+   .form-input/.form-select/.form-textarea, .topbar, .layout-sidebar).
+   !important mirrors the theme blocks above (the dark: utilities they
+   intentionally replace are emitted with matching/greater specificity).
+   --------------------------------------------------------------------------- */
+
+/* Glass — frosted translucency derived from the ACTIVE color theme's mode, so
+   "Day + Glass" reads as light frosted glass and "Night + Glass" as dark. */
+html.surface-glass:not(.dark) .card,
+html.surface-glass:not(.dark) .stat-card,
+html.surface-glass:not(.dark) .modal-content,
+html.surface-glass:not(.dark) .dropdown {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 8px 32px rgba(100, 116, 139, 0.14) !important;
+}
+html.surface-glass:not(.dark) .form-input,
+html.surface-glass:not(.dark) .form-select,
+html.surface-glass:not(.dark) .form-textarea {
+  background-color: rgba(255, 255, 255, 0.55) !important;
+}
+html.surface-glass:not(.dark) .topbar,
+html.surface-glass:not(.dark) .layout-sidebar {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
+html.surface-glass.dark .card,
+html.surface-glass.dark .stat-card,
+html.surface-glass.dark .modal-content,
+html.surface-glass.dark .dropdown {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+html.surface-glass.dark .form-input,
+html.surface-glass.dark .form-select,
+html.surface-glass.dark .form-textarea {
+  background-color: rgba(15, 23, 42, 0.5) !important;
+}
+html.surface-glass.dark .topbar,
+html.surface-glass.dark .layout-sidebar {
+  background-color: rgba(15, 23, 42, 0.5) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: rgba(148, 163, 184, 0.15) !important;
+}
+
+/* Clay — soft, puffy depth: big radii, lifted drop shadows, top highlight,
+   a faint brand tint on the card fill. */
+html.surface-clay .card,
+html.surface-clay .stat-card,
+html.surface-clay .modal-content,
+html.surface-clay .dropdown {
+  border-radius: 1.25rem !important;
+  border-color: transparent !important;
+  box-shadow:
+    0 14px 34px -10px rgba(2, 6, 23, 0.28),
+    0 4px 10px rgba(2, 6, 23, 0.10),
+    inset 0 2px 6px rgba(255, 255, 255, 0.35),
+    inset 0 -4px 10px rgba(2, 6, 23, 0.06) !important;
+}
+html.surface-clay:not(.dark) .card,
+html.surface-clay:not(.dark) .stat-card,
+html.surface-clay:not(.dark) .modal-content,
+html.surface-clay:not(.dark) .dropdown {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 252, 0.92)) !important;
+}
+html.surface-clay.dark .card,
+html.surface-clay.dark .stat-card,
+html.surface-clay.dark .modal-content,
+html.surface-clay.dark .dropdown {
+  background-image: linear-gradient(180deg, rgba(40, 50, 70, 0.9), rgba(30, 41, 59, 0.92)) !important;
+  box-shadow:
+    0 14px 34px -10px rgba(0, 0, 0, 0.5),
+    0 4px 10px rgba(0, 0, 0, 0.25),
+    inset 0 2px 6px rgba(255, 255, 255, 0.06),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Neumorph — extruded same-tone surfaces with paired light/dark shadows.
+   Shadow direction flips with the mode: light themes emboss outward on a
+   bright surface, dark themes carve with a stronger dark cast. */
+html.surface-neumorph .card,
+html.surface-neumorph .stat-card,
+html.surface-neumorph .modal-content,
+html.surface-neumorph .dropdown {
+  border-color: transparent !important;
+  border-radius: 1rem !important;
+}
+html.surface-neumorph:not(.dark) .card,
+html.surface-neumorph:not(.dark) .stat-card,
+html.surface-neumorph:not(.dark) .modal-content,
+html.surface-neumorph:not(.dark) .dropdown {
+  box-shadow:
+    9px 9px 20px rgba(15, 23, 42, 0.14),
+    -9px -9px 20px rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4) !important;
+}
+html.surface-neumorph.dark .card,
+html.surface-neumorph.dark .stat-card,
+html.surface-neumorph.dark .modal-content,
+html.surface-neumorph.dark .dropdown {
+  box-shadow:
+    8px 8px 18px rgba(0, 0, 0, 0.55),
+    -6px -6px 16px rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Skeuomorph — beveled realism: gradient fills, crisp inner bevel, tight
+   drop shadow, small radii. */
+html.surface-skeuo .card,
+html.surface-skeuo .stat-card,
+html.surface-skeuo .modal-content,
+html.surface-skeuo .dropdown {
+  border-radius: 10px !important;
+}
+html.surface-skeuo:not(.dark) .card,
+html.surface-skeuo:not(.dark) .stat-card,
+html.surface-skeuo:not(.dark) .modal-content,
+html.surface-skeuo:not(.dark) .dropdown {
+  border-color: rgba(2, 6, 23, 0.22) !important;
+  /* Near-white composite: muted (slate-500) text needs ≥ 4.5:1, which only
+     holds on ~white fills regardless of the active accent theme. */
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.92) 55%, rgba(248, 250, 252, 0.96)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 4px rgba(2, 6, 23, 0.08),
+    0 3px 8px rgba(2, 6, 23, 0.18) !important;
+}
+/* The bevel tint still darkens fills slightly — lift muted text to slate-600
+   inside skeuomorph light surfaces so captions/descriptions keep ≥ 4.5:1. */
+html.surface-skeuo:not(.dark) :is(.text-caption, .text-body-sm, .empty-state-desc, .text-slate-500) {
+  color: #475569 !important;
+}
+html.surface-skeuo.dark .card,
+html.surface-skeuo.dark .stat-card,
+html.surface-skeuo.dark .modal-content,
+html.surface-skeuo.dark .dropdown {
+  border-color: rgba(148, 163, 184, 0.25) !important;
+  background-image: linear-gradient(180deg, rgba(51, 65, 85, 0.9), rgba(30, 41, 59, 0.95)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.45),
+    0 3px 10px rgba(0, 0, 0, 0.45) !important;
+}

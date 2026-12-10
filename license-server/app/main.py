@@ -2,8 +2,11 @@
 
 Manages school registration, license keys, subscriptions.
 """
+import hashlib
+import hmac
+import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import FastAPI, Depends, Request
 from fastapi.responses import JSONResponse
@@ -14,6 +17,30 @@ from app.database import engine, Base, get_db
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _ensure_schema() -> None:
+    """Idempotent SQLite migrations — `create_all` cannot ALTER existing tables.
+
+    Covers upgrades of databases created before the ``school_code`` binding
+    column existed on ``school_licenses``.
+    """
+    import sqlite3
+    try:
+        db_path = settings.database_url.replace("sqlite:///", "")
+        if not db_path or db_path == ":memory:":
+            return
+        conn = sqlite3.connect(db_path)
+        try:
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(school_licenses)")}
+            if "school_code" not in cols:
+                conn.execute("ALTER TABLE school_licenses ADD COLUMN school_code VARCHAR(255)")
+                conn.commit()
+                logger.info("Migrated school_licenses: added school_code column")
+        finally:
+            conn.close()
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning("school_licenses schema check skipped: %s", exc)
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -62,6 +89,7 @@ app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["monito
 
 @app.on_event("startup")
 def on_startup():
+    _ensure_schema()
     Base.metadata.create_all(bind=engine)
 
 
@@ -80,27 +108,72 @@ def ping():
     return {"status": "ok", "timestamp": datetime.now(timezone.utc).isoformat()}
 
 
+HEARTBEAT_MAX_CLOCK_SKEW = timedelta(minutes=5)
+HEARTBEAT_REPLAY_WINDOW = timedelta(minutes=10)
+
+
+def _verify_heartbeat_hmac(data: dict, request: Request) -> tuple[bool, str]:
+    """Validate heartbeat authenticity. Returns (ok, mode).
+
+    Current scheme: X-Timestamp header + X-HMAC-Signature over
+    ``timestamp|server_id|canonical_json(body)`` with a replay window.
+    Legacy fallback (deprecated): signature over ``school_code`` only.
+    """
+    provided = request.headers.get("X-HMAC-Signature", "")
+    if not provided:
+        return False, "missing"
+
+    school_code = data.get("school_code", "")
+
+    # Legacy scheme — deprecated, accepted for one release cycle.
+    legacy_expected = hmac.new(
+        settings.heartbeat_secret.encode(), school_code.encode(), hashlib.sha256
+    ).hexdigest()
+    if hmac.compare_digest(provided, legacy_expected):
+        logger.warning(
+            "Heartbeat uses LEGACY school_code-only HMAC (deprecated) — "
+            "upgrade the school server to the timestamped scheme"
+        )
+        return True, "legacy"
+
+    # Current scheme.
+    server_id = str(data.get("server_id", ""))
+    header_server_id = request.headers.get("X-Server-ID", "")
+    ts_value = str(data.get("timestamp", ""))
+    if not server_id or not ts_value:
+        return False, "current"
+    if header_server_id and header_server_id != server_id:
+        return False, "current"
+    try:
+        ts = datetime.fromisoformat(ts_value)
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        return False, "current"
+    now = datetime.now(timezone.utc)
+    if abs(now - ts) > HEARTBEAT_MAX_CLOCK_SKEW and (now - ts) > HEARTBEAT_REPLAY_WINDOW:
+        return False, "current"
+    body_json = json.dumps(data, sort_keys=True, separators=(",", ":"))
+    message = f"{ts_value}|{server_id}|{body_json}".encode()
+    expected = hmac.new(settings.heartbeat_secret.encode(), message, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(provided, expected), "current"
+
+
 @app.post("/api/v1/heartbeat")
 def heartbeat(data: dict, request: Request, db=Depends(get_db)):
     """Receive heartbeat from school servers.
 
-    Authenticated via X-HMAC-Signature = HMAC-SHA256(school_code, HEARTBEAT_SECRET).
-    The school server computes the same value with its SYNC_SECRET, so both
-    deployments must share the secret.
+    Authenticated via X-HMAC-Signature covering timestamp + server_id + body
+    (legacy school_code-only signatures accepted, deprecated).
     """
-    import hashlib
-    import hmac
     from app.models.models import HeartbeatEvent, School, SchoolLicense
 
     school_code = data.get("school_code", "")
     if not school_code:
         return JSONResponse(status_code=400, content={"detail": "school_code is required"})
 
-    provided = request.headers.get("X-HMAC-Signature", "")
-    expected = hmac.new(
-        settings.heartbeat_secret.encode(), school_code.encode(), hashlib.sha256
-    ).hexdigest()
-    if not hmac.compare_digest(provided, expected):
+    ok, mode = _verify_heartbeat_hmac(data, request)
+    if not ok:
         return JSONResponse(
             status_code=401,
             content={"detail": "Invalid HMAC signature"},

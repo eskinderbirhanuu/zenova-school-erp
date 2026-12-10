@@ -19,12 +19,27 @@ function getLocale(): string {
   return "en-US"
 }
 
+/**
+ * Coerce API values (possibly Decimal-as-string or null) to a finite number.
+ * Backend serializes Decimal fields as strings ("3500.0"); arithmetic on them
+ * concatenates strings and yields NaN — always pass through this first.
+ */
+export function toNumber(value: unknown): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0
+  if (typeof value === "string") {
+    const n = Number(value)
+    return Number.isFinite(n) ? n : 0
+  }
+  return 0
+}
+
 export function formatCurrency(amount: number | string, currencyCode = "ETB", decimals?: number): string {
+  const n = toNumber(amount)
   const info = CURRENCY_MAP[currencyCode]
   const symbol = info?.symbol || currencyCode
   const minDec = decimals ?? 2
   const maxDec = decimals ?? 2
-  const formatted = Number(amount).toLocaleString(getLocale(), { minimumFractionDigits: minDec, maximumFractionDigits: maxDec })
+  const formatted = n.toLocaleString(getLocale(), { minimumFractionDigits: minDec, maximumFractionDigits: maxDec })
   return `${symbol} ${formatted}`
 }
 

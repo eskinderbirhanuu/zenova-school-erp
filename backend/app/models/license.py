@@ -1,9 +1,12 @@
-import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, Enum as SAEnum, Index
-from sqlalchemy.orm import relationship
-from app.database import Base
 import enum
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy.orm import relationship
+
+from app.database import Base
 
 
 class LicenseType(str, enum.Enum):
@@ -37,7 +40,7 @@ class License(Base):
     status = Column(SAEnum(LicenseStatus), default=LicenseStatus.ACTIVE)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=True, index=True)
     branch_id = Column(String(36), ForeignKey("branches.id"), nullable=True, index=True)
-    valid_from = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    valid_from = Column(DateTime, nullable=False, default=lambda: datetime.now(UTC))
     valid_until = Column(DateTime, nullable=True)
     max_users = Column(Integer, nullable=True)
     machine_fingerprint = Column(String(128), nullable=True, index=True, comment="SHA-256 machine fingerprint for hardware binding")
@@ -48,8 +51,8 @@ class License(Base):
     device_change_requested_at = Column(DateTime, nullable=True, comment="When review mode was entered")
     tpm_sealed_data = Column(String(512), nullable=True, comment="TPM-sealed machine fingerprint for enhanced binding")
     runtime_environment = Column(String(20), nullable=True, comment="Detected runtime: bare_metal, vm, docker, unknown")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
     school = relationship("School")

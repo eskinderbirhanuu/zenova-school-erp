@@ -1,19 +1,26 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_auth_context
+
+from app.api.v1.deps import get_auth_context, get_db, get_include_deleted
 from app.core.auth_deps import AuthContext
+from app.core.pagination import build_paginated_response, paginate
 from app.core.permissions import Permission
-from app.schemas.inventory import (
-    InventoryCategoryCreate, InventoryCategoryUpdate, InventoryCategoryResponse,
-    InventoryItemCreate, InventoryItemUpdate, InventoryItemResponse,
-    StockMovementCreate, StockMovementResponse,
-    SupplierCreate, SupplierUpdate, SupplierResponse,
-)
-from app.schemas.pagination import PaginatedResponse
-from app.core.pagination import paginate, build_paginated_response
-from app.services import inventory_service
 from app.models.inventory import InventoryItem
 from app.models.inventory_asset import InventoryAsset
+from app.schemas.inventory import (
+    InventoryCategoryCreate,
+    InventoryCategoryResponse,
+    InventoryCategoryUpdate,
+    InventoryItemCreate,
+    InventoryItemResponse,
+    InventoryItemUpdate,
+    StockMovementCreate,
+    StockMovementResponse,
+    SupplierCreate,
+    SupplierResponse,
+    SupplierUpdate,
+)
+from app.services import inventory_service
 
 router = APIRouter()
 
@@ -28,9 +35,8 @@ def create_category(data: InventoryCategoryCreate, db: Session = Depends(get_db)
 
 
 @router.get("/inventory/categories", response_model=list[InventoryCategoryResponse])
-def list_categories(db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context)):
+def list_categories(db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted)):
     ctx.require_permission(*_VIEW_INVENTORY)
-    include_deleted = ctx.can_include_deleted
     return inventory_service.get_categories(db, ctx.school_id, include_deleted=include_deleted)
 
 
@@ -134,16 +140,16 @@ def delete_supplier(supplier_id: str, db: Session = Depends(get_db), ctx: AuthCo
 @router.get("/inventory/assets")
 def list_assets(
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
-    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db), ctx: AuthContext = Depends(get_auth_context), include_deleted: bool = Depends(get_include_deleted),
 ):
     ctx.require_permission(*_VIEW_INVENTORY)
     q = db.query(InventoryAsset).filter(InventoryAsset.school_id == ctx.school_id)
-    if ctx.can_include_deleted:
+    if include_deleted:
         q = q.execution_options(include_deleted=True)
     q = q.order_by(InventoryAsset.created_at.desc())
     paginated_q, total, cur_page, cur_size, total_pages = paginate(q, page, page_size)
     items = paginated_q.all()
     return build_paginated_response(
-        items=[{"id": str(a.id), "name": a.name, "value": str(a.value), "status": a.status, "created_at": a.created_at.isoformat() if a.created_at else None} for a in items],
+        items=[{"id": str(a.id), "name": a.name, "category": a.category, "value": str(a.value), "location": a.location, "status": a.status, "created_at": a.created_at.isoformat() if a.created_at else None} for a in items],
         total=total, page=cur_page, page_size=cur_size, total_pages=total_pages,
     )

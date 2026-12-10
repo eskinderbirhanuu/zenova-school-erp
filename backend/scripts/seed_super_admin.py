@@ -1,13 +1,15 @@
-import uuid
 import secrets
 import sys
-from datetime import datetime, timedelta, timezone
+import uuid
+from datetime import UTC, datetime, timedelta
+
 from sqlalchemy.orm import Session
-from app.database import SessionLocal
+
 from app.core.security import get_password_hash
-from app.models.user import User
+from app.database import SessionLocal
+from app.models.license import License, LicenseStatus, LicenseType
 from app.models.role import Role
-from app.models.license import License, LicenseType, LicenseStatus
+from app.models.user import User
 
 SUPER_ADMIN_PHONE = "0901482324"
 SUPER_ADMIN_EMAIL = "eskinderbirhanuu@gmail.com"
@@ -49,8 +51,8 @@ def seed():
             key=demo_license_key,
             license_type=LicenseType.MAIN,
             status=LicenseStatus.ACTIVE,
-            valid_from=datetime.now(timezone.utc),
-            valid_until=datetime.now(timezone.utc) + timedelta(days=365),
+            valid_from=datetime.now(UTC),
+            valid_until=datetime.now(UTC) + timedelta(days=365),
             max_users=None,
         )
         db.add(demo_license)
@@ -60,12 +62,12 @@ def seed():
         print("  ZENOVA Super Admin Created!")
         print("=" * 50)
         print(f"  Employee ID  : {employee_id}")
-        print(f"  Password     : Zenova@2026Admin!")
+        print("  Password     : Zenova@2026Admin!")
         print(f"  Email        : {SUPER_ADMIN_EMAIL}")
         print(f"  Phone        : {SUPER_ADMIN_PHONE}")
         print("─" * 50)
         print(f"  Demo License : {demo_license_key}")
-        print(f"  Expires      : {(datetime.now(timezone.utc) + timedelta(days=365)).strftime('%Y-%m-%d')}")
+        print(f"  Expires      : {(datetime.now(UTC) + timedelta(days=365)).strftime('%Y-%m-%d')}")
         print("=" * 50)
         print("  Login at: http://<server-ip>/login")
         print("=" * 50)

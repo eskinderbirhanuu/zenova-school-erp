@@ -110,7 +110,7 @@ export default function ReportCardDetailPage() {
           <div className="mt-8 pt-6 border-t flex justify-between items-center">
             <p className="text-lg font-semibold">Overall Performance</p>
             <div className="text-right">
-              <p className="text-3xl font-bold" style={{ color: data.overall_percentage >= 50 ? "#22c55e" : "#ef4444" }}>
+              <p className={`text-3xl font-bold ${data.overall_percentage >= 50 ? "text-success" : "text-destructive"}`}>
                 {data.overall_percentage}%
               </p>
               <p className="text-xl font-bold">Grade: {data.overall_grade}</p>

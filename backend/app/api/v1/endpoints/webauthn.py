@@ -1,15 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+import logging
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
+from app.config import settings as _settings
+from app.core.redis_client import get_redis
+from app.database import get_db
 from app.models.user import User
 from app.models.webauthn_credential import WebAuthnCredential
 from app.services import webauthn_service
-from app.config import settings as _settings
-from app.core.redis_client import get_redis
-from datetime import datetime, timezone
-import logging
 
 logger = logging.getLogger(__name__)
 _CHALLENGE_TTL = 300  # 5 minutes
@@ -129,7 +131,9 @@ def _generate_tokens(user: User) -> tuple[str, str, str, str]:
     role_name = auth_service.get_user_role_name(user)
     role_names = auth_service.get_user_role_names(user)
     role_names_str = ",".join(role_names) if role_names else ""
-    access_token = auth_service.create_access_token({"sub": user.id, "role": role_name})
+    access_token = auth_service.create_access_token(
+        {"sub": user.id, "role": role_name, "roles": role_names}
+    )
     refresh_token_str = auth_service.create_refresh_token({"sub": user.id})
     return role_name, role_names_str, access_token, refresh_token_str
 
@@ -143,8 +147,11 @@ def _set_auth_cookies(
 ) -> None:
     response.set_cookie(key="access_token", value=access_token, httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=60 * 30)
     response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=60 * 60 * 24 * 7)
-    response.set_cookie(key="user_role", value=role_name, httponly=False, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=60 * 60 * 24 * 7)
-    response.set_cookie(key="user_roles", value=role_names_str, httponly=False, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=60 * 60 * 24 * 7)
+    # ZEN-008: the UI authorises from the signed access token now, so these are
+    # no longer read by JavaScript — keep them HttpOnly like the password-login
+    # path (this was the one place they were script-readable).
+    response.set_cookie(key="user_role", value=role_name, httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=60 * 60 * 24 * 7)
+    response.set_cookie(key="user_roles", value=role_names_str, httponly=True, secure=_COOKIE_SECURE, samesite="strict", path="/", max_age=60 * 60 * 24 * 7)
 
 
 @router.post("/webauthn/register/challenge", response_model=RegistrationChallengeResponse)
@@ -238,7 +245,7 @@ def webauthn_auth_verify(
     role_name, role_names_str, access_token, refresh_token_str = _generate_tokens(user)
     _set_auth_cookies(response, access_token, refresh_token_str, role_name, role_names_str)
 
-    cred.last_used_at = datetime.now(timezone.utc)
+    cred.last_used_at = datetime.now(UTC)
     db.commit()
 
     return AuthVerifyResponse(

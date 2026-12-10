@@ -15,7 +15,7 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState("")
 
   const [employeeId, setEmployeeId] = useState("")
-  const [licenseKey, setLicenseKey] = useState("")
+  const [recoveryCode, setRecoveryCode] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
 
@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
     try {
       const res = await setupService.resetPassword({
         employee_id: employeeId,
-        license_key: licenseKey,
+        recovery_code: recoveryCode,
         new_password: newPassword,
       })
       const rd = res.data as any
@@ -46,7 +46,7 @@ export default function ResetPasswordPage() {
         setError(rd.message || "Password reset failed")
       }
     } catch (err: any) {
-      setError(err?.response?.data?.detail || "Password reset failed. Check your Employee ID and License Key.")
+      setError(err?.response?.data?.detail || "Password reset failed. Check your Employee ID and Recovery Code.")
     } finally {
       setLoading(false)
     }
@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
             </div>
             <h2 className="text-xl font-semibold">Reset Password</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Enter your Employee ID and License Key to set a new password
+              Enter your Employee ID and the Recovery Code issued by your administrator
             </p>
           </div>
 
@@ -100,13 +100,13 @@ export default function ResetPasswordPage() {
             </div>
 
             <div>
-              <label className="text-sm font-medium">License Key</label>
+              <label className="text-sm font-medium">Recovery Code</label>
               <Input
-                placeholder="ZNV-XXXX-XXXX-XXXX-XXXX"
-                value={licenseKey}
-                onChange={e => setLicenseKey(e.target.value.toUpperCase())}
+                placeholder="Enter the recovery code from your administrator"
+                value={recoveryCode}
+                onChange={e => setRecoveryCode(e.target.value.trim())}
                 required
-                className="mt-1.5 font-mono text-center tracking-widest"
+                className="mt-1.5 font-mono"
               />
             </div>
 

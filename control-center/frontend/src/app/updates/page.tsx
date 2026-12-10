@@ -1,69 +1,135 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
+import { Package, Upload } from "lucide-react"
+import { AppShell } from "../components/AppShell"
+import { LoginScreen } from "../components/LoginScreen"
+import { DataTable, Column } from "../components/DataTable"
+import { useAuth } from "../hooks/useAuth"
+import { useToast } from "../components/Toast"
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
+interface UpdateRow {
+  id: number
+  version: string
+  min_version: string
+  file_size: number
+  is_mandatory: boolean
+  changelog: string
+  created_at: string
+}
 
-export default function UpdatesPage() {
-  const [updates, setUpdates] = useState<any[]>([])
+function UpdatesContent() {
+  const { token, ready, apiFetch } = useAuth()
+  const { showToast } = useToast()
+  const [updates, setUpdates] = useState<UpdateRow[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
-  const token = typeof window !== "undefined" ? localStorage.getItem("cc_token") : ""
 
-  const load = async () => {
-    const res = await fetch(`${API}/updates`, { headers: { Authorization: `Bearer ${token}` } })
-    if (res.ok) setUpdates(await res.json())
+  const load = useCallback(async () => {
+    setLoading(true)
+    const res = await apiFetch("/updates")
+    if (res && !res.__error) setUpdates(Array.isArray(res) ? res : res.items || [])
+    else showToast({ type: "error", title: "Could not load updates", message: "Check the Control Center server." })
     setLoading(false)
-  }
+  }, [apiFetch, showToast])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    if (ready && token) load()
+  }, [ready, token, load])
 
   const upload = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setUploading(true)
     const fd = new FormData(e.currentTarget)
-    const res = await fetch(`${API}/updates`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd })
-    if (res.ok) { e.currentTarget.reset(); load() }
+    const res = await apiFetch("/updates", { method: "POST", body: fd })
     setUploading(false)
+    if (res && res.__error) {
+      showToast({ type: "error", title: "Upload failed", message: "Check the file and try again." })
+      return
+    }
+    showToast({ type: "success", title: "Update uploaded", message: "The new version is available to schools." })
+    e.currentTarget.reset()
+    load()
   }
 
+  const columns: Column<UpdateRow>[] = [
+    { key: "version", header: "Version", sortable: true, render: (row) => <span className="font-medium">v{row.version}</span> },
+    { key: "min_version", header: "Min Version", render: (row) => <span className="font-mono text-xs">v{row.min_version}</span> },
+    { key: "file_size", header: "Size", render: (row) => `${(row.file_size / 1024 / 1024).toFixed(1)} MB` },
+    {
+      key: "is_mandatory", header: "Mandatory", sortable: true,
+      render: (row) => row.is_mandatory
+        ? <span className="badge badge-error">Mandatory</span>
+        : <span className="badge badge-neutral">Optional</span>,
+    },
+    { key: "created_at", header: "Date", sortable: true, render: (row) => new Date(row.created_at).toLocaleDateString() },
+  ]
+
   return (
-    <div className="mx-auto max-w-6xl p-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Updates</h1>
-        <p className="text-sm text-gray-500">Upload and manage ERP versions</p>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-h3">Updates</h1>
+        <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">Upload and manage ERP versions distributed to schools</p>
       </div>
 
-      <div className="mb-6 rounded-xl border bg-white p-6">
-        <h2 className="mb-4 text-sm font-semibold">Upload New Version</h2>
-        <form onSubmit={upload} className="space-y-4">
-          <div className="grid grid-cols-3 gap-4">
-            <input name="version" className="rounded-lg border px-3 py-2 text-sm" placeholder="Version (e.g., 1.1.0)" required />
-            <input name="min_version" className="rounded-lg border px-3 py-2 text-sm" placeholder="Min version (e.g., 1.0.0)" defaultValue="0.0.0" />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_mandatory" value="true" /> Mandatory update</label>
-          </div>
-          <textarea name="changelog" className="w-full rounded-lg border px-3 py-2 text-sm" placeholder="Changelog" rows={3} />
-          <input type="file" name="file" className="text-sm" required accept=".tar.gz" />
-          <button className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
-            disabled={uploading}>{uploading ? "Uploading..." : "Upload"}</button>
-        </form>
+      <div className="card">
+        <div className="card-header"><h2 className="text-h4 flex items-center gap-2"><Upload className="h-4 w-4 text-brand-600" /> Upload New Version</h2></div>
+        <div className="card-body">
+          <form onSubmit={upload} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className="form-label" htmlFor="up-version">Version <span className="text-error-500" aria-hidden="true">*</span></label>
+                <input id="up-version" name="version" className="form-input" placeholder="1.1.0" required />
+              </div>
+              <div>
+                <label className="form-label" htmlFor="up-min">Min version</label>
+                <input id="up-min" name="min_version" className="form-input" placeholder="0.0.0" defaultValue="0.0.0" />
+              </div>
+              <label className="flex items-end gap-2 pb-2 text-body-sm text-slate-700 dark:text-slate-300">
+                <input type="checkbox" name="is_mandatory" value="true" className="h-4 w-4 rounded border-slate-300" />
+                Mandatory update
+              </label>
+            </div>
+            <div>
+              <label className="form-label" htmlFor="up-changelog">Changelog</label>
+              <textarea id="up-changelog" name="changelog" className="form-input" placeholder="What changed in this version?" rows={3} />
+            </div>
+            <div>
+              <label className="form-label" htmlFor="up-file">Package file <span className="text-error-500" aria-hidden="true">*</span></label>
+              <input id="up-file" type="file" name="file" className="form-input" required accept=".tar.gz,.tgz" />
+            </div>
+            <button type="submit" className="btn btn-primary" disabled={uploading || !ready || !token}>
+              {uploading ? "Uploading…" : "Upload"}
+            </button>
+          </form>
+        </div>
       </div>
 
-      <div className="rounded-xl border bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead><tr className="text-gray-400 border-b"><th className="p-3 font-medium">Version</th><th className="p-3 font-medium">Size</th><th className="p-3 font-medium">Mandatory</th><th className="p-3 font-medium">Date</th></tr></thead>
-          <tbody>
-            {updates.map((u: any) => (
-              <tr key={u.id} className="border-b hover:bg-gray-50">
-                <td className="p-3 font-medium">v{u.version}</td>
-                <td className="p-3 text-gray-500">{(u.file_size / 1024 / 1024).toFixed(1)} MB</td>
-                <td className="p-3">{u.is_mandatory ? <span className="text-red-600">Yes</span> : <span className="text-gray-400">No</span>}</td>
-                <td className="p-3 text-gray-500">{new Date(u.created_at).toLocaleDateString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        data={updates}
+        columns={columns}
+        loading={loading}
+        pageSize={10}
+        emptyMessage="No updates uploaded yet."
+        emptyIcon={<Package className="empty-state-icon" />}
+      />
     </div>
+  )
+}
+
+export default function UpdatesPage() {
+  const { token, ready } = useAuth()
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+      </div>
+    )
+  }
+  if (!token) return <LoginScreen />
+  return (
+    <AppShell title="Updates" subtitle="ERP version management and distribution">
+      <UpdatesContent />
+    </AppShell>
   )
 }

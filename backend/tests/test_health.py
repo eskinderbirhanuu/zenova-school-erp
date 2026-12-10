@@ -1,7 +1,9 @@
 """Tests for health endpoints — /health, /health/live, /health/ready."""
 from unittest.mock import patch
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
 from app.api.v1.endpoints.health import router
 from app.database import get_db
 

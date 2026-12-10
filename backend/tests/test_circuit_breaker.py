@@ -1,8 +1,9 @@
 """Tests for the CircuitBreaker utility."""
-import time
 from unittest.mock import MagicMock, patch
+
 import pytest
-from app.utils.circuit_breaker import CircuitBreaker, CircuitState, CircuitBreakerOpenError
+
+from app.utils.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError, CircuitState
 
 
 class TestCircuitBreaker:

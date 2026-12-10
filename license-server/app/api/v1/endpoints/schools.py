@@ -5,6 +5,7 @@ from app.database import get_db
 from app.schemas import SchoolRegister, SchoolResponse
 from app.services import school_service
 from app.api.v1.endpoints.auth import get_current_admin
+from app.api.v1.deps import rate_limit_school_register
 import logging
 
 logger = logging.getLogger(__name__)
@@ -12,7 +13,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/register", response_model=SchoolResponse)
+@router.post("/register", response_model=SchoolResponse, dependencies=[Depends(rate_limit_school_register)])
 def register(data: SchoolRegister, db: Session = Depends(get_db)):
     from app.services.license_service import create_license
     try:

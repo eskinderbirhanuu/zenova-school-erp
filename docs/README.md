@@ -86,6 +86,12 @@ Run `python scripts/seed_demo.py` to create all demo accounts (dynamic per-role 
 | [COMPLETED_WORK.md](COMPLETED_WORK.md) | Developers | Full output of AI implementation session |
 | [CUSTOMER.md](CUSTOMER.md) | School Staff | Customer-facing: features, setup, backup, FAQ |
 | [DRY_RUN_CHECKLIST.md](DRY_RUN_CHECKLIST.md) | IT Admins | Production dry-run checklist for deployment verification |
+| [LICENSE_AUDIT.md](LICENSE_AUDIT.md) | Developers | License system audit findings and verification |
+| [CONTROL_CENTER_UI_AUDIT.md](CONTROL_CENTER_UI_AUDIT.md) | Developers | Control Center governance interface audit |
+| [MULTI_SCHOOL_ARCHITECTURE.md](MULTI_SCHOOL_ARCHITECTURE.md) | Developers | Multi-school tenancy model and isolation verification |
+| [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) | Developers | Comprehensive audit status across license, UI, and architecture |
+| [CONTROL_CENTER_IMPLEMENTATION_PLAN.md](CONTROL_CENTER_IMPLEMENTATION_PLAN.md) | Developers | Implementation roadmap, test status, and recommendations |
+| [SECURITY_AUDIT_2026-10-12.md](SECURITY_AUDIT_2026-10-12.md) | Developers | Full-stack security audit (Batches 1–3: auth/installer/license, sync/heartbeat/device-review, payments/mobile/WS) — supersedes SECURITY_AUDIT.md (2026-09-07) |
 
 ## AI Audit Series (GLM-5.2, 2026-06-30)
 
@@ -120,11 +126,16 @@ One APU mobile app → many schools (TEACHER / PARENT / STUDENT).
 | [APU_SYNC_ARCHITECTURE.md](APU_SYNC_ARCHITECTURE.md) | Offline queue + replay + idempotency (design) |
 | [APU_OFFLINE_FIRST.md](APU_OFFLINE_FIRST.md) | Per-role offline behavior (design) |
 | [APU_NOTIFICATIONS.md](APU_NOTIFICATIONS.md) | Push channel design + permission fix |
+| [APU_PUSH_FCM_SETUP.md](APU_PUSH_FCM_SETUP.md) | Runbook: FCM credentials on the school server + APK rebuild for on-device push verification |
 | [APU_DEPLOYMENT.md](APU_DEPLOYMENT.md) | Build/install pipeline, env vars, known gaps |
 | [APU_SECURITY.md](APU_SECURITY.md) | Applied security hardening (verified by tests) |
 | [APU_CERT_TRUST_POLICY.md](APU_CERT_TRUST_POLICY.md) | LAN certificate trust policy (self-signed certs, SPKI pinning) |
 | [APU_GAPS_AND_DEPENDENCIES.md](APU_GAPS_AND_DEPENDENCIES.md) | Classified backend/mobile/design gaps |
 | [APU_IMPLEMENTATION_PLAN.md](APU_IMPLEMENTATION_PLAN.md) | Phased build plan with verification gates |
+| [APU_IMPLEMENTATION_STATUS.md](APU_IMPLEMENTATION_STATUS.md) | Evidence-based status of every APU feature (WORKING/PARTIAL/BLOCKED) |
+| [APU_QR_SCANNER.md](APU_QR_SCANNER.md) | Camera QR scanning: contract, permission states, offline policy, evidence |
+| [APU_OFFLINE_TESTING.md](APU_OFFLINE_TESTING.md) | Offline queue behaviour, backoff, conflict policy, device test script |
+| [APU_RELEASE_CHECKLIST.md](APU_RELEASE_CHECKLIST.md) | Android/Play readiness: package, permissions, data safety, blockers |
 
 ## Security Documentation (2026-07-05)
 

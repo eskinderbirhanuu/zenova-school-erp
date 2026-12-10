@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { login, waitForHydration } from "./helpers"
 
 test.describe("Login flow", () => {
   test("shows login form", async ({ page }) => {
@@ -10,6 +11,7 @@ test.describe("Login flow", () => {
 
   test("rejects invalid credentials", async ({ page }) => {
     await page.goto("/login")
+    await waitForHydration(page)
     await page.fill('input[name="email"]', "wrong@email.com")
     await page.fill('input[name="password"]', "wrongpassword")
     await page.click('button[type="submit"]')
@@ -17,10 +19,7 @@ test.describe("Login flow", () => {
   })
 
   test("redirects to dashboard on success", async ({ page }) => {
-    await page.goto("/login")
-    await page.fill('input[name="email"]', "admin@zenova.app")
-    await page.fill('input[name="password"]', "admin123")
-    await page.click('button[type="submit"]')
+    await login(page, "admin@zenova.app", "admin123", /\/dashboard/)
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 30000 })
   })
 })

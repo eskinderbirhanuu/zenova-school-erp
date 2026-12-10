@@ -9,7 +9,7 @@ import { useAuditLogs } from "@/hooks/queries"
 export default function DirectorAudit() {
   const [search, setSearch] = useState("")
   const { data: logsData, isLoading: loading } = useAuditLogs({ limit: 50 })
-  const logs = (logsData as any)?.logs || []
+  const logs = Array.isArray(logsData) ? logsData : ((logsData as any)?.logs || [])
 
   const filtered = logs.filter((l: any) => !search || l.action?.toLowerCase().includes(search.toLowerCase()) || l.user?.toLowerCase().includes(search.toLowerCase())
   )

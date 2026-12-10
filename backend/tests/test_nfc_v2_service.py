@@ -1,9 +1,10 @@
 """Tests for NFC v2 service — assign, scan, print requests."""
-from unittest.mock import MagicMock, patch, ANY
+from unittest.mock import MagicMock
+
 import pytest
-from datetime import datetime, timezone
-from app.services import nfc_v2_service
+
 from app.core.exceptions import ConflictException
+from app.services import nfc_v2_service
 from app.utils.uid_hash import hash_card_uid
 
 HASH_B1 = hash_card_uid("04:A7:12:9C:B1")

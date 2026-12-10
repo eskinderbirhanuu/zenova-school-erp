@@ -1,13 +1,14 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
+from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.api.v1.deps import get_current_user
+from app.models.server import ServerIdentity
 from app.models.user import User
 from app.services.iga_service import get_iga_summary
-from app.models.server import ServerIdentity
-from app.core.permissions import require_permission, Permission
-from sqlalchemy import text
-from datetime import datetime, timezone
 
 router = APIRouter(tags=["iga"])
 
@@ -56,5 +57,5 @@ def iga_health_summary(
             }
             for s in server_rows
         ],
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }

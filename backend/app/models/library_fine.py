@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, Integer, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, Integer, String
+
 from app.database import Base
 
 
@@ -15,5 +17,5 @@ class LibraryFine(Base):
     days_overdue = Column(Integer, default=0)
     amount = Column(DECIMAL(15, 2), default=0.00)
     status = Column(String(20), default="unpaid")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

@@ -41,8 +41,32 @@ frontend/playwright-report/
 
 # Control Center — private keys (NEVER commit)
 control-center/backend/keys/
+
+# Local runtime data files (NEVER commit)
+*.db
+*.sqlite
+*.sqlite3
 control-center/backend/updates/
 control-center/backend/_smoke.db
+
+# Uploaded files and DB dumps / env backups produced by deploys (NEVER commit)
+backend/uploads/
+deploy/backups/
+deploy/*.qa-backup-*
+deploy/**/.env*.bak*
+
+# Agent tooling attachments + local test scratch
+.cloud-attachments/
+.tmp-test/
+
+# Ad-hoc archives that are not release artifacts
+docs.zip
+
+# Windows-only licensing build inputs. `backend/scripts/build-coreval.py`
+# compiles coreval.pyd/.so and links this third-party OpenSSL DLL; only the
+# Linux `coreval.so` is needed inside the image (Dockerfile COPYs the context),
+# so the 4.7MB Windows runtime stays out of the repo.
+backend/app/licensing/libcrypto-3-x64.dll
 
 # Control Center — frontend build
 control-center/frontend/.next/
@@ -51,6 +75,7 @@ control-center/frontend/node_modules/
 # Release artifacts
 zenova-*.zip
 zenova-*.tar.gz
+zenova-*.tar
 deploy/*.tar
 
 # Graphify cache (regenerated, not source)
@@ -61,3 +86,16 @@ graphify-out/cache/
 *.vdi
 temp/
 tmp/
+
+# Local scratch / agent tooling / one-off artifacts
+.freebuff/
+.v3code/
+.venv312/
+home/
+dev-server.log
+_tmp_*
+_audit_crosscheck.py
+ssh_status.txt
+*.tsbuildinfo
+test_output*.txt
+backend/app/data/backups/

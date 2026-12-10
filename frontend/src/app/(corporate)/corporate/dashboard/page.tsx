@@ -37,7 +37,7 @@ export default function CorporateDashboard() {
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-3">
             <StaggerItem><KPICard title="Total Employees" value={String(data?.total_employees ?? "—")} icon={Users} /></StaggerItem>
-            <StaggerItem><KPICard title="Active Employees" value={String(data?.active_employees ?? "—")} icon={UserCheck} accentColor="bg-emerald-500" /></StaggerItem>
+            <StaggerItem><KPICard title="Active Employees" value={String(data?.active_employees ?? "—")} icon={UserCheck} iconColor="text-success" /></StaggerItem>
             <StaggerItem><KPICard title="Departments" value={String(data?.department_count ?? "—")} icon={Building2} /></StaggerItem>
           </div>
         </StaggerContainer>,

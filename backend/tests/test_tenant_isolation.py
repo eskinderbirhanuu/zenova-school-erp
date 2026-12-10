@@ -17,12 +17,14 @@ def _make_db():
 class TestStudentIsolation:
     def test_get_student_signature_accepts_school_id(self):
         import inspect
+
         from app.services.student_service import get_student
         sig = inspect.signature(get_student)
         assert "school_id" in sig.parameters
 
     def test_delete_student_signature_accepts_school_id(self):
         import inspect
+
         from app.services.student_service import delete_student
         sig = inspect.signature(delete_student)
         assert "school_id" in sig.parameters
@@ -31,6 +33,7 @@ class TestStudentIsolation:
 class TestParentIsolation:
     def test_get_parent_signature_accepts_school_id(self):
         import inspect
+
         from app.services.parent_service import get_parent
         sig = inspect.signature(get_parent)
         assert "school_id" in sig.parameters
@@ -94,30 +97,35 @@ class TestHRIsolation:
 class TestNFCCardIsolation:
     def test_update_nfc_status_signature_accepts_school_id(self):
         import inspect
+
         from app.services.nfc_service import update_nfc_status
         sig = inspect.signature(update_nfc_status)
         assert "school_id" in sig.parameters
 
     def test_nfc_v2_get_student_by_card_signature_accepts_school_id(self):
         import inspect
+
         from app.services.nfc_v2_service import get_student_by_card
         sig = inspect.signature(get_student_by_card)
         assert "school_id" in sig.parameters
 
     def test_nfc_v2_get_staff_by_card_signature_accepts_school_id(self):
         import inspect
+
         from app.services.nfc_v2_service import get_staff_by_card
         sig = inspect.signature(get_staff_by_card)
         assert "school_id" in sig.parameters
 
     def test_nfc_v2_get_parent_by_card_signature_accepts_school_id(self):
         import inspect
+
         from app.services.nfc_v2_service import get_parent_by_card
         sig = inspect.signature(get_parent_by_card)
         assert "school_id" in sig.parameters
 
     def test_nfc_v2_get_employee_by_card_signature_accepts_school_id(self):
         import inspect
+
         from app.services.nfc_v2_service import get_employee_by_card
         sig = inspect.signature(get_employee_by_card)
         assert "school_id" in sig.parameters
@@ -126,6 +134,7 @@ class TestNFCCardIsolation:
 class TestTeacherIsolation:
     def test_assign_grade_signature_accepts_school_id(self):
         import inspect
+
         from app.services.teacher_service import assign_grade
         sig = inspect.signature(assign_grade)
         assert "school_id" in sig.parameters
@@ -134,6 +143,7 @@ class TestTeacherIsolation:
 class TestBulkPromoteIsolation:
     def test_bulk_promote_signature_accepts_school_id(self):
         import inspect
+
         from app.services.academic_service import bulk_promote_students
         sig = inspect.signature(bulk_promote_students)
         assert "school_id" in sig.parameters

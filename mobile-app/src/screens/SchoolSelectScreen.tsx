@@ -1,29 +1,35 @@
 import { useEffect, useRef, useState } from "react"
 import {
+  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native"
-import { LinearGradient } from "expo-linear-gradient"
 import { searchSchools } from "../services/schools"
 import { resolveSchool, type ResolvedSchool } from "../services/resolve"
+import { isSchoolLocked, schoolLockMessage } from "../services/schoolLock"
 import type { School } from "../services/schools"
-import { setStoredLocalUrl } from "../services/storage"
+import { setStoredLocalUrl, getStoredControlCenterUrl, setStoredControlCenterUrl } from "../services/storage"
+import { controlCenterUrl, setControlCenterUrlOverride, isControlCenterConfigured } from "../config/app"
 import { useI18n } from "../i18n"
-import { colors, gradientColors } from "../theme/colors"
+import { TapPressable } from "../components/ui/pressable"
+import { colors } from "../theme/colors"
+import { type as typeScale, space, radius, elevation } from "../theme/tokens"
+import { createThemedStyles, useTheme } from "../theme/theme"
 
 interface SchoolSelectScreenProps {
   onSelect: (schoolUrl: string, schoolName: string) => void
   onSelectResolved: (school: ResolvedSchool) => void
+  onStaffSignIn?: () => void
 }
 
-export default function SchoolSelectScreen({ onSelect, onSelectResolved }: SchoolSelectScreenProps) {
+export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaffSignIn }: SchoolSelectScreenProps) {
   const { t } = useI18n()
+  const { accentText } = useTheme()
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<School[]>([])
   const [manual, setManual] = useState("")
@@ -32,7 +38,17 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
   const [resolving, setResolving] = useState(false)
   const [resolveError, setResolveError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [ccInput, setCcInput] = useState("")
+  const [ccSaved, setCcSaved] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    ;(async () => {
+      const storedCc = await getStoredControlCenterUrl()
+      if (storedCc) setCcInput(storedCc)
+    })()
+  }, [])
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -59,6 +75,13 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
     onSelect(`https://${normalizedManual}`, normalizedManual)
   }
 
+  const handleSaveCcUrl = async () => {
+    setCcSaved(false)
+    setControlCenterUrlOverride(ccInput)
+    await setStoredControlCenterUrl(ccInput)
+    setCcSaved(true)
+  }
+
   const handleResolve = async () => {
     if (!schoolId.trim()) return
     setResolving(true)
@@ -66,6 +89,13 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
     const result = await resolveSchool(schoolId)
     setResolving(false)
     if (result.found && result.school) {
+      // A suspended, revoked or expired licence means every call from this app
+      // would fail; stop here with the operator's own reason instead of
+      // pretending the school is reachable.
+      if (isSchoolLocked(result.school)) {
+        setResolveError(schoolLockMessage(result.school) ?? t("schoolLocked"))
+        return
+      }
       if (localAddress.trim()) {
         await setStoredLocalUrl(result.school.code, localAddress.trim())
       }
@@ -80,164 +110,265 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved }: Schoo
   }
 
   return (
-    <LinearGradient colors={[...gradientColors] as [string, string, string, string]} style={styles.container}>
+    <View style={styles.container}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
       >
-        <View style={styles.header}>
-          <Text style={styles.title}>ZENOVA</Text>
-          <Text style={styles.subtitle}>{t("tagline")}</Text>
-        </View>
+        <FlatList
+          data={results}
+          keyExtractor={(item) => item.domain}
+          renderItem={({ item }) => (
+            <TapPressable
+              label={item.name}
+              onPress={() => onSelect(`https://${item.domain}`, item.name)}
+              style={styles.result}
+            >
+              <Text style={styles.resultText}>{item.name}</Text>
+              <Text style={styles.resultDomain}>{item.domain}</Text>
+            </TapPressable>
+          )}
+          ListHeaderComponent={
+            <>
+              <View style={styles.header}>
+                <Text accessibilityRole="header" style={styles.title}>{t("appName")}</Text>
+                <Text style={styles.subtitle}>{t("tagline")}</Text>
+              </View>
 
-        <View style={styles.card}>
-          <Text style={styles.heading}>{t("schoolId")}</Text>
-          <TextInput
-            value={schoolId}
-            onChangeText={setSchoolId}
-            placeholder={t("schoolIdPlaceholder")}
-            placeholderTextColor={colors.textSecondary}
-            style={styles.input}
-            autoCorrect={false}
-            autoCapitalize="none"
-          />
-          {resolveError ? <Text style={styles.hint}>{resolveError}</Text> : null}
-          <TextInput
-            value={localAddress}
-            onChangeText={setLocalAddress}
-            placeholder={t("localAddressPlaceholder")}
-            placeholderTextColor={colors.textSecondary}
-            style={styles.input}
-            autoCorrect={false}
-            autoCapitalize="none"
-            keyboardType="url"
-          />
-          <Pressable
-            onPress={handleResolve}
-            disabled={resolving || !schoolId.trim()}
-            style={({ pressed }) => [
-              styles.button,
-              (resolving || !schoolId.trim() || pressed) && styles.buttonDim,
-            ]}
-          >
-            <Text style={styles.buttonText}>{resolving ? t("resolving") : t("resolveSchool")}</Text>
-          </Pressable>
+              <View style={styles.card}>
+                <Text style={styles.heading}>{t("schoolId")}</Text>
+                <TextInput
+                  value={schoolId}
+                  onChangeText={setSchoolId}
+                  placeholder={t("schoolIdPlaceholder")}
+                  placeholderTextColor={colors.textSecondary}
+                  style={styles.input}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  accessibilityLabel={t("schoolId")}
+                />
+                {resolveError ? <Text role="alert" style={styles.error}>{resolveError}</Text> : null}
+                <TextInput
+                  value={localAddress}
+                  onChangeText={setLocalAddress}
+                  placeholder={t("localAddressPlaceholder")}
+                  placeholderTextColor={colors.textSecondary}
+                  style={styles.input}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  keyboardType="url"
+                  returnKeyType="go"
+                  onSubmitEditing={handleResolve}
+                  accessibilityLabel={t("localAddressPlaceholder")}
+                />
+                <TapPressable
+                  label={t("resolveSchool")}
+                  onPress={handleResolve}
+                  disabled={resolving || !schoolId.trim()}
+                  style={({ pressed }) => [
+                    styles.button,
+                    (resolving || !schoolId.trim() || pressed) && styles.buttonDim,
+                  ]}
+                >
+                  <Text style={[styles.buttonText, { color: accentText }]}>
+                    {resolving ? t("resolving") : t("resolveSchool")}
+                  </Text>
+                </TapPressable>
 
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>{t("or")}</Text>
-            <View style={styles.dividerLine} />
-          </View>
+                <View style={styles.divider}>
+                  <View style={styles.dividerLine} />
+                  <Text style={styles.dividerText}>{t("or")}</Text>
+                  <View style={styles.dividerLine} />
+                </View>
 
-          <Text style={styles.heading}>{t("findSchool")}</Text>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t("searchPlaceholder")}
-            placeholderTextColor={colors.textSecondary}
-            style={styles.input}
-            autoCorrect={false}
-            autoCapitalize="words"
-          />
+                <Text style={styles.heading}>{t("findSchool")}</Text>
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t("searchPlaceholder")}
+                  placeholderTextColor={colors.textSecondary}
+                  style={styles.input}
+                  autoCorrect={false}
+                  autoCapitalize="words"
+                  autoComplete="off"
+                  returnKeyType="search"
+                  clearButtonMode="while-editing"
+                  accessibilityLabel={t("searchPlaceholder")}
+                />
+                {loading ? (
+                  <View style={styles.searching}>
+                    <ActivityIndicator
+                      size="small"
+                      color={colors.primary}
+                      accessibilityRole="progressbar"
+                      accessibilityLabel={t("loading")}
+                    />
+                  </View>
+                ) : null}
+                {query.trim() && !loading && results.length === 0 ? (
+                  <Text style={styles.hint}>{t("noSchoolsFound")}</Text>
+                ) : null}
+              </View>
+            </>
+          }
+          ListFooterComponent={
+            <View style={styles.card}>
+              <View style={styles.divider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>{t("orEnterManually")}</Text>
+                <View style={styles.dividerLine} />
+              </View>
 
-          {loading ? (
-            <Text style={styles.hint}>...</Text>
-          ) : results.length > 0 ? (
-            <FlatList
-              data={results}
-              keyExtractor={(item) => item.domain}
-              keyboardShouldPersistTaps="handled"
-              style={styles.list}
-              renderItem={({ item }) => (
-                <Pressable style={styles.result} onPress={() => onSelect(`https://${item.domain}`, item.name)}>
-                  <Text style={styles.resultText}>{item.name}</Text>
-                  <Text style={styles.resultDomain}>{item.domain}</Text>
-                </Pressable>
-              )}
-            />
-          ) : query.trim() && !loading ? (
-            <Text style={styles.hint}>{t("noSchoolsFound")}</Text>
-          ) : null}
+              <TextInput
+                value={manual}
+                onChangeText={setManual}
+                placeholder={t("manualPlaceholder")}
+                placeholderTextColor={colors.textSecondary}
+                style={styles.input}
+                autoCorrect={false}
+                autoCapitalize="none"
+                autoComplete="off"
+                keyboardType="url"
+                returnKeyType="go"
+                onSubmitEditing={handleManual}
+                accessibilityLabel={t("manualPlaceholder")}
+              />
+              <TapPressable
+                label={t("continue")}
+                onPress={handleManual}
+                disabled={!manualReady}
+                style={({ pressed }) => [
+                  styles.button,
+                  (!manualReady || pressed) && styles.buttonDim,
+                ]}
+              >
+                <Text style={[styles.buttonText, { color: accentText }]}>{t("continue")}</Text>
+              </TapPressable>
 
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>{t("orEnterManually")}</Text>
-            <View style={styles.dividerLine} />
-          </View>
+              <TapPressable
+                label={t("advancedSettings")}
+                role="tab"
+                selected={showAdvanced}
+                onPress={() => setShowAdvanced(!showAdvanced)}
+                style={styles.advancedToggle}
+              >
+                <Text style={styles.advancedToggleText}>{t("advancedSettings")}</Text>
+              </TapPressable>
+              {showAdvanced ? (
+                <View>
+                  <Text style={styles.advancedLabel}>
+                    {t("controlCenterUrl")}
+                    {isControlCenterConfigured() ? ` (${controlCenterUrl()})` : ""}
+                  </Text>
+                  <TextInput
+                    value={ccInput}
+                    onChangeText={(v) => {
+                      setCcInput(v)
+                      setCcSaved(false)
+                    }}
+                    placeholder={t("controlCenterPlaceholder")}
+                    placeholderTextColor={colors.textSecondary}
+                    style={styles.input}
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                    keyboardType="url"
+                    accessibilityLabel={t("controlCenterUrl")}
+                  />
+                  <TapPressable
+                    label={t("saveControlCenter")}
+                    onPress={handleSaveCcUrl}
+                    style={({ pressed }) => [styles.button, pressed && styles.buttonDim]}
+                  >
+                    <Text style={[styles.buttonText, { color: accentText }]}>
+                      {t("saveControlCenter")}
+                    </Text>
+                  </TapPressable>
+                  {ccSaved ? <Text role="alert" style={styles.hint}>{t("controlCenterSaved")}</Text> : null}
+                </View>
+              ) : null}
 
-          <TextInput
-            value={manual}
-            onChangeText={setManual}
-            placeholder={t("manualPlaceholder")}
-            placeholderTextColor={colors.textSecondary}
-            style={styles.input}
-            autoCorrect={false}
-            autoCapitalize="none"
-            keyboardType="url"
-          />
-          <Pressable
-            onPress={handleManual}
-            disabled={!manualReady}
-            style={({ pressed }) => [
-              styles.button,
-              (!manualReady || pressed) && styles.buttonDim,
-            ]}
-          >
-            <Text style={styles.buttonText}>{t("continue")}</Text>
-          </Pressable>
-        </View>
+              {onStaffSignIn ? (
+                <TapPressable
+                  label={t("staffSignIn")}
+                  onPress={onStaffSignIn}
+                  style={styles.staffEntry}
+                >
+                  <Text style={styles.staffEntryText}>{t("staffEntry")}</Text>
+                </TapPressable>
+              ) : null}
+            </View>
+          }
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          showsVerticalScrollIndicator={false}
+        />
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  flex: { flex: 1, justifyContent: "center", padding: 24 },
-  header: { alignItems: "center", marginBottom: 28 },
-  title: { color: colors.textOnDark, fontSize: 34, fontWeight: "800", letterSpacing: 1 },
-  subtitle: { color: "rgba(255,255,255,0.75)", fontSize: 13, marginTop: 6, letterSpacing: 2 },
+const styles = createThemedStyles({
+  container: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: "center", padding: space.xl, paddingVertical: space.xxl },
+  header: { alignItems: "center", marginBottom: space.xl },
+  title: { ...typeScale.display, fontWeight: "800", color: colors.textPrimary, letterSpacing: 1 },
+  subtitle: { ...typeScale.caption, color: colors.textSecondary, marginTop: space.xs },
   card: {
-    backgroundColor: "rgba(255,255,255,0.95)",
-    borderRadius: 20,
-    padding: 20,
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: space.xl,
+    marginBottom: space.md,
+    ...elevation.overlay,
   },
-  heading: { fontSize: 16, fontWeight: "700", color: colors.textPrimary, marginBottom: 12 },
+  heading: { ...typeScale.bodyStrong, color: colors.textPrimary, marginBottom: space.md },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md + 2,
+    paddingVertical: space.md,
+    ...typeScale.body,
+    fontWeight: "400",
     color: colors.textPrimary,
-    marginBottom: 10,
+    marginBottom: space.md,
   },
-  list: { maxHeight: 220, marginBottom: 4 },
   result: {
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: space.md,
+    marginBottom: space.sm,
+    ...elevation.card,
   },
-  resultText: { fontSize: 15, fontWeight: "600", color: colors.textPrimary },
-  resultDomain: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  hint: { color: colors.textSecondary, fontSize: 13, marginBottom: 10, paddingVertical: 6 },
-  divider: { flexDirection: "row", alignItems: "center", marginVertical: 14 },
+  resultText: { ...typeScale.body, fontWeight: "600", color: colors.textPrimary },
+  resultDomain: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 2 },
+  hint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginBottom: space.md, paddingVertical: space.xs },
+  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginBottom: space.md, paddingVertical: space.xs },
+  searching: { alignItems: "center", paddingVertical: space.sm },
+  divider: { flexDirection: "row", alignItems: "center", marginVertical: space.md + 2 },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  dividerText: { marginHorizontal: 10, fontSize: 12, color: colors.textSecondary },
+  dividerText: { marginHorizontal: space.md, ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: radius.md,
+    paddingVertical: space.md + 2,
     alignItems: "center",
-    marginTop: 4,
+    marginTop: space.xs,
   },
+  advancedToggle: { alignItems: "center", paddingVertical: space.md, marginTop: space.xs },
+  advancedToggleText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
+  advancedLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary, marginBottom: space.sm },
   buttonDim: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  buttonText: { ...typeScale.bodyStrong },
+  staffEntry: { alignItems: "center", paddingVertical: space.md, marginTop: space.xs },
+  staffEntryText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
 })

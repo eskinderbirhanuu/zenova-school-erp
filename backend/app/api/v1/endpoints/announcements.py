@@ -1,13 +1,15 @@
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
-from app.core.pagination import paginate, build_paginated_response
-from app.models.user import User
+from app.core.pagination import paginate
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
 from app.models.announcement import Announcement
-from app.schemas.announcement import AnnouncementCreate, AnnouncementUpdate, AnnouncementResponse
+from app.models.user import User
+from app.schemas.announcement import AnnouncementCreate, AnnouncementResponse
 
 router = APIRouter(tags=["announcements"])
 
@@ -73,6 +75,6 @@ def delete_announcement(
     ).execution_options(include_deleted=True).first()
     if not a:
         raise HTTPException(status_code=404, detail="Announcement not found")
-    a.deleted_at = datetime.now(timezone.utc)
+    a.deleted_at = datetime.now(UTC)
     db.commit()
     return {"message": "Announcement deleted"}

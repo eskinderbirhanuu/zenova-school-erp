@@ -1,18 +1,18 @@
-from decimal import Decimal
-from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
 from datetime import date, datetime, time
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ContractCreate(BaseModel):
     staff_profile_id: str
     contract_type: str = Field(max_length=50)
     start_date: date
-    end_date: Optional[date] = None
+    end_date: date | None = None
     position: str = Field(max_length=255)
-    department: Optional[str] = None
+    department: str | None = None
     basic_salary: Decimal
-    notes: Optional[str] = None
+    notes: str | None = None
 
 
 class ContractResponse(BaseModel):
@@ -21,14 +21,14 @@ class ContractResponse(BaseModel):
     staff_profile_id: str
     contract_type: str
     start_date: date
-    end_date: Optional[date] = None
+    end_date: date | None = None
     position: str
-    department: Optional[str] = None
+    department: str | None = None
     basic_salary: Decimal
     status: str
-    notes: Optional[str] = None
+    notes: str | None = None
     created_by: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class LeaveTypeCreate(BaseModel):
@@ -43,7 +43,7 @@ class LeaveTypeResponse(BaseModel):
     default_days: int
     is_paid: bool
     school_id: str
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class LeaveRequestCreate(BaseModel):
@@ -51,7 +51,7 @@ class LeaveRequestCreate(BaseModel):
     leave_type_id: str
     start_date: date
     end_date: date
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class LeaveRequestResponse(BaseModel):
@@ -62,10 +62,10 @@ class LeaveRequestResponse(BaseModel):
     start_date: date
     end_date: date
     days: int
-    reason: Optional[str] = None
+    reason: str | None = None
     status: str
-    approved_by: Optional[str] = None
-    created_at: Optional[datetime] = None
+    approved_by: str | None = None
+    created_at: datetime | None = None
 
 
 class LeaveBalanceResponse(BaseModel):
@@ -79,28 +79,28 @@ class LeaveBalanceResponse(BaseModel):
 
 
 class AttendanceCreate(BaseModel):
-    staff_profile_id: Optional[str] = None
-    student_id: Optional[str] = None
+    staff_profile_id: str | None = None
+    student_id: str | None = None
     date: date
-    check_in: Optional[time] = None
-    check_out: Optional[time] = None
+    check_in: time | None = None
+    check_out: time | None = None
     status: str = "present"
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class AttendanceBulkItem(BaseModel):
-    student_id: Optional[str] = None
-    staff_profile_id: Optional[str] = None
+    student_id: str | None = None
+    staff_profile_id: str | None = None
     date: date
     status: str = "present"
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class AttendanceUpdate(BaseModel):
-    check_in: Optional[time] = None
-    check_out: Optional[time] = None
-    status: Optional[str] = None
-    reason: Optional[str] = None
+    check_in: time | None = None
+    check_out: time | None = None
+    status: str | None = None
+    reason: str | None = None
 
 
 class AttendanceBulkResponse(BaseModel):
@@ -110,24 +110,24 @@ class AttendanceBulkResponse(BaseModel):
 
 class AttendanceResponse(BaseModel):
     id: str
-    staff_profile_id: Optional[str] = None
-    student_id: Optional[str] = None
+    staff_profile_id: str | None = None
+    student_id: str | None = None
     date: date
-    check_in: Optional[time] = None
-    check_out: Optional[time] = None
+    check_in: time | None = None
+    check_out: time | None = None
     status: str
-    reason: Optional[str] = None
+    reason: str | None = None
     school_id: str
-    marked_by: Optional[str] = None
-    created_at: Optional[datetime] = None
-    student_name: Optional[str] = None
+    marked_by: str | None = None
+    created_at: datetime | None = None
+    student_name: str | None = None
 
 
 class PerformanceReviewCreate(BaseModel):
     staff_profile_id: str
     period: str = Field(max_length=100)
-    rating: Optional[int] = None
-    comments: Optional[str] = None
+    rating: int | None = None
+    comments: str | None = None
 
 
 class PerformanceReviewResponse(BaseModel):
@@ -136,6 +136,6 @@ class PerformanceReviewResponse(BaseModel):
     staff_profile_id: str
     reviewer_id: str
     period: str
-    rating: Optional[int] = None
-    comments: Optional[str] = None
-    created_at: Optional[datetime] = None
+    rating: int | None = None
+    comments: str | None = None
+    created_at: datetime | None = None

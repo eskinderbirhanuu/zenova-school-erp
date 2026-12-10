@@ -1,14 +1,15 @@
 """Tests for parent portal/payments endpoints — resolves parent via Parent.user_id."""
 from unittest.mock import MagicMock, patch
+
 import pytest
 from fastapi import HTTPException
 
-from app.api.v1.endpoints.parent_portal import (
-    parent_portal_dashboard,
-    get_linked_student_ids,
-)
 from app.api.v1.endpoints.parent_payments import (
     parent_payment_dashboard,
+)
+from app.api.v1.endpoints.parent_portal import (
+    get_linked_student_ids,
+    parent_portal_dashboard,
 )
 from app.services.parent_service import get_parent_for_user
 
@@ -74,6 +75,8 @@ class TestParentPortalDashboard:
         assert result["parent"]["full_name"] == "Parent User"
         assert len(result["children"]) == 1
         assert result["children"][0]["full_name"].replace("  ", " ") == "Alice Smith"
+        # "name" feeds the dashboard child-selector buttons (unlabeled if missing)
+        assert result["children"][0]["name"] == "Alice Smith"
 
 
 class TestGetLinkedStudentIds:

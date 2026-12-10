@@ -1,5 +1,8 @@
 from sqlalchemy import create_engine, event
-from sqlalchemy.orm import sessionmaker, declarative_base, Query
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Query, declarative_base, sessionmaker
+from sqlalchemy.pool import StaticPool
+
 from app.config import settings
 
 
@@ -29,13 +32,20 @@ def _filter_soft_deleted(query: Query) -> Query:
     query._offset_clause = offset
     return query
 
-engine = create_engine(
-    settings.database_url,
-    pool_pre_ping=True,
-    pool_recycle=1800,
-    pool_size=settings.db_pool_size,
-    max_overflow=settings.db_max_overflow,
-)
+if make_url(settings.database_url).get_backend_name() == "sqlite":
+    engine = create_engine(
+        settings.database_url,
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+else:
+    engine = create_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+    )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

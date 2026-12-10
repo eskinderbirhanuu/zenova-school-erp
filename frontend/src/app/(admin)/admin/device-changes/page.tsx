@@ -2,12 +2,13 @@
 
 import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
-import { HardDrive, RefreshCw } from "lucide-react"
+import { HardDrive, RefreshCw, ShieldAlert } from "lucide-react"
 import { useDeviceReviews } from "@/hooks/queries"
 
 export default function AdminDeviceChanges() {
-  const { data: deviceReviews, isLoading, refetch } = useDeviceReviews("pending")
+  const { data: deviceReviews, isLoading, refetch, isError, error } = useDeviceReviews("pending")
   const requests = deviceReviews || []
+  const forbidden = isError && (error as any)?.response?.status === 403
 
   return (
     <div className="space-y-6 p-6">
@@ -23,6 +24,12 @@ export default function AdminDeviceChanges() {
 
       {isLoading ? (
         <div className="space-y-3">{[1, 2, 3].map((i: any) => <div key={i} className="h-16 rounded-xl bg-muted/40 animate-pulse" />)}</div>
+      ) : forbidden ? (
+        <div className="text-center py-16 text-muted-foreground">
+          <ShieldAlert className="h-12 w-12 mx-auto mb-3 opacity-30" />
+          <p className="font-medium">Device change review requires platform-level access</p>
+          <p className="text-sm">Contact your ZENOVA administrator to review device change requests.</p>
+        </div>
       ) : requests.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <HardDrive className="h-12 w-12 mx-auto mb-3 opacity-30" />

@@ -4,16 +4,6 @@ Covers:
 - School login MUST NOT produce a super-admin token (privilege escalation fix).
 - Heartbeat endpoint must verify the HMAC signature.
 """
-import os
-import tempfile
-
-os.environ["SECRET_KEY"] = "test-secret-key-not-for-prod"
-os.environ["SUPER_ADMIN_PASSWORD"] = "test-admin-pass"
-os.environ["SUPER_ADMIN_EMAIL"] = "super@zenova.app"
-os.environ["HEARTBEAT_SECRET"] = "test-heartbeat-secret"
-_db_fd, _db_path = tempfile.mkstemp(suffix=".db")
-os.environ["DATABASE_URL"] = f"sqlite:///{_db_path}"
-
 import hmac
 import hashlib
 
@@ -31,11 +21,6 @@ def _db():
     Base.metadata.create_all(bind=engine)
     yield
     engine.dispose()
-    os.close(_db_fd)
-    try:
-        os.unlink(_db_path)
-    except OSError:
-        pass
 
 
 def _register_school(email="school@test.et", password="schoolpass123"):
@@ -49,7 +34,7 @@ def _register_school(email="school@test.et", password="schoolpass123"):
 def _admin_login():
     r = client.post(
         "/api/v1/auth/login",
-        json={"email": "super@zenova.app", "password": "test-admin-pass"},
+        json={"email": "super@zenova.app", "password": "dev-admin-pass-change-me"},
     )
     return r.json()["access_token"]
 
@@ -104,3 +89,27 @@ def test_heartbeat_requires_valid_hmac():
     r = client.post("/api/v1/heartbeat", json=payload, headers={"X-HMAC-Signature": good})
     assert r.status_code == 200
     assert r.json()["status"] == "received"
+
+
+def test_rate_limit_initial_capacity_and_refill(monkeypatch):
+    import asyncio
+    from fastapi import HTTPException
+    from app.core.rate_limit import InMemoryRateLimiter
+
+    now = [100.0]
+    monkeypatch.setattr("app.core.rate_limit.time.monotonic", lambda: now[0])
+    limiter = InMemoryRateLimiter()
+
+    async def exercise():
+        for _ in range(3):
+            assert await limiter.check_limit("client", 3, 60)
+        with pytest.raises(HTTPException) as exc:
+            await limiter.check_limit("client", 3, 60)
+        assert exc.value.status_code == 429
+        assert await limiter.check_limit("other", 3, 60)
+        now[0] += 20
+        assert await limiter.check_limit("client", 3, 60)
+        with pytest.raises(HTTPException):
+            await limiter.check_limit("client", 3, 60)
+
+    asyncio.run(exercise())

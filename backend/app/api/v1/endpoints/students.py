@@ -1,21 +1,30 @@
 import uuid
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, get_include_deleted, require_licensed_feature, require_staff_viewer
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.schemas.student import (
-    StudentCreate, StudentUpdate, StudentResponse, TransferRequest, PromoteRequest,
-)
-from app.schemas.student_document import StudentDocumentResponse, StudentDocumentCreate
-from app.services import student_service, qr_service, nfc_service
-from app.api.v1.deps import get_current_user, require_licensed_feature
-from app.core.permissions import require_permission, Permission
-from app.core.pagination import paginate, build_paginated_response
-from app.models.user import User
+from app.models.report_card import PromotionRecord
 from app.models.student import Student
 from app.models.student_document import StudentDocument
-from app.models.report_card import PromotionRecord
-from app.utils.excel import parse_excel, excel_response
+from app.models.user import User
+from app.schemas.student import (
+    PromoteRequest,
+    StudentCreate,
+    StudentImportRow,
+    StudentsImportEnvelope,
+    StudentResponse,
+    StudentUpdate,
+    TransferRequest,
+)
+from app.schemas.student_document import StudentDocumentResponse
+from app.services import nfc_service, qr_service, student_service
+from app.utils.excel import excel_response, parse_excel
 
 router = APIRouter(tags=["students"])
 
@@ -70,15 +79,18 @@ def list_students(
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
+    # Role isolation: PARENT/STUDENT/etc. must use the scoped /parent-portal and
+    # /student-portal endpoints — the full school roster is staff-only.
+    _staff: User = require_staff_viewer(),
 ):
-    """List/search students with pagination"""
-    include_deleted = current_user.can_include_deleted()
+    """List/search students with pagination (staff with student-view permission)"""
     q = db.query(Student).filter(Student.school_id == current_user.school_id)
     if include_deleted:
         q = q.execution_options(include_deleted=True)
     if query:
         like = f"%{query}%"
-        q = q.filter(db.or_(
+        q = q.filter(or_(
             Student.student_id.ilike(like),
             Student.first_name.ilike(like),
             Student.middle_name.ilike(like),
@@ -99,16 +111,47 @@ def list_students(
     )
 
 
+@router.get("/students/export-excel")
+def export_students_excel(
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_VIEW),
+    include_deleted: bool = Depends(get_include_deleted),
+):
+    students = student_service.search_students(db, school_id=current_user.school_id, limit=5000, include_deleted=include_deleted)
+    headers = ["student_id", "first_name", "middle_name", "last_name", "gender", "date_of_birth",
+               "grade_id", "section_id", "status", "address", "nationality", "blood_group",
+               "emergency_contact", "admission_date", "stream", "medical_notes"]
+    rows = []
+    for s in students:
+        rows.append([
+            s.student_id, s.first_name, s.middle_name or "", s.last_name, s.gender,
+            str(s.date_of_birth) if s.date_of_birth else "", s.grade_id or "", s.section_id or "",
+            s.status, s.address or "", s.nationality or "", s.blood_group or "",
+            s.emergency_contact or "", str(s.admission_date) if s.admission_date else "",
+            s.stream or "", s.medical_notes or "",
+        ])
+    return excel_response(headers, rows, "students.xlsx")
+
+
 @router.get("/students/{student_id}", response_model=StudentResponse)
 def get_student(
     student_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    include_deleted = current_user.can_include_deleted()
     student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=include_deleted)
     if not student:
+        # Fallback: the path value may be a business ID (STU-2026-00001)
+        student = student_service.get_student_by_student_id(db, student_id, school_id=current_user.school_id, include_deleted=include_deleted)
+    if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
+
+    # Ownership gate: staff viewers see any student in their school; parent/
+    # student accounts only their own children/self. 404 (not 403) to avoid
+    # leaking record existence.
+    from app.core.student_scoping import assert_student_accessible
+    assert_student_accessible(db, current_user, student.id)
     return StudentResponse.model_validate(student)
 
 
@@ -120,6 +163,11 @@ def update_student(
     current_user: User = require_permission(Permission.STUDENT_EDIT),
 ):
     student = student_service.update_student(db, student_id, data.model_dump(exclude_none=True), school_id=current_user.school_id, user_id=current_user.id, include_deleted=True)
+    if not student:
+        # Fallback: the path value may be a business ID (STU-2026-00001)
+        by_bid = student_service.get_student_by_student_id(db, student_id, school_id=current_user.school_id, include_deleted=True)
+        if by_bid:
+            student = student_service.update_student(db, by_bid.id, data.model_dump(exclude_none=True), school_id=current_user.school_id, user_id=current_user.id, include_deleted=True)
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
     return StudentResponse.model_validate(student)
@@ -193,33 +241,137 @@ def assign_student_nfc(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
 
-@router.post("/students/bulk-import", status_code=status.HTTP_201_CREATED)
-def bulk_import_students(
-    data: list[dict],
-    db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_CREATE),
-    _: None = Depends(require_licensed_feature("import")),
-):
+def _allowed_import_user_ids(db: Session, user_ids: set[str], school_id: str | None) -> set[str]:
+    """Accounts an import row may link to a student.
+
+    An account qualifies only when it belongs to the same school, is active, is
+    not a superuser, holds the STUDENT role and is not already linked to another
+    student. This is the ownership validation for VER-001: without it a caller
+    could bind a new student record to any user id, and the student portal
+    (which resolves by ``Student.user_id``) would expose that record to them.
+    """
+    if not user_ids or not school_id:
+        return set()
+    users = db.query(User).filter(
+        User.id.in_(user_ids),
+        User.school_id == school_id,
+        User.is_active.is_(True),
+        User.is_superuser.is_(False),
+    ).all()
+    student_accounts = {
+        u.id for u in users
+        if any(getattr(r, "name", None) == "STUDENT" for r in (u.roles or []))
+    }
+    if not student_accounts:
+        return set()
+    linked = db.query(Student.user_id).filter(Student.user_id.in_(student_accounts)).all()
+    linked_ids = {row[0] for row in linked if row and row[0]}
+    return student_accounts - linked_ids
+
+
+def _import_students(db: Session, rows: list, current_user: User) -> dict:
+    """Validate and create imported students (shared by JSON and Excel import).
+
+    Contract:
+      * tenant and audit fields are assigned server-side (a body `school_id` is
+        honoured only for a superuser, `registered_by` is always the caller);
+      * each row is validated before anything is written (typed
+        `StudentImportRow`), and an invalid row is reported, not fatal;
+      * `user_id` is accepted only for an unlinked STUDENT account in the
+        target school;
+      * when every submitted row failed the call returns 422 instead of a
+        misleading 200 (VER-004).
+    """
+    from pydantic import ValidationError
+
     from app.services import id_service
-    # Tenant scoping: non-superusers import into their own school only; a body
-    # school_id is forced to the caller's tenant to prevent cross-tenant creation.
-    forced_school_id = current_user.school_id
-    for d in data:
-        if current_user.is_superuser and d.get("school_id"):
-            forced_school_id = d["school_id"]
-        if not d.get("student_id"):
-            d["student_id"] = id_service.generate_id(db, "student", forced_school_id)
-        d["school_id"] = forced_school_id
-        d.setdefault("registered_by", current_user.id)
-    result = student_service.bulk_create_students(db, data)
+
+    errors: list[str] = []
+    parsed_rows: list[tuple[int, dict, str]] = []
+
+    for idx, raw in enumerate(rows, start=1):
+        if not isinstance(raw, dict):
+            errors.append(f"Row {idx}: each row must be an object")
+            continue
+        school_id = current_user.school_id
+        if current_user.is_superuser and raw.get("school_id"):
+            school_id = str(raw["school_id"])
+        if not school_id:
+            errors.append(f"Row {idx}: school_id is required for a superuser import")
+            continue
+        try:
+            parsed = StudentImportRow.model_validate(raw)
+        except ValidationError as exc:
+            first = exc.errors()[0]
+            field = ".".join(str(part) for part in first.get("loc", ())) or "row"
+            errors.append(f"Row {idx}: {field}: {first.get('msg', 'invalid value')}")
+            continue
+        data = parsed.model_dump(exclude_none=True)
+        data["school_id"] = school_id
+        data["registered_by"] = current_user.id  # never taken from the body
+        if not data.get("student_id"):
+            data["student_id"] = id_service.generate_id(db, "student", school_id)
+        parsed_rows.append((idx, data, school_id))
+
+    requested_by_school: dict[str, set[str]] = {}
+    for _idx, data, school_id in parsed_rows:
+        if data.get("user_id"):
+            requested_by_school.setdefault(school_id, set()).add(data["user_id"])
+    allowed_by_school = {
+        sid: _allowed_import_user_ids(db, ids, sid)
+        for sid, ids in requested_by_school.items()
+    }
+
+    accepted: list[dict] = []
+    accepted_numbers: list[int] = []
+    for idx, data, school_id in parsed_rows:
+        user_id = data.get("user_id")
+        if user_id and user_id not in allowed_by_school.get(school_id, set()):
+            errors.append(
+                f"Row {idx}: user_id is not an unlinked student account in this school"
+            )
+            continue
+        accepted.append(data)
+        accepted_numbers.append(idx)
+
+    allowed_union = set().union(*allowed_by_school.values()) if allowed_by_school else set()
+    result = student_service.bulk_create_students(
+        db,
+        accepted,
+        allowed_user_ids=allowed_union,
+        row_numbers=accepted_numbers,
+    )
     created = result["created"]
-    errors = result["errors"]
+    errors.extend(result["errors"])
+
     message = f"{len(created)} students imported"
     if errors:
         message += f". {len(errors)} row(s) skipped: {errors[0]}"
         if len(errors) > 1:
             message += f" (+{len(errors) - 1} more)"
+    if not created and errors:
+        raise HTTPException(
+            status_code=422,  # every submitted row failed (VER-004)
+            detail={"message": message, "count": 0, "errors": errors},
+        )
     return {"message": message, "count": len(created), "errors": errors}
+
+
+@router.post("/students/bulk-import", status_code=status.HTTP_201_CREATED)
+def bulk_import_students(
+    data: list[dict] | StudentsImportEnvelope,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    _: None = Depends(require_licensed_feature("import")),
+):
+    """Import students from a JSON array.
+
+    FORM-1: both the raw list ``[{...}, ...]`` and the envelope
+    ``{"students": [{...}, ...]}`` are accepted; each row is still validated
+    individually and reported per-row on failure.
+    """
+    rows = data.students if isinstance(data, StudentsImportEnvelope) else data
+    return _import_students(db, rows, current_user)
 
 
 @router.post("/students/import-excel", status_code=status.HTTP_201_CREATED)
@@ -229,47 +381,7 @@ def import_students_excel(
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
 ):
-    from app.services import id_service
-    data = parse_excel(file)
-    forced_school_id = current_user.school_id
-    for d in data:
-        if current_user.is_superuser and d.get("school_id"):
-            forced_school_id = d["school_id"]
-        if not d.get("student_id"):
-            d["student_id"] = id_service.generate_id(db, "student", forced_school_id)
-        d["school_id"] = forced_school_id
-        d.setdefault("registered_by", current_user.id)
-    result = student_service.bulk_create_students(db, data)
-    created = result["created"]
-    errors = result["errors"]
-    message = f"{len(created)} students imported"
-    if errors:
-        message += f". {len(errors)} row(s) skipped: {errors[0]}"
-        if len(errors) > 1:
-            message += f" (+{len(errors) - 1} more)"
-    return {"message": message, "count": len(created), "errors": errors}
-
-
-@router.get("/students/export-excel")
-def export_students_excel(
-    db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_VIEW),
-):
-    include_deleted = current_user.can_include_deleted()
-    students = student_service.search_students(db, school_id=current_user.school_id, limit=5000, include_deleted=include_deleted)
-    headers = ["student_id", "first_name", "middle_name", "last_name", "gender", "date_of_birth",
-               "grade_id", "section_id", "status", "address", "nationality", "blood_group",
-               "emergency_contact", "admission_date", "stream", "medical_notes"]
-    rows = []
-    for s in students:
-        rows.append([
-            s.student_id, s.first_name, s.middle_name or "", s.last_name, s.gender,
-            str(s.date_of_birth) if s.date_of_birth else "", s.grade_id or "", s.section_id or "",
-            s.status, s.address or "", s.nationality or "", s.blood_group or "",
-            s.emergency_contact or "", str(s.admission_date) if s.admission_date else "",
-            s.stream or "", s.medical_notes or "",
-        ])
-    return excel_response(headers, rows, "students.xlsx")
+    return _import_students(db, parse_excel(file), current_user)
 
 
 @router.get("/students/{student_id}/transcript")
@@ -277,17 +389,21 @@ def student_transcript(
     student_id: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_VIEW),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    from app.models.class_ import ClassGrade
-    from app.models.subject import Subject
-    from app.models.exam import Exam, ExamResult
     from app.models.academic_year import AcademicYear, Semester
+    from app.models.class_ import ClassGrade
+    from app.models.exam import Exam, ExamResult
+    from app.models.subject import Subject
     from app.utils.grading import compute_grade as _compute_grade
 
-    student = db.query(Student).filter(
+    q = db.query(Student).filter(
         Student.id == student_id,
         Student.school_id == current_user.school_id,
-    ).execution_options(include_deleted=True).first()
+    )
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
 
@@ -411,10 +527,21 @@ def list_student_documents(
     student_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    student = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id).execution_options(include_deleted=True).first()
+    q = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
+
+    # Ownership gate: staff viewers see all; students/parents only their own records.
+    from app.core.student_scoping import resolve_accessible_student_ids
+    accessible = resolve_accessible_student_ids(db, current_user)
+    if accessible is not None and student.id not in accessible:
+        raise HTTPException(status_code=404, detail="Student not found")
+
     docs = db.query(StudentDocument).filter(
         StudentDocument.student_id == student_id
     ).order_by(StudentDocument.created_at.desc()).all()
@@ -436,10 +563,26 @@ def upload_student_document(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_EDIT),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    student = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id).execution_options(include_deleted=True).first()
+    q = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
+
+    # Upload security: allow-list of document content types only.
+    _ALLOWED_DOC_TYPES = {
+        "application/pdf",
+        "image/png", "image/jpeg", "image/webp",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }
+    if file.content_type not in _ALLOWED_DOC_TYPES:
+        raise HTTPException(status_code=400, detail=f"Unsupported file type: {file.content_type}")
     import os
 
     ALLOWED_EXTENSIONS = {"pdf", "jpg", "jpeg", "png", "gif", "webp", "doc", "docx", "xls", "xlsx", "csv", "txt"}
@@ -496,8 +639,12 @@ def delete_student_document(
     doc_id: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_EDIT),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
-    student = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id).execution_options(include_deleted=True).first()
+    q = db.query(Student).filter(Student.id == student_id, Student.school_id == current_user.school_id)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    student = q.first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
     import os
@@ -511,5 +658,5 @@ def delete_student_document(
     if os.path.exists(doc.file_url):
         os.remove(doc.file_url)
 
-    doc.deleted_at = datetime.now(timezone.utc)
+    doc.deleted_at = datetime.now(UTC)
     db.commit()

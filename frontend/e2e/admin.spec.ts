@@ -1,12 +1,9 @@
 import { test, expect } from "@playwright/test"
+import { login } from "./helpers"
 
 test.describe("Admin flows", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/login")
-    await page.fill('input[name="email"]', "admin@school.com")
-    await page.fill('input[name="password"]', "password123")
-    await page.click('button[type="submit"]')
-    await page.waitForURL(/\/(dashboard|admin)/)
+    await login(page, "admin@school.com", "password123", /\/(dashboard|admin)/)
   })
 
   test("admin dashboard loads KPIs", async ({ page }) => {

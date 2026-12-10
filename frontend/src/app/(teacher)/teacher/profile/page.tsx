@@ -174,24 +174,24 @@ export default function TeacherProfile() {
                 <form onSubmit={handleSave} className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">First Name</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-first-name">First Name</label>
+                      <Input id="teacher-profile-first-name"
                         value={form.first_name}
                         onChange={(e) => setForm({ ...form, first_name: e.target.value })}
                         required
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Last Name</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-last-name">Last Name</label>
+                      <Input id="teacher-profile-last-name"
                         value={form.last_name}
                         onChange={(e) => setForm({ ...form, last_name: e.target.value })}
                         required
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Email</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-email">Email</label>
+                      <Input id="teacher-profile-email"
                         type="email"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -199,36 +199,36 @@ export default function TeacherProfile() {
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Phone</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-phone">Phone</label>
+                      <Input id="teacher-profile-phone"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Department</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-department">Department</label>
+                      <Input id="teacher-profile-department"
                         value={form.department}
                         onChange={(e) => setForm({ ...form, department: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Specialization</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-specialization">Specialization</label>
+                      <Input id="teacher-profile-specialization"
                         value={form.specialization}
                         onChange={(e) => setForm({ ...form, specialization: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5 md:col-span-2">
-                      <label className="text-sm font-medium">Qualifications</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-qualifications">Qualifications</label>
+                      <Input id="teacher-profile-qualifications"
                         value={form.qualifications}
                         onChange={(e) => setForm({ ...form, qualifications: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5 md:col-span-2">
-                      <label className="text-sm font-medium">Address</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-address">Address</label>
+                      <Input id="teacher-profile-address"
                         value={form.address}
                         onChange={(e) => setForm({ ...form, address: e.target.value })}
                       />

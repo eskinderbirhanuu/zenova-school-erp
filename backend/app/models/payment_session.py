@@ -1,7 +1,9 @@
 """Payment session for tracking online payments."""
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, DECIMAL, DateTime, ForeignKey, Text
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, Integer, String, Text
+
 from app.database import Base
 
 
@@ -40,6 +42,6 @@ class PaymentSession(Base):
 
     # Timestamps
     expires_at = Column(DateTime, nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

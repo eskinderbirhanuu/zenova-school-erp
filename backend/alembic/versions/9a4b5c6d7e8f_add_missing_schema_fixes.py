@@ -22,9 +22,9 @@ Missing columns:
   - sync_queue.deleted_at
   - teacher_section_assignments.created_at
 """
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '9a4b5c6d7e8f'

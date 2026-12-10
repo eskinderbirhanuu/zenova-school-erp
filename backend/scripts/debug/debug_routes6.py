@@ -1,13 +1,15 @@
 # Debug: Try to simulate what main.py does
 import sys
+
 for key in list(sys.modules.keys()):
     if 'app' in key:
         del sys.modules[key]
 
 # Step by step
+from fastapi import FastAPI
+
 from app.api.v1.router import router as v1_router
 
-from fastapi import FastAPI
 app = FastAPI()
 
 # Count routes in v1_router BEFORE including

@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, DateTime, ForeignKey, UniqueConstraint
+from datetime import UTC, datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, String, Text, UniqueConstraint
+
 from app.database import Base
 
 
@@ -15,7 +17,7 @@ class AttendanceBatch(Base):
     idempotency_key = Column(String(255), nullable=False)
     response = Column(Text, nullable=False)
     created_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
 
     __table_args__ = (
         UniqueConstraint("school_id", "idempotency_key", name="uq_attendance_batch_key"),

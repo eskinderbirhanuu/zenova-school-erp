@@ -1,13 +1,11 @@
 """Notification services — SMS, Email, and Push for payment confirmations and alerts."""
 import logging
 from decimal import Decimal
-from typing import Optional, List
+
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.student import Student
-from app.models.parent import Parent
-from app.models.school import School
 from app.utils.circuit_breaker import CircuitBreaker
 
 logger = logging.getLogger(__name__)
@@ -18,9 +16,9 @@ def send_payment_confirmation(
     payment_id: str,
     student_id: str,
     amount: Decimal,
-    email: Optional[str] = None,
-    phone: Optional[str] = None,
-    db: Optional[Session] = None,
+    email: str | None = None,
+    phone: str | None = None,
+    db: Session | None = None,
 ):
     """Send payment confirmation via available channels."""
     student_name = "Student"
@@ -53,8 +51,8 @@ def send_platform_invoice_notification(
     school_id: str,
     invoice_number: str,
     total_amount: Decimal,
-    admin_email: Optional[str] = None,
-    admin_phone: Optional[str] = None,
+    admin_email: str | None = None,
+    admin_phone: str | None = None,
 ):
     """Notify school admin of new platform invoice."""
     if admin_email:

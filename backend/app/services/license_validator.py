@@ -11,26 +11,27 @@ On first activation (* fingerprint), binds the license to current hardware.
 """
 import logging
 import platform
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
+from app.core.audit import log_audit
+from app.database import SessionLocal
+from app.licensing.coreval_wrapper import has_c_extension
+from app.licensing.coreval_wrapper import verify_lic_file as c_verify_lic
+from app.models.license import License
+from app.services.license_authority_client import verify_license_remote
 from app.services.license_crypto import (
-    verify_license_file,
-    read_lic_file,
-    get_lic_file_path,
-    get_machine_fingerprint,
-    match_hostname,
-    match_fingerprint_components,
     encode_hardware_components,
-    get_fingerprint_components,
     get_active_environment,
     get_environment_fingerprint,
+    get_fingerprint_components,
+    get_lic_file_path,
+    get_machine_fingerprint,
+    match_fingerprint_components,
+    match_hostname,
+    read_lic_file,
+    verify_license_file,
 )
-from app.licensing.coreval_wrapper import verify_lic_file as c_verify_lic, has_c_extension
-from app.database import SessionLocal
 from app.utils.circuit_breaker import CircuitBreaker
-from app.models.license import License, LicenseType, LicenseStatus
-from app.core.audit import log_audit
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ class LicenseValidationResult:
         valid: bool,
         restrict: bool = True,
         message: str = "",
-        payload: Optional[dict] = None,
+        payload: dict | None = None,
     ):
         self.valid = valid
         self.restrict_nfc = restrict
@@ -66,19 +67,21 @@ _license_breaker_validator = CircuitBreaker("license_validator", failure_thresho
 
 
 def _check_cloud_license(key: str, fingerprint: str) -> dict:
-    """Verify license against cloud license server (superadmin.free.nf)."""
+    """Verify a `.lic` key against the configured license authority.
+
+    Uses the shared client so this path and the runtime validator speak the same
+    contract; previously this called the admin-only `/license/verify` route,
+    which a school server has no credentials for.
+    """
 
     def _verify():
-        import httpx
-        from app.config import settings
-        resp = httpx.post(
-            f"{settings.license_server_url}/api/v1/license/verify",
-            json={"key": key, "machine_fingerprint": fingerprint},
-            timeout=10,
+        result = verify_license_remote(
+            license_key=key,
+            machine_fingerprint=fingerprint,
         )
-        if resp.status_code == 200:
-            return resp.json()
-        raise ConnectionError(f"Cloud server returned {resp.status_code}")
+        if result is None:
+            raise ConnectionError("No license authority contract reachable")
+        return result
 
     try:
         return _license_breaker_validator.call(_verify)
@@ -123,8 +126,8 @@ def validate_lic_file() -> LicenseValidationResult:
         try:
             valid_until = datetime.fromisoformat(valid_until_str)
             if valid_until.tzinfo is None:
-                valid_until = valid_until.replace(tzinfo=timezone.utc)
-            if datetime.now(timezone.utc) > valid_until:
+                valid_until = valid_until.replace(tzinfo=UTC)
+            if datetime.now(UTC) > valid_until:
                 logger.warning("License expired: %s", valid_until_str)
                 return LicenseValidationResult(
                     valid=False,

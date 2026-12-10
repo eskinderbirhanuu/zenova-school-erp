@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from enum import Enum
 
 
@@ -39,6 +39,8 @@ class LicenseUpdate(BaseModel):
 
 
 class LicenseResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     customer_id: int
     license_key: str
@@ -56,9 +58,6 @@ class LicenseResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class LicenseListResponse(BaseModel):
     items: list[LicenseResponse]
@@ -69,6 +68,7 @@ class LicenseValidateRequest(BaseModel):
     license_key: str
     school_id: str
     domain: str
+    machine_fingerprint: str | None = None
 
 
 class LicenseValidateResponse(BaseModel):

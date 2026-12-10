@@ -121,8 +121,8 @@ function ActivateMainContent() {
               </div>
               <form onSubmit={handleValidateLicense} className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium">License Key</label>
-                  <Input
+                  <label className="text-sm font-medium" htmlFor="activate-main-license-key">License Key</label>
+                  <Input id="activate-main-license-key"
                     placeholder="ZNV-XXXX-XXXX-XXXX-XXXX"
                     value={key}
                     onChange={e => setKey(e.target.value.toUpperCase())}
@@ -148,27 +148,27 @@ function ActivateMainContent() {
               <form onSubmit={handleActivate} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-sm font-medium">School Name</label>
-                    <Input value={schoolName} onChange={e => setSchoolName(e.target.value)} required className="mt-1" placeholder="Zenova Academy" />
+                    <label className="text-sm font-medium" htmlFor="activate-main-school-name">School Name</label>
+                    <Input id="activate-main-school-name" value={schoolName} onChange={e => setSchoolName(e.target.value)} required className="mt-1" placeholder="Zenova Academy" />
                   </div>
                   <div>
-                    <label className="text-sm font-medium">School Code</label>
-                    <Input value={schoolCode} onChange={e => setSchoolCode(e.target.value.toUpperCase())} required className="mt-1 font-mono" placeholder="ZNV001" />
+                    <label className="text-sm font-medium" htmlFor="activate-main-school-code">School Code</label>
+                    <Input id="activate-main-school-code" value={schoolCode} onChange={e => setSchoolCode(e.target.value.toUpperCase())} required className="mt-1 font-mono" placeholder="ZNV001" />
                   </div>
                 </div>
                 <div>
-                  <label className="text-sm font-medium">School Logo URL <span className="text-muted-foreground">(optional)</span></label>
-                  <Input value={logoUrl} onChange={e => setLogoUrl(e.target.value)} className="mt-1" placeholder="https://school.com/logo.png" />
+                  <label className="text-sm font-medium" htmlFor="activate-main-school-logo-url-optional">School Logo URL <span className="text-muted-foreground">(optional)</span></label>
+                  <Input id="activate-main-school-logo-url-optional" value={logoUrl} onChange={e => setLogoUrl(e.target.value)} className="mt-1" placeholder="https://school.com/logo.png" />
                 </div>
                 <div className="border-t pt-4 mt-4">
                   <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><User className="h-4 w-4" /> Admin Account</h3>
                   <div className="space-y-3">
-                    <Input value={adminName} onChange={e => setAdminName(e.target.value)} required placeholder="Admin Full Name" />
+                    <Input id="activate-admin-name" aria-label="Administrator full name" value={adminName} onChange={e => setAdminName(e.target.value)} required placeholder="Admin Full Name" />
                     <div className="grid grid-cols-2 gap-3">
-                      <Input type="email" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} required placeholder="Admin Email" />
-                      <Input value={adminPhone} onChange={e => setAdminPhone(e.target.value)} placeholder="Admin Phone" />
+                      <Input id="activate-admin-email" aria-label="Administrator email address" type="email" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} required placeholder="Admin Email" />
+                      <Input id="activate-admin-phone" aria-label="Administrator phone number" value={adminPhone} onChange={e => setAdminPhone(e.target.value)} placeholder="Admin Phone" />
                     </div>
-                    <Input type="password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} required placeholder="Admin Password" minLength={8} />
+                    <Input id="activate-admin-password" aria-label="Administrator password" type="password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} required placeholder="Admin Password" minLength={8} />
                   </div>
                 </div>
                 <Button type="submit" className="w-full gap-2" size="lg" disabled={loading}>

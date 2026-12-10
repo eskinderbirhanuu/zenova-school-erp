@@ -1,15 +1,16 @@
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
+
 from sqlalchemy.orm import Session
-from app.models.license import License, LicenseStatus
+
 from app.config import settings
+from app.models.license import License, LicenseStatus
 
 logger = logging.getLogger(__name__)
-from app.models.device_change_request import DeviceChangeRequest
-from app.models.communication import Notification
-from app.models.user import User
 from app.core.audit import log_audit
-
+from app.models.communication import Notification
+from app.models.device_change_request import DeviceChangeRequest
+from app.models.user import User
 
 DEVICE_CHANGE_ESCALATION = {
     "major": (3, 5, "review_mode", "review_mode"),
@@ -29,7 +30,7 @@ def create_device_change_request(
     Returns the created request. Also updates the license status and
     sends a notification to all SUPER_ADMIN users.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     changed_count = total_components - match_count
 
     if changed_count <= 2:
@@ -146,7 +147,7 @@ def approve_device_change(
     if change_request.status != "pending":
         return None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     change_request.status = "approved"
     change_request.reviewed_by = reviewer_id
     change_request.reviewed_at = now
@@ -157,7 +158,11 @@ def approve_device_change(
         License.deleted_at.is_(None),
     ).first()
     if license_record:
-        from app.services.license_crypto import get_machine_fingerprint, encode_hardware_components, get_fingerprint_components
+        from app.services.license_crypto import (
+            encode_hardware_components,
+            get_fingerprint_components,
+            get_machine_fingerprint,
+        )
 
         old_hw = license_record.hardware_id
 
@@ -204,7 +209,7 @@ def reject_device_change(
     if change_request.status != "pending":
         return None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     change_request.status = "rejected"
     change_request.reviewed_by = reviewer_id
     change_request.reviewed_at = now
@@ -230,43 +235,32 @@ def reject_device_change(
 
 
 def auto_approve_expired_requests(db: Session):
-    """Auto-approve any pending device change requests past 24h expiry."""
-    now = datetime.now(timezone.utc)
+    """Expire pending device change requests past their 24h window (M9).
+
+    The license does NOT rebind and does NOT return to ACTIVE: it stays locked
+    (review_mode / device_locked) until a Super Admin explicitly approves or
+    rejects the change. Auto-approval of a hardware rebind to the machine the
+    suspicious request came from would have defeated the anti-piracy design
+    ("remove the hardware, wait 24h")."""
+    now = datetime.now(UTC)
     expired = db.query(DeviceChangeRequest).filter(
         DeviceChangeRequest.status == "pending",
         DeviceChangeRequest.expires_at <= now,
         DeviceChangeRequest.deleted_at.is_(None),
     ).all()
     for req in expired:
-        req.status = "auto_approved"
+        req.status = "expired"
         req.reviewed_at = now
-        req.review_note = "Auto-approved (24h expiry)"
+        req.review_note = "Expired (24h) — pending explicit Super Admin review"
 
-        lic = db.query(License).filter(License.id == req.license_id).first()
-        if lic:
-            from app.services.license_crypto import get_machine_fingerprint, encode_hardware_components, get_fingerprint_components
-
-            new_fingerprint = get_machine_fingerprint()
-            lic.machine_fingerprint = new_fingerprint
-            lic.hardware_id = encode_hardware_components(get_fingerprint_components())
-            lic.status = LicenseStatus.ACTIVE
-            lic.device_change_reason = None
-            lic.device_change_requested_at = None
-            try:
-                from app.services.tpm_service import seal_license_data
-                lic.tpm_sealed_data = seal_license_data(new_fingerprint)
-            except Exception:
-                logger.warning("TPM seal failed during auto device change approval")
-
-            req.new_hardware_id = lic.hardware_id
-
-            log_audit(
-                db, "system", "DEVICE_CHANGE_AUTO_APPROVED", "device_change_requests",
-                req.id,
-                old_data={"old_hardware_id": req.old_hardware_id},
-                new_data={"new_hardware_id": lic.hardware_id},
-                school_id=req.school_id,
-            )
+        # M9: no rebind, no status reset — the license stays locked
+        # (review_mode / device_locked) until an explicit Super Admin decision.
+        log_audit(
+            db, "system", "DEVICE_CHANGE_EXPIRED", "device_change_requests",
+            req.id,
+            new_data={"note": req.review_note},
+            school_id=req.school_id,
+        )
     if expired:
         db.commit()
 
@@ -274,17 +268,17 @@ def auto_approve_expired_requests(db: Session):
 def archive_old_device_changes(db: Session):
     """Archive device change requests older than 30 days.
 
-    First auto-approves any expired pending requests, then marks
-    resolved requests (approved/rejected/auto_approved) older than
+    First expires any aged-out pending requests, then marks
+    resolved requests (approved/rejected/auto_approved/expired) older than
     30 days as 'archived'.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     cutoff = now - timedelta(days=30)
 
     auto_approve_expired_requests(db)
 
     old_resolved = db.query(DeviceChangeRequest).filter(
-        DeviceChangeRequest.status.in_(["approved", "rejected", "auto_approved"]),
+        DeviceChangeRequest.status.in_(["approved", "rejected", "auto_approved", "expired"]),
         DeviceChangeRequest.expires_at <= cutoff,
         DeviceChangeRequest.deleted_at.is_(None),
     ).all()

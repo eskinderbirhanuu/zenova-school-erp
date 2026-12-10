@@ -1,4 +1,4 @@
-import { getStoredToken, setStoredSession } from "./storage"
+import { bindStoredIdentity, getSessionSnapshot, isSessionCurrent, type SessionSnapshot } from "./storage"
 import { refreshSession } from "./auth"
 
 export class ApiError extends Error {
@@ -24,13 +24,16 @@ export class SessionExpiredError extends ApiError {
  * Throws SessionExpiredError when refresh also fails so callers can sign out.
  */
 export async function apiGet<T>(baseUrl: string, path: string): Promise<T> {
-  let token = await getStoredToken()
-  if (!token) throw new SessionExpiredError()
+  const snapshot = await getSessionSnapshot(baseUrl)
+  let token = snapshot?.accessToken
+  if (!snapshot || !token) throw new SessionExpiredError()
 
   const run = async (accessToken: string) => {
+    if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     const res = await fetch(`${baseUrl}/api/v1${path}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
+    if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     if (res.status === 401) return null
     if (!res.ok) throw new ApiError(`Request failed (${res.status})`, res.status)
     return res.json() as Promise<T>
@@ -38,7 +41,7 @@ export async function apiGet<T>(baseUrl: string, path: string): Promise<T> {
 
   let result = await run(token)
   if (result === null) {
-    const refreshed = await refreshSession(baseUrl)
+    const refreshed = await refreshSession(baseUrl, snapshot)
     if (!refreshed) throw new SessionExpiredError()
     token = refreshed
     result = await run(token)
@@ -78,8 +81,9 @@ export async function apiPost<T>(
   path: string,
   body: unknown,
   extraHeaders?: Record<string, string>,
+  expected?: SessionSnapshot,
 ): Promise<T> {
-  return apiSend<T>("POST", baseUrl, path, body, extraHeaders)
+  return apiSend<T>("POST", baseUrl, path, body, extraHeaders, expected)
 }
 
 /**
@@ -94,63 +98,46 @@ export async function apiPatch<T>(
   return apiSend<T>("PATCH", baseUrl, path, body)
 }
 
+/**
+ * Authenticated DELETE with CSRF token + matching cookie and automatic refresh
+ * on 401 (Gaps A1 + A3). The backend CSRF middleware enforces double-submit on
+ * every non-GET `/api/` request — including DELETE — so this must not send a
+ * bare Authorization header.
+ */
 export async function apiDelete<T>(baseUrl: string, path: string): Promise<T> {
-  let token = await getStoredToken()
-  if (!token) throw new SessionExpiredError()
-
-  const run = async (accessToken: string) => {
-    const res = await fetch(`${baseUrl}/api/v1${path}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-    if (res.status === 401) return null
-    if (!res.ok) {
-      const errBody = (await res.json().catch(() => ({}))) as { detail?: string }
-      throw new ApiError(
-        typeof errBody.detail === "string" ? errBody.detail : `Request failed (${res.status})`,
-        res.status,
-      )
-    }
-    return res.json() as Promise<T>
-  }
-
-  let result = await run(token)
-  if (result === null) {
-    const refreshed = await refreshSession(baseUrl)
-    if (!refreshed) throw new SessionExpiredError()
-    token = refreshed
-    result = await run(token)
-  }
-  if (result === null) throw new SessionExpiredError()
-  return result
+  return apiSend<T>("DELETE", baseUrl, path, undefined)
 }
 
 async function apiSend<T>(
-  method: "POST" | "PATCH",
+  method: "POST" | "PATCH" | "DELETE",
   baseUrl: string,
   path: string,
-  body: unknown,
+  body?: unknown,
   extraHeaders?: Record<string, string>,
+  expected?: SessionSnapshot,
 ): Promise<T> {
-  let token = await getStoredToken()
-  if (!token) throw new SessionExpiredError()
+  const snapshot = expected ?? await getSessionSnapshot(baseUrl)
+  let token = snapshot?.accessToken
+  if (!snapshot || !token) throw new SessionExpiredError()
 
   const run = async (accessToken: string) => {
     const csrf = await getCsrfToken(baseUrl)
     const headers: Record<string, string> = {
       Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
       ...extraHeaders,
     }
+    if (body !== undefined) headers["Content-Type"] = "application/json"
     if (csrf) {
       headers["X-CSRF-Token"] = csrf
       headers["Cookie"] = `csrf_token=${csrf}`
     }
+    if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     const res = await fetch(`${baseUrl}/api/v1${path}`, {
       method,
       headers,
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
+    if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     if (res.status === 401) return null
     if (!res.ok) {
       const errBody = (await res.json().catch(() => ({}))) as { detail?: string; code?: string }
@@ -165,7 +152,7 @@ async function apiSend<T>(
 
   let result = await run(token)
   if (result === null) {
-    const refreshed = await refreshSession(baseUrl)
+    const refreshed = await refreshSession(baseUrl, snapshot)
     if (!refreshed) throw new SessionExpiredError()
     token = refreshed
     result = await run(token)
@@ -181,12 +168,40 @@ async function apiSend<T>(
 export async function validateSession(
   baseUrl: string,
 ): Promise<{ roleName: string | null; roles: string[]; mfaEnabled: boolean }> {
+  const snapshot = await getSessionSnapshot(baseUrl)
+  if (!snapshot) throw new SessionExpiredError()
   const me = await apiGet<{
+    id?: string
     role_name?: string | null
     roles?: string[] | null
     mfa_enabled?: boolean
   }>(baseUrl, "/auth/me")
+  if (typeof me.id !== "string" || !await bindStoredIdentity(snapshot, me.id, me.role_name ?? null)) throw new SessionExpiredError()
   return { roleName: me.role_name ?? null, roles: me.roles ?? [], mfaEnabled: me.mfa_enabled ?? false }
+}
+
+/**
+ * Invalidate the server-side session on sign-out (backend `POST /auth/logout`
+ * blacklists both tokens and deletes the Redis session). Best-effort: local
+ * cleanup proceeds even when the backend is unreachable.
+ */
+export async function logoutSession(baseUrl: string, accessToken: string): Promise<void> {
+  try {
+    const csrf = await getCsrfToken(baseUrl)
+    const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` }
+    if (csrf) {
+      headers["X-CSRF-Token"] = csrf
+      headers["Cookie"] = `csrf_token=${csrf}`
+    }
+    await fetch(`${baseUrl}/api/v1/auth/logout`, {
+      method: "POST",
+      headers,
+    })
+  } catch {
+    // Unreachable backend must not block sign-out.
+  } finally {
+    clearCsrfCache()
+  }
 }
 
 export function clearCsrfCache(): void {

@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
+
 from app.models.support_ticket import SupportTicket
 from app.models.user import User
-from app.models.school import School
 
 
 def generate_ticket_number(db: Session, include_deleted: bool = False, school_id: str | None = None) -> str:

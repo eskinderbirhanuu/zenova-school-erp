@@ -1,12 +1,9 @@
 import { test, expect } from "@playwright/test"
+import { login } from "./helpers"
 
 test.describe("Dashboard smoke tests", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/login")
-    await page.fill('input[name="email"]', "admin@zenova.app")
-    await page.fill('input[name="password"]', "admin123")
-    await page.click('button[type="submit"]')
-    await page.waitForURL(/\/(dashboard|admin)/)
+    await login(page, "admin@zenova.app", "admin123", /\/(dashboard|admin)/)
   })
 
   test("loads dashboard with KPIs", async ({ page }) => {

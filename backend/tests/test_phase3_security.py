@@ -1,26 +1,34 @@
 """Tests for APU Phase 3 backend changes — report-card ownership gate (P1),
 user-scoped notification/message reads (N1), and role-agnostic WS push (N3)."""
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from fastapi import HTTPException
 
+from app.api.v1.endpoints.communication import list_messages, list_notifications
 from app.api.v1.endpoints.report_cards import (
-    _resolve_accessible_student_ids,
     _require_card_access,
-    list_report_cards,
+    _resolve_accessible_student_ids,
     generate_report_card,
-    get_report_card,
+    list_report_cards,
 )
-from app.api.v1.endpoints.communication import list_notifications, list_messages
-from app.core.pagination import paginate
 
 
-def _make_user(is_superuser=False, school_id="school-1", permissions=frozenset()):
+def _make_user(is_superuser=False, school_id="school-1", permissions=frozenset(), role_name=None):
     user = MagicMock()
     user.is_superuser = is_superuser
     user.school_id = school_id
     user.id = "user-1"
+    if role_name is not None:
+        role = MagicMock()
+        role.name = role_name
+        user.role = role
     return user
+
+
+# The unified scoping helper lives in app.core.student_scoping; ownership
+# resolution is role-based (STUDENT sees self, PARENT sees linked children).
+SCOPING = "app.core.student_scoping.has_permission"
 
 
 class TestReportCardAccess:
@@ -32,54 +40,61 @@ class TestReportCardAccess:
     def test_staff_view_all_returns_none(self):
         user = _make_user(permissions=frozenset({"students.view"}))
         db = MagicMock()
-        with patch("app.api.v1.endpoints.report_cards.has_permission", return_value=True):
+        with patch(SCOPING, return_value=True):
             result = _resolve_accessible_student_ids(db, user)
         assert result is None
 
     def test_superuser_returns_none(self):
         db = MagicMock()
-        with patch("app.api.v1.endpoints.report_cards.has_permission", return_value=False):
+        with patch(SCOPING, return_value=False):
             result = _resolve_accessible_student_ids(db, _make_user(is_superuser=True))
         assert result is None
 
     def test_student_self_is_accessible(self):
-        user = _make_user()
+        user = _make_user(role_name="STUDENT")
         db = MagicMock()
         student = MagicMock()
         student.id = "student-1"
         db.query.return_value.filter.return_value.first.return_value = student
-        with patch("app.api.v1.endpoints.report_cards.has_permission", return_value=False):
+        with patch(SCOPING, return_value=False):
             result = _resolve_accessible_student_ids(db, user)
         assert result == {"student-1"}
 
     def test_no_link_returns_empty(self):
-        user = _make_user()
+        user = _make_user(role_name="PARENT")
         db = MagicMock()
         db.query.return_value.filter.return_value.first.return_value = None
-        with patch("app.api.v1.endpoints.report_cards.has_permission", return_value=False):
+        with patch(SCOPING, return_value=False):
+            result = _resolve_accessible_student_ids(db, user)
+        assert result == set()
+
+    def test_unknown_role_denied_by_default(self):
+        user = _make_user(role_name="CAFETERIA_POS")
+        db = MagicMock()
+        with patch(SCOPING, return_value=False):
             result = _resolve_accessible_student_ids(db, user)
         assert result == set()
 
     def test_require_card_access_blocks_foreign_card(self):
-        user = _make_user()
+        user = _make_user(role_name="PARENT")
         db = MagicMock()
         db.query.return_value.filter.return_value.first.return_value = None  # no student/parent link
         card = MagicMock()
         card.student_id = "student-99"
-        with patch("app.api.v1.endpoints.report_cards.has_permission", return_value=False):
+        with patch(SCOPING, return_value=False):
             with pytest.raises(HTTPException) as exc:
                 _require_card_access(db, user, card)
         assert exc.value.status_code == 404
 
     def test_require_card_access_allows_own_card(self):
-        user = _make_user()
+        user = _make_user(role_name="STUDENT")
         db = MagicMock()
         student = MagicMock()
         student.id = "student-1"
         db.query.return_value.filter.return_value.first.return_value = student
         card = MagicMock()
         card.student_id = "student-1"
-        with patch("app.api.v1.endpoints.report_cards.has_permission", return_value=False):
+        with patch(SCOPING, return_value=False):
             _require_card_access(db, user, card)  # no raise
 
     def test_list_scopes_to_owned_students(self):
@@ -222,24 +237,32 @@ class TestN3WsPushForAllRoles:
         assert result.title == "t"
 
     def test_ws_endpoint_ignores_role(self):
-        """The WS handler only validates token type + sub — no permission gate."""
+        """The WS handler validates token type + sub + active user — no permission gate."""
         from unittest.mock import AsyncMock
+
         from app.api.v1.endpoints import ws as ws_module
         ws = MagicMock()
+        ws.close = AsyncMock()
         ws.receive_text.side_effect = Exception("done")
         payload = {"type": "access", "sub": "student-1"}
+        fake_user = MagicMock()
+        fake_user.id = "student-1"
+        fake_user.is_active = True
         connect = AsyncMock()
         with patch.object(ws_module, "decode_access_token", return_value=payload):
-            with patch.object(ws_module.notification_manager, "connect", connect):
-                with patch.object(ws_module.notification_manager, "disconnect"):
-                    import asyncio
-                    async def run():
-                        await ws_module.ws_notifications(ws, token="x")
-                    asyncio.run(run())
+            with patch.object(ws_module, "_is_token_blacklisted", return_value=False):
+                with patch.object(ws_module, "get_user_by_id", return_value=fake_user):
+                    with patch.object(ws_module.notification_manager, "connect", connect):
+                        with patch.object(ws_module.notification_manager, "disconnect"):
+                            import asyncio
+                            async def run():
+                                await ws_module.ws_notifications(ws, token="x")
+                            asyncio.run(run())
         connect.assert_called_once_with("student-1", ws)
 
     def test_ws_endpoint_rejects_invalid_token(self):
         from unittest.mock import AsyncMock
+
         from app.api.v1.endpoints import ws as ws_module
         ws = MagicMock()
         ws.close = AsyncMock()

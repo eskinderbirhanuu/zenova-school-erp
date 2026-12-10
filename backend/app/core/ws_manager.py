@@ -1,12 +1,11 @@
-import asyncio
 import json
-from typing import Dict
+
 from fastapi import WebSocket
 
 
 class ConnectionManager:
     def __init__(self):
-        self.connections: Dict[str, list[WebSocket]] = {}
+        self.connections: dict[str, list[WebSocket]] = {}
 
     async def connect(self, key: str, ws: WebSocket):
         await ws.accept()

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { FlatList, StyleSheet, Text, View } from "react-native"
 import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchTeacherSubjects,
@@ -16,9 +17,15 @@ import {
   type AttendanceRecord,
 } from "../services/teacher"
 import { enqueueAttendance, drainAttendanceQueue, getPendingAttendance } from "../services/queue"
+import { checkConnection, type ConnectionState } from "../services/connection"
+import { connectionLabelKey } from "../services/connectionMode"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
+import QrScanScreen, { type MarkOutcome } from "./QrScanScreen"
+import type { ScannedStudent } from "../services/qr"
+import { space, type as typeScale } from "../theme/tokens"
+import { createThemedStyles, useTheme } from "../theme/theme"
 
 interface TeacherPortalProps {
   schoolUrl: string
@@ -26,6 +33,8 @@ interface TeacherPortalProps {
   onBack: () => void
   onSessionExpired: () => void
   initialView?: PortalView
+  /** Open straight into the card scanner (home-screen "Scan card" entry). */
+  initialScan?: boolean
 }
 
 type PortalView = "subjects" | "roster" | "timetable" | "attendance" | "marksheet"
@@ -47,14 +56,30 @@ const DAY_KEYS: Record<number, TKey> = {
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
-export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpired, initialView }: TeacherPortalProps) {
+export default function TeacherPortal({
+  schoolUrl,
+  theme,
+  onBack,
+  onSessionExpired,
+  initialView,
+  initialScan,
+}: TeacherPortalProps) {
   const { t } = useI18n()
   const [view, setView] = useState<PortalView>(initialView ?? "subjects")
   const [selectedSubject, setSelectedSubject] = useState<string>("")
   const [selectedSection, setSelectedSection] = useState<string>("")
   const [pendingCount, setPendingCount] = useState(0)
   const [syncing, setSyncing] = useState(false)
+  const [queueError, setQueueError] = useState("")
+  const [nextRetryAt, setNextRetryAt] = useState<number | null>(null)
+  const [retryTick, setRetryTick] = useState(Date.now())
+  const [connection, setConnection] = useState<ConnectionState>("checking")
   const syncingRef = useRef(false)
+  const probingRef = useRef(false)
+  const [scanOpen, setScanOpen] = useState(initialScan ?? false)
+  // Bumped after a scan marks someone so the attendance list re-reads the day's
+  // records instead of showing a stale pre-scan list.
+  const [attendanceEpoch, setAttendanceEpoch] = useState(0)
 
   const subjects = useCachedResource(
     useCallback(() => fetchTeacherSubjects(schoolUrl), [schoolUrl]),
@@ -74,6 +99,28 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
     refreshQueue()
   }, [refreshQueue])
 
+  /**
+   * Show the teacher what the app is actually talking to (school LAN server vs
+   * cloud) and whether it is reachable at all. A transport failure flips this
+   * to "offline", which is what makes "queued for sync" believable.
+   */
+  const probeConnection = useCallback(async () => {
+    if (probingRef.current) return
+    probingRef.current = true
+    setConnection("checking")
+    try {
+      setConnection(await checkConnection(schoolUrl))
+    } finally {
+      probingRef.current = false
+    }
+  }, [schoolUrl])
+
+  useEffect(() => {
+    probeConnection()
+    const timer = setInterval(() => { probeConnection() }, 60_000)
+    return () => { clearInterval(timer) }
+  }, [probeConnection])
+
   useEffect(() => {
     if (view === "attendance" || view === "roster" || view === "marksheet") {
       if (!selectedSubject && subjects.data && subjects.data.length > 0) {
@@ -83,6 +130,54 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
   }, [view, selectedSubject, subjects.data])
 
   const sections = useMemoSections(timetable.data, selectedSubject)
+  const scanContextLabel = (() => {
+    const subject = subjects.data?.find((s) => s.id === selectedSubject)?.name
+    const section = sections.find((s) => s.id === selectedSection)?.name
+    return [subject, section].filter(Boolean).join(" · ") || null
+  })()
+
+  /**
+   * Mark one scanned student present for today.
+   * A single-record submission keyed by a unique idempotency key per scan, so a
+   * repeated scan body cannot create a second attendance row (the backend
+   * rejects the duplicate), and nothing is written on a failed verification.
+   */
+  const markPresentByScan = useCallback(
+    async (student: ScannedStudent): Promise<MarkOutcome> => {
+      const today = new Date().toISOString().slice(0, 10)
+      const records = [{ student_id: student.id, date: today, status: "present" }]
+      try {
+        const result = await submitAttendance(
+          schoolUrl,
+          records,
+          `scan-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        )
+        if (result.errors && result.errors.length > 0) {
+          throw new Error(result.errors[0].reason)
+        }
+        setAttendanceEpoch((n) => n + 1)
+        return "marked"
+      } catch (err) {
+        if (err instanceof SessionExpiredError) {
+          onSessionExpired()
+          throw new Error(t("sessionExpired"))
+        }
+        const status = err && typeof err === "object" && "status" in err
+          ? (err as { status?: number }).status
+          : undefined
+        if (status === 403) throw new Error(t("attendanceWindow"))
+        if (status !== undefined && status >= 400 && status < 500) {
+          throw new Error(err instanceof Error ? err.message : t("loadFailed"))
+        }
+        // Transport failure: queue it, and say so rather than claiming it saved.
+        await enqueueAttendance(schoolUrl, records)
+        refreshQueue()
+        void probeConnection()
+        return "queued"
+      }
+    },
+    [schoolUrl, onSessionExpired, t, refreshQueue],
+  )
 
   const syncNow = useCallback(async () => {
     if (syncingRef.current) return
@@ -91,17 +186,38 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
     try {
       const status = await drainAttendanceQueue(schoolUrl)
       setPendingCount(status.pending)
+      setQueueError(status.pending > 0 ? status.error : "")
+      setNextRetryAt(status.pending > 0 ? status.nextAttemptAt ?? null : null)
+      if (status.error) void probeConnection()
     } catch (err) {
       if (err instanceof SessionExpiredError) onSessionExpired()
     } finally {
       syncingRef.current = false
       setSyncing(false)
     }
-  }, [schoolUrl, onSessionExpired])
+  }, [schoolUrl, onSessionExpired, probeConnection])
 
   useEffect(() => {
     syncNow().catch(() => {})
   }, [syncNow])
+
+  /**
+   * Automatic retry. The queue applies bounded exponential backoff, so the
+   * teacher only has to keep the app open: when the window elapses we try
+   * again, and the 1s tick keeps the countdown honest without polling storage.
+   */
+  useEffect(() => {
+    if (pendingCount === 0 || nextRetryAt === null) return
+    const delay = Math.max(1_000, nextRetryAt - Date.now())
+    const timer = setTimeout(() => { syncNow().catch(() => {}) }, delay)
+    return () => { clearTimeout(timer) }
+  }, [pendingCount, nextRetryAt, syncNow])
+
+  useEffect(() => {
+    if (pendingCount === 0) return
+    const tick = setInterval(() => setRetryTick(Date.now()), 1_000)
+    return () => { clearInterval(tick) }
+  }, [pendingCount])
 
   if (subjects.sessionExpired || timetable.sessionExpired) {
     onSessionExpired()
@@ -118,14 +234,60 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
             ? t("markAttendance")
             : t("marksheet")
 
+  if (scanOpen) {
+    return (
+      <QrScanScreen
+        baseUrl={schoolUrl}
+        theme={theme}
+        contextLabel={scanContextLabel}
+        onBack={() => setScanOpen(false)}
+        onMarkPresent={selectedSubject && selectedSection ? markPresentByScan : undefined}
+        onSessionExpired={onSessionExpired}
+      />
+    )
+  }
+
   return (
     <PortalScreen theme={theme} title={title} onBack={onBack}>
+      <TapPressable
+        label={t("recheckConnection")}
+        onPress={probeConnection}
+        style={({ pressed }) => [styles.connectionRow, pressed && styles.dim]}
+      >
+        <View
+          style={[
+            styles.connectionDot,
+            connection === "offline" && styles.connectionDotOffline,
+            connection === "checking" && styles.connectionDotChecking,
+          ]}
+        />
+        <Text style={styles.connectionText} numberOfLines={1}>
+          {t(connectionLabelKey(connection) as TKey)}
+        </Text>
+        <Text style={styles.connectionAction}>{t("recheckConnection")}</Text>
+      </TapPressable>
       {pendingCount > 0 ? (
-        <Pressable onPress={syncNow} style={({ pressed }) => [styles.syncBanner, pressed && styles.dim]}>
+        <TapPressable
+          label={syncing ? t("syncing") : t("queuedItems").replace("{count}", String(pendingCount))}
+          onPress={syncNow}
+          style={({ pressed }) => [styles.syncBanner, pressed && styles.dim]}
+        >
           <Text style={styles.syncBannerText}>
-            {syncing ? t("syncing") : t("queuedItems").replace("{count}", String(pendingCount))}
+            {syncing
+              ? t("syncing")
+              : nextRetryAt && nextRetryAt > retryTick
+                ? t("retryWaiting").replace(
+                    "{seconds}",
+                    String(Math.max(1, Math.ceil((nextRetryAt - retryTick) / 1000))),
+                  )
+                : t("queuedItems").replace("{count}", String(pendingCount))}
           </Text>
-        </Pressable>
+          {queueError && !syncing ? (
+            <Text style={styles.syncBannerDetail} numberOfLines={2}>
+              {t("queueFailed").replace("{reason}", queueError)}
+            </Text>
+          ) : null}
+        </TapPressable>
       ) : null}
       <View style={styles.tabs}>
         <Tab active={view === "subjects"} label={t("mySubjects")} onPress={() => setView("subjects")} />
@@ -168,6 +330,8 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
       ) : null}
       {view === "attendance" ? (
         <AttendanceView
+          key={attendanceEpoch}
+          onScan={() => setScanOpen(true)}
           schoolUrl={schoolUrl}
           subjects={subjects.data}
           subjectId={selectedSubject}
@@ -211,11 +375,11 @@ function useMemoSections(timetable: TimetableEntry[] | null, subjectId: string):
 
 function Tab({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
+    <TapPressable label={label} selected={active} onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
       <Text style={[styles.tabText, active && styles.tabTextActive]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </TapPressable>
   )
 }
 
@@ -269,17 +433,23 @@ function SubjectPicker({
   return (
     <View style={styles.chips}>
       <Text style={styles.chipLabel}>{t("selectSubject")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        {subjects.map((s) => (
-          <Pressable
-            key={s.id}
+      <FlatList
+        horizontal
+        data={subjects}
+        keyExtractor={(s) => s.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsRow}
+        renderItem={({ item: s }) => (
+          <TapPressable
+            label={s.name}
+            selected={subjectId === s.id}
             onPress={() => onSubject(s.id)}
             style={[styles.chip, subjectId === s.id && styles.chipActive]}
           >
             <Text style={[styles.chipText, subjectId === s.id && styles.chipTextActive]}>{s.name}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+          </TapPressable>
+        )}
+      />
     </View>
   )
 }
@@ -298,20 +468,33 @@ function SectionPicker({
   return (
     <View style={styles.chips}>
       <Text style={styles.chipLabel}>{t("filterSection")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        <Pressable onPress={() => onSection("")} style={[styles.chip, !sectionId && styles.chipActive]}>
-          <Text style={[styles.chipText, !sectionId && styles.chipTextActive]}>{t("allSections")}</Text>
-        </Pressable>
-        {sections.map((s) => (
-          <Pressable
-            key={s.id}
+      <FlatList
+        horizontal
+        data={sections}
+        keyExtractor={(s) => s.id}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsRow}
+        ListHeaderComponent={
+          <TapPressable
+            label={t("allSections")}
+            selected={!sectionId}
+            onPress={() => onSection("")}
+            style={[styles.chip, !sectionId && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, !sectionId && styles.chipTextActive]}>{t("allSections")}</Text>
+          </TapPressable>
+        }
+        renderItem={({ item: s }) => (
+          <TapPressable
+            label={s.name}
+            selected={sectionId === s.id}
             onPress={() => onSection(s.id)}
             style={[styles.chip, sectionId === s.id && styles.chipActive]}
           >
             <Text style={[styles.chipText, sectionId === s.id && styles.chipTextActive]}>{s.name}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+          </TapPressable>
+        )}
+      />
     </View>
   )
 }
@@ -436,6 +619,7 @@ function AttendanceView({
   sections,
   onQueued,
   onSynced,
+  onScan,
 }: {
   schoolUrl: string
   subjects: TeacherSubject[] | null
@@ -446,8 +630,11 @@ function AttendanceView({
   sections: { id: string; name: string }[]
   onQueued: () => void
   onSynced: () => void
+  /** Open the camera scanner (verify a card, and mark the student present). */
+  onScan: () => void
 }) {
   const { t } = useI18n()
+  const { accentText } = useTheme()
   const [mode, setMode] = useState<"mark" | "fix">("mark")
   const [marks, setMarks] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -546,13 +733,35 @@ function AttendanceView({
       <SubjectPicker subjects={subjects} subjectId={subjectId} onSubject={onSubject} />
       <SectionPicker sections={sections} sectionId={sectionId} onSection={onSection} />
       <View style={styles.modeRow}>
-        <Pressable onPress={() => setMode("mark")} style={[styles.modeChip, mode === "mark" && styles.modeChipActive]}>
+        <TapPressable
+          label={t("markMode")}
+          selected={mode === "mark"}
+          onPress={() => setMode("mark")}
+          style={[styles.modeChip, mode === "mark" && styles.modeChipActive]}
+        >
           <Text style={[styles.modeChipText, mode === "mark" && styles.modeChipTextActive]}>{t("markMode")}</Text>
-        </Pressable>
-        <Pressable onPress={() => setMode("fix")} style={[styles.modeChip, mode === "fix" && styles.modeChipActive]}>
+        </TapPressable>
+        <TapPressable
+          label={t("fixMode")}
+          selected={mode === "fix"}
+          onPress={() => setMode("fix")}
+          style={[styles.modeChip, mode === "fix" && styles.modeChipActive]}
+        >
           <Text style={[styles.modeChipText, mode === "fix" && styles.modeChipTextActive]}>{t("fixMode")}</Text>
-        </Pressable>
+        </TapPressable>
+        <TapPressable
+          label={t("scanTitle")}
+          accessibilityHint={t("scanFrameHint")}
+          onPress={onScan}
+          style={[styles.modeChip, styles.scanChip]}
+        >
+          <Text style={[styles.modeChipText, styles.scanChipText]}>{t("scanTitle")}</Text>
+        </TapPressable>
       </View>
+      {/* Feedback belongs to both modes: a corrected mark needs its confirmation
+          just as much as a saved register does. */}
+      {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
+      {message ? <Text role="alert" style={styles.success}>{message}</Text> : null}
       {mode === "fix" ? (
         <FixMarksView
           data={existing.data?.items ?? null}
@@ -585,15 +794,16 @@ function AttendanceView({
                     <StatusRow studentId={s.id} value={marks[s.id] ?? "present"} onChange={(v) => setMarks((m) => ({ ...m, [s.id]: v }))} />
                   </SectionCard>
                 ))}
-                {error ? <Text style={styles.error}>{error}</Text> : null}
-                {message ? <Text style={styles.success}>{message}</Text> : null}
-                <Pressable
+                <TapPressable
+                  label={t("saveAttendance")}
                   onPress={save}
                   disabled={busy}
                   style={({ pressed }) => [styles.button, { backgroundColor: colors.primary }, (busy || pressed) && styles.dim]}
                 >
-                  <Text style={styles.buttonText}>{busy ? t("syncing") : t("saveAttendance")}</Text>
-                </Pressable>
+                  <Text style={[styles.buttonText, { color: accentText }]}>
+                    {busy ? t("syncing") : t("saveAttendance")}
+                  </Text>
+                </TapPressable>
               </>
             )
           ) : null}
@@ -656,13 +866,15 @@ function StatusRow({ studentId, value, onChange }: { studentId: string; value: s
   return (
     <View style={styles.statusRow}>
       {options.map((o) => (
-        <Pressable
+        <TapPressable
           key={o.key}
+          label={o.label}
+          selected={value === o.key}
           onPress={() => onChange(o.key)}
           style={[styles.statusChip, value === o.key && styles.statusChipActive]}
         >
           <Text style={[styles.statusText, value === o.key && styles.statusTextActive]}>{o.label}</Text>
-        </Pressable>
+        </TapPressable>
       ))}
     </View>
   )
@@ -749,78 +961,102 @@ function MarksheetBody({ data }: { data: Marksheet }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles({
   tabs: {
     flexDirection: "row",
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: colors.sunken,
     borderRadius: 12,
     padding: 4,
-    marginBottom: 14,
+    marginBottom: space.md,
   },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center" },
-  tabActive: { backgroundColor: "rgba(255,255,255,0.92)" },
-  tabText: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.9)" },
-  tabTextActive: { color: colors.textPrimary },
+  tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
+  tabActive: { backgroundColor: colors.accentSurface },
+  tabText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
+  tabTextActive: { color: colors.primary },
   syncBanner: {
-    backgroundColor: "rgba(245,158,11,0.92)",
+    backgroundColor: colors.warningSurface,
     borderRadius: 10,
-    padding: 10,
-    marginBottom: 10,
+    padding: space.sm,
+    marginBottom: space.sm,
     alignItems: "center",
   },
-  syncBannerText: { color: "#1F2937", fontSize: 13, fontWeight: "700" },
-  name: { fontSize: 16, fontWeight: "800", color: colors.textPrimary },
-  meta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  empty: { fontSize: 13, color: colors.textSecondary, paddingVertical: 6 },
-  chips: { marginBottom: 10 },
-  chipLabel: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.9)", marginBottom: 6 },
+  syncBannerDetail: { ...typeScale.caption, fontWeight: "400", color: colors.warning, marginTop: 4 },
+  connectionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: space.sm,
+  },
+  connectionDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.success },
+  connectionDotOffline: { backgroundColor: colors.error },
+  connectionDotChecking: { backgroundColor: colors.warning },
+  connectionText: { ...typeScale.caption, fontWeight: "700", color: colors.textPrimary, flexShrink: 1 },
+  connectionAction: { ...typeScale.caption, fontWeight: "400", color: colors.primary, marginLeft: "auto" },
+  syncBannerText: { ...typeScale.caption, fontWeight: "700", color: colors.warning },
+  name: { ...typeScale.body, fontWeight: "800", color: colors.textPrimary },
+  meta: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 2 },
+  empty: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, paddingVertical: space.xs },
+  chips: { marginBottom: space.sm },
+  chipLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginBottom: space.xs },
   chipsRow: { gap: 8, paddingRight: 8 },
   chip: {
-    backgroundColor: "rgba(255,255,255,0.9)",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: space.xs,
   },
-  chipActive: { backgroundColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: "600", color: colors.textPrimary },
-  chipTextActive: { color: "#fff" },
+  chipActive: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
+  chipText: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary },
+  chipTextActive: { color: colors.primary, fontWeight: "700" },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
-  time: { fontSize: 12, fontWeight: "700", color: colors.textSecondary, width: 58 },
-  subject: { fontSize: 14, color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
-  room: { fontSize: 12, color: colors.textSecondary },
-  statusRow: { flexDirection: "row", gap: 6, marginTop: 10, flexWrap: "wrap" },
-  modeRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
+  time: { ...typeScale.caption, fontWeight: "700", color: colors.textSecondary, width: 58 },
+  subject: { ...typeScale.label, fontWeight: "400", color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
+  room: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
+  statusRow: { flexDirection: "row", gap: space.xs, marginTop: space.sm, flexWrap: "wrap" },
+  modeRow: { flexDirection: "row", gap: 8, marginBottom: space.sm },
   modeChip: {
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
-  modeChipActive: { backgroundColor: "#fff" },
-  modeChipText: { fontSize: 12, fontWeight: "600", color: "rgba(255,255,255,0.95)" },
-  modeChipTextActive: { color: colors.textPrimary },
+  modeChipActive: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
+  modeChipText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
+  modeChipTextActive: { color: colors.primary, fontWeight: "700" },
+  scanChip: { borderWidth: 1, borderColor: colors.borderStrong },
+  scanChipText: { color: colors.primary },
   statusChip: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.surface,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
   },
-  statusChipActive: { backgroundColor: colors.primary },
-  statusText: { fontSize: 12, color: colors.textSecondary },
-  statusTextActive: { color: "#fff", fontWeight: "700" },
+  statusChipActive: { backgroundColor: colors.accentSurface, borderWidth: 1, borderColor: colors.primary },
+  statusText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
+  statusTextActive: { fontWeight: "700" },
   button: {
     borderRadius: 12,
-    paddingVertical: 14,
+    paddingVertical: space.md,
     alignItems: "center",
     marginTop: 12,
   },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  error: { color: colors.error, fontSize: 13, marginTop: 8 },
-  success: { color: colors.success, fontSize: 13, marginTop: 8, fontWeight: "700" },
+  buttonText: { ...typeScale.bodyStrong },
+  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginTop: 8 },
+  success: { ...typeScale.caption, fontWeight: "700", color: colors.success, marginTop: 8 },
   dim: { opacity: 0.7 },
-  marksheetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 4, gap: 6 },
-  marksheetName: { flex: 2, fontSize: 13, color: colors.textPrimary },
-  marksheetScore: { width: 32, textAlign: "center", fontSize: 12, color: colors.textSecondary },
-  marksheetAvg: { width: 40, textAlign: "center", fontSize: 12, fontWeight: "700", color: colors.textPrimary },
-  marksheetLabel: { flex: 2, fontSize: 11, fontWeight: "700", color: colors.textSecondary },
+  marksheetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 4, gap: space.xs },
+  marksheetName: { flex: 2, ...typeScale.caption, fontWeight: "400", color: colors.textPrimary },
+  marksheetScore: { width: 32, textAlign: "center", ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
+  marksheetAvg: { width: 40, textAlign: "center", ...typeScale.caption, fontWeight: "700", color: colors.textPrimary },
+  marksheetLabel: { flex: 2, ...typeScale.caption, fontWeight: "700", color: colors.textSecondary },
 })

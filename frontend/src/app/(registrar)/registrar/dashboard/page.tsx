@@ -4,101 +4,108 @@ import { KPICard } from "@/components/ui/kpi-card"
 import { Button } from "@/components/ui/button"
 import { SectionHeader } from "@/components/ui/section-header"
 import { PageHeader } from "@/components/ui/page-header"
-import { useStudents, useParents } from "@/hooks/queries"
+import {
+  useStudents, useParents, useClasses, useSections,
+  useDashboardOverview, useDashboardTrends,
+} from "@/hooks/queries"
 import Link from "next/link"
 import {
-  Users, UserPlus, Sparkles, QrCode,
-  BarChart3, FileText, CheckCircle, Printer,
-  ClipboardList, Clock, ShieldAlert, TrendingUp
+  Users, UserPlus, BarChart3, CheckCircle,
 } from "lucide-react"
 
 import DashboardShell from "@/components/dashboard/dashboard-shell"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
+import AreaChartCard from "@/components/dashboard/area-chart-card"
 import FeedCard from "@/components/dashboard/feed-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
-import FunnelCard from "@/components/dashboard/funnel-card"
+import type { Student, Parent } from "@/types/api"
 
-function getSeason() {
-  const m = new Date().getMonth()
-  if (m >= 2 && m <= 4) return "Spring Term"
-  if (m >= 5 && m <= 7) return "Summer Term"
-  if (m >= 8 && m <= 10) return "Fall Term"
-  return "Winter Term"
+/**
+ * Registrar dashboard — every displayed figure comes from a real API response.
+ * Honesty rules (same as the finance/HR dashboards):
+ *  - the enrollment chart renders /dashboard/trends monthly counts, never
+ *    synthesized month-by-month numbers;
+ *  - "Recent Activity" renders the real audit log (overview.recent_activity)
+ *    with an honest empty state;
+ *  - "Students by Grade" is grouped from the student records themselves;
+ *  - the admissions funnel is NOT faked — no admissions-pipeline data exists
+ *    in the backend, so the card is omitted rather than filled with invented
+ *    stage counts;
+ *  - KPI trends/sparklines are omitted unless backed by real series.
+ */
+
+const DATA_SCOPE = "Most recent 200 student and parent records"
+
+/** "student.create" / "STUDENT_CREATED" → "Student create" — kept verbatim otherwise. */
+function humanizeAction(action?: string | null): string {
+  if (!action) return "Change recorded"
+  const text = action.replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim()
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-const enrollmentData = [
-  { month: "Sep", students: 120 },
-  { month: "Oct", students: 145 },
-  { month: "Nov", students: 162 },
-  { month: "Dec", students: 158 },
-  { month: "Jan", students: 175 },
-  { month: "Feb", students: 190 },
-  { month: "Mar", students: 210 },
-  { month: "Apr", students: 225 },
-]
+/** ISO timestamp → "just now" / "5 minutes ago" / "3 days ago" / locale date. */
+function formatActivityTime(iso?: string | null): string {
+  if (!iso) return ""
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return ""
+  const diffMinutes = Math.round((Date.now() - then) / 60_000)
+  if (diffMinutes < 1) return "just now"
+  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" })
+  if (diffMinutes < 60) return rtf.format(-diffMinutes, "minute")
+  const diffHours = Math.round(diffMinutes / 60)
+  if (diffHours < 24) return rtf.format(-diffHours, "hour")
+  const diffDays = Math.round(diffHours / 24)
+  if (diffDays < 30) return rtf.format(-diffDays, "day")
+  return new Date(iso).toLocaleDateString()
+}
 
-const funnelData = [
-  { stage: "Inquiry", count: 280, color: "bg-blue-500" },
-  { stage: "Application", count: 220, color: "bg-indigo-500" },
-  { stage: "Assessment", count: 180, color: "bg-purple-500" },
-  { stage: "Admitted", count: 150, color: "bg-violet-500" },
-  { stage: "Enrolled", count: 120, color: "bg-emerald-500" },
-]
-
-const pendingTasks = [
-  { task: "3 transfer requests pending review", type: "transfer", count: 3, urgency: "warning" as const, icon: ClipboardList, href: "/registrar/transfers" },
-  { task: "5 ID cards ready to print", type: "id_cards", count: 5, urgency: "info" as const, icon: Printer, href: "/registrar/qr" },
-  { task: "2 promotions awaiting approval", type: "promotion", count: 2, urgency: "warning" as const, icon: TrendingUp, href: "/registrar/promotions" },
-  { task: "12 new student registrations to verify", type: "registration", count: 12, urgency: "destructive" as const, icon: ShieldAlert, href: "/registrar/students" },
-]
-
-const taskItems = pendingTasks.map((t) => ({
-  label: t.task,
-  detail: String(t.count) + " items",
-  icon: t.icon,
-  badge: { text: String(t.count), variant: t.urgency },
-}))
-
-const funnelStages = funnelData.map((f) => ({
-  name: f.stage,
-  count: f.count,
-  color: f.color,
-}))
-
-const gradeLevelData = [
-  { grade: "Pre-K", count: 45 },
-  { grade: "K", count: 62 },
-  { grade: "1", count: 58 },
-  { grade: "2", count: 55 },
-  { grade: "3", count: 61 },
-  { grade: "4", count: 52 },
-  { grade: "5", count: 48 },
-  { grade: "6", count: 63 },
-  { grade: "7", count: 57 },
-  { grade: "8", count: 54 },
-  { grade: "9", count: 49 },
-  { grade: "10", count: 47 },
-  { grade: "11", count: 42 },
-  { grade: "12", count: 38 },
-]
-
-const recentActivity = [
-  { action: "Student registered", user: "John Doe", time: "10 min ago", badge: "success" as const },
-  { action: "Transfer request", user: "Jane Smith", time: "25 min ago", badge: "info" as const },
-  { action: "QR card printed", user: "Alex Johnson", time: "1 hour ago", badge: "success" as const },
-  { action: "Document verified", user: "Sarah Lee", time: "2 hours ago", badge: "purple" as const },
-  { action: "Promotion processed", user: "Grade 10A", time: "3 hours ago", badge: "success" as const },
-]
-
+function studentGrade(s: Student): string {
+  return s.grade_name || "Ungraded"
+}
 
 export default function RegistrarDashboard() {
   const { data: studentsData, isLoading: loadingStudents } = useStudents({ limit: 200 })
   const { data: parentsData, isLoading: loadingParents } = useParents({ limit: 200 })
-  const loading = loadingStudents || loadingParents
+  const { data: classes, isLoading: loadingClasses } = useClasses()
+  const { data: sections, isLoading: loadingSections } = useSections()
+  const { data: overview, isLoading: overviewLoading } = useDashboardOverview()
+  const { data: trends, isLoading: trendsLoading } = useDashboardTrends(12)
 
-  const students = studentsData?.length ?? "-"
-  const parents = parentsData?.length ?? "-"
+  const loading =
+    loadingStudents || loadingParents || loadingClasses || loadingSections || overviewLoading || trendsLoading
+
+  const students = (studentsData || []) as Student[]
+  const parents = (parentsData || []) as Parent[]
+  const classArr = Array.isArray(classes) ? classes : ((classes as any)?.items ?? [])
+  const sectionArr = Array.isArray(sections) ? sections : ((sections as any)?.items ?? [])
+
+  const studentsCount = students.length
+  const parentsCount = parents.length
+  const classCount = classArr.length
+  const sectionCount = sectionArr.length
+  const academicYear = overview?.academic_year?.name ?? "—"
+
+  // Students by grade: grouped from the real student records.
+  const gradeMap = new Map<string, number>()
+  for (const s of students) {
+    const g = studentGrade(s)
+    gradeMap.set(g, (gradeMap.get(g) ?? 0) + 1)
+  }
+  const byGrade = [...gradeMap.entries()]
+    .map(([grade, count]) => ({ grade, count }))
+    .sort((a, b) => a.grade.localeCompare(b.grade, undefined, { numeric: true }))
+
+  // Real monthly enrollment from /dashboard/trends.
+  const enrollmentTrend = trends?.enrollment_trend ?? []
+
+  // Real audit-log entries from overview.recent_activity.
+  const recentActivity = (overview?.recent_activity ?? []).map((a) => ({
+    label: humanizeAction(a.action),
+    detail: a.table_name ? `in ${a.table_name}` : undefined,
+    time: formatActivityTime(a.created_at) || undefined,
+    badge: { text: "Log", variant: "info" as const },
+  }))
 
   return (
     <DashboardShell
@@ -107,7 +114,7 @@ export default function RegistrarDashboard() {
         <FadeInUp>
           <PageHeader
             title="Registrar Workflow"
-            description="Student admissions, registration, and academic records management."
+            description={`Student records, enrollment, and academic structure. ${DATA_SCOPE}.`}
             actions={
               <Link href="/registrar/students/new">
                 <Button size="sm"><UserPlus className="h-4 w-4 mr-2" /> Register Student</Button>
@@ -119,34 +126,53 @@ export default function RegistrarDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Students" value={students} icon={Users} trend={{ value: "+15", positive: true }} sparklineData={[120, 145, 162, 158, 175, 190, 210, 225]} /></StaggerItem>
-            <StaggerItem><KPICard title="Parents" value={parents} icon={UserPlus} trend={{ value: "+8", positive: true }} sparklineData={[80, 92, 98, 105, 110, 115, 120, 125]} /></StaggerItem>
-            <StaggerItem><KPICard title="Current Term" value={getSeason()} icon={Sparkles} trend={{ value: "Active", positive: true }} /></StaggerItem>
-            <StaggerItem><KPICard title="ID Cards" value="Active" icon={QrCode} trend={{ value: "Ready", positive: true }} sparklineData={[30, 28, 35, 42, 38, 45, 40, 48]} /></StaggerItem>
+            <StaggerItem><KPICard title="Students" value={studentsCount} icon={Users} /></StaggerItem>
+            <StaggerItem><KPICard title="Parents" value={parentsCount} icon={UserPlus} /></StaggerItem>
+            <StaggerItem><KPICard title="Academic Year" value={academicYear} icon={CheckCircle} /></StaggerItem>
+            <StaggerItem><KPICard title="Classes / Sections" value={`${classCount} / ${sectionCount}`} icon={BarChart3} /></StaggerItem>
           </div>
         </StaggerContainer>,
-        <FadeInUp delay={0.2} key="enrollment-section"><SectionHeader title="Enrollment Analytics" description="Student enrollment and registration trends" /></FadeInUp>,
+        <FadeInUp delay={0.2} key="enrollment-section">
+          <SectionHeader title="Enrollment Analytics" description="Real enrollment and activity data from the school database" />
+        </FadeInUp>,
         <ChartsGrid key="enrollment">
-          <BarChartCard title="Enrollment Trend" description="New student registrations over the year" data={enrollmentData} xKey="month" dataKey="students" name="Students" delay={0.3} icon={BarChart3} />
+          <AreaChartCard
+            title="Enrollment Trend"
+            description="New students enrolled per month (last 12 months)"
+            data={enrollmentTrend}
+            xKey="month"
+            series={[{ dataKey: "students", name: "Students", color: "hsl(var(--primary))" }]}
+            delay={0.3}
+            emptyMessage="No enrollment data recorded yet"
+          />
           <FeedCard
             title="Recent Activity"
-            description="Latest registration events"
-            items={recentActivity.map((a) => ({
-              label: a.action,
-              detail: `${a.user} — ${a.time}`,
-              icon: FileText,
-              badge: { text: a.badge === "success" ? "Success" : a.badge === "purple" ? "Update" : "Info", variant: a.badge },
-            }))}
+            description="Latest recorded changes (audit log)"
+            items={recentActivity}
             icon={CheckCircle}
             delay={0.4}
+            emptyMessage="No activity recorded yet"
           />
         </ChartsGrid>,
-        <FadeInUp delay={0.5} key="admissions-section"><SectionHeader title="Admissions Pipeline" description="Enrollment funnel and grade distribution" /></FadeInUp>,
-        <ChartsGrid key="admissions">
-          <BarChartCard title="Students by Grade Level" description="Current enrollment across all grades" data={gradeLevelData} xKey="grade" dataKey="count" name="Students" color="hsl(var(--primary))" />
-          <FeedCard title="Pending Tasks" description="Items requiring your attention" items={taskItems} icon={Clock} />
+        <FadeInUp delay={0.5} key="grades-section">
+          <SectionHeader title="Records by Grade" description="Students grouped by their recorded grade" />
+        </FadeInUp>,
+        <ChartsGrid key="grades">
+          <BarChartCard
+            title="Students by Grade"
+            description={
+              byGrade.length === 0
+                ? `No students recorded yet — register one from the Register Student button.`
+                : `Current students grouped by grade (${DATA_SCOPE.toLowerCase()})`
+            }
+            data={byGrade}
+            xKey="grade"
+            dataKey="count"
+            name="Students"
+            delay={0.3}
+            emptyMessage="No students recorded yet"
+          />
         </ChartsGrid>,
-        <FunnelCard title="Admissions Pipeline" description="Enrollment funnel from inquiry to enrollment" stages={funnelStages} icon={BarChart3} showConversion />,
       ]}
     />
   )

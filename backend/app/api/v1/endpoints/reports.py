@@ -1,24 +1,25 @@
+from datetime import UTC, date, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.report import Report
-from app.models.student import Student
-from app.models.user import User
-from app.models.attendance import Attendance
-from app.models.invoice import Invoice
-from app.models.payment import Payment
-from app.models.leave import LeaveRequest, LeaveBalance
-from app.models.library_fine import LibraryFine
-from app.models.library import BookBorrowing
-from app.models.cafeteria import CafeteriaProduct, CafeteriaOrder
-from app.models.inventory import InventoryItem, Supplier
-from app.models.audit_log import AuditLog
-from app.models.license import License
-from app.models.staff_profile import StaffProfile
-from app.models.teacher_profile import TeacherProfile
-from datetime import date, datetime, timezone
 from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, get_db
+from app.core.permissions import Permission, require_permission
+from app.models.attendance import Attendance
+from app.models.audit_log import AuditLog
+from app.models.cafeteria import CafeteriaOrder, CafeteriaProduct
+from app.models.inventory import InventoryItem, Supplier
+from app.models.invoice import Invoice
+from app.models.leave import LeaveBalance
+from app.models.library import BookBorrowing
+from app.models.library_fine import LibraryFine
+from app.models.license import License
+from app.models.payment import Payment
+from app.models.staff_profile import StaffProfile
+from app.models.student import Student
+from app.models.teacher_profile import TeacherProfile
+from app.models.user import User
 
 router = APIRouter()
 ALL_ROLES = [require_permission(
@@ -263,7 +264,7 @@ def list_reports(module: str, skip: int = Query(0, ge=0), limit: int = Query(50,
     if module == "system" and not current_user.is_superuser:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="System reports require SUPER_ADMIN")
     school_id = current_user.school_id
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     definitions = REPORT_DEFINITIONS.get(module, [])
     results = []
     for d in definitions:

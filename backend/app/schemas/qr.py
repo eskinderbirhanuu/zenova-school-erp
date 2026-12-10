@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -26,8 +27,8 @@ class QRResponse(BaseModel):
 
 class QRValidateResponse(BaseModel):
     valid: bool
-    reference_type: str | None
-    reference_id: str | None
+    reference_type: str | None = None
+    reference_id: str | None = None
     message: str
 
 

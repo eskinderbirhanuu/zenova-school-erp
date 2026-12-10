@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.api.v1.deps import get_db, get_current_user
-from app.core.permissions import require_permission, Permission
-from app.schemas.support_ticket import SupportTicketCreate, SupportTicketUpdate, SupportTicketResponse
+
+from app.api.v1.deps import get_current_user, get_db
+from app.core.permissions import Permission, require_permission
+from app.schemas.support_ticket import SupportTicketCreate, SupportTicketResponse, SupportTicketUpdate
 from app.services import support_ticket_service
 
 router = APIRouter()

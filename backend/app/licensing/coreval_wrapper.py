@@ -5,7 +5,6 @@ If the C extension (coreval.pyd / coreval.so) is available, uses it for
 anti-monkey-patch protection. Otherwise, falls back to pure Python.
 """
 import logging
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +33,6 @@ def has_c_extension() -> bool:
 def _verify_lic_py(path: str) -> int:
     """Pure-Python fallback."""
     try:
-        import json, base64
         from app.services.license_crypto import verify_license_file
         with open(path) as f:
             lic_b64 = f.read().strip()

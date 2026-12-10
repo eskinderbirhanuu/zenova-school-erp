@@ -1,14 +1,16 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
-from app.models.user import User
-from app.models.role import Role
-from app.models.teacher_profile import TeacherProfile
-from app.models.teacher_grade_assignment import TeacherGradeAssignment
-from app.models.teacher_section_assignment import TeacherSectionAssignment
-from app.core.security import get_password_hash
+
 from app.core.audit import log_audit
-from app.core.exceptions import ConflictException, NotFoundException, BadRequestException
 from app.core.error_codes import ErrorCode
+from app.core.exceptions import ConflictException, NotFoundException
+from app.core.security import get_password_hash
+from app.models.role import Role
+from app.models.teacher_grade_assignment import TeacherGradeAssignment
+from app.models.teacher_profile import TeacherProfile
+from app.models.teacher_section_assignment import TeacherSectionAssignment
+from app.models.user import User
 
 
 def create_teacher(
@@ -57,6 +59,7 @@ def create_teacher(
     profile = TeacherProfile(
         user_id=user.id,
         teacher_id=teacher_id,
+        school_id=school_id,
         qualification=qualification,
         department=department,
         employment_date=employment_date,
@@ -122,7 +125,7 @@ def remove_grade_assignment(db: Session, teacher_id: str, grade_id: str, school_
     assignment = q.first()
     if not assignment:
         return False
-    assignment.deleted_at = datetime.now(timezone.utc)
+    assignment.deleted_at = datetime.now(UTC)
     db.commit()
     return True
 
@@ -137,7 +140,7 @@ def remove_section_assignment(db: Session, teacher_id: str, section_id: str, sch
     assignment = q.first()
     if not assignment:
         return False
-    assignment.deleted_at = datetime.now(timezone.utc)
+    assignment.deleted_at = datetime.now(UTC)
     db.commit()
     return True
 

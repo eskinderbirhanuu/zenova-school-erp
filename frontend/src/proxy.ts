@@ -7,6 +7,7 @@ import {
   getBestDashboard,
   canAccessRoute,
 } from "@/config/roles"
+import { rolesFromAccessToken } from "@/lib/session-roles"
 
 // Server-side (middleware) API base: ZENOVA_API_URL is read at runtime (set per-server
 // in compose, e.g. http://backend:8000/api/v1) so middleware fetches don't depend on
@@ -43,17 +44,13 @@ async function checkSetupComplete(): Promise<boolean> {
   }
 }
 
-function parseRoles(userRolesCookie: string | undefined): string[] {
-  if (!userRolesCookie || userRolesCookie === "") return []
-  return userRolesCookie.split(",").filter(Boolean)
-}
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/static") ||
+    pathname.startsWith("/api/") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.json" ||
     pathname === "/sw.js" ||
@@ -94,9 +91,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const accessToken = request.cookies.get("access_token")?.value
-  const userRole = request.cookies.get("user_role")?.value
-  const userRoles = parseRoles(request.cookies.get("user_roles")?.value)
-  const allRoles = userRoles.length > 0 ? userRoles : (userRole ? [userRole] : [])
+  // ZEN-008: roles come from the signed HttpOnly token, not from `user_role`,
+  // which the browser could set (`document.cookie = "user_role=ADMIN"`).
+  const allRoles = rolesFromAccessToken(accessToken)
+  const userRole = allRoles[0]
 
   if (pathname === "/") {
     if (accessToken && allRoles.length > 0) {

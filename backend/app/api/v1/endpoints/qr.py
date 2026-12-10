@@ -1,13 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from app.core.feature_flags import require_feature
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.schemas.qr import QRGenerateRequest, QRResponse, QRValidateResponse, QRHistoryResponse
-from app.services import qr_service
-from app.api.v1.deps import get_current_user, require_licensed_feature, rate_limit as _rate_limit
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
 
-router = APIRouter(tags=["qr"])
+from app.api.v1.deps import get_current_user, require_licensed_feature
+from app.api.v1.deps import rate_limit as _rate_limit
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
+from app.models.user import User
+from app.schemas.qr import QRGenerateRequest, QRHistoryResponse, QRResponse, QRValidateResponse
+from app.services import qr_service
+
+router = APIRouter(dependencies=[Depends(require_feature('qr'))],tags=["qr"])
 
 QR_VALIDATE_LIMIT = _rate_limit("qr_validate", limit=60, window_seconds=60)
 
@@ -29,8 +32,13 @@ def generate_qr(
 
 
 @router.get("/qr/{uuid}", response_model=QRValidateResponse)
-def validate_qr(uuid: str, db: Session = Depends(get_db), _=Depends(QR_VALIDATE_LIMIT)):
-    result = qr_service.validate_qr(db, uuid)
+def validate_qr(
+    uuid: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _=Depends(QR_VALIDATE_LIMIT),
+):
+    result = qr_service.validate_qr(db, uuid, current_user.school_id)
     return QRValidateResponse(**result)
 
 

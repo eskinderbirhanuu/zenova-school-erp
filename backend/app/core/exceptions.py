@@ -8,8 +8,7 @@ catches these automatically during parameter injection, while the custom
 handler in ``main.py`` still normalises the response shape.
 """
 
-from fastapi import HTTPException, status as http_status
-
+from fastapi import HTTPException
 
 from app.core.error_codes import ErrorCode
 

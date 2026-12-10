@@ -1,34 +1,36 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, rate_limit
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.device_change_request import DeviceChangeRequest
+from app.models.license import License
+from app.models.school import School
+from app.models.user import User
 from app.schemas.license import (
-    LicenseVerifyRequest,
-    LicenseVerifyResponse,
+    DeviceChangeHistoryResponse,
+    DeviceChangeListResponse,
+    DeviceChangeRequestResponse,
+    DeviceChangeReviewRequest,
     LicenseActivateRequest,
     LicenseActivateResponse,
     LicenseCreateRequest,
-    LicenseStatusUpdate,
-    LicenseResponse,
     LicenseListResponse,
+    LicenseResponse,
     LicenseStatusResponse,
-    DeviceChangeRequestResponse,
-    DeviceChangeListResponse,
-    DeviceChangeReviewRequest,
-    DeviceChangeHistoryResponse,
+    LicenseStatusUpdate,
+    LicenseVerifyRequest,
+    LicenseVerifyResponse,
 )
 from app.services import license_service
 from app.services.device_review_service import (
     approve_device_change,
-    reject_device_change,
     auto_approve_expired_requests,
+    reject_device_change,
 )
-from app.api.v1.deps import get_current_user, rate_limit
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.license import License, LicenseStatus
-from app.models.device_change_request import DeviceChangeRequest
-from app.models.school import School
 from app.services.license_crypto import get_short_fingerprint
 
 router = APIRouter(tags=["licenses"])
@@ -73,6 +75,23 @@ def list_licenses(
     return LicenseListResponse(
         licenses=[LicenseResponse.model_validate(l) for l in licenses],
         total=total,
+    )
+
+
+@router.get("/licenses/device-changes", response_model=DeviceChangeListResponse)
+def list_device_changes(
+    status_filter: str | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.DEVICE_REVIEW),
+):
+    """List device change requests (SUPER_ADMIN / licensed admin only)."""
+    query = db.query(DeviceChangeRequest).execution_options(include_deleted=True)
+    if status_filter:
+        query = query.filter(DeviceChangeRequest.status == status_filter)
+    requests = query.order_by(DeviceChangeRequest.created_at.desc()).all()
+    return DeviceChangeListResponse(
+        requests=[DeviceChangeRequestResponse.model_validate(r) for r in requests],
+        total=len(requests),
     )
 
 
@@ -139,7 +158,7 @@ def get_license_status(
     days_remaining = None
     is_expired = False
     if license_record.valid_until:
-        remaining = (license_record.valid_until - datetime.now(timezone.utc)).days
+        remaining = (license_record.valid_until - datetime.now(UTC)).days
         days_remaining = max(0, remaining)
         is_expired = remaining <= 0
 
@@ -156,23 +175,6 @@ def get_license_status(
 
 
 # ─── Device Change Review ─────────────────────────────────
-
-
-@router.get("/licenses/device-changes", response_model=DeviceChangeListResponse)
-def list_device_changes(
-    status_filter: str | None = None,
-    db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.DEVICE_REVIEW),
-):
-    """List device change requests (SUPER_ADMIN / licensed admin only)."""
-    query = db.query(DeviceChangeRequest).execution_options(include_deleted=True)
-    if status_filter:
-        query = query.filter(DeviceChangeRequest.status == status_filter)
-    requests = query.order_by(DeviceChangeRequest.created_at.desc()).all()
-    return DeviceChangeListResponse(
-        requests=[DeviceChangeRequestResponse.model_validate(r) for r in requests],
-        total=len(requests),
-    )
 
 
 @router.post("/licenses/device-changes/{request_id}/approve", response_model=DeviceChangeRequestResponse)

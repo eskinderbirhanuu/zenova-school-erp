@@ -1,9 +1,12 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
+
 from sqlalchemy.orm import Session
-from app.core.exceptions import NotFoundException, BadRequestException
-from app.models.cafeteria import CafeteriaProduct, CafeteriaOrder, CafeteriaOrderItem
+
 from app.core.audit import log_audit
+from app.core.exceptions import BadRequestException, NotFoundException
+from app.models.cafeteria import CafeteriaOrder, CafeteriaOrderItem, CafeteriaProduct
+from app.models.wallet import Wallet, WalletTransaction
 from app.services.sync_service import enqueue_sync
 
 
@@ -29,6 +32,16 @@ def get_products(db: Session, school_id: str, include_deleted: bool = False):
 
 
 def create_order(db: Session, school_id: str, data, user_id: str):
+    # Payment-method allow-list: an order must never be recorded without a
+    # payment path. Unknown methods (typos like "student_wallet", or a caller
+    # expecting a not-yet-integrated gateway) are rejected outright instead of
+    # silently creating a paid-looking sale with no money collected.
+    VALID_PAYMENT_METHODS = {"cash", "wallet"}
+    if data.payment_method not in VALID_PAYMENT_METHODS:
+        raise BadRequestException(
+            f"Unsupported payment method '{data.payment_method}'. "
+            f"Valid methods: {', '.join(sorted(VALID_PAYMENT_METHODS))}"
+        )
     total = Decimal("0.00")
     items = []
     for item in data.items:
@@ -42,18 +55,35 @@ def create_order(db: Session, school_id: str, data, user_id: str):
         total += line_total
         items.append(CafeteriaOrderItem(product_id=item.product_id, quantity=item.quantity, unit_price=product.price))
         product.stock -= item.quantity
+    wallet = None
     if data.payment_method == "wallet" and data.customer_id:
-        from app.models.wallet import Wallet
-        wallet = db.query(Wallet).filter(
-            Wallet.school_id == school_id,
-            Wallet.student_id == data.customer_id,
-        ).with_for_update().first()
-        if wallet and wallet.balance < total:
+        wallet = (
+            db.query(Wallet)
+            .filter(Wallet.school_id == school_id, Wallet.student_id == data.customer_id)
+            .with_for_update()
+            .first()
+        )
+        if not wallet:
+            raise NotFoundException("No wallet found for this student")
+        if Decimal(str(wallet.balance)) < total:
             raise BadRequestException(f"Insufficient wallet balance ({wallet.balance}) for order total ({total})")
     order = CafeteriaOrder(customer_type=data.customer_type, customer_id=data.customer_id,
-                           total=total, payment_method=data.payment_method, school_id=school_id, created_by=user_id)
+                           total=total, payment_method=data.payment_method, school_id=school_id, created_by=user_id,
+                           status=getattr(data, "status", None) or "completed")
     db.add(order); db.flush()
     for it in items: it.order_id = order.id; db.add(it)
+    if wallet is not None:
+        # Debit the wallet and record the movement inside the same transaction,
+        # so a recorded sale can never leave the balance unchanged.
+        balance_before = Decimal(str(wallet.balance))
+        balance_after = balance_before - total
+        wt = WalletTransaction(
+            wallet_id=wallet.id, transaction_type="payment", amount=total,
+            balance_before=balance_before, balance_after=balance_after,
+            reference=f"Cafeteria order {order.id}", school_id=school_id,
+        )
+        wallet.balance = balance_after
+        db.add(wt)
     log_audit(db, user_id, "CAFETERIA_ORDER_CREATED", "cafeteria_order", order.id, f"Order total: {total}", school_id=school_id)
     db.commit()
     db.refresh(order)
@@ -95,7 +125,7 @@ def delete_product(db: Session, product_id: str, school_id: str, user_id: str, i
     p = q.first()
     if not p:
         raise NotFoundException("Product not found")
-    p.deleted_at = datetime.now(timezone.utc)
+    p.deleted_at = datetime.now(UTC)
     log_audit(db, user_id, "CAFETERIA_PRODUCT_DELETED", "cafeteria_product", product_id, f"Product '{p.name}'", school_id=school_id)
     db.commit()
     return {"ok": True}

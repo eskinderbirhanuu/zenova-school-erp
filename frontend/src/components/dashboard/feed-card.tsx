@@ -44,7 +44,7 @@ export default function FeedCard({
         </CardHeader>
         <CardContent>
           {items.length > 0 ? (
-            <div className="space-y-3">
+            <div className="space-y-3" aria-live="polite">
               {items.map((item, i) => {
                 const ItemIcon = item.icon || Icon
                 return (

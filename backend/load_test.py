@@ -7,13 +7,13 @@ Reports failures + timing at the end.
 """
 import argparse
 import concurrent.futures
+import json
 import random
 import statistics
+import sys
 import time
 import urllib.error
 import urllib.request
-import json
-import sys
 
 BASE_URL = "http://localhost:8000/api/v1"
 

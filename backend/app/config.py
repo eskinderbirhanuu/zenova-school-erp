@@ -1,7 +1,8 @@
 import os
-from pydantic import ValidationError
-from pydantic_settings import BaseSettings, SettingsConfigDict
+import warnings
 
+from pydantic import AliasChoices, Field, ValidationError, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 KNOWN_WEAK_KEYS = frozenset({
     "",
@@ -13,6 +14,35 @@ KNOWN_WEAK_KEYS = frozenset({
     "zenova-super-admin-secret-key-change-in-production",
     "your-secret-key-change-in-production",
 })
+
+# SYNC_SECRET placeholders that ship in the example env files (or are obviously
+# fake). SYNC_SECRET signs heartbeat AND sync HMACs, so keeping one of these
+# authenticates nothing — it is a value anyone can read in the repository
+# (audit ZEN-033 / task TB-01).
+KNOWN_PLACEHOLDER_SYNC_SECRETS = frozenset({
+    "changeme",
+    "change_me_shared_sync_secret",
+    "dev-heartbeat-secret",
+})
+
+# `deploy/install.sh` writes `openssl rand -base64 32` (43 chars) — 32 is the floor.
+SYNC_SECRET_MIN_LENGTH = 32
+
+
+def is_placeholder_sync_secret(value: str | None) -> bool:
+    """Whether a *non-empty* SYNC_SECRET is a known or obviously-fake value.
+
+    Empty is not a placeholder: an unset secret leaves the control channel
+    disabled rather than faking authentication, and is handled separately by
+    `Settings.validate()`.
+    """
+    secret = (value or "").strip()
+    if not secret:
+        return False
+    if secret.lower() in KNOWN_PLACEHOLDER_SYNC_SECRETS:
+        return True
+    upper = secret.upper()
+    return upper.startswith("CHANGE_ME") or upper.startswith("CHANGEME")
 
 
 class Settings(BaseSettings):
@@ -27,6 +57,16 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     login_rate_limit: int = 5
     login_rate_window_seconds: int = 300
+    mfa_login_rate_limit: int = 10
+    mfa_login_rate_window_seconds: int = 300
+
+    @field_validator("login_rate_limit", "mfa_login_rate_limit", mode="before")
+    @classmethod
+    def _empty_int_to_default(cls, v, info):
+        """Compose env interpolation yields "" for unset vars — treat as unset."""
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return cls.model_fields[info.field_name].default
+        return v
     auth_rate_limit: int = 10
     auth_rate_window_seconds: int = 60
     api_rate_limit: int = 200
@@ -45,6 +85,12 @@ class Settings(BaseSettings):
     rp_id: str = "localhost"   # WebAuthn Relying Party ID
     sync_secret: str = ""  # Shared secret for HMAC sync auth
     sync_clock_skew: int = 60  # Allowed clock skew in seconds for sync HMAC verification
+    # ZEN-037: the legacy heartbeat signature (HMAC over school_code only) does
+    # not bind server_id, timestamp or body, so it cannot authenticate a
+    # request. It is kept only behind this explicit, default-OFF switch for a
+    # fleet that still runs pre-timestamped school servers; enable it, migrate
+    # the fleet, then leave it off.
+    heartbeat_allow_legacy_hmac: bool = False
 
     smtp_host: str = ""
     smtp_port: int = 587
@@ -68,18 +114,61 @@ class Settings(BaseSettings):
     backup_cloud_url: str = ""
     backup_cloud_access_key: str = ""
     backup_cloud_secret_key: str = ""
+    # Where in-app backups (POST /backups) are written. Empty = the default
+    # repo-relative services/data/backups. Deployments must point this at a
+    # mounted persistent volume (BACKUP_DIR=/data/backups in compose) so
+    # backups survive container replacement.
+    backup_dir: str = ""
+    # Path to the age/GPG *private* identity file used to DECRYPT encrypted
+    # backups during restore. Encryption only needs the public recipient key
+    # (backup_encryption_key); restore needs the private half on the server.
+    backup_decrypt_identity_file: str = ""
 
     jwt_private_key: str = ""
     jwt_public_key: str = ""
 
     base_url: str = "http://localhost:8000"
-    license_server_url: str = "https://superadmin.free.nf"
+    # FORM-4: the org deployment has always passed `ZENOVA_LICENSE_SERVER`
+    # (it is the name in docker-compose and the docs), while the Setting is
+    # `license_server_url` (env `LICENSE_SERVER_URL`). That dual naming was
+    # previously bridged only in compose — deployments that set only the
+    # documented `ZENOVA_LICENSE_SERVER` silently fell back to the default
+    # authority URL. `ZENOVA_LICENSE_SERVER` is now a first-class alias:
+    # either env name populates the same field, `LICENSE_SERVER_URL` wins on
+    # conflict, and `settings.license_server_url` keeps working in code.
+    license_server_url: str = Field(
+        default="https://superadmin.free.nf",
+        validation_alias=AliasChoices(
+            "LICENSE_SERVER_URL", "ZENOVA_LICENSE_SERVER"
+        ),
+    )
+    # Control Center (fleet view + update channel). Empty disables both the
+    # liveness report and update checks — a school with no Control Center must
+    # behave exactly as before.
+    control_center_url: str = ""
+    school_id: str = ""
     chapa_api_url: str = "https://api.chapa.co/v1"
     feature_chapa: bool = False
+    # ZEN-021: every optional/feature module gets an explicit kill switch per
+    # the project architecture contract (AGENTS.md). Defaults are ON because
+    # these modules already ship and work — a flag defaults to *current
+    # behaviour*, and disabling one turns its API calls away and shows its
+    # nav entries as “Coming Soon” (dormant code, not deleted code).
+    feature_telebirr: bool = True
+    feature_nfc: bool = True
+    feature_qr: bool = True
+    feature_library: bool = True
+    feature_cafeteria: bool = True
+    feature_ai: bool = True
+    feature_sms: bool = True
 
     feature_push: bool = False
     fcm_project_id: str = ""
     fcm_credentials_json: str = ""
+    # Overridable so a local test harness (backend/scripts/fcm_push_harness.py)
+    # can point the relay at fake OAuth/FCM servers; defaults are the real ones.
+    fcm_api_base_url: str = "https://fcm.googleapis.com"
+    fcm_oauth_token_url: str = "https://oauth2.googleapis.com/token"
 
     payment_gateway: str = "chapa"
     payment_currency: str = "ETB"
@@ -107,13 +196,63 @@ class Settings(BaseSettings):
                 self.cookie_secure = True
         else:
             if self.secret_key in KNOWN_WEAK_KEYS or len(self.secret_key) < 32:
-                import warnings
                 warnings.warn(
                     "SECRET_KEY is weak or too short. "
                     "Generate a strong key for production with: "
                     "python -c \"import secrets; print(secrets.token_urlsafe(48))\"",
                     RuntimeWarning,
                 )
+        self._validate_sync_secret()
+
+    def _validate_sync_secret(self) -> None:
+        """Refuse a placeholder or unusable SYNC_SECRET (audit ZEN-033 / TB-01).
+
+        SYNC_SECRET signs heartbeat and sync HMACs, so a value published in the
+        repository authenticates nothing. Production fails fast on a known
+        placeholder (and on anything shorter than SYNC_SECRET_MIN_LENGTH). An
+        *empty* secret is fatal only when the control channel is configured
+        (`CONTROL_CENTER_URL`) — a school that runs without one must keep
+        booting exactly as before — and otherwise logs a loud warning.
+        """
+        hint = (
+            "Generate one with:\n"
+            "  python -c \"import secrets; print(secrets.token_urlsafe(48))\"\n"
+            "and set the SAME value on every peer (school and org/CC)."
+        )
+        secret = (self.sync_secret or "").strip()
+        if secret and is_placeholder_sync_secret(secret):
+            message = (
+                "SYNC_SECRET is a known placeholder value that is published in the "
+                "repository — heartbeat and sync HMAC authentication would be "
+                "worthless.\n" + hint
+            )
+            if self.is_production:
+                raise ValueError(message)
+            warnings.warn(message, RuntimeWarning)
+            return
+        if secret and len(secret) < SYNC_SECRET_MIN_LENGTH:
+            message = (
+                f"SYNC_SECRET is shorter than {SYNC_SECRET_MIN_LENGTH} characters.\n" + hint
+            )
+            if self.is_production:
+                raise ValueError(message)
+            warnings.warn(message, RuntimeWarning)
+            return
+        if secret:
+            return
+        if self.is_production:
+            if (self.control_center_url or "").strip():
+                raise ValueError(
+                    "SYNC_SECRET must be set when CONTROL_CENTER_URL is configured: "
+                    "heartbeat and sync traffic would otherwise be unauthenticated and "
+                    "remote control could never reach this server.\n" + hint
+                )
+            warnings.warn(
+                "SYNC_SECRET is not set — the licence-authority control channel will "
+                "refuse heartbeats (503) and sync/heartbeat traffic is unsigned. Set "
+                "SYNC_SECRET to the same value on both peers to enable remote control.",
+                RuntimeWarning,
+            )
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

@@ -1,5 +1,6 @@
 ﻿from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LicenseVerifyRequest(BaseModel):
@@ -61,7 +62,7 @@ class SchoolCreateRequest(BaseModel):
     code: str = Field(..., min_length=2, max_length=50)
     address: str | None = None
     phone: str | None = None
-    email: str | None = None
+    email: EmailStr | None = None
     website: str | None = None
     logo_url: str | None = None
     license_key: str | None = None
@@ -96,7 +97,7 @@ class BranchCreateRequest(BaseModel):
     code: str = Field(..., min_length=2, max_length=50)
     address: str | None = None
     phone: str | None = None
-    email: str | None = None
+    email: EmailStr | None = None
 
 
 class BranchResponse(BaseModel):
@@ -115,7 +116,7 @@ class BranchResponse(BaseModel):
 
 class SetupAdminRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=255)
-    email: str = Field(..., max_length=255)
+    email: EmailStr = Field(..., max_length=255)
     password: str = Field(..., min_length=8, max_length=128)
     phone: str | None = None
 
@@ -170,10 +171,10 @@ class SetupInitializeRequest(BaseModel):
     city: str | None = None
     address: str | None = None
     phone: str | None = None
-    email: str | None = None
+    email: EmailStr | None = None
     timezone: str | None = None
     admin_full_name: str = Field(..., min_length=2, max_length=255)
-    admin_email: str = Field(..., max_length=255)
+    admin_email: EmailStr = Field(..., max_length=255)
     admin_phone: str | None = None
     admin_password: str = Field(..., min_length=8, max_length=128)
 
@@ -204,7 +205,7 @@ class ActivateInitializeRequest(BaseModel):
     school_code: str = Field(..., min_length=2, max_length=50)
     logo_url: str | None = None
     admin_full_name: str = Field(..., min_length=2, max_length=255)
-    admin_email: str = Field(..., max_length=255)
+    admin_email: EmailStr = Field(..., max_length=255)
     admin_phone: str | None = None
     admin_password: str = Field(..., min_length=8, max_length=128)
 
@@ -255,7 +256,7 @@ class InitializeMainRequest(BaseModel):
     school_code: str = Field(..., min_length=2, max_length=50)
     logo_url: str | None = None
     admin_full_name: str = Field(..., min_length=2, max_length=255)
-    admin_email: str = Field(..., max_length=255)
+    admin_email: EmailStr = Field(..., max_length=255)
     admin_phone: str | None = None
     admin_password: str = Field(..., min_length=8, max_length=128)
 

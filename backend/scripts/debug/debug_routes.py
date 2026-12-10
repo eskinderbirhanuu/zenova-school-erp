@@ -1,8 +1,11 @@
 import sys
+
 from app.api.v1.endpoints import health
+
 print(f'health routes before include: {len(health.router.routes)}')
 
 from app.api.v1.endpoints import auth
+
 print(f'auth routes before include: {len(auth.router.routes)}')
 
 # Now import the router afresh

@@ -3,11 +3,13 @@ import axios from "axios"
 import type {
   ApiResponse, UserProfile,
   Student, Parent, Teacher, Staff,
-  Class, Section, Subject, AcademicYear, Semester, Exam, ExamResult, TimetableEntry,
+  Class, Section, Subject, AcademicYear, Semester, Exam, ExamType, ExamResult, TimetableEntry,
   Branch, DashboardOverview, DashboardTrends,
   Account, Invoice, Payment, FeeType, FeeStructure, Budget, JournalEntry,
   Contract, LeaveRequest, Attendance,
   InventoryCategory, InventoryItem, StockMovement, Supplier,
+  PurchaseOrder, PurchaseOrderCreateInput, PurchaseOrderSupplierStats, ReorderSuggestionGroup,
+  ApAgingResponse, ProcurementDashboard, SupplierBulkPaymentResponse, SupplierPayment, SupplierStatement, SupplierVoidResponse,
   Book, Borrowing,
   CafeteriaProduct, CafeteriaOrder,
   License, AuditLog,
@@ -66,10 +68,8 @@ api.interceptors.response.use((response) => response,
         }
       }
     }
-    if (error.response?.status === 403 && typeof window !== "undefined") {
-      window.location.href = "/unauthorized"
-      return Promise.reject(error)
-    }
+    // 403 = permission-scoped denial (e.g. a feature requiring higher privileges).
+    // Do NOT hard-redirect: reject and let the page render its own error/empty state.
     if (error.response?.status === 429 && typeof window !== "undefined") {
       console.warn("Rate limited — too many requests")
     }
@@ -127,6 +127,14 @@ export const authService = {
     api.post("/auth/mfa/backup-codes"),
 }
 
+/** Per-user appearance preferences (UI audit F1-B): server-side source of
+ * truth for cross-device theme sync. */
+export const userPreferencesService = {
+  get: (): ApiResponse<Record<string, string>> => api.get("/users/me/preferences"),
+  update: (data: Partial<{ theme: string; surface: string }>): ApiResponse<Record<string, string>> =>
+    api.put("/users/me/preferences", data),
+}
+
 export const studentService = {
   list: (params?: Record<string, unknown>): ApiResponse<Student[]> => api.get("/students", { params }),
   get: (id: string): ApiResponse<Student> => api.get(`/students/${id}`),
@@ -146,6 +154,9 @@ export const parentService = {
   link: (id: string, data: { student_id: string; relationship: string }): ApiResponse<void> => api.post(`/parents/${id}/link`, data),
   unlink: (id: string, data: { student_id: string }): ApiResponse<void> => api.delete(`/parents/${id}/unlink`, { params: data }),
   dashboard: (): ApiResponse<Record<string, unknown>> => api.get("/parent-portal/dashboard"),
+  portalProfile: (): ApiResponse<Record<string, unknown>> => api.get("/parent-portal/profile"),
+  updatePortalProfile: (data: Partial<Record<string, string>>): ApiResponse<Record<string, unknown>> =>
+    api.patch("/parent-portal/profile", data),
 }
 
 export const teacherService = {
@@ -199,6 +210,11 @@ export const academicService = {
     list: (params?: Record<string, unknown>): ApiResponse<Exam[]> => api.get("/exams", { params }),
     create: (data: Partial<Exam>): ApiResponse<Exam> => api.post("/exams", data),
   },
+  // §10.34: GET /exam-types is paginated ({items,total,...}) — callers unwrap .items.
+  examTypes: {
+    list: (params?: Record<string, unknown>): ApiResponse<{ items: ExamType[]; total: number }> =>
+      api.get("/exam-types", { params }),
+  },
   examResults: {
     list: (params?: Record<string, unknown>): ApiResponse<ExamResult[]> => api.get("/exam-results", { params }),
     create: (data: Partial<ExamResult>): ApiResponse<ExamResult> => api.post("/exam-results", data),
@@ -225,6 +241,8 @@ export const financeService = {
     list: (params?: Record<string, unknown>): ApiResponse<JournalEntry[]> => api.get("/journal-entries", { params }),
     create: (data: Partial<JournalEntry>): ApiResponse<JournalEntry> => api.post("/journal-entries", data),
     reverse: (id: string, reason: string): ApiResponse<JournalEntry> => api.post(`/journal-entries/${id}/reverse`, null, { params: { reason } }),
+    pendingApproval: (params?: Record<string, unknown>): ApiResponse<JournalEntry[]> => api.get("/journal-entries/pending-approval", { params }),
+    approve: (id: string): ApiResponse<{ message: string }> => api.post(`/journal-entries/${id}/approve`),
   },
   invoices: {
     list: (params?: Record<string, unknown>): ApiResponse<Invoice[]> => api.get("/invoices", { params }),
@@ -255,6 +273,9 @@ export const financeService = {
     create: (data: Partial<JournalEntry>): ApiResponse<JournalEntry> => api.post("/journal-entries", data),
   },
   trialBalance: (): ApiResponse<{ total_debit: number; total_credit: number; rows: unknown[] }> => api.get("/reports/trial-balance"),
+  /** Accounts-receivable aging: outstanding invoice COUNTS per day bucket plus the overdue amount. */
+  invoiceAging: (): ApiResponse<{ buckets: Record<string, number>; total_overdue: number }> =>
+    api.get("/invoices/aging"),
   payroll: {
     list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/payroll-runs", { params }),
     runs: {
@@ -269,6 +290,10 @@ export const financeService = {
     list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/wallets", { params }),
     listForStudent: (studentId: string, params?: Record<string, unknown>): ApiResponse<any[]> => api.get(`/wallet/${studentId}/transactions`, { params }),
     create: (studentId: string, data: Record<string, unknown>): ApiResponse<any> => api.post(`/wallet/${studentId}/transactions`, data),
+  },
+  // Ownership-scoped: students see their own, parents their linked children's.
+  myWalletTransactions: {
+    list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/wallet/my/transactions", { params }),
   },
 }
 
@@ -323,6 +348,50 @@ export const inventoryService = {
   },
   reports: {
     list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/reports/inventory", { params }),
+  },
+}
+
+export const procurementService = {
+  purchaseOrders: {
+    list: (params?: Record<string, unknown>): ApiResponse<PurchaseOrder> => api.get("/purchase-orders", { params }),
+    /** Per-supplier rollups: PO counts, outstanding units, on-time receive rate. */
+    stats: (supplierId?: string): ApiResponse<PurchaseOrderSupplierStats[]> =>
+      api.get("/purchase-orders/stats", { params: supplierId ? { supplier_id: supplierId } : undefined }),
+    /** Low-stock restock suggestions grouped by supplier. */
+    reorderSuggestions: (): ApiResponse<ReorderSuggestionGroup[]> =>
+      api.get("/purchase-orders/reorder-suggestions"),
+    /** Accounts-payable aging: received value by supplier in day buckets. */
+    apAging: (): ApiResponse<ApAgingResponse> =>
+      api.get("/purchase-orders/ap-aging"),
+    /** Procurement overview: pipeline counts, values, unpaid POs. */
+    dashboard: (): ApiResponse<ProcurementDashboard> =>
+      api.get("/purchase-orders/dashboard"),
+    get: (id: string): ApiResponse<PurchaseOrder> => api.get(`/purchase-orders/${id}`),
+    create: (data: PurchaseOrderCreateInput): ApiResponse<PurchaseOrder> => api.post("/purchase-orders", data),
+    /** draft → submitted/approved/cancelled. Received orders are locked server-side. */
+    updateStatus: (id: string, status: "draft" | "submitted" | "approved" | "cancelled"): ApiResponse<PurchaseOrder> =>
+      api.patch(`/purchase-orders/${id}/status`, { status }),
+    /** Omit lines to receive all outstanding quantities; notes land on the goods receipt. */
+    receive: (id: string, lines?: { line_id: string; quantity: number }[], notes?: string): ApiResponse<PurchaseOrder> =>
+      api.post(`/purchase-orders/${id}/receive`, {
+        ...(lines ? { lines } : {}),
+        ...(notes ? { notes } : {}),
+      }),
+    /** Supplier payments recorded against one PO. */
+    payments: (id: string): ApiResponse<SupplierPayment[]> =>
+      api.get(`/purchase-orders/${id}/payments`),
+    /** Per-supplier statement: POs, payments, running balance + aging. */
+    statement: (supplierId: string): ApiResponse<SupplierStatement> =>
+      api.get(`/suppliers/${supplierId}/statement`),
+    /** Record a supplier payment settling part of this PO's payable. */
+    pay: (id: string, data: { amount: number; payment_method: string; payment_date: string; reference?: string }): ApiResponse<SupplierPayment> =>
+      api.post(`/purchase-orders/${id}/payments`, data),
+    /** One payment settled across several of the supplier's POs (per-PO allocations). */
+    paySupplier: (supplierId: string, data: { allocations: { purchase_order_id: string; amount: number }[]; payment_method: string; payment_date: string; reference?: string }): ApiResponse<SupplierBulkPaymentResponse> =>
+      api.post(`/suppliers/${supplierId}/payments`, data),
+    /** Void a supplier payment: allocations stop counting, reversing JE posted. */
+    voidPayment: (supplierId: string, paymentId: string, reason: string): ApiResponse<SupplierVoidResponse> =>
+      api.post(`/suppliers/${supplierId}/payments/${paymentId}/void`, { reason }),
   },
 }
 
@@ -397,7 +466,10 @@ export const libraryService = {
   },
   borrowings: {
     list: (params?: Record<string, unknown>): ApiResponse<Borrowing[]> => api.get("/library/borrowings", { params }),
-    borrow: (data: { book_id: string; member_id: string }): ApiResponse<Borrowing> => api.post("/library/borrowings", data),
+    // §10.33: matches BorrowingCreate schema — the old {book_id, member_id}
+    // payload was rejected with 422 on every attempt from the borrow page.
+    borrow: (data: { book_id: string; borrower_type: string; borrower_id: string; due_date: string }): ApiResponse<Borrowing> =>
+      api.post("/library/borrowings", data),
     return: (id: string): ApiResponse<Borrowing> => api.post(`/library/borrowings/${id}/return`),
   },
 }
@@ -406,10 +478,12 @@ export const cafeteriaService = {
   products: {
     list: (params?: Record<string, unknown>): ApiResponse<CafeteriaProduct[]> => api.get("/cafeteria/products", { params }),
     create: (data: Partial<CafeteriaProduct>): ApiResponse<CafeteriaProduct> => api.post("/cafeteria/products", data),
+    update: (id: string, data: Partial<CafeteriaProduct>): ApiResponse<CafeteriaProduct> => api.patch(`/cafeteria/products/${id}`, data),
   },
   orders: {
     list: (params?: Record<string, unknown>): ApiResponse<CafeteriaOrder[]> => api.get("/cafeteria/orders", { params }),
     create: (data: Partial<CafeteriaOrder>): ApiResponse<CafeteriaOrder> => api.post("/cafeteria/orders", data),
+    updateStatus: (id: string, status: string): ApiResponse<CafeteriaOrder> => api.patch(`/cafeteria/orders/${id}/status`, { status }),
   },
   reports: {
     list: (params?: Record<string, unknown>): ApiResponse<any[]> => api.get("/reports/cafeteria", { params }),
@@ -446,8 +520,8 @@ export const setupService = {
   createAdmin: (data: Record<string, unknown>): ApiResponse<UserProfile> => api.post("/setup/admin", data),
   verifySuperAdminContact: (phone: string, email: string): ApiResponse<{ verified: boolean }> =>
     api.post("/auth/verify-super-admin-contact", { phone, email }),
-  resetPassword: (data: { employee_id: string; license_key: string; new_password: string }): ApiResponse<void> =>
-    api.post("/activate/reset-password", data),
+  resetPassword: (data: { employee_id: string; recovery_code: string; new_password: string }): ApiResponse<void> =>
+    api.post("/activate/recovery/reset", data),
   installerStatus: (): ApiResponse<{ server_identity_exists: boolean; setup_complete: boolean }> => api.get("/installer/status"),
   installerWhoami: (): ApiResponse<{ role: string; email: string }> => api.get("/installer/whoami"),
   installerInitSuperAdmin: (data: { email: string; password: string }): ApiResponse<{ success: boolean }> => api.post("/installer/initialize-super-admin", data),
@@ -488,10 +562,31 @@ export const dashboardService = {
 
 export const studentPortalService = {
   dashboard: (): ApiResponse<Record<string, unknown>> => api.get("/student-portal/dashboard"),
+  finance: (): ApiResponse<Record<string, unknown>> => api.get("/student-portal/finance"),
+  documents: (): ApiResponse<Record<string, unknown>[]> => api.get("/student-portal/documents"),
+}
+
+export interface UpdateStatus {
+  configured: boolean
+  current_version: string
+  latest_version?: string
+  update_available: boolean
+  is_mandatory?: boolean
+  changelog?: string
+  file_size?: number
+  message?: string
+  installation?: string
+  note?: string
+  checked_at?: string
+}
+
+export const systemService = {
+  updateStatus: (): ApiResponse<UpdateStatus> => api.get("/health/update-status"),
 }
 
 export const platformService = {
   adminDashboard: (): ApiResponse<Record<string, unknown>> => api.get("/platform/admin/dashboard"),
+  platformHealth: (): ApiResponse<Record<string, unknown>> => api.get("/platform/health"),
   dailyReport: (date?: string): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/daily", { params: { date_str: date } }),
   monthlyReport: (month?: number, year?: number): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/monthly", { params: { month, year } }),
   schoolReport: (): ApiResponse<Record<string, unknown>[]> => api.get("/platform/reports/schools"),

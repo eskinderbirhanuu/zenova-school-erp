@@ -7,26 +7,25 @@ Director → School Owner/Admin, Admin → Director, down to Student → Registr
 Future providers (Email, SMS, 2FA) can be plugged in via the abstract base
 classes at the bottom of this module without changing the core flow.
 """
-import logging
-import secrets
 import hashlib
 import hmac as _hmac
+import logging
+import secrets
 import time as _time
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Protocol
+from datetime import UTC, datetime, timedelta
+from typing import Protocol
 
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
 from app.config import settings
-from app.core.security import get_password_hash, verify_password, validate_password_strength
-from app.models.user import User
-from app.models.role import Role
-from app.models.password_recovery import PasswordResetRequest, RecoveryCode, PasswordAudit
-from app.models.audit_log import AuditLog
-from app.services.auth_service import reset_password as _reset_password, _record_password_history
-from app.core.exceptions import NotFoundException, ConflictException, BadRequestException
 from app.core.error_codes import ErrorCode
+from app.core.exceptions import NotFoundException
+from app.core.security import get_password_hash, validate_password_strength, verify_password
+from app.models.audit_log import AuditLog
+from app.models.password_recovery import PasswordAudit, PasswordResetRequest, RecoveryCode
+from app.models.user import User
+from app.services.auth_service import _record_password_history
+from app.services.auth_service import reset_password as _reset_password
 
 logger = logging.getLogger(__name__)
 
@@ -167,7 +166,7 @@ def admin_generate_temp_password(
 
     temp_pw = generate_temp_password()
     temp_hash = get_password_hash(temp_pw)
-    expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+    expires_at = datetime.now(UTC) + timedelta(hours=24)
 
     request = PasswordResetRequest(
         user_id=target_user_id,
@@ -229,7 +228,7 @@ def generate_recovery_codes(
             user_id=user.id,
             code_hash=_hash_recovery_code(clean),
             code_prefix=clean[:8],
-            expires_at=datetime.now(timezone.utc) + timedelta(days=365),
+            expires_at=datetime.now(UTC) + timedelta(days=365),
         )
         db.add(entry)
 
@@ -265,11 +264,13 @@ def verify_recovery_code(
     if not entry:
         return False
 
-    if entry.expires_at and entry.expires_at < datetime.now(timezone.utc):
+    from app.core.timeutils import is_past
+
+    if is_past(entry.expires_at):
         return False
 
     entry.is_used = True
-    entry.used_at = datetime.now(timezone.utc)
+    entry.used_at = datetime.now(UTC)
     entry.used_by_ip = ip_address
     db.commit()
 
@@ -429,7 +430,7 @@ def approve_recovery_request(
     if approved:
         temp_pw = generate_temp_password()
         temp_hash = get_password_hash(temp_pw)
-        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+        expires_at = datetime.now(UTC) + timedelta(hours=24)
 
         req.status = "approved"
         req.approved_by = approver.id
@@ -502,7 +503,7 @@ def apply_recovery_password(
     _reset_password(db, req.user_id, new_password)
 
     req.status = "completed"
-    req.completed_at = datetime.now(timezone.utc)
+    req.completed_at = datetime.now(UTC)
     req.temp_password_hash = None
     db.commit()
 

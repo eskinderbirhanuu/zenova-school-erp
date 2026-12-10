@@ -35,9 +35,10 @@ cp deploy/.env.vps.example deploy/.env.vps
 ### Super-Admin Setup (installer flow)
 A fresh deploy has **no admin user** until the installer runs — `admin@zenova.app` exists only in backend tests, not in production.
 
-**Verified end-to-end on the dry-run VM (2026-08-08).** Required two new Alembic migrations that earlier fresh deploys were missing (both in `backend/alembic/versions/`):
-- `3f5a9c1d2e4b_add_license_enum_values.py` — adds `SUPER_ADMIN` to the `licensetype` DB enum and `REVIEW_MODE`/`DEVICE_LOCKED` to `licensestatus` (the initial migration `56e806ae8fa1` only created the subset used then; `alembic upgrade head` on a fresh DB fails to seed a `SUPER_ADMIN` license without it).
-- `9a4b5c6d7e8f_add_missing_schema_fixes.py` — closes the full schema drift vs. the models: tables `currencies`, `device_fingerprints`, `teacher_subjects`; columns `invoices.currency_code`, `payments.currency_code`, plus missing `deleted_at`/`created_at` columns (e.g. `server_identities.deleted_at`, `sync_queue.deleted_at`, `number_sequences.created_at`). Without it the installer 500s and re-running `schema_diff.py` (compare models to live DB) shows the drift.
+**Verified end-to-end on the dry-run VM (2026-08-17, fresh DB reset).** Required Alembic migrations are now in `backend/alembic/versions/`:
+- `3f5a9c1d2e4b_add_license_enum_values.py` — adds `SUPER_ADMIN` to the `licensetype` DB enum and `REVIEW_MODE`/`DEVICE_LOCKED` to `licensestatus`.
+- `9a4b5c6d7e8f_add_missing_schema_fixes.py` — closes the full schema drift vs. the models.
+- `36bb7866750b_add_mfa_columns_to_users.py` — adds `mfa_enabled`, `mfa_secret`, `mfa_backup_codes` columns required for MFA (missing on fresh deploy caused login 500).
 
 Steps:
 
@@ -62,11 +63,12 @@ curl -X POST https://<domain>/api/v1/installer/initialize-super-admin \
 Expected: `201` → `{success:true, server_id:..., email:..., message:"Super admin server activated successfully"}`. The chosen email/password are then the login credentials (not `admin@zenova.app`).
 
 Gotchas hit during the dry-run (all fixed):
-- Installer is rate-limited (`installer_init`, 3/hour per IP; Redis key `ratelimit:installer_init:<ip>`). Failed attempts burn quota — clear the key in Redis to retry sooner.
+- Installer is rate-limited (`installer_init`, 3/hour per IP; Redis key `ratelimit:installer_init:<ip>`). Failed attempts burn quota — clear the key in Redis to retry sooner (`redis-cli -a $REDIS_PASSWORD --scan --pattern 'ratelimit:*' | xargs redis-cli -a $REDIS_PASSWORD DEL`).
 - The `/data` volume (`deploy_server-data`) is root-owned but the backend container runs as uid 999 (`zenova`); `server_id.json` writes fail with `PermissionError` until you `chown -R 999:999 <volume dir>`.
 - `bind_license_to_hardware` (`app/services/license_crypto.py`) commits internally, so a later failure (e.g. identity save) leaves partial state (bound license + orphan admin user). If the installer 500s after the license verify step, unbind the license, delete `server_identities` rows, and delete the half-created admin user before retrying.
+- **License service datetime fix (2026-08-17)**: `license_service.py:122` naive-vs-aware datetime TypeError on seeded licenses (same bug class as `grace_period_enforcer`/`license_crypto`) — fixed in backend rebuild `0318a03fd4d8`.
 
-**Known product gap — MFA setup:** `MFA_REQUIRED_ROLES` (`app/core/constants.py`) includes `SUPER_ADMIN`, so login is rejected with `PERM_001` ("MFA is required for your role") until MFA is enabled — but there is **no MFA setup UI** anywhere (web frontend or APU mobile app). `/api/v1/auth/mfa/setup` exists but requires an already-authenticated token, a chicken-and-egg for a fresh super admin. For the dry-run we enabled MFA directly in the DB with a known TOTP secret to verify the two-step login; a real MFA setup screen is outstanding product work.
+**MFA setup gap CLOSED (2026-08-09):** Added bootstrap path for fresh `SUPER_ADMIN`/`FINANCE` users at `/auth/mfa/bootstrap/setup` + `/verify` (CSRF-protected). Login now returns `mfa_setup_required=true` + `mfa_token` when `mfa_enabled=false` for MFA-required roles. Frontend `login/page.tsx` renders the MFA flow card; `components/auth/mfa-flow.tsx` handles setup→confirm→backup-codes. E2E-verified on the VM.
 
 ### Health Checks
 - [x] Super-admin setup completed via installer flow (see above)

@@ -1,28 +1,27 @@
+import base64
 import hashlib
 import json
 import logging
 import os
 import platform
 import subprocess
-import base64
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 from sqlalchemy.orm import Session
 
+from app.core.audit import log_audit
+from app.core.constants import FINGERPRINT_MATCH_THRESHOLD, OFFLINE_GRACE_DAYS
+from app.core.redis_client import get_redis
 from app.database import SessionLocal
 from app.models.license import License, LicenseStatus
-from app.core.redis_client import get_redis
-from app.core.audit import log_audit
-from app.core.constants import OFFLINE_GRACE_DAYS, FINGERPRINT_MATCH_THRESHOLD
+from app.services.license_authority_client import ping_license_authority, verify_license_remote
 from app.utils.circuit_breaker import CircuitBreaker
-
 
 # ─── Machine Fingerprinting (8 components + 75% tolerance) ─
 
@@ -411,8 +410,8 @@ def match_fingerprint(stored_hash: str, threshold: float = FINGERPRINT_MATCH_THR
 
 # ─── RSA Key Management ───────────────────────────────────
 
-from app.licensing.public_key import get_license_public_key
 from app.licensing.private_key import get_license_private_key
+from app.licensing.public_key import get_license_public_key
 
 LIC_FILE_PATHS = {
     "Linux": "/etc/zenova/license.lic",
@@ -440,7 +439,7 @@ def create_license_file(
         "school_name": school_name,
         "machine_fingerprint": machine_fingerprint,
         "valid_until": valid_until,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
     }
     payload_json = json.dumps(payload, separators=(",", ":"))
 
@@ -462,7 +461,7 @@ def create_license_file(
     ).decode()
 
 
-def write_lic_file(license_b64: str, path: Optional[str] = None) -> str:
+def write_lic_file(license_b64: str, path: str | None = None) -> str:
     """Write .lic file to the standard OS path (or custom path)."""
     dest = path or get_lic_file_path()
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -471,7 +470,7 @@ def write_lic_file(license_b64: str, path: Optional[str] = None) -> str:
     return dest
 
 
-def read_lic_file(path: Optional[str] = None) -> Optional[str]:
+def read_lic_file(path: str | None = None) -> str | None:
     """Read .lic file from the standard OS path (or custom path)."""
     lic_path = path or get_lic_file_path()
     if not os.path.exists(lic_path):
@@ -481,9 +480,9 @@ def read_lic_file(path: Optional[str] = None) -> Optional[str]:
 
 
 def verify_license_file(
-    license_b64: Optional[str] = None,
-    public_key_pem: Optional[bytes] = None,
-) -> Optional[dict]:
+    license_b64: str | None = None,
+    public_key_pem: bytes | None = None,
+) -> dict | None:
     if license_b64 is None:
         license_b64 = read_lic_file()
         if license_b64 is None:
@@ -521,20 +520,18 @@ _license_server_breaker = CircuitBreaker("license_server", failure_threshold=3, 
 
 
 def _can_reach_license_server() -> bool:
-    """Check if Super Admin license server is reachable."""
+    """Check if the configured license authority is reachable.
+
+    Delegates to the shared client: both authority implementations (a standalone
+    license server and an org-mode ZENOVA server) answer
+    `/api/v1/license/ping`.
+    """
 
     def _ping():
-        import httpx
-        from app.config import settings
-        resp = httpx.get(
-            f"{settings.license_server_url}/api/v1/license/ping",
-            timeout=5,
-        )
-        if resp.status_code != 200:
-            raise ConnectionError(f"License server ping returned {resp.status_code}")
+        if not ping_license_authority(timeout=5):
+            raise ConnectionError("License authority ping failed")
         return True
 
-    import httpx
     try:
         return _license_server_breaker.call(_ping)
     except Exception:
@@ -543,28 +540,35 @@ def _can_reach_license_server() -> bool:
 
 def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = None,
                            environment: str | None = None) -> dict:
-    """Verify license against cloud license server."""
+    """Verify license against cloud license server.
+
+    Distinguishes transport failures from policy rejections: when the server
+    responds 200 with valid=False, that's an authoritative decision and the
+    result carries ``policy_rejected=True`` (H1) so the caller never applies
+    offline grace to suspended/revoked/expired licenses."""
 
     def _verify():
-        import httpx
-        from app.config import settings
-        payload = {
-            "key": key,
-            "machine_fingerprint": fingerprint,
-            "tpm_sealed": tpm_sealed,
-            "environment": environment or get_active_environment(),
-        }
-        resp = httpx.post(
-            f"{settings.license_server_url}/api/v1/license/school-verify",
-            json=payload,
-            timeout=10,
+        # One client resolves the authority contracts (canonical school-verify
+        # first), so a deployment pointed at the wrong component reports a
+        # missing contract instead of silently running on offline grace.
+        result = verify_license_remote(
+            license_key=key,
+            machine_fingerprint=fingerprint,
+            tpm_sealed=tpm_sealed,
+            environment=environment or get_active_environment(),
         )
-        if resp.status_code == 200:
-            return resp.json()
-        raise ConnectionError(f"Cloud server returned {resp.status_code}")
+        if result is None:
+            raise ConnectionError("No license authority contract reachable")
+        return result
 
     try:
-        return _license_server_breaker.call(_verify)
+        result = _license_server_breaker.call(_verify)
+        # H1: a 200 response with valid=false is an AUTHORITATIVE policy
+        # decision (suspended/revoked/expired/unknown key), not a transport
+        # failure — mark it so the caller never applies offline grace.
+        if isinstance(result, dict) and result.get("valid") is False:
+            result["policy_rejected"] = True
+        return result
     except Exception as e:
         return {"valid": False, "message": str(e)}
 
@@ -584,8 +588,32 @@ def validate_license_at_startup(db: Session) -> dict:
             "message": "No active license found",
         }
 
-    # Check expiry
-    if license_record.valid_until and license_record.valid_until < datetime.now(timezone.utc):
+    # Check expiry (DB may store naive UTC datetimes — normalize before comparing)
+    from app.core.timeutils import is_past
+
+    # H1: durable org-issued suspend directive (heartbeat control) — checked
+    # before ANY validity path so a suspended license stays suspended past the
+    # Redis TTL. Released on the next successful heartbeat that no longer carries
+    # a suspend directive (see heartbeat_service.clear_remote_suspend).
+    try:
+        from app.models.server import ServerIdentity
+        identity = db.query(ServerIdentity).first()
+        # isinstance guard: test doubles return MagicMock identities whose
+        # truthy attributes would otherwise fail-closed spuriously.
+        if isinstance(identity, ServerIdentity) and identity.remote_suspend:
+            return {
+                "valid": False,
+                "policy_rejected": True,
+                "restrict_nfc": True,
+                "restrict_qr": True,
+                "restrict_import": True,
+                "restrict_id_card": True,
+                "message": identity.remote_suspend_message or "License suspended by ZENOVA",
+            }
+    except Exception:
+        logger.warning("remote_suspend check skipped (server_identities unavailable)", exc_info=True)
+
+    if is_past(license_record.valid_until):
         license_record.status = LicenseStatus.EXPIRED
         db.commit()
         return {
@@ -600,7 +628,7 @@ def validate_license_at_startup(db: Session) -> dict:
     # TPM-enhanced verification — if TPM sealed data exists, unseal and verify
     if license_record.tpm_sealed_data:
         try:
-            from app.services.tpm_service import unseal_license_data, is_tpm_available
+            from app.services.tpm_service import is_tpm_available, unseal_license_data
             if is_tpm_available():
                 unsealed = unseal_license_data(license_record.tpm_sealed_data)
                 if not unsealed:
@@ -637,6 +665,10 @@ def validate_license_at_startup(db: Session) -> dict:
                     db, license_record, license_record.hardware_id,
                     match_count, total,
                 )
+                # M9: fail-closed for BOTH review flavors — license-gated
+                    # features stay locked until a Super Admin explicitly approves
+                    # the rebind. (The old "open during review + 24h auto-approve"
+                    # flow let an attacker unlock NFC/QR/import by just waiting.)
                 if license_record.status == LicenseStatus.DEVICE_LOCKED:
                     return {
                         "valid": False,
@@ -649,12 +681,16 @@ def validate_license_at_startup(db: Session) -> dict:
                     }
                 return {
                     "valid": False,
-                    "restrict_nfc": False,
-                    "restrict_qr": False,
-                    "restrict_import": False,
-                    "restrict_id_card": False,
+                    # M9: fail-closed during review — license-gated features stay
+                    # locked until a Super Admin explicitly approves the rebind.
+                    # (Old flow: open during review + 24h auto-approve = attacker
+                    # unlocks NFC/QR/import by just waiting out the clock.)
+                    "restrict_nfc": True,
+                    "restrict_qr": True,
+                    "restrict_import": True,
+                    "restrict_id_card": True,
                     "device_change_request_id": change_req.id,
-                    "message": f"Hardware changed — {match_count}/{total} components matched. License in review mode (read-only, 24h auto-approve).",
+                    "message": f"Hardware changed — {match_count}/{total} components matched. License under review; license-gated features locked pending Super Admin approval.",
                 }
         else:
             current = get_machine_fingerprint()
@@ -687,7 +723,7 @@ def validate_license_at_startup(db: Session) -> dict:
         if cloud_result.get("valid"):
             # Reset offline grace period on successful cloud check
             license_record.offline_grace_start = None
-            license_record.last_online_validation = datetime.now(timezone.utc)
+            license_record.last_online_validation = datetime.now(UTC)
             db.commit()
             return {
                 "valid": True,
@@ -697,17 +733,29 @@ def validate_license_at_startup(db: Session) -> dict:
                 "restrict_id_card": False,
                 "message": "License is valid (cloud verified)",
             }
-        # Cloud says invalid — check if we're in offline grace (environment-aware)
+        # H1: a POLICY rejection (suspended/revoked/expired/not found) must never
+        # enter the offline-grace path — only TRANSPORT failures may. The cloud
+        # server sets `policy_rejected=True` in SchoolVerifyResponse responses.
+        if cloud_result.get("policy_rejected"):
+            return {
+                "valid": False,
+                "restrict_nfc": True,
+                "restrict_qr": True,
+                "restrict_import": True,
+                "restrict_id_card": True,
+                "message": f"License rejected by license server: {cloud_result.get('message', 'unknown error')}",
+            }
+        # Transport failure — check if we're in offline grace (environment-aware)
         if license_record.last_online_validation:
             env = license_record.runtime_environment or get_active_environment()
             max_grace = get_environment_grace_days(env)
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             if license_record.offline_grace_start is None:
                 license_record.offline_grace_start = now
                 db.commit()
             grace_start = license_record.offline_grace_start
-            if grace_start.tzinfo is None:
-                grace_start = grace_start.replace(tzinfo=timezone.utc)
+            from app.core.timeutils import as_utc
+            grace_start = as_utc(grace_start)
             grace_days = (now - grace_start).days
             if grace_days <= max_grace:
                 return {
@@ -730,14 +778,14 @@ def validate_license_at_startup(db: Session) -> dict:
     # Offline mode — check grace period (environment-aware)
     env = license_record.runtime_environment or get_active_environment()
     max_grace = get_environment_grace_days(env)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if license_record.offline_grace_start is None:
         license_record.offline_grace_start = now
         db.commit()
 
     grace_start = license_record.offline_grace_start
-    if grace_start.tzinfo is None:
-        grace_start = grace_start.replace(tzinfo=timezone.utc)
+    from app.core.timeutils import as_utc
+    grace_start = as_utc(grace_start)
     grace_days = (now - grace_start).days
     if grace_days > max_grace:
         return {

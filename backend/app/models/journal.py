@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone, date
-from sqlalchemy import Column, String, Text, DateTime, Date, ForeignKey, DECIMAL, Boolean
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Boolean, Column, Date, DateTime, ForeignKey, String, Text
+
 from app.database import Base
 
 
@@ -16,7 +18,7 @@ class JournalEntry(Base):
     is_reversed = Column(Boolean, default=False)
     reversed_entry_id = Column(String(36), ForeignKey("journal_entries.id"), nullable=True)
     approved_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 

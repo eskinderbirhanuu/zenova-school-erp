@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -17,4 +19,4 @@ class SchoolTransaction(Base):
     transaction_reference = Column(String(255), nullable=True)
     payment_date = Column(DateTime, nullable=False)
     deleted_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))

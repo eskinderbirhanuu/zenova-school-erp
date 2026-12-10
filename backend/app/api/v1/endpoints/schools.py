@@ -1,16 +1,18 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+
+from app.api.v1.deps import get_current_user, get_include_deleted
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.school import School
 from app.models.branch import Branch
 from app.models.heartbeat import SchoolHeartbeat
-from app.models.license import License, LicenseStatus
-from datetime import datetime, timezone, timedelta
+from app.models.license import License
+from app.models.school import School
+from app.models.user import User
 
 router = APIRouter(tags=["schools"])
 
@@ -43,7 +45,7 @@ def _school_to_dict(school: School, branch_count: int, last_heartbeat: dict | No
             received_at = datetime.fromisoformat(received_at.replace("Z", "+00:00"))
         elif isinstance(received_at, datetime):
             pass
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         offline_for = None
         if received_at:
             offline_for = int((now - received_at).total_seconds() / 3600)
@@ -74,10 +76,13 @@ def schools_overview(
     limit: int = Query(200, ge=1, le=500),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
     if not current_user.is_superuser:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Super admin only")
-    q = db.query(School).execution_options(include_deleted=True)
+    q = db.query(School)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
     if search:
         s = f"%{search}%"
         q = q.filter(School.name.ilike(s) | School.code.ilike(s))
@@ -183,10 +188,13 @@ def list_schools(
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
     if not current_user.is_superuser:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Super admin only")
-    q = db.query(School).execution_options(include_deleted=True)
+    q = db.query(School)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
     if search:
         s = f"%{search}%"
         q = q.filter(School.name.ilike(s) | School.code.ilike(s))
@@ -212,11 +220,18 @@ def get_school(
     school_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    include_deleted: bool = Depends(get_include_deleted),
 ):
     if not current_user.is_superuser:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Super admin only")
-    school = db.query(School).filter(School.id == school_id).execution_options(include_deleted=True).first()
+    q = db.query(School).filter(School.id == school_id)
+    if include_deleted:
+        q = q.execution_options(include_deleted=True)
+    school = q.first()
     if not school:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
-    branch_count = db.query(Branch).filter(Branch.school_id == school.id).execution_options(include_deleted=True).count()
+    branch_q = db.query(Branch).filter(Branch.school_id == school.id)
+    if include_deleted:
+        branch_q = branch_q.execution_options(include_deleted=True)
+    branch_count = branch_q.count()
     return _school_to_dict(school, branch_count)

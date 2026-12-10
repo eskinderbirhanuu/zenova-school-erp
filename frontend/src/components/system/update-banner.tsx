@@ -1,0 +1,68 @@
+"use client"
+
+import { ArrowUpCircle, Info } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+import { useUpdateStatus } from "@/hooks/queries"
+
+/**
+ * Deployment freshness notice for school admins.
+ *
+ * The school asks its Control Center which release is current; installing is
+ * still an operator action (backup, migrate, health check, roll back on
+ * failure), so this only ever informs. It renders nothing in the normal case —
+ * when there is no Control Center, or the school is already on the latest
+ * release — so it cannot become noise on a settings page.
+ */
+export function UpdateBanner() {
+  const { data, isError } = useUpdateStatus()
+
+  if (isError || !data) return null
+
+  if (!data.update_available) {
+    // Silence is the expected default; only surface a *problem* to report.
+    if (data.configured === false) return null
+    if (data.message && data.message.toLowerCase().includes("unreachable")) {
+      return (
+        <Card className="border-dashed">
+          <CardContent className="flex items-start gap-3 pt-6 text-sm text-muted-foreground">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Could not check for updates: {data.message}. Your school keeps running on{" "}
+              <span className="font-mono">{data.current_version}</span>.
+            </span>
+          </CardContent>
+        </Card>
+      )
+    }
+    return null
+  }
+
+  return (
+    <Card className="border-2 border-dashed border-amber-500/40 bg-amber-500/5">
+      <CardContent className="flex flex-col gap-2 pt-6">
+        <div className="flex items-start gap-3">
+          <ArrowUpCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+          <div className="flex-1 space-y-1">
+            <p className="text-sm font-medium">
+              ZENOVA {data.latest_version} is available
+              {data.is_mandatory ? " — required" : ""}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              This server runs <span className="font-mono">{data.current_version}</span>. Updates are
+              installed by your IT operator: back up the database, run migrations, deploy, then verify
+              the health checks — with a rollback if anything fails.
+            </p>
+            {data.changelog ? (
+              <p className="whitespace-pre-line text-sm text-muted-foreground">{data.changelog}</p>
+            ) : null}
+            {data.file_size ? (
+              <p className="text-xs text-muted-foreground">
+                Package size: {(data.file_size / (1024 * 1024)).toFixed(1)} MB
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

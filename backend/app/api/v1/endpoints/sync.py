@@ -1,18 +1,20 @@
-import hmac
 import hashlib
 import json
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
-from app.models.sync_queue import SyncQueue, SyncStatus
-from app.services import sync_service
-from app.core.server_identity import get_server_identity
 from app.config import settings
+from app.core.permissions import Permission, require_permission
+from app.core.server_identity import get_server_identity
+from app.database import get_db
+from app.models.sync_queue import SyncQueue, SyncStatus
+from app.models.user import User
+from app.services import sync_service
+from app.services.sync_signature import verify_sync_signature
 
 router = APIRouter(tags=["sync"])
 
@@ -93,7 +95,7 @@ def purge_old_sync(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.SETTINGS_MANAGE),
 ):
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    cutoff = datetime.now(UTC) - timedelta(days=days)
     q = db.query(SyncQueue).filter(
         SyncQueue.synced_at.isnot(None),
         SyncQueue.synced_at < cutoff,
@@ -108,17 +110,19 @@ def purge_old_sync(
 
 
 def _verify_sync_signature(payload: dict, signature: str, secret: str, server_id: str, sync_ts: str) -> bool:
-    body_str = json.dumps(payload, sort_keys=True, default=str)
-    body_hash = hashlib.sha256(body_str.encode()).hexdigest()
-    # New format: {server_id}.{ts}.{body_hash}
-    msg_new = f"{server_id}.{sync_ts}.{body_hash}".encode()
-    expected_new = hmac.new(secret.encode(), msg_new, hashlib.sha256).hexdigest()
-    if hmac.compare_digest(expected_new, signature):
-        return True
-    # Fallback to old format for backward compatibility: {server_id}.{ts}
-    msg_old = f"{server_id}.{sync_ts}".encode()
-    expected_old = hmac.new(secret.encode(), msg_old, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected_old, signature)
+    """HMAC over `<server_id>.<ts>.<sha256(canonical_body)>` — body-bound (H4).
+
+    Delegates to `services.sync_signature` so this side and the sender can never
+    drift apart again: the legacy `<server_id>.<ts>` format (no body hash, allows
+    post-signing payload tampering) was removed, and every sender must sign the
+    payload it actually ships."""
+    return verify_sync_signature(
+        secret=secret,
+        server_id=server_id,
+        sync_ts=sync_ts,
+        payload=payload,
+        signature=signature,
+    )
 
 
 @router.post("/sync/receive")
@@ -130,9 +134,19 @@ def receive_sync(
     db: Session = Depends(get_db),
 ):
     identity = get_server_identity() or {}
-    secret = identity.get("sync_secret")
+    # SYNC_SECRET (settings.sync_secret) is authoritative so both peers sign and
+    # verify with the same value; the per-server value in server_id.json is a
+    # fallback for deployments that predate it. No secret at all means the
+    # payload cannot be authenticated — refuse it instead of trusting the body.
+    secret = sync_service.resolve_sync_secret(identity)
     if not secret:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="Sync not configured")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Sync not configured: set SYNC_SECRET to the same value on both "
+                "servers (see docs/REMOTE_CONTROL.md) before enabling sync."
+            ),
+        )
 
     # ── Sender binding validation (SYNC-002) ─────────────────────────
     # Verify the sender server_id is registered and bound to a school.

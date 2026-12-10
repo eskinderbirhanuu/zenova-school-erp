@@ -4,38 +4,55 @@ Offline-safe enterprise password recovery with hierarchy-based approval chain.
 Supports future Email, SMS, and 2FA providers via Protocol interfaces.
 """
 import logging
-from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from datetime import UTC, datetime, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.api.v1.deps import get_current_user, get_client_ip, get_user_agent
+
+from app.api.v1.deps import get_client_ip, get_current_user, get_user_agent
 from app.core.permissions import Permission, has_permission
+from app.database import get_db
 from app.models.user import User
 from app.schemas.password_recovery import (
-    InitiateOfflineRecoveryRequest,
-    InitiateOfflineRecoveryResponse,
+    ApplyRecoveryRequest,
+    ApplyRecoveryResponse,
     ApproveRecoveryRequest,
+    EmergencyApplyRequest,
+    EmergencyApplyResponse,
+    GenerateEmergencyTokenRequest,
+    GenerateEmergencyTokenResponse,
+    GenerateRecoveryCodesResponse,
     GenerateTempPasswordRequest,
     GenerateTempPasswordResponse,
-    GenerateRecoveryCodesRequest,
-    GenerateRecoveryCodesResponse,
+    InitiateOfflineRecoveryRequest,
+    InitiateOfflineRecoveryResponse,
+    ListAuditResponse,
     ListRecoveryCodesResponse,
     RecoveryCodeItem,
     VerifyRecoveryCodeRequest,
     VerifyRecoveryCodeResponse,
-    ApplyRecoveryRequest,
-    ApplyRecoveryResponse,
-    GenerateEmergencyTokenRequest,
-    GenerateEmergencyTokenResponse,
-    EmergencyApplyRequest,
-    EmergencyApplyResponse,
-    ListAuditResponse,
-    PasswordAuditEntry,
 )
 from app.services import password_recovery_service as prs
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["password-recovery"])
+
+
+@router.get("/auth/recovery/codes", response_model=ListRecoveryCodesResponse)
+def list_codes(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List the authenticated user's recovery codes (masked — prefix + usage state).
+
+    Plaintext codes are only ever shown once at generation time
+    (``POST /auth/recovery/codes/generate``); this endpoint gives the user
+    a way to review how many unused codes remain.
+    """
+    items = prs.list_recovery_codes(db, current_user)
+    return ListRecoveryCodesResponse(
+        codes=[RecoveryCodeItem(**item) for item in items]
+    )
 
 
 @router.post("/auth/recovery/initiate", response_model=InitiateOfflineRecoveryResponse)
@@ -192,7 +209,7 @@ def generate_emergency_token(
         raise HTTPException(status_code=403, detail="Only Super Admin can generate emergency tokens")
 
     token = prs.generate_emergency_token(data.target_user_id, ttl_seconds=data.ttl_seconds)
-    expires_at = datetime.now(timezone.utc) + timedelta(seconds=data.ttl_seconds)
+    expires_at = datetime.now(UTC) + timedelta(seconds=data.ttl_seconds)
 
     return GenerateEmergencyTokenResponse(
         token=token,

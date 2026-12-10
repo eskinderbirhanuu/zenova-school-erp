@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.models import School, SchoolLicense, LicenseStatus
 from app.services.school_service import get_school_stats, count_schools
+from app.services.license_service import get_license_audit
 from app.api.v1.endpoints.auth import get_current_admin
 
 router = APIRouter()
@@ -23,6 +24,32 @@ def admin_dashboard(db: Session = Depends(get_db), admin: str = Depends(get_curr
         "schools": stats,
         "licenses": dict(license_stats),
         "total_licenses": sum(license_stats.values()),
+    }
+
+
+@router.get("/audit")
+def license_audit(
+    key: str = "", limit: int = 100, offset: int = 0,
+    db: Session = Depends(get_db), admin: str = Depends(get_current_admin),
+):
+    """License lifecycle audit history (state transitions), newest first."""
+    events = get_license_audit(db, key=key or None, limit=limit, offset=offset)
+    return {
+        "events": [
+            {
+                "id": e.id,
+                "license_key": e.license_key,
+                "license_id": e.license_id,
+                "action": e.action,
+                "previous_status": e.previous_status,
+                "new_status": e.new_status,
+                "actor": e.actor,
+                "detail": e.detail,
+                "created_at": e.created_at.isoformat() if e.created_at else None,
+            }
+            for e in events
+        ],
+        "total": len(events),
     }
 
 

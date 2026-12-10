@@ -10,8 +10,7 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useMe, useParents } from "@/hooks/queries"
-import { parentService } from "@/services/api"
+import { useParentPortalProfile, useUpdateParentPortalProfile } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import {
   User,
@@ -34,8 +33,8 @@ interface ParentProfile {
 }
 
 export default function ParentProfile() {
-  const { data: meData, isLoading: meLoading } = useMe()
-  const { data: parentsData, isLoading: parentsLoading } = useParents()
+  const { data, isLoading, error } = useParentPortalProfile()
+  const updateProfile = useUpdateParentPortalProfile()
   const [profile, setProfile] = useState<ParentProfile | null>(null)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -49,18 +48,13 @@ export default function ParentProfile() {
     relationship: "",
   })
 
-  const loading = meLoading || parentsLoading
+  const loading = isLoading
 
   useEffect(() => {
-    if (meData && parentsData && !profile) {
-      const parentArr = Array.isArray(parentsData) ? parentsData : []
-      const parent = parentArr.find((p: any) => p.email === meData.email) || {
-        ...meData,
-        id: meData.id,
-      }
+    if (data && !profile) {
+      const p = data as Record<string, string>
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setProfile(parent as ParentProfile)
-      const p = parent as any
+      setProfile(p as unknown as ParentProfile)
       setForm({
         first_name: p.first_name || "",
         last_name: p.last_name || "",
@@ -71,13 +65,17 @@ export default function ParentProfile() {
         relationship: p.relationship || "",
       })
     }
-  }, [meData, parentsData, profile])
+  }, [data, profile])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
     try {
-      await parentService.update(profile!.id, form)
+      await updateProfile.mutateAsync({
+        phone: form.phone,
+        address: form.address,
+        occupation: form.occupation,
+      })
       toast({ title: "Profile updated" })
       setEditing(false)
     } catch {
@@ -105,7 +103,11 @@ export default function ParentProfile() {
         <Card>
           <CardContent className="flex flex-col items-center py-12">
             <User className="h-10 w-10 text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">Could not load profile</p>
+            <p className="text-muted-foreground">
+              {error
+                ? "Your account is not linked to a parent profile. Please contact the school registrar."
+                : "Could not load profile"}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -166,54 +168,59 @@ export default function ParentProfile() {
                 <form onSubmit={handleSave} className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">First Name</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-first-name">First Name</label>
+                      <Input id="parent-profile-first-name"
                         value={form.first_name}
                         onChange={(e) => setForm({ ...form, first_name: e.target.value })}
+                        disabled
                         required
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Last Name</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-last-name">Last Name</label>
+                      <Input id="parent-profile-last-name"
                         value={form.last_name}
                         onChange={(e) => setForm({ ...form, last_name: e.target.value })}
+                        disabled
                         required
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Email</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-email">Email</label>
+                      <Input id="parent-profile-email"
                         type="email"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        disabled
                         required
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Phone</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-phone">Phone</label>
+                      <Input id="parent-profile-phone"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Occupation</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-occupation">Occupation</label>
+                      <Input id="parent-profile-occupation"
                         value={form.occupation}
                         onChange={(e) => setForm({ ...form, occupation: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium">Relationship</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-relationship">Relationship</label>
+                      <Input id="parent-profile-relationship"
                         value={form.relationship}
                         onChange={(e) => setForm({ ...form, relationship: e.target.value })}
+                        disabled
                       />
+                      <p className="text-xs text-muted-foreground">Contact the school office to change name, email or relationship.</p>
                     </div>
                     <div className="flex flex-col gap-1.5 md:col-span-2">
-                      <label className="text-sm font-medium">Address</label>
-                      <Input
+                      <label className="text-sm font-medium" htmlFor="parent-profile-address">Address</label>
+                      <Input id="parent-profile-address"
                         value={form.address}
                         onChange={(e) => setForm({ ...form, address: e.target.value })}
                       />

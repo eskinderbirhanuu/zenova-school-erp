@@ -1,6 +1,21 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
-  }
+    "strict": true,
+    // The unit tests run on Node's built-in test runner with native TypeScript
+    // type stripping, and Node ESM requires explicit file extensions in
+    // relative specifiers. Safe here because we only ever type check (`--noEmit`)
+    // and the test files are never part of the Metro bundle (index.ts does not
+    // import them).
+    "allowImportingTsExtensions": true
+  },
+  // Node-only test files are type checked separately (see tsconfig.tests.json)
+  // so the app's type environment never pulls in Node's globals.
+  "exclude": [
+    "node_modules",
+    "android",
+    "dist",
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
 }

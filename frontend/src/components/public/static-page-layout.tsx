@@ -12,7 +12,7 @@ export function StaticPageLayout({ title, children }: StaticPageLayoutProps) {
   return (
     <div className="min-h-screen" style={{ background: "#05080F", color: "#F3F6FB", fontFamily: "Inter, sans-serif" }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+        /* Fonts self-hosted via next/font in the root layout — no external request. */
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { margin: 0; }
         .sp-wrap { max-width: 780px; margin: 0 auto; padding: 0 24px; }

@@ -2,16 +2,15 @@
 
 Uses TestClient with dependency overrides (no real DB).
 """
-from unittest.mock import MagicMock, PropertyMock, patch
-from datetime import datetime, timezone
+from unittest.mock import MagicMock, patch
+
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import pytest
 
+from app.core.auth_deps import get_current_user
+from app.core.pagination import build_paginated_response, paginate
 from app.database import get_db
-from app.core.auth_deps import get_current_user, require_licensed_feature
-from app.core.pagination import paginate, build_paginated_response
-
 
 PASS = "strongpass123"
 
@@ -58,11 +57,14 @@ def license_patch():
 
 @pytest.fixture
 def auth_client():
-    from app.api.v1.endpoints.auth import router, LOGIN_RATE_LIMIT
+    from app.api.v1.endpoints.auth import LOGIN_RATE_LIMIT, MFA_LOGIN_RATE_LIMIT, router
     app = FastAPI()
     app.include_router(router, prefix="/api/v1/auth", tags=["auth"])
     app.dependency_overrides[get_db] = lambda: make_mock_db()
     app.dependency_overrides[LOGIN_RATE_LIMIT] = lambda: "127.0.0.1"
+    # MFA bootstrap endpoints now enforce the MFA login limiter (H2) — override
+    # it the same way so the limiter's Redis path doesn't 503 in TestClient.
+    app.dependency_overrides[MFA_LOGIN_RATE_LIMIT] = lambda: "127.0.0.1"
     return TestClient(app)
 
 

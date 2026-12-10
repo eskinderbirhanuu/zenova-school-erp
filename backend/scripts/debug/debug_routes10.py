@@ -1,4 +1,5 @@
 from app.main import app
+
 for r in app.routes:
     tn = type(r).__name__
     path = getattr(r, 'path', '?')

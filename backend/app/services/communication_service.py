@@ -1,9 +1,13 @@
-from sqlalchemy.orm import Session
-from app.core.exceptions import NotFoundException
-from app.models.communication import Announcement, Notification, Message
-from app.models.user import User
-from app.core.audit import log_audit
 import logging
+from datetime import UTC
+
+from sqlalchemy.orm import Session
+
+from app.core.audit import log_audit
+from app.core.exceptions import NotFoundException
+from app.models.communication import Announcement, Message, Notification
+from app.models.user import User
+
 logger = logging.getLogger(__name__)
 
 
@@ -49,8 +53,9 @@ def send_notification(db: Session, user_id: str, title: str, message: str = None
                      reference_id=reference_id, school_id=school_id)
     db.add(n); db.commit(); db.refresh(n)
     try:
-        from app.services.notification_manager import notification_manager
         import asyncio
+
+        from app.services.notification_manager import notification_manager
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
@@ -114,7 +119,7 @@ def mark_message_read(db: Session, message_id: str, user_id: str):
     if not m:
         raise NotFoundException("Message not found")
     m.is_read = True
-    from datetime import datetime, timezone
-    m.read_at = datetime.now(timezone.utc)
+    from datetime import datetime
+    m.read_at = datetime.now(UTC)
     db.commit()
     return m

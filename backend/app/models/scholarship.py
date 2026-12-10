@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import Column, String, DECIMAL, DateTime, ForeignKey
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -14,5 +16,5 @@ class Scholarship(Base):
     value = Column(DECIMAL(15, 2), nullable=False)
     academic_year_id = Column(String(36), ForeignKey("academic_years.id"), nullable=False)
     approved_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useApiQuery, useApiMutation, unwrapPaginated } from "./use-api"
+import { useRef } from "react"
+import { useApiQuery, useApiMutation, unwrapPaginated, retryUnlessClientError } from "./use-api"
 import type {
   Student, Parent, Teacher, Staff,
-  Class, Section, Subject, AcademicYear, Semester, Exam, ExamResult, TimetableEntry,
+  Class, Section, Subject, AcademicYear, Semester, Exam, ExamType, ExamResult, TimetableEntry,
   Branch, DashboardOverview, DashboardTrends,
   Account, Invoice, Payment, FeeType, FeeStructure, Budget, JournalEntry,
   Contract, LeaveRequest, Attendance,
   InventoryCategory, InventoryItem, StockMovement, Supplier,
+  PurchaseOrder, PurchaseOrderCreateInput, PurchaseOrderSupplierStats, ReorderSuggestionGroup, ApAgingResponse, ProcurementDashboard, SupplierStatement,
   Book, Borrowing, CafeteriaProduct, CafeteriaOrder,
   License, AuditLog,
   PrintRequest,
@@ -16,13 +18,14 @@ import type {
 import api, {
   studentService, parentService, teacherService, staffService,
   academicService, branchService,
-  financeService, hrService, inventoryService,
+  financeService, hrService, inventoryService, procurementService,
   qrService, nfcV2Service, cardDesignService,
   corporateService, licenseService, libraryService, cafeteriaService,
   deviceReviewService, auditService, notificationService, dashboardService,
   studentPortalService, platformService, announcementService, setupService, authService,
-  setupWizardService, schoolService, telegramService,
+  setupWizardService, schoolService, telegramService, systemService,
 } from "@/services/api"
+import type { UpdateStatus } from "@/services/api"
 
 // ─── Auth ───────────────────────────────────────────────
 
@@ -225,10 +228,27 @@ export function useCreateExam() {
   return useApiMutation((data: Partial<Exam>) => academicService.exams.create(data), { invalidate: [["exams"]] })
 }
 
+/** Exam types ("Mid-Term", "Final", ...) — GET /exam-types is paginated; unwrap items. */
+export function useExamTypes() {
+  return useApiQuery<ExamType[]>(["exam-types"], () =>
+    academicService.examTypes.list().then((res) => res.data.items),
+  )
+}
+
 // ─── Academic: Exam Results ─────────────────────────────
 
 export function useExamResults(params?: Record<string, unknown>) {
   return useApiQuery<ExamResult[]>(["exam-results", params], () => academicService.examResults.list(params))
+}
+
+/** Exam results across exams with display names (exam/subject/student).
+ *  ``GET /exam-results`` requires no exam_id since §10.31; without params the
+ *  newest results are returned, scoped server-side for parent/student. */
+export function useRecentExamResults(limit = 200) {
+  return useApiQuery<ExamResult[]>(
+    ["exam-results", "recent", limit],
+    () => academicService.examResults.list({ limit }),
+  )
 }
 
 export function useCreateExamResult() {
@@ -376,10 +396,25 @@ export function useReverseJournalEntry() {
   return useApiMutation(({ id, reason }: { id: string; reason: string }) => financeService.journalEntries.reverse(id, reason), { invalidate: [["journal-entries"]] })
 }
 
+/** Unapproved, non-reversed entries awaiting finance review (auto-posted receipt JEs included). */
+export function usePendingApprovalJournals(params?: Record<string, unknown>) {
+  return useApiQuery<JournalEntry[]>(["journal-entries", "pending-approval", params], () => financeService.journalEntries.pendingApproval(params))
+}
+
+export function useApproveJournalEntry() {
+  return useApiMutation((id: string) => financeService.journalEntries.approve(id), {
+    invalidate: [["journal-entries"], ["procurement", "purchase-orders"]],
+  })
+}
+
 // ─── Finance: Trial Balance ─────────────────────────────
 
 export function useTrialBalance() {
   return useApiQuery<{ total_debit: number; total_credit: number; rows: unknown[] }>(["trial-balance"], () => financeService.trialBalance())
+}
+
+export function useInvoiceAging() {
+  return useApiQuery<{ buckets: Record<string, number>; total_overdue: number }>(["invoice-aging"], () => financeService.invoiceAging())
 }
 
 // ─── HR: Contracts ──────────────────────────────────────
@@ -483,6 +518,116 @@ export function useCreateSupplier() {
   return useApiMutation((data: Partial<Supplier>) => inventoryService.suppliers.create(data), { invalidate: [["inventory", "suppliers"]] })
 }
 
+// ─── Procurement: Purchase Orders ───────────────────────
+
+export function usePurchaseOrders(params?: Record<string, unknown>) {
+  return useApiQuery<PurchaseOrder[]>(["procurement", "purchase-orders", params], async () => {
+    const res = await procurementService.purchaseOrders.list(params)
+    return unwrapPaginated<PurchaseOrder>(res.data)
+  })
+}
+
+export function usePurchaseOrderStats() {
+  return useApiQuery<PurchaseOrderSupplierStats[]>(
+    ["procurement", "purchase-orders", "stats"],
+    async () => (await procurementService.purchaseOrders.stats()).data ?? [],
+  )
+}
+
+export function useReorderSuggestions() {
+  return useApiQuery<ReorderSuggestionGroup[]>(
+    ["procurement", "purchase-orders", "reorder-suggestions"],
+    async () => (await procurementService.purchaseOrders.reorderSuggestions()).data ?? [],
+  )
+}
+
+export function useApAging() {
+  return useApiQuery<ApAgingResponse>(
+    ["procurement", "purchase-orders", "ap-aging"],
+    async () => (await procurementService.purchaseOrders.apAging()).data!,
+  )
+}
+
+export function useProcurementDashboard() {
+  return useApiQuery<ProcurementDashboard>(
+    ["procurement", "purchase-orders", "dashboard"],
+    async () => (await procurementService.purchaseOrders.dashboard()).data!,
+  )
+}
+
+export function useSupplierStatement(supplierId?: string) {
+  return useApiQuery<SupplierStatement>(
+    ["procurement", "suppliers", supplierId, "statement"],
+    async () => (await procurementService.purchaseOrders.statement(supplierId!)).data!,
+    { enabled: !!supplierId },
+  )
+}
+
+export function usePaySupplier() {
+  return useApiMutation(
+    ({ supplierId, ...data }: {
+      supplierId: string
+      allocations: { purchase_order_id: string; amount: number }[]
+      payment_method: string
+      payment_date: string
+      reference?: string
+    }) => procurementService.purchaseOrders.paySupplier(supplierId, data),
+    {
+      invalidate: [
+        ["procurement", "purchase-orders"],
+        ["procurement", "purchase-orders", "ap-aging"],
+        ["procurement", "suppliers"],
+      ],
+    },
+  )
+}
+
+export function useVoidSupplierPayment() {
+  return useApiMutation(
+    ({ supplierId, paymentId, reason }: { supplierId: string; paymentId: string; reason: string }) =>
+      procurementService.purchaseOrders.voidPayment(supplierId, paymentId, reason),
+    {
+      invalidate: [
+        ["procurement", "purchase-orders"],
+        ["procurement", "purchase-orders", "ap-aging"],
+        ["procurement", "suppliers"],
+      ],
+    },
+  )
+}
+
+export function usePurchaseOrder(id?: string) {
+  return useApiQuery<PurchaseOrder>(["procurement", "purchase-orders", id], () => procurementService.purchaseOrders.get(id!), { enabled: !!id })
+}
+
+export function useCreatePurchaseOrder() {
+  return useApiMutation((data: PurchaseOrderCreateInput) => procurementService.purchaseOrders.create(data), {
+    invalidate: [["procurement", "purchase-orders"]],
+  })
+}
+
+export function usePayPurchaseOrder() {
+  return useApiMutation(
+    ({ id, ...data }: { id: string; amount: number; payment_method: string; payment_date: string; reference?: string }) =>
+      procurementService.purchaseOrders.pay(id, data),
+    { invalidate: [["procurement", "purchase-orders"], ["procurement", "purchase-orders", "ap-aging"]] },
+  )
+}
+
+export function useUpdatePurchaseOrderStatus() {
+  return useApiMutation(({ id, status }: { id: string; status: "draft" | "submitted" | "approved" | "cancelled" }) =>
+    procurementService.purchaseOrders.updateStatus(id, status),
+  { invalidate: [["procurement", "purchase-orders"]] })
+}
+
+export function useReceivePurchaseOrder() {
+  return useApiMutation(({ id, lines, notes }: { id: string; lines?: { line_id: string; quantity: number }[]; notes?: string }) =>
+    procurementService.purchaseOrders.receive(id, lines, notes),
+  { invalidate: [["procurement", "purchase-orders"], ["inventory", "items"], ["inventory", "stock-movements"]] })
+}
+
+// ─── Library: Books ─────────────────────────────────────
+
 // ─── Library: Books ─────────────────────────────────────
 
 export function useBooks(params?: Record<string, unknown>) {
@@ -506,11 +651,19 @@ export function useBorrowings(params?: Record<string, unknown>) {
 }
 
 export function useBorrowBook() {
-  return useApiMutation((data: { book_id: string; member_id: string }) => libraryService.borrowings.borrow(data), { invalidate: [["library", "borrowings", "library", "books"]] })
+  // §10.33: invalidate each key separately — the previous bundled key never matched
+  // the actual query keys, so books/borrowings lists showed stale availability.
+  return useApiMutation(
+    (data: { book_id: string; borrower_type: string; borrower_id: string; due_date: string }) =>
+      libraryService.borrowings.borrow(data),
+    { invalidate: [["library", "books"], ["library", "borrowings"]] },
+  )
 }
 
 export function useReturnBook() {
-  return useApiMutation((id: string) => libraryService.borrowings.return(id), { invalidate: [["library", "borrowings", "library", "books"]] })
+  return useApiMutation((id: string) => libraryService.borrowings.return(id), {
+    invalidate: [["library", "books"], ["library", "borrowings"], ["library", "fines"]],
+  })
 }
 
 // ─── Cafeteria ──────────────────────────────────────────
@@ -526,6 +679,10 @@ export function useCreateCafeteriaProduct() {
   return useApiMutation((data: Partial<CafeteriaProduct>) => cafeteriaService.products.create(data), { invalidate: [["cafeteria", "products"]] })
 }
 
+export function useUpdateCafeteriaProduct() {
+  return useApiMutation(({ id, ...data }: { id: string } & Partial<CafeteriaProduct>) => cafeteriaService.products.update(id, data), { invalidate: [["cafeteria", "products"]] })
+}
+
 export function useCafeteriaOrders(params?: Record<string, unknown>) {
   return useApiQuery<CafeteriaOrder[]>(["cafeteria", "orders", params], async () => {
     const res = await cafeteriaService.orders.list(params)
@@ -533,8 +690,23 @@ export function useCafeteriaOrders(params?: Record<string, unknown>) {
   })
 }
 
+/** Real, live totals for cafeteria KPI tiles (backend sends X-Total-Count). */
+export function useCafeteriaTotals() {
+  return useApiQuery<{ products: number; orders: number }>(["cafeteria", "totals"], async () => {
+    const [prod, ord] = await Promise.all([
+      cafeteriaService.products.list({ limit: 1 }),
+      cafeteriaService.orders.list({ limit: 1 }),
+    ])
+    return { products: Number(prod.headers?.["x-total-count"] ?? 0) || 0, orders: Number(ord.headers?.["x-total-count"] ?? 0) || 0 }
+  })
+}
+
 export function useCreateCafeteriaOrder() {
-  return useApiMutation((data: Partial<CafeteriaOrder>) => cafeteriaService.orders.create(data), { invalidate: [["cafeteria", "orders"]] })
+  return useApiMutation((data: Partial<CafeteriaOrder>) => cafeteriaService.orders.create(data), { invalidate: [["cafeteria", "orders"], ["cafeteria", "totals"], ["cafeteria", "products"], ["wallet"]] })
+}
+
+export function useUpdateCafeteriaOrderStatus() {
+  return useApiMutation(({ id, status }: { id: string; status: string }) => cafeteriaService.orders.updateStatus(id, status), { invalidate: [["cafeteria", "orders"]] })
 }
 
 // ─── Dashboard ──────────────────────────────────────────
@@ -663,10 +835,37 @@ export function useStudentPortalDashboard() {
   return useApiQuery<Record<string, unknown>>(["student-portal", "dashboard"], () => studentPortalService.dashboard())
 }
 
+export function useStudentPortalFinance() {
+  return useApiQuery<Record<string, unknown>>(["student-portal", "finance"], () => studentPortalService.finance())
+}
+
+export function useStudentPortalDocuments() {
+  return useApiQuery<Record<string, unknown>[]>(["student-portal", "documents"], () => studentPortalService.documents())
+}
+
 // ─── Platform ───────────────────────────────────────────
 
 export function usePlatformAdminDashboard() {
   return useApiQuery<Record<string, unknown>>(["platform", "admin", "dashboard"], () => platformService.adminDashboard())
+}
+
+export function useUpdateStatus() {
+  return useApiQuery<UpdateStatus>(["system", "update-status"], () => systemService.updateStatus(), {
+    // Deployment state changes rarely; the endpoint talks to the Control Center,
+    // so there is no value in polling it aggressively.
+    staleTime: 30 * 60 * 1000,
+    retry: false,
+  })
+}
+
+export function usePlatformHealth(refetchIntervalMs?: number) {
+  return useApiQuery<Record<string, unknown>>(["platform", "health"], () => platformService.platformHealth(), {
+    // Auto-refresh: the health endpoint is cheap (DB SELECT 1 + Redis ping +
+    // a 2s-timeout license-server probe) and a stale "critical" status on a
+    // monitoring widget is worse than a slightly chatty one. TanStack pauses
+    // the interval while the tab is hidden (refetchIntervalInBackground=false).
+    refetchInterval: refetchIntervalMs ?? 30 * 1000,
+  })
 }
 
 // ─── Device Reviews ─────────────────────────────────────
@@ -725,6 +924,17 @@ export function useParentDashboard() {
   return useApiQuery<Record<string, unknown>>(["parent", "dashboard"], () => parentService.dashboard())
 }
 
+export function useParentPortalProfile() {
+  return useApiQuery<Record<string, unknown>>(["parent", "portal-profile"], () => parentService.portalProfile())
+}
+
+export function useUpdateParentPortalProfile() {
+  return useApiMutation(
+    (data: Partial<Record<string, string>>) => parentService.updatePortalProfile(data),
+    { invalidate: [["parent", "portal-profile"], ["parent", "dashboard"]] },
+  )
+}
+
 export function useCorporateDashboard() {
   return useApiQuery<Record<string, unknown>>(["corporate", "dashboard"], () => corporateService.dashboard())
 }
@@ -772,7 +982,21 @@ export function useFinanceReports(params?: Record<string, unknown>) {
 }
 
 export function useWalletTransactions(params?: Record<string, unknown>) {
-  return useApiQuery<any[]>(["wallet", "transactions", params], () => financeService.walletTransactions.list(params))
+  return useApiQuery<any[]>(["wallet", "transactions", params], async () => {
+    const res = await financeService.walletTransactions.list(params)
+    // /wallets returns a paginated envelope — unwrap to the items array.
+    return unwrapPaginated<any>(res.data)
+  })
+}
+
+/** Ownership-scoped wallet transactions: students see their own, parents
+ *  their linked children's (GET /wallet/my/transactions — plain array).
+ *  The staff-only /wallets list 403s for PARENT/STUDENT roles. */
+export function useMyWalletTransactions(params?: Record<string, unknown>) {
+  return useApiQuery<any[]>(["wallet", "my-transactions", params], async () => {
+    const res = await financeService.myWalletTransactions.list(params)
+    return unwrapPaginated<any>(res.data)
+  })
 }
 
 export function usePerformanceReviews(params?: Record<string, unknown>) {
@@ -791,7 +1015,11 @@ export function useHrReports(params?: Record<string, unknown>) {
 }
 
 export function useInventoryAssets(params?: Record<string, unknown>) {
-  return useApiQuery<any[]>(["inventory", "assets", params], () => inventoryService.assets.list(params))
+  return useApiQuery<any[]>(["inventory", "assets", params], async () => {
+    // /inventory/assets returns a paginated envelope { items, total, ... }
+    const res = await inventoryService.assets.list(params)
+    return unwrapPaginated<any>(res.data)
+  })
 }
 
 export function useInventoryReports(params?: Record<string, unknown>) {
@@ -851,11 +1079,17 @@ export function useLibraryCategories() {
 }
 
 export function useLibraryFines(params?: Record<string, unknown>) {
-  return useApiQuery<any[]>(["library", "fines", params], () => api.get("/library/fines", { params }))
+  return useApiQuery<any[]>(["library", "fines", params], async () => {
+    // /library/fines returns a paginated envelope { items, total, ... }
+    return unwrapPaginated<any>((await api.get("/library/fines", { params })).data)
+  })
 }
 
 export function useLibraryMembers(params?: Record<string, unknown>) {
-  return useApiQuery<any[]>(["library", "members", params], () => api.get("/library/members", { params }))
+  return useApiQuery<any[]>(["library", "members", params], async () => {
+    // /library/members returns a paginated envelope { items, total, ... }
+    return unwrapPaginated<any>((await api.get("/library/members", { params })).data)
+  })
 }
 
 export function useLibraryReports() {
@@ -874,7 +1108,11 @@ export function useProcurementItems(endpoint: string) {
 }
 
 export function useStudentAssignments(params?: Record<string, unknown>) {
-  return useApiQuery<any[]>(["student", "assignments", params], () => api.get("/assignments", { params }))
+  return useApiQuery<any[]>(["student", "assignments", params], async () => {
+    // Backend returns { total, data, skip, limit } for /assignments
+    const res = await api.get<{ total: number; data: any[]; skip: number; limit: number }>("/assignments", { params })
+    return res?.data?.data ?? []
+  })
 }
 
 export function useMessages(params?: Record<string, unknown>) {
@@ -888,8 +1126,37 @@ export function useParentPaymentsDashboard() {
   return useApiQuery<any>(["parent-payments", "dashboard"], () => api.get("/parent-payments/dashboard"))
 }
 
-export function usePaymentSession(sessionId?: string) {
-  return useApiQuery<any>(["parent-payments", "session", sessionId], () => api.get(`/parent-payments/session/${sessionId}`), { enabled: !!sessionId })
+/**
+ * One payment session, for the gateway return pages.
+ *
+ * The receipt is written by the gateway webhook, so right after the redirect
+ * back the session can still be `pending`/`processing`. Poll until it settles
+ * (`completed`/`failed`/…) — bounded to 2 minutes so an abandoned tab cannot
+ * poll forever.
+ */
+export function usePaymentSession(sessionId?: string, maxPollMs = 120_000) {
+  // react-hooks/purity: `Date.now()` cannot run in the render body, so the poll
+  // window is stamped lazily on the first refetch tick (effect-owned callback)
+  // instead of at render time.
+  const startedAt = useRef<number | null>(null)
+  return useApiQuery<any>(
+    ["parent-payments", "session", sessionId],
+    () => api.get(`/parent-payments/session/${sessionId}`),
+    {
+      enabled: !!sessionId,
+      staleTime: 0,
+      // A missing/foreign session is a definitive 404 — retrying it just keeps
+      // the page in a loading state before the honest "not found" message.
+      retry: retryUnlessClientError,
+      refetchInterval: (query) => {
+        const status = String(query.state.data?.status ?? "").toLowerCase()
+        const unsettled = status === "pending" || status === "processing" || status === ""
+        if (!unsettled) return false
+        const started = (startedAt.current ??= Date.now())
+        return Date.now() - started > maxPollMs ? false : 3000
+      },
+    },
+  )
 }
 
 export function useReceipts() {

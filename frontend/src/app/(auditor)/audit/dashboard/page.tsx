@@ -5,7 +5,7 @@ import { KPICard } from "@/components/ui/kpi-card"
 import { SectionHeader } from "@/components/ui/section-header"
 import { PageHeader } from "@/components/ui/page-header"
 import { useAuditLogs } from "@/hooks/queries"
-import { ClipboardList, Shield, FileText, Search, Eye, Download, AlertTriangle, CheckCircle } from "lucide-react"
+import { ClipboardList, Shield, Search, Eye, Download, AlertTriangle, CheckCircle } from "lucide-react"
 
 import DashboardShell from "@/components/dashboard/dashboard-shell"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
@@ -16,7 +16,7 @@ import QuickActionsWidget from "@/components/dashboard/widgets/quick-actions-wid
 import ChartsGrid from "@/components/dashboard/charts-grid"
 
 interface AuditEntry {
-  action: string; user: string; resource: string; details: string; ip_address: string; created_at: string
+  action: string; table_name?: string; user_id?: string; details?: string; created_at: string
 }
 
 function badgeForAction(action: string): "success" | "warning" | "info" | "purple" {
@@ -28,8 +28,10 @@ function badgeForAction(action: string): "success" | "warning" | "info" | "purpl
 }
 
 function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return ""
+  const mins = Math.floor((Date.now() - then) / 60000)
+  if (mins < 1) return "just now"
   if (mins < 60) return `${mins} min ago`
   const hours = Math.floor(mins / 60)
   return `${hours} hour${hours > 1 ? "s" : ""} ago`
@@ -39,16 +41,21 @@ export default function AuditorDashboard() {
   const { data: rawLogs, isLoading } = useAuditLogs({ limit: 100 })
 
   const data = useMemo(() => {
-    const rawLogsData = (rawLogs as any) || {}
-    const logs: AuditEntry[] = rawLogsData.logs ?? []
+    // useAuditLogs returns a plain array (paginated unwrap); accept both shapes defensively.
+    const logs: AuditEntry[] = Array.isArray(rawLogs)
+      ? rawLogs
+      : ((rawLogs as any)?.logs ?? [])
     const actionCounts: Record<string, number> = {}
     logs.forEach((l: any) => {
+      if (!l.action) return
       const key = l.action.charAt(0).toUpperCase() + l.action.slice(1).toLowerCase()
       actionCounts[key] = (actionCounts[key] || 0) + 1
     })
     return {
-      totalLogs: rawLogsData.total ?? logs.length,
+      totalLogs: logs.length,
       securityEvents: logs.filter((l: any) => l.action === "SECURITY").length,
+      failedEvents: logs.filter((l: any) => l.action === "FAILED").length,
+      uniqueUsers: new Set(logs.map((l: any) => l.user_id).filter(Boolean)).size,
       auditTypes: Object.entries(actionCounts).map(([type, count]) => ({ type, count })),
       recent: logs.slice(0, 5),
     }
@@ -68,10 +75,10 @@ export default function AuditorDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Audit Logs" value={data?.totalLogs ?? 0} icon={ClipboardList} trend={{ value: "+12", positive: true }} /></StaggerItem>
-            <StaggerItem><KPICard title="Security Events" value={data?.securityEvents ?? 0} icon={Shield} trend={{ value: "0", positive: true }} accentColor="bg-emerald-500" /></StaggerItem>
-            <StaggerItem><KPICard title="Reports" value="0" icon={FileText} trend={{ value: "0", positive: true }} /></StaggerItem>
-            <StaggerItem><KPICard title="Compliance" value="Pending" icon={Search} trend={{ value: "On track", positive: true }} /></StaggerItem>
+            <StaggerItem><KPICard title="Audit Logs" value={data?.totalLogs ?? 0} icon={ClipboardList} /></StaggerItem>
+            <StaggerItem><KPICard title="Security Events" value={data?.securityEvents ?? 0} icon={Shield} iconColor="text-success" /></StaggerItem>
+            <StaggerItem><KPICard title="Failed Actions" value={data?.failedEvents ?? 0} icon={AlertTriangle} /></StaggerItem>
+            <StaggerItem><KPICard title="Users in Log" value={data?.uniqueUsers ?? 0} icon={Eye} /></StaggerItem>
           </div>
         </StaggerContainer>,
         <FadeInUp delay={0.2} key="section"><SectionHeader title="Audit Analytics" description="Activity distribution and trends" /></FadeInUp>,
@@ -89,9 +96,9 @@ export default function AuditorDashboard() {
             title="Recent Activity"
             description="Latest audit events"
             items={(data?.recent ?? []).map((a: any) => ({
-              label: `${a.action}${a.resource ? ` - ${a.resource}` : ""}`,
+              label: `${a.action}${a.table_name ? ` - ${a.table_name}` : ""}`,
               time: timeAgo(a.created_at),
-              detail: a.user,
+              detail: a.user_id || undefined,
               badge: { text: a.action, variant: badgeForAction(a.action) },
             }))}
             icon={AlertTriangle}

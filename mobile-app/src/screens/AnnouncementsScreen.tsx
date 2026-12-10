@@ -5,6 +5,8 @@ import { useCachedResource } from "../hooks/useCachedResource"
 import { fetchAnnouncements, type Announcement } from "../services/announcements"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { space, type as typeScale } from "../theme/tokens"
+import { createThemedStyles } from "../theme/theme"
 
 interface AnnouncementsScreenProps {
   schoolUrl: string
@@ -47,9 +49,9 @@ export default function AnnouncementsScreen({ schoolUrl, theme, onBack, onSessio
   )
 }
 
-const styles = StyleSheet.create({
-  title: { fontSize: 15, fontWeight: "800", color: colors.textPrimary },
-  content: { fontSize: 13, color: colors.textSecondary, marginTop: 6, lineHeight: 19 },
-  date: { fontSize: 11, color: colors.textSecondary, marginTop: 8 },
-  empty: { fontSize: 13, color: colors.textSecondary, paddingVertical: 6 },
+const styles = createThemedStyles({
+  title: { ...typeScale.label, fontWeight: "800", color: colors.textPrimary },
+  content: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs, lineHeight: 19 },
+  date: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 8 },
+  empty: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, paddingVertical: space.xs },
 })

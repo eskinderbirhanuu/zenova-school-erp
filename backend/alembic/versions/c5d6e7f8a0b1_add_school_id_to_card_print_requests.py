@@ -5,9 +5,9 @@ Revises: b4c5d6e7f8a0
 Create Date: 2026-07-07 06:00:00.000000
 
 """
-from alembic import op
-from sqlalchemy import Column, String, ForeignKey
+from sqlalchemy import Column, ForeignKey, String
 
+from alembic import op
 
 revision = 'c5d6e7f8a0b1'
 down_revision = 'b4c5d6e7f8a0'

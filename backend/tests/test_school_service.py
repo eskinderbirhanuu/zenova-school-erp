@@ -1,8 +1,7 @@
 """Tests for license_service — school, branch, and setup operations."""
-from unittest.mock import MagicMock, patch
-from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
+
 import pytest
-from app.models.license import License, LicenseType, LicenseStatus
 
 
 @pytest.fixture
@@ -25,8 +24,8 @@ class TestCreateSchool:
         assert db.commit.call_count >= 1
 
     def test_create_school_duplicate_code(self, db):
-        from app.services.license_service import create_school
         from app.core.exceptions import ConflictException
+        from app.services.license_service import create_school
         existing = MagicMock()
         existing.code = "TS001"
         db.query.return_value.filter.return_value.first.return_value = existing
@@ -50,8 +49,8 @@ class TestCreateBranch:
         assert branch.school_id == "school-1"
 
     def test_create_branch_school_not_found(self, db):
-        from app.services.license_service import create_branch
         from app.core.exceptions import NotFoundException
+        from app.services.license_service import create_branch
         db.query.return_value.filter.return_value.first.return_value = None
 
         with pytest.raises(NotFoundException, match="School not found"):
@@ -86,7 +85,7 @@ class TestLicenseKeyFormat:
         assert verify_license_key_format("ZNV-AAAA-AAAA-AAAA-AAAA") is True
 
     def test_verify_v2_format(self):
-        from app.services.license_service import verify_license_key_format, generate_license_key_v2
+        from app.services.license_service import generate_license_key_v2, verify_license_key_format
         key = generate_license_key_v2("M")
         assert verify_license_key_format(key) is True
 

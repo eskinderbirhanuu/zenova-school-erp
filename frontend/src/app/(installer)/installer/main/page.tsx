@@ -278,7 +278,7 @@ export default function MainSchoolInstallerPage() {
   )
 
   const renderResultStep = () => (
-    <div className="min-h-screen bg-[#05080F] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-installer flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-green-500/10">
@@ -324,7 +324,7 @@ export default function MainSchoolInstallerPage() {
   )
 
   return (
-    <div className="min-h-screen bg-[#05080F] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-installer flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <button onClick={() => router.push("/installer/school")} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back

@@ -1,40 +1,53 @@
-import uuid
+import logging
 import secrets
-from datetime import datetime
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.schemas.license import (
-    SetupStatusResponse, ActivateValidateRequest, ActivateValidateResponse,
-    ActivateInitializeRequest, ActivateInitializeResponse,
-    ValidateLicenseTypeRequest, ValidateLicenseTypeResponse,
-    InitializeMainRequest, InitializeMainResponse,
-    InitializeBranchRequest, InitializeBranchResponse,
-    CreateEmployeeRequest, CreateEmployeeResponse,
-    VerifyContactRequest, VerifyContactResponse,
-    ResetPasswordRequest, ResetPasswordResponse,
-    IssueRecoveryCodeRequest, IssueRecoveryCodeResponse,
-)
-from app.services import license_service
-from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
+
+from app.api.v1.deps import get_current_user, rate_limit
+from app.config import settings
+from app.core.audit import log_audit
+from app.core.permissions import Permission, require_permission
 from app.core.security import (
     get_password_hash,
     issue_password_recovery_code,
+    validate_password_strength,
+    validate_privileged_password,
     verify_password,
     verify_password_recovery_code,
-    validate_password_strength,
 )
-from app.config import settings
-from app.api.v1.deps import rate_limit, get_current_user
-from app.services.watermark import watermark_seed_data, set_school_watermark
-from app.core.permissions import require_permission, Permission
-from app.core.audit import log_audit
-from app.models.school import School
+from app.database import get_db
 from app.models.branch import Branch
-from app.models.user import User
+from app.models.license import License, LicenseStatus, LicenseType
 from app.models.role import Role
-from app.models.license import License, LicenseType, LicenseStatus
-import logging
+from app.models.school import School
+from app.models.user import User
+from app.schemas.license import (
+    ActivateInitializeRequest,
+    ActivateInitializeResponse,
+    ActivateValidateRequest,
+    ActivateValidateResponse,
+    CreateEmployeeRequest,
+    CreateEmployeeResponse,
+    InitializeBranchRequest,
+    InitializeBranchResponse,
+    InitializeMainRequest,
+    InitializeMainResponse,
+    IssueRecoveryCodeRequest,
+    IssueRecoveryCodeResponse,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
+    SetupStatusResponse,
+    ValidateLicenseTypeRequest,
+    ValidateLicenseTypeResponse,
+    VerifyContactRequest,
+    VerifyContactResponse,
+)
+from app.services import license_service
+from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
+from app.services.watermark import set_school_watermark, watermark_seed_data
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["activate"])
@@ -90,8 +103,22 @@ def activate_validate(data: ActivateValidateRequest, db: Session = Depends(get_d
     )
 
 
+def _require_strong_admin_password(password: str, who: str = "Admin") -> None:
+    """Same privileged policy the installer uses (ZEN-017). Activation is public
+    and gated only by a licence key, so a weak admin password here would leave a
+    school owned by an account anyone can guess.
+    """
+    valid, message = validate_privileged_password(password)
+    if not valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{who} password rejected: {message}",
+        )
+
+
 @router.post("/activate/initialize", response_model=ActivateInitializeResponse, status_code=status.HTTP_201_CREATED)
 def activate_initialize(data: ActivateInitializeRequest, db: Session = Depends(get_db), _=Depends(ACTIVATE_INIT_LIMIT)):
+    _require_strong_admin_password(data.admin_password)
     existing = db.query(School).filter(School.is_setup_complete == True).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="System already activated")
@@ -126,6 +153,7 @@ def validate_license_type(data: ValidateLicenseTypeRequest, db: Session = Depend
 @router.post("/activate/initialize-main", response_model=InitializeMainResponse, status_code=status.HTTP_201_CREATED)
 def initialize_main(data: InitializeMainRequest, db: Session = Depends(get_db), _=Depends(ACTIVATE_INIT_LIMIT)):
     """Public: Activate school with MAIN license key. Creates school + admin."""
+    _require_strong_admin_password(data.admin_password)
     existing = db.query(School).filter(School.is_setup_complete == True).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="System already activated")

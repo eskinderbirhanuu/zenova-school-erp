@@ -6,9 +6,10 @@ Create Date: 2026-07-07 05:00:00.000000
 
 """
 import hashlib
-from alembic import op
+
 from sqlalchemy import text
 
+from alembic import op
 
 revision = 'b4c5d6e7f8a0'
 down_revision = 'a3b4c5d6e7f8'

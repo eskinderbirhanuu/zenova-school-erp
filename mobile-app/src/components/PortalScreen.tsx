@@ -1,7 +1,9 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
-import { LinearGradient } from "expo-linear-gradient"
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
+import { type as typeScale, space, radius, elevation } from "../theme/tokens"
+import { createThemedStyles } from "../theme/theme"
+import { TapPressable } from "./ui/pressable"
 
 interface PortalScreenProps {
   theme: SchoolTheme
@@ -11,14 +13,15 @@ interface PortalScreenProps {
   children: React.ReactNode
 }
 
-export default function PortalScreen({ theme, title, subtitle, onBack, children }: PortalScreenProps) {
+export default function PortalScreen({ title, subtitle, onBack, children }: PortalScreenProps) {
+  const { t } = useI18n()
   return (
-    <LinearGradient colors={theme.gradient} style={styles.container}>
+    <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={10} style={styles.back}>
-          <Text style={styles.backText}>‹ Back</Text>
-        </Pressable>
-        <Text style={styles.title} numberOfLines={1}>
+        <TapPressable label={t("back")} onPress={onBack} style={styles.back}>
+          <Text style={styles.backText}>‹ {t("back")}</Text>
+        </TapPressable>
+        <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
           {title}
         </Text>
         <View style={styles.backSpacer} />
@@ -27,16 +30,17 @@ export default function PortalScreen({ theme, title, subtitle, onBack, children 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
-    </LinearGradient>
+    </View>
   )
 }
 
 export function LoadingState({ label }: { label?: string }) {
   const { t } = useI18n()
+  const message = label ?? t("loading")
   return (
     <View style={styles.state}>
-      <ActivityIndicator size="large" color="#fff" />
-      <Text style={styles.stateText}>{label ?? t("loading")}</Text>
+      <ActivityIndicator size="large" color={colors.primary} accessibilityRole="progressbar" accessibilityLabel={message} />
+      <Text style={styles.stateText}>{message}</Text>
     </View>
   )
 }
@@ -45,10 +49,10 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
   const { t } = useI18n()
   return (
     <View style={styles.state}>
-      <Text style={styles.errorText}>{message || t("loadFailed")}</Text>
-      <Pressable onPress={onRetry} style={({ pressed }) => [styles.retry, pressed && styles.dim]}>
+      <Text role="alert" style={styles.errorText}>{message || t("loadFailed")}</Text>
+      <TapPressable label={t("retry")} onPress={onRetry} style={({ pressed }) => [styles.retry, pressed && styles.dim]}>
         <Text style={styles.retryText}>{t("retry")}</Text>
-      </Pressable>
+      </TapPressable>
     </View>
   )
 }
@@ -70,72 +74,67 @@ export function FreshnessBadge({ freshness }: { freshness: number | null }) {
 function formatAge(mins: number): string {
   if (mins < 1) return "just now"
   if (mins < 60) return `${mins}m`
-  const h = Math.floor(mins / 60)
-  return `${h}h`
+  return `${Math.floor(mins / 60)}h`
 }
 
 export function SectionCard({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <View style={styles.card}>
-      {title ? <Text style={styles.cardTitle}>{title}</Text> : null}
+      {title ? <Text accessibilityRole="header" style={styles.cardTitle}>{title}</Text> : null}
       {children}
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
+const styles = createThemedStyles({
+  container: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 60,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingTop: space.xl,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.sm,
   },
   back: { minWidth: 70 },
-  backText: { color: "#fff", fontSize: 15, fontWeight: "600" },
+  backText: { ...typeScale.label, color: colors.primary },
   backSpacer: { minWidth: 70 },
-  title: { color: "#fff", fontSize: 18, fontWeight: "800", flexShrink: 1, textAlign: "center" },
+  title: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary, flexShrink: 1, textAlign: "center" },
   subtitle: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 13,
+    ...typeScale.caption,
     fontWeight: "600",
+    color: colors.textSecondary,
     textAlign: "center",
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
-  content: { padding: 16, paddingBottom: 40 },
-  state: { alignItems: "center", paddingVertical: 60, paddingHorizontal: 24 },
-  stateText: { color: "rgba(255,255,255,0.9)", marginTop: 12, fontSize: 14 },
-  errorText: { color: "#fff", fontSize: 14, textAlign: "center", marginBottom: 16 },
+  content: { padding: space.lg, paddingBottom: space.giant },
+  state: { alignItems: "center", paddingVertical: space.huge, paddingHorizontal: space.xxl },
+  stateText: { ...typeScale.label, fontWeight: "400", color: colors.textSecondary, marginTop: space.md },
+  errorText: { ...typeScale.label, fontWeight: "400", color: colors.error, textAlign: "center", marginBottom: space.lg },
   retry: {
-    backgroundColor: "rgba(255,255,255,0.95)",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+    backgroundColor: colors.accentSurface,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
     borderRadius: 10,
   },
-  retryText: { color: colors.textPrimary, fontWeight: "700" },
+  retryText: { ...typeScale.label, color: colors.primary },
   dim: { opacity: 0.7 },
   freshness: {
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    marginBottom: 10,
+    backgroundColor: colors.sunken,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: space.hair,
+    marginBottom: space.md,
   },
-  freshnessStale: { backgroundColor: "rgba(245,158,11,0.35)" },
-  freshnessText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  freshnessStale: { backgroundColor: colors.warningSurface },
+  freshnessText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
   card: {
-    backgroundColor: "rgba(255,255,255,0.96)",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md + 2,
+    padding: space.md + 2,
+    marginBottom: space.md,
+    ...elevation.card,
   },
-  cardTitle: { fontSize: 13, fontWeight: "700", color: colors.textPrimary, marginBottom: 8 },
+  cardTitle: { ...typeScale.caption, fontWeight: "700", color: colors.textPrimary, marginBottom: space.sm },
 })

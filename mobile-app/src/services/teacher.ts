@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPatch } from "./api"
+import type { SessionSnapshot } from "./storage"
 
 export interface TeacherSubject {
   id: string
@@ -114,10 +115,11 @@ export function submitAttendance(
   baseUrl: string,
   records: AttendanceBulkItem[],
   idempotencyKey: string,
+  expected?: SessionSnapshot,
 ): Promise<AttendanceBulkResult> {
   return apiPost<AttendanceBulkResult>(baseUrl, "/attendance/bulk", records, {
     "X-Idempotency-Key": idempotencyKey,
-  })
+  }, expected)
 }
 
 export function fixAttendance(

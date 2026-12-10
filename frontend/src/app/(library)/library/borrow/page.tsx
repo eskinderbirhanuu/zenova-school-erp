@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useBooks, useStudents, useBorrowBook } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
+import { toNumber } from "@/lib/currency"
 import { BookOpen, BookUp, Search, User } from "lucide-react"
 
 export default function LibraryBorrowPage() {
@@ -38,19 +39,28 @@ export default function LibraryBorrowPage() {
       toast({ title: "Please select a student and a book", variant: "destructive" })
       return
     }
+    // §10.33: no available copy → warn before the API rejects with "No copies available".
+    if (toNumber(selectedBook.available_quantity) < 1) {
+      toast({ title: "No copies of this book are available", variant: "destructive" })
+      return
+    }
     setBorrowing(true)
     try {
+      // §10.33: send the BorrowingCreate contract (borrower_type/borrower_id/due_date);
+      // the previous {book_id, member_id} payload was rejected 422 by the backend.
       await borrowMutation.mutateAsync({
         book_id: selectedBook.id,
-        member_id: selectedStudent.id,
+        borrower_type: "student",
+        borrower_id: selectedStudent.id,
+        due_date: dueDate,
       })
       toast({ title: "Book borrowed successfully" })
       setSelectedStudent(null)
       setSelectedBook(null)
       setStudentSearch("")
       setBookSearch("")
-    } catch {
-      toast({ title: "Failed to borrow book", variant: "destructive" })
+    } catch (e: any) {
+      toast({ title: "Failed to borrow book", description: e?.response?.data?.detail || undefined, variant: "destructive" })
     } finally {
       setBorrowing(false)
     }
@@ -116,7 +126,10 @@ export default function LibraryBorrowPage() {
                     className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted/50 transition-colors"
                   >
                     <BookOpen className="mr-2 inline h-3 w-3" />
-                    {b.title} <span className="text-xs text-muted-foreground">({b.author})</span>
+                    {b.title} <span className="text-xs text-muted-foreground">({b.author || "—"})</span>
+                    {toNumber(b.available_quantity) < 1 && (
+                      <span className="ml-2 rounded-full bg-red-100 px-1.5 py-0.5 text-xs text-red-700">Out</span>
+                    )}
                   </button>
                 ))}
                 {filteredBooks.length === 0 && <p className="text-xs text-muted-foreground">No books found</p>}

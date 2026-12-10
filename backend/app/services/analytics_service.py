@@ -1,19 +1,19 @@
-from datetime import datetime, timezone
-from sqlalchemy.orm import Session
-from sqlalchemy import func, extract, case
-from dateutil.relativedelta import relativedelta
+from datetime import UTC, datetime
 
-from app.models.student import Student
-from app.models.teacher_profile import TeacherProfile
-from app.models.staff_profile import StaffProfile
-from app.models.parent import Parent
-from app.models.class_ import ClassGrade
+from dateutil.relativedelta import relativedelta
+from sqlalchemy import case, extract, func
+from sqlalchemy.orm import Session
+
+from app.models.attendance import Attendance
 from app.models.branch import Branch
+from app.models.class_ import ClassGrade
 from app.models.event import Event
 from app.models.invoice import Invoice
+from app.models.parent import Parent
 from app.models.payment import Payment
-from app.models.attendance import Attendance
-from app.models.school import School
+from app.models.staff_profile import StaffProfile
+from app.models.student import Student
+from app.models.teacher_profile import TeacherProfile
 
 
 def get_overview_totals(db: Session, school_id: str | None):
@@ -38,7 +38,7 @@ def get_overview_totals(db: Session, school_id: str | None):
         parents = _count(Parent, school_id=school_id)
         branches = _count(Branch, school_id=school_id, deleted_at=None)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     events = _count(Event) if is_super else _count(Event, school_id=school_id)
 
     rev_filter = [] if is_super else [Payment.school_id == school_id]
@@ -86,7 +86,7 @@ def get_staff_distribution(db: Session, school_id: str) -> list[dict]:
 
 
 def get_trends(db: Session, school_id: str | None, months: int = 12) -> dict:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     month_labels = [(now - relativedelta(months=i)).strftime("%b") for i in range(months - 1, -1, -1)]
 
     rev_filter = [Payment.created_at >= (now - relativedelta(months=months))]
@@ -148,7 +148,7 @@ def get_trends(db: Session, school_id: str | None, months: int = 12) -> dict:
 
 
 def get_attendance_summary(db: Session, school_id: str) -> dict:
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     total = db.query(func.count(Attendance.id)).filter(
         Attendance.school_id == school_id,
         func.date(Attendance.created_at) == today,

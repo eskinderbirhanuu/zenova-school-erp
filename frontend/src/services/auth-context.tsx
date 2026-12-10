@@ -143,10 +143,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   const setActiveRole = useCallback((role: string) => {
+    // ZEN-008: this used to write the `user_role` cookie from JavaScript, which
+    // made page authorisation forgeable by any script on the page. The
+    // middleware now reads roles from the signed HttpOnly access token, so the
+    // active role is client-side UI state only.
     setActiveRoleState(role)
-    if (typeof document !== "undefined") {
-      document.cookie = `user_role=${role}; path=/; SameSite=Strict`
-    }
   }, [])
 
   const hasPermission = useCallback(
@@ -203,4 +204,13 @@ export function useAuth() {
   const context = useContext(AuthContext)
   if (!context) throw new Error("useAuth must be used within AuthProvider")
   return context
+}
+
+/**
+ * Like useAuth but tolerates rendering outside an AuthProvider — returns
+ * undefined instead of throwing. For hooks that must also run on signed-out
+ * surfaces (e.g. use-theme's per-user preference keys).
+ */
+export function useOptionalAuth(): AuthContextType | undefined {
+  return useContext(AuthContext)
 }

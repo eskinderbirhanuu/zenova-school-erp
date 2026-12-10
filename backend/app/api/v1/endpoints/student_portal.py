@@ -1,21 +1,23 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app.api.v1.deps import get_current_user
-from app.models.user import User
-from app.models.student import Student
-from app.models.attendance import Attendance
-from app.models.exam import Exam, ExamResult
-from app.models.subject import Subject
+from app.database import get_db
 from app.models.assignment import Assignment
-from app.models.timetable import TimetableEntry
+from app.models.attendance import Attendance
 from app.models.classroom import Classroom
-from app.models.wallet import Wallet
+from app.models.exam import Exam, ExamResult
 from app.models.invoice import Invoice, InvoiceLine
 from app.models.payment import Payment
+from app.models.student import Student
 from app.models.student_document import StudentDocument
-from datetime import date, datetime, timezone
-from sqlalchemy import func
+from app.models.subject import Subject
+from app.models.timetable import TimetableEntry
+from app.models.user import User
+from app.models.wallet import Wallet
 
 router = APIRouter(tags=["student-portal"])
 
@@ -146,6 +148,17 @@ def student_portal_dashboard(
         raise HTTPException(status_code=404, detail="Student profile not found")
 
     att = _build_attendance_summary(db, student.id)
+
+    grade_name = None
+    section_name = None
+    if student.grade_id:
+        from app.models.class_ import ClassGrade
+        g = db.query(ClassGrade).get(student.grade_id)
+        grade_name = g.name if g else None
+    if student.section_id:
+        from app.models.section import Section
+        sec = db.query(Section).get(student.section_id)
+        section_name = sec.name if sec else None
     subject_grades = _build_exam_results(db, student.id)
     today_schedule = _build_schedule(db, student.section_id)
     assignments_list = _build_assignments(db, current_user.school_id)
@@ -155,6 +168,9 @@ def student_portal_dashboard(
         "student_name": f"{student.first_name} {student.last_name}",
         "student_id": student.student_id,
         "grade_id": student.grade_id,
+        "grade_name": grade_name,
+        "section_name": section_name,
+        "admission_date": student.admission_date.isoformat() if student.admission_date else None,
         **att,
         "subject_grades": subject_grades,
         "today_schedule": today_schedule,

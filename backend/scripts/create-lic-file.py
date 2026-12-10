@@ -10,10 +10,9 @@ Usage:
 
 The script reads keys/license_private.pem to sign the file.
 """
-import sys
-import os
-import json
 import argparse
+import json
+import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))

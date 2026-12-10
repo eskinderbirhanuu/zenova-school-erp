@@ -1,18 +1,18 @@
-from decimal import Decimal
-from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
 from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProductCreate(BaseModel):
     name: str = Field(max_length=255)
-    price: Decimal; category: Optional[str] = None; stock: int = 0
+    price: Decimal; category: str | None = None; stock: int = 0
 
 
 class ProductResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: str; name: str; price: Decimal; category: Optional[str] = None
-    stock: int; school_id: str; created_at: Optional[datetime] = None
+    id: str; name: str; price: Decimal; category: str | None = None
+    stock: int; school_id: str; created_at: datetime | None = None
 
 
 class OrderItemCreate(BaseModel):
@@ -20,10 +20,10 @@ class OrderItemCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-    name: Optional[str] = None
-    price: Optional[Decimal] = None
-    category: Optional[str] = None
-    stock: Optional[int] = None
+    name: str | None = None
+    price: Decimal | None = None
+    category: str | None = None
+    stock: int | None = None
 
 
 class OrderStatusUpdate(BaseModel):
@@ -32,13 +32,16 @@ class OrderStatusUpdate(BaseModel):
 
 class OrderCreate(BaseModel):
     customer_type: str = Field(max_length=20)
-    customer_id: Optional[str] = None
+    customer_id: str | None = None
     items: list[OrderItemCreate]
-    payment_method: Optional[str] = None
+    payment_method: str | None = None
+    # Optional initial status (e.g. "pending" for kitchen flow); defaults to "completed"
+    # for instant walk-in sales so legacy callers keep the old behaviour.
+    status: str | None = Field(default=None, pattern="^(pending|completed)$")
 
 
 class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: str; customer_type: str; customer_id: Optional[str] = None
-    total: Decimal; status: str; payment_method: Optional[str] = None
-    school_id: str; created_by: str; created_at: Optional[datetime] = None
+    id: str; customer_type: str; customer_id: str | None = None
+    total: Decimal; status: str; payment_method: str | None = None
+    school_id: str; created_by: str; created_at: datetime | None = None

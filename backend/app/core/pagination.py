@@ -1,5 +1,7 @@
 from math import ceil
+
 from sqlalchemy.orm import Query
+
 from app.schemas.pagination import PaginatedResponse
 
 

@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from app.database import get_db
-from app.api.v1.deps import get_current_user
-from app.models.user import User
-from app.services import qr_service, hr_service
 from datetime import date as date_type
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.core.permissions import Permission, require_permission
+from app.database import get_db
+from app.models.user import User
+from app.services import hr_service, qr_service
 
 router = APIRouter(tags=["scanner"])
 
@@ -26,9 +28,9 @@ class ScanAttendanceResponse(BaseModel):
 def scan_qr_attendance(
     data: ScanAttendanceRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.ATTENDANCE_MARK),
 ):
-    qr = qr_service.validate_qr(db, data.qr_uuid)
+    qr = qr_service.validate_qr(db, data.qr_uuid, current_user.school_id)
     if not qr["valid"]:
         raise HTTPException(status_code=400, detail=qr.get("message", "Invalid QR code"))
     if qr["reference_type"] != "student":

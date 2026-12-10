@@ -1,4 +1,4 @@
-import { CONTROL_CENTER_URL } from "../config/app"
+﻿import { controlCenterUrl } from "../config/app"
 
 export interface ResolvedSchool {
   name: string
@@ -15,6 +15,14 @@ export interface ResolvedSchool {
     tagline?: string | null
   }
   features: Record<string, boolean>
+  /**
+   * Licence state as the Control Center sees it. A school whose licence is
+   * suspended, revoked or expired cannot serve anyone, so the app must not walk
+   * a parent into a login that will fail on every call.
+   */
+  license_status?: string | null
+  locked?: boolean
+  lock_message?: string | null
 }
 
 export interface ResolveResult {
@@ -24,11 +32,11 @@ export interface ResolveResult {
   /**
    * R1: distinguishes transport/config failures (which are *not* "school not
    * found") from an authoritative not-found response:
-   *  - "found"      → resolved
-   *  - "not_found"  → Control Center responded; code/domain unknown
-   *  - "network"    → could not reach the Control Center (offline/DNS/timeout)
-   *  - "config"     → no Control Center URL configured at build time
-   *  - "invalid"    → empty input
+   *  - "found"      â†’ resolved
+   *  - "not_found"  â†’ Control Center responded; code/domain unknown
+   *  - "network"    â†’ could not reach the Control Center (offline/DNS/timeout)
+   *  - "config"     â†’ no Control Center URL configured at build time
+   *  - "invalid"    â†’ empty input
    */
   kind?: "found" | "not_found" | "network" | "config" | "invalid"
 }
@@ -40,12 +48,12 @@ export interface ResolveResult {
 export async function resolveSchool(code: string): Promise<ResolveResult> {
   const trimmed = code.trim()
   if (!trimmed) return { found: false, kind: "invalid", error: "code is required" }
-  if (!CONTROL_CENTER_URL) return { found: false, kind: "config", error: "no control center configured" }
+  if (!controlCenterUrl()) return { found: false, kind: "config", error: "no control center configured" }
 
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
-    const res = await fetch(`${CONTROL_CENTER_URL}/api/v1/public/schools/resolve`, {
+    const res = await fetch(`${controlCenterUrl()}/api/v1/public/schools/resolve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: trimmed }),
@@ -86,7 +94,7 @@ export async function probeLocalEndpoint(candidateUrl: string, timeoutMs = 2000)
 
 /**
  * R2 base-URL policy: prefer the per-school manual override (SecureStore
- * fallback), then the resolve-driven local_url, then the cloud api_url — but
+ * fallback), then the resolve-driven local_url, then the cloud api_url â€” but
  * only ever after a successful health probe. Never follows an unprobed URL.
  */
 export async function pickBaseUrl(

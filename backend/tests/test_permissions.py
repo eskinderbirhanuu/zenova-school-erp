@@ -1,7 +1,7 @@
 """Tests for RBAC — permission definitions, role mappings, has_permission."""
 from unittest.mock import MagicMock
-import pytest
-from app.core.permissions import Permission, ROLE_PERMISSIONS, has_permission
+
+from app.core.permissions import ROLE_PERMISSIONS, Permission, has_permission
 
 
 class TestPermissionDefinitions:

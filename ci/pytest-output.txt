@@ -1,0 +1,81 @@
+/usr/local/lib/python3.12/site-packages/pytest_asyncio/plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 37%]
+........................................................................ [ 49%]
+.......F.F.............................................................. [ 62%]
+........................................................................ [ 74%]
+........................................................................ [ 87%]
+........................................................................ [ 99%]
+...                                                                      [100%]
+=================================== FAILURES ===================================
+___ TestFingerprintBinding.test_bind_license_to_hardware_stores_both_fields ____
+
+self = <tests.test_license.TestFingerprintBinding object at 0x7da9858e5ac0>
+
+    def test_bind_license_to_hardware_stores_both_fields(self):
+        from app.services.license_crypto import (
+            bind_license_to_hardware,
+            get_machine_fingerprint,
+        )
+        lic = MagicMock(spec=License)
+        lic.machine_fingerprint = None
+        lic.hardware_id = None
+        db = MagicMock()
+        db.query.return_value.filter.return_value.first.return_value = lic
+    
+        bind_license_to_hardware(db, "lic-1")
+    
+>       assert lic.machine_fingerprint == get_machine_fingerprint()
+E       AssertionError: assert 'cde918bd54e1...3566b3d99c728' == '7eef1fecee43...2209882cc1a2c'
+E         
+E         - 7eef1fecee43e6924d60f64292ad0f3049d7099009d17e034092209882cc1a2c
+E         + cde918bd54e15d74fcea1b0c0f7fe2774c8260973f161c94a903566b3d99c728
+
+tests/test_license.py:533: AssertionError
+______ TestFingerprintBinding.test_hardware_id_contains_all_8_components _______
+
+self = <tests.test_license.TestFingerprintBinding object at 0x7da9858ec320>
+
+    def test_hardware_id_contains_all_8_components(self):
+        from app.services.license_crypto import (
+            FINGERPRINT_COMPONENT_NAMES,
+            bind_license_to_hardware,
+            decode_hardware_components,
+        )
+        lic = MagicMock(spec=License)
+        lic.machine_fingerprint = None
+        lic.hardware_id = None
+        db = MagicMock()
+        db.query.return_value.filter.return_value.first.return_value = lic
+    
+        bind_license_to_hardware(db, "lic-1")
+    
+        decoded = decode_hardware_components(lic.hardware_id)
+        for key in FINGERPRINT_COMPONENT_NAMES:
+>           assert key in decoded, f"Missing component: {key}"
+E           AssertionError: Missing component: mac
+E           assert 'mac' in {'machine_id': 'no-machine-id'}
+
+tests/test_license.py:567: AssertionError
+=============================== warnings summary ===============================
+tests/test_auth.py::TestLogin::test_login_invalid_password
+tests/test_auth.py::TestLogin::test_login_inactive_user
+tests/test_auth_service.py::TestPasswordReset::test_reset_password_success
+  /usr/local/lib/python3.12/site-packages/passlib/handlers/bcrypt.py:254: PasslibHashWarning: encountered a bcrypt hash with incorrectly set padding bits; you may want to use bcrypt.normhash() to fix this; this will be an error under Passlib 2.0
+    warn(
+
+tests/test_auth.py::TestLogin::test_login_invalid_password
+tests/test_auth.py::TestLogin::test_login_inactive_user
+tests/test_auth_service.py::TestPasswordReset::test_reset_password_success
+  /usr/local/lib/python3.12/site-packages/passlib/handlers/bcrypt.py:243: PasslibHashWarning: encountered a bcrypt salt with incorrectly set padding bits; you may want to use bcrypt.normhash() to fix this; this will be an error under Passlib 2.0
+    warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_license.py::TestFingerprintBinding::test_bind_license_to_hardware_stores_both_fields
+FAILED tests/test_license.py::TestFingerprintBinding::test_hardware_id_contains_all_8_components
+2 failed, 577 passed, 6 warnings in 20.68s

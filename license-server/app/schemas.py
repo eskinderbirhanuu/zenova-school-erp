@@ -28,6 +28,7 @@ class LicenseKeyGenerate(BaseModel):
     valid_until: Optional[str] = None
     max_users: int = 100
     max_branches: int = 1
+    school_code: Optional[str] = None
 
 
 class LicenseVerifyRequest(BaseModel):
@@ -35,6 +36,7 @@ class LicenseVerifyRequest(BaseModel):
     machine_fingerprint: Optional[str] = None
     tpm_sealed: Optional[str] = None
     environment: Optional[str] = None
+    school_code: Optional[str] = None
 
 
 class LicenseVerifyResponse(BaseModel):
@@ -43,6 +45,7 @@ class LicenseVerifyResponse(BaseModel):
     status: Optional[str] = None
     valid_until: Optional[str] = None
     max_users: Optional[int] = None
+    school_code: Optional[str] = None
     message: str = ""
 
 
@@ -70,3 +73,13 @@ class MonitoringReport(BaseModel):
     school_id: str
     event_type: str
     payload: Optional[str] = None
+
+
+class LicenseStateChangeRequest(BaseModel):
+    key: str
+    reason: Optional[str] = None
+
+
+class LicenseRenewRequest(BaseModel):
+    key: str
+    valid_until: str

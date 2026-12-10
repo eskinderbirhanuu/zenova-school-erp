@@ -1,40 +1,61 @@
-import uuid
-import secrets
+import hmac
 import logging
-import httpx
+import secrets
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.schemas.installer import (
-    InstallerStatusResponse, WhoAmIResponse,
-    InitializeSuperAdminRequest, InitializeSuperAdminResponse,
-    InitializeMainRequest, InitializeMainResponse,
-    InitializeBranchRequest, InitializeBranchResponse,
-)
-from app.services import license_service
-from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
-from app.core import server_identity
+
 from app.api.v1.deps import rate_limit as _rate_limit
 from app.config import settings
+from app.core import server_identity
+from app.database import get_db
+from app.schemas.installer import (
+    InitializeBranchRequest,
+    InitializeBranchResponse,
+    InitializeMainRequest,
+    InitializeMainResponse,
+    InitializeSuperAdminRequest,
+    InitializeSuperAdminResponse,
+    InstallerStatusResponse,
+    WhoAmIResponse,
+)
+from app.services import license_service
+from app.services.license_authority_client import verify_license_remote
+from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
+from app.services.sync_service import _validate_vps_url_at_connect
 
 logger = logging.getLogger(__name__)
 
 INSTALLER_STATUS_LIMIT = _rate_limit("installer_status", limit=60, window_seconds=60)
 INSTALLER_INIT_LIMIT = _rate_limit("installer_init", limit=3, window_seconds=3600)
 CONNECT_VPS_LIMIT = _rate_limit("connect_vps", limit=10, window_seconds=300)
-from app.core.security import get_password_hash
-from app.services.watermark import watermark_seed_data, set_school_watermark
-from app.models.server import ServerIdentity, ServerRole
-from app.models.school import School
+from app.core.security import get_password_hash, validate_privileged_password
 from app.models.branch import Branch
-from app.models.license import License, LicenseType, LicenseStatus
-from app.models.user import User
+from app.models.license import License, LicenseStatus, LicenseType
 from app.models.role import Role
-from app.core.security import get_password_hash
-from app.services.watermark import watermark_seed_data, set_school_watermark
+from app.models.school import School
+from app.models.server import ServerIdentity, ServerRole
+from app.models.user import User
+from app.services.watermark import set_school_watermark, watermark_seed_data
 
 _roles_seeded = False
+
+
+def _require_strong_password(password: str, who: str) -> None:
+    """Installer-created accounts use the privileged password policy (ZEN-017:
+    the installer used to hash whatever arrived, so "1" became a super-admin
+    password). Checked before any DB write, so a rejected install leaves no
+    half-created user or bound licence behind.
+    """
+    valid, message = validate_privileged_password(password)
+    if not valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{who} password rejected: {message}",
+        )
+
 
 def _ensure_roles(db: Session):
     global _roles_seeded
@@ -54,57 +75,6 @@ class ConnectVpsRequest(BaseModel):
 class ConnectVpsResponse(BaseModel):
     success: bool
     message: str
-
-
-def _validate_vps_url(url: str) -> bool:
-    """Validate VPS URL to prevent SSRF attacks (including DNS rebinding).
-    
-    Resolves the hostname and checks every returned IP against private/loopback ranges.
-    """
-    from urllib.parse import urlparse
-    
-    try:
-        parsed = urlparse(url)
-        if parsed.scheme not in ("http", "https"):
-            return False
-        
-        hostname = parsed.hostname
-        if not hostname:
-            return False
-        
-        if hostname.lower() in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
-            return False
-        
-        ips = _resolve_non_private_ips(hostname)
-        if ips is None:
-            return False
-        
-        return True
-    except Exception:
-        logger.warning("Hostname reachability check failed", exc_info=True)
-        return False
-
-
-def _resolve_non_private_ips(hostname: str) -> list[str] | None:
-    """Resolve a hostname to IPs. Returns list of public IPs, or None if any IP is private/reserved."""
-    import socket
-    from ipaddress import ip_address, AddressValueError
-    
-    try:
-        addrs = socket.getaddrinfo(hostname, None)
-        resolved = set()
-        for family, _, _, _, sockaddr in addrs:
-            ip = sockaddr[0]
-            resolved.add(ip)
-        
-        for ip_str in resolved:
-            addr = ip_address(ip_str)
-            if addr.is_private or addr.is_loopback or addr.is_reserved or addr.is_multicast:
-                return None
-        
-        return list(resolved)
-    except (socket.gaierror, AddressValueError, ValueError, OSError):
-        return None
 
 
 def _generate_employee_id(db: Session, role_prefix: str) -> str:
@@ -148,29 +118,40 @@ class LicenseVerifyResponse(BaseModel):
 
 @router.post("/installer/verify-license", response_model=LicenseVerifyResponse)
 def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(get_db)):
-    """Verify a license key for school setup. 
-    If ZENOVA_LICENSE_SERVER is configured, verifies against Control Center.
-    Otherwise, validates locally."""
+    """Verify a license key for school setup.
+
+    Asks the configured license authority first (the same client the runtime
+    validator uses, so both agree on which contract to speak); when no authority
+    answers — an offline install, or one whose server has not been pointed at an
+    authority yet — the key is validated against the local licence table.
+    """
     license_server_url = settings.license_server_url
-    
-    # If license server is configured and not localhost, try remote verification first
+
+    # Local/loopback URLs are dev setups with no authority to ask.
     if license_server_url and "localhost" not in license_server_url and "127.0.0.1" not in license_server_url:
         try:
-            with httpx.Client(timeout=10.0) as client:
-                response = client.post(
-                    f"{license_server_url.rstrip('/')}/api/v1/licenses/validate-public",
-                    json={
-                        "license_key": data.license_key,
-                        "school_id": data.school_id or data.school_code or "",
-                        "domain": data.school_id or data.school_code or "",
-                    },
-                    timeout=10.0,
+            remote = verify_license_remote(
+                license_key=data.license_key,
+                school_code=data.school_code,
+                school_id=data.school_id,
+                timeout=10.0,
+            )
+            if remote is not None:
+                return LicenseVerifyResponse(
+                    valid=bool(remote.get("valid")),
+                    license_type=remote.get("license_type"),
+                    status=remote.get("status"),
+                    valid_until=remote.get("valid_until"),
+                    max_users=remote.get("max_users"),
+                    message=remote.get("message") or "",
                 )
-                if response.status_code == 200:
-                    return LicenseVerifyResponse(**response.json())
+            logger.warning(
+                "No license authority contract answered at %s; validating locally",
+                license_server_url,
+            )
         except Exception as e:
             logger.warning(f"Remote license verification failed, falling back to local: {e}")
-    
+
     # Fallback to local verification
     result = license_service.verify_license(db, data.license_key)
     if not result["valid"]:
@@ -178,13 +159,13 @@ def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(g
             valid=False,
             message=result.get("message", "License validation failed"),
         )
-    
+
     # Get license details
     lic = db.query(License).filter(License.key == data.license_key).first()
     school = None
     if lic and lic.school_id:
         school = db.query(School).filter(School.id == lic.school_id).first()
-    
+
     return LicenseVerifyResponse(
         valid=True,
         license_type=result.get("license_type"),
@@ -199,6 +180,7 @@ def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(g
 
 @router.post("/installer/initialize-super-admin", response_model=InitializeSuperAdminResponse, status_code=status.HTTP_201_CREATED)
 def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = Depends(get_db), _=Depends(INSTALLER_INIT_LIMIT)):
+    _require_strong_password(data.password, "Super admin")
     _ensure_roles(db)
 
     if server_identity.is_already_registered():
@@ -207,7 +189,9 @@ def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = 
     if not settings.master_setup_key:
         raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED,
                             detail="Master setup key not configured. Set MASTER_SETUP_KEY in .env")
-    if data.master_setup_key != settings.master_setup_key:
+    # Constant-time comparison prevents a remote timing side-channel from
+    # recovering the master setup key character-by-character.
+    if not hmac.compare_digest(data.master_setup_key.encode(), settings.master_setup_key.encode()):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid master setup key")
 
     result = license_service.verify_license(db, data.super_admin_license)
@@ -263,6 +247,7 @@ def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = 
 
 @router.post("/installer/initialize-main", response_model=InitializeMainResponse, status_code=status.HTTP_201_CREATED)
 def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_db), _=Depends(INSTALLER_INIT_LIMIT)):
+    _require_strong_password(data.admin_password, "School admin")
     _ensure_roles(db)
 
     if server_identity.is_already_registered():
@@ -335,6 +320,15 @@ def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_d
 
 @router.post("/installer/initialize-branch", response_model=InitializeBranchResponse, status_code=status.HTTP_201_CREATED)
 def installer_init_branch(data: InitializeBranchRequest, db: Session = Depends(get_db), _=Depends(INSTALLER_INIT_LIMIT)):
+    if data.admin_password:
+        # A password without an email was silently discarded before; reject it
+        # instead of accepting a credential that creates nothing.
+        if not data.admin_email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Admin email is required when an admin password is provided",
+            )
+        _require_strong_password(data.admin_password, "Branch admin")
     _ensure_roles(db)
 
     if server_identity.is_already_registered():
@@ -443,10 +437,12 @@ def installer_whoami():
 
 @router.post("/installer/connect-vps", response_model=ConnectVpsResponse)
 def connect_vps(data: ConnectVpsRequest, db: Session = Depends(get_db), _=Depends(CONNECT_VPS_LIMIT)):
-    if not _validate_vps_url(data.vps_url):
+    try:
+        _validate_vps_url_at_connect(data.vps_url)
+    except RuntimeError as e:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, 
-            detail="Invalid VPS URL. Must be a public http:// or https:// URL."
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
         )
 
     identity = server_identity.get_server_identity()

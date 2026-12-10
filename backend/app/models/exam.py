@@ -1,6 +1,8 @@
 import uuid
-from datetime import datetime, date, timezone
-from sqlalchemy import Column, String, Integer, DateTime, Date, ForeignKey, DECIMAL
+from datetime import UTC, datetime
+
+from sqlalchemy import DECIMAL, Column, Date, DateTime, ForeignKey, String
+
 from app.database import Base
 
 
@@ -11,7 +13,7 @@ class ExamType(Base):
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False, index=True)
     name = Column(String(100), nullable=False)
     weight = Column(DECIMAL(5, 2), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -27,7 +29,7 @@ class Exam(Base):
     semester_id = Column(String(36), ForeignKey("semesters.id"), nullable=True)
     exam_date = Column(Date, nullable=True)
     max_score = Column(DECIMAL(10, 2), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)
 
 
@@ -42,5 +44,5 @@ class ExamResult(Base):
     grade = Column(String(10), nullable=True)
     remarks = Column(String(500), nullable=True)
     entered_by = Column(String(36), ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
     deleted_at = Column(DateTime, nullable=True)

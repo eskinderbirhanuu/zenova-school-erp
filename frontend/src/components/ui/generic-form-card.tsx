@@ -1,11 +1,12 @@
 "use client"
 
 import type { ReactNode } from "react"
-
-import { Button } from "./button"
-import { Loader2, ArrowLeft, Save } from "lucide-react"
 import Link from "next/link"
-import { motion } from "framer-motion"
+import { ArrowLeft, Save } from "lucide-react"
+import { Button } from "./button"
+import { Card } from "./card"
+import { PageHeader } from "./page-header"
+import { ErrorState } from "./error-state"
 
 interface GenericFormCardProps {
   title: string
@@ -14,61 +15,83 @@ interface GenericFormCardProps {
   onSubmit?: () => void
   loading?: boolean
   saveLabel?: string
+  /** Submit failure shown at the top of the form, near where the user acted. */
+  error?: string
+  /** Extra controls rendered next to Save (e.g. "Save & add another"). */
+  secondaryActions?: ReactNode
   children: ReactNode
 }
 
-export function GenericFormCard({ title, description, backHref, onSubmit, loading, saveLabel = "Save", children }: GenericFormCardProps) {
+/**
+ * GenericFormCard — the canonical create/edit page shell.
+ *
+ * Behaviour it guarantees:
+ *  - a back affordance in the header (users arrive from a filtered list and must
+ *    be able to return without the browser button),
+ *  - one primary action, always in the same place, with an in-button spinner and
+ *    a disabled state while saving,
+ *  - submit errors rendered where the user is looking rather than as a toast
+ *    that can disappear before it is read,
+ *  - a sticky action bar on desktop so long forms never hide their Save button.
+ */
+export function GenericFormCard({
+  title,
+  description,
+  backHref,
+  onSubmit,
+  loading,
+  saveLabel = "Save",
+  error,
+  secondaryActions,
+  children,
+}: GenericFormCardProps) {
   return (
     <div className="space-y-5">
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative rounded-2xl border border-border/40 bg-gradient-to-br from-background via-background to-primary/5 p-5 shadow-sm overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--primary)/3%,transparent_60%)] pointer-events-none" />
-        <div className="relative flex items-center gap-4">
-          {backHref && (
-            <Link href={backHref}>
-              <Button variant="ghost" size="icon" className="rounded-xl hover:bg-primary/10 hover:text-primary transition-colors">
-                <ArrowLeft className="h-4 w-4" />
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          <div className="flex items-center gap-2">
+            {backHref && (
+              <Button asChild variant="ghost" size="sm">
+                <Link href={backHref}>
+                  <ArrowLeft aria-hidden />
+                  Back
+                </Link>
               </Button>
-            </Link>
-          )}
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-            {description && <p className="text-sm text-muted-foreground mt-0.5">{description}</p>}
+            )}
           </div>
-        </div>
-      </motion.div>
+        }
+      />
 
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 }}
-        className="relative rounded-2xl border border-border/40 bg-card/70 backdrop-blur-xl shadow-sm overflow-hidden"
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          onSubmit?.()
+        }}
+        noValidate
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.03] via-transparent to-primary/[0.01]" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-        <div className="relative p-6">
-          <div className="space-y-5">{children}</div>
-        </div>
-      </motion.div>
+        {error && <ErrorState message={error} className="mb-4" />}
 
-      {onSubmit && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="flex justify-end gap-3"
-        >
-          {backHref && <Link href={backHref}><Button type="button" variant="outline" className="rounded-xl h-11 px-6">Cancel</Button></Link>}
-          <Button onClick={onSubmit} disabled={loading} className="rounded-xl h-11 px-6 shadow-lg shadow-primary/20">
-            {loading ? (
-              <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Saving...</span>
-            ) : <><Save className="mr-2 h-4 w-4" />{saveLabel}</>}
-          </Button>
-        </motion.div>
-      )}
+        <Card className="p-4 sm:p-6">
+          <div className="space-y-6">{children}</div>
+        </Card>
+
+        {onSubmit && (
+          <div className="sticky bottom-0 z-10 mt-5 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-border bg-card/95 px-4 py-3 backdrop-blur-sm">
+            {backHref && (
+              <Button asChild type="button" variant="outline">
+                <Link href={backHref}>Cancel</Link>
+              </Button>
+            )}
+            {secondaryActions}
+            <Button type="submit" loading={loading}>
+              {!loading && <Save aria-hidden />}
+              {loading ? "Saving…" : saveLabel}
+            </Button>
+          </div>
+        )}
+      </form>
     </div>
   )
 }

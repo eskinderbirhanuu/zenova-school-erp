@@ -5,10 +5,10 @@ import {
   Upload, ArrowUp, ArrowRightLeft, QrCode, CreditCard,
   Calendar, ClipboardCheck, FileSpreadsheet, Award,
   MessageSquare, User, Receipt, Wallet, Notebook,
-  TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive,
+  TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Calculator,
   Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
   Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
-  Building, type LucideIcon,
+  Building, Scale, Coins, type LucideIcon,
 } from "lucide-react"
 
 import { ROLE_DASHBOARD, ROLE_PREFIXES } from "@/config/roles"
@@ -47,8 +47,15 @@ export const SUPER_ADMIN_NAV: NavSection[] = [
     { href: "/super-admin/reports", label: "Reports", icon: FileText },
     { href: "/super-admin/audit", label: "Audit Center", icon: ClipboardList },
   ]},
+  // ZEN-011: platform-wide revenue/services views existed but no nav linked them.
+  { section: "Platform", items: [
+    { href: "/platform/admin", label: "Platform Revenue", icon: BarChart3 },
+    { href: "/platform/services", label: "Platform Services", icon: CreditCard },
+  ]},
   { section: "System", items: [
     { href: "/super-admin/settings", label: "Settings", icon: Settings },
+    // ZEN-011: the whole backup UI was unreachable by clicking.
+    { href: "/super-admin/backups", label: "Backups", icon: HardDrive },
   ]},
 ]
 
@@ -69,11 +76,17 @@ export const ADMIN_NAV: NavSection[] = [
     { href: "/admin/timetable", label: "Timetable Builder", icon: Calendar },
     { href: "/admin/subjects", label: "Subjects", icon: BookOpen },
     { href: "/admin/report-cards", label: "Report Cards", icon: Award },
+    // §10.34: the only exam-management page; unreachable until now (no nav entry).
+    { href: "/academic/exams", label: "Exams", icon: ClipboardCheck },
     { href: "/admin/school", label: "School Profile", icon: Building2 },
   ]},
   { section: "Communication", items: [
     { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
     { href: "/admin/telegram", label: "Telegram Bot", icon: MessageSquare },
+  ]},
+  // ZEN-011: the offline password-recovery workflow had no navigation entry.
+  { section: "Security", items: [
+    { href: "/admin/password-recovery", label: "Password Recovery", icon: Key },
   ]},
   { section: "Monitoring", items: [
     { href: "/admin/reports", label: "Reports", icon: FileText },
@@ -94,6 +107,11 @@ export const DIRECTOR_NAV: NavSection[] = [
     { href: "/director/staff/new", label: "New Staff", icon: Users },
     { href: "/director/registrars", label: "Registrars", icon: UserCheck },
     { href: "/director/registrars/new", label: "New Registrar", icon: UserCheck },
+  ]},
+  // §10.34: exam management lives at /academic/exams; directors hold TEACHER_CREATE
+  // so they can create exams, but the page had no navigation entry before.
+  { section: "Academics", items: [
+    { href: "/academic/exams", label: "Exams", icon: ClipboardCheck },
   ]},
   { section: "Oversight", items: [
     { href: "/director/finance", label: "Finance", icon: DollarSign },
@@ -150,10 +168,15 @@ export const FINANCE_NAV: NavSection[] = [
     { href: "/finance/invoices", label: "Invoices", icon: FileText },
     { href: "/finance/payments", label: "Payments", icon: DollarSign },
     { href: "/finance/wallets", label: "Wallets", icon: Wallet },
+    { href: "/finance/fee-collection", label: "Fee Collection", icon: Coins },
   ]},
   { section: "Accounting", items: [
     { href: "/finance/ledger", label: "Ledger", icon: BookOpen },
     { href: "/finance/journal", label: "Journal", icon: Notebook },
+    { href: "/finance/approvals", label: "Approvals", icon: ClipboardCheck },
+    { href: "/finance/trial-balance", label: "Trial Balance", icon: Scale },
+    { href: "/finance/ar-aging", label: "AR Aging", icon: TrendingUp },
+    { href: "/finance/ap-aging", label: "AP Aging", icon: Calculator },
     { href: "/finance/expenses", label: "Expenses", icon: TrendingDown },
   ]},
   { section: "HR Finance", items: [
@@ -171,7 +194,10 @@ export const INVENTORY_NAV: NavSection[] = [
     { href: "/inventory/suppliers", label: "Suppliers", icon: Truck },
     { href: "/inventory/transfers", label: "Transfers", icon: ArrowRightLeft },
   ]},
-  { section: "Procurement", items: [{ href: "/inventory/purchases", label: "Purchases", icon: ShoppingCart }] },
+  { section: "Procurement", items: [
+    { href: "/inventory/procurement", label: "Overview", icon: TrendingUp },
+    { href: "/inventory/purchases", label: "Purchases", icon: ShoppingCart },
+  ] },
   { section: "Reports", items: [{ href: "/inventory/reports", label: "Reports", icon: BarChart3 }] },
 ]
 

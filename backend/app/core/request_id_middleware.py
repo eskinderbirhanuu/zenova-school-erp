@@ -1,6 +1,7 @@
 """Request ID middleware — trace ID for every request, propagated to logs and error responses."""
-import uuid
 import contextvars
+import uuid
+
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response

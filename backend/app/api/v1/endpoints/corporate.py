@@ -1,18 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
-from app.database import get_db
-from app.schemas.corporate import (
-    CorporateDepartmentCreate, CorporateDepartmentUpdate, CorporateDepartmentResponse,
-    CorporateEmployeeCreate, CorporateEmployeeUpdate, CorporateEmployeeResponse,
-    CorporateDashboardResponse,
-)
-from app.schemas.pagination import PaginatedResponse
-from app.core.pagination import paginate, build_paginated_response
-from app.services import corporate_service
+
 from app.api.v1.deps import get_current_user
-from app.core.permissions import require_permission, Permission
-from app.models.user import User
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import require_role
+from app.database import get_db
 from app.models.corporate_employee import CorporateEmployee
+from app.models.role import Role
+from app.models.user import User
+from app.schemas.corporate import (
+    CorporateDashboardResponse,
+    CorporateDepartmentCreate,
+    CorporateDepartmentResponse,
+    CorporateDepartmentUpdate,
+    CorporateEmployeeCreate,
+    CorporateEmployeeResponse,
+    CorporateEmployeeUpdate,
+)
+from app.services import corporate_service
+
+# Platform-level roles that can access corporate endpoints
+CORPORATE_ROLES = [require_role("ZENOVA_CORPORATE_ADMIN", "SUPER_ADMIN")]
 
 def _employee_to_response(emp: CorporateEmployee) -> CorporateEmployeeResponse:
     dept = emp.department.name if emp.department else None
@@ -22,21 +30,21 @@ def _employee_to_response(emp: CorporateEmployee) -> CorporateEmployeeResponse:
 router = APIRouter(tags=["corporate"])
 
 
-@router.get("/corporate/departments", response_model=list[CorporateDepartmentResponse])
+@router.get("/corporate/departments", response_model=list[CorporateDepartmentResponse], dependencies=CORPORATE_ROLES)
 def list_departments(
     include_inactive: bool = False,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_EMPLOYEE_VIEW),
+    current_user: User = Depends(get_current_user),
 ):
     depts = corporate_service.list_departments(db, active_only=not include_inactive)
     return [CorporateDepartmentResponse.model_validate(d) for d in depts]
 
 
-@router.post("/corporate/departments", response_model=CorporateDepartmentResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/corporate/departments", response_model=CorporateDepartmentResponse, status_code=status.HTTP_201_CREATED, dependencies=CORPORATE_ROLES)
 def create_department(
     data: CorporateDepartmentCreate,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_DEPARTMENT_MANAGE),
+    current_user: User = Depends(get_current_user),
 ):
     try:
         dept = corporate_service.create_department(db, data.name, data.code, data.description, current_user.id)
@@ -45,12 +53,12 @@ def create_department(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
 
-@router.patch("/corporate/departments/{dept_id}", response_model=CorporateDepartmentResponse)
+@router.patch("/corporate/departments/{dept_id}", response_model=CorporateDepartmentResponse, dependencies=CORPORATE_ROLES)
 def update_department(
     dept_id: str,
     data: CorporateDepartmentUpdate,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_DEPARTMENT_MANAGE),
+    current_user: User = Depends(get_current_user),
 ):
     dept = corporate_service.update_department(db, dept_id, data.model_dump(exclude_unset=True), current_user.id)
     if not dept:
@@ -58,13 +66,13 @@ def update_department(
     return CorporateDepartmentResponse.model_validate(dept)
 
 
-@router.get("/corporate/employees")
+@router.get("/corporate/employees", dependencies=CORPORATE_ROLES)
 def list_employees(
     department_id: str | None = None,
     status: str | None = None,
     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_EMPLOYEE_VIEW),
+    current_user: User = Depends(get_current_user),
 ):
     q = db.query(CorporateEmployee).options(joinedload(CorporateEmployee.department))
     if department_id:
@@ -81,25 +89,63 @@ def list_employees(
     )
 
 
-@router.post("/corporate/employees", response_model=CorporateEmployeeResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/corporate/employees", response_model=CorporateEmployeeResponse, status_code=status.HTTP_201_CREATED, dependencies=CORPORATE_ROLES)
 def create_employee(
     data: CorporateEmployeeCreate,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_EMPLOYEE_CREATE),
+    current_user: User = Depends(get_current_user),
 ):
+    payload = data.model_dump()
+    user_id = payload.pop("user_id", None)
+    if user_id is None:
+        # Corporate admins cannot enumerate platform users (SETTINGS_MANAGE is
+        # superuser-only), so the endpoint provisions the linked user account
+        # with an unusable password; the employee resets it on first login.
+        from app.core.security import get_password_hash
+        import uuid as _uuid
+
+        role = db.query(Role).filter(Role.name == "CORPORATE_EMPLOYEE").first()
+        if not role:
+            role = Role(id=str(_uuid.uuid4()), name="CORPORATE_EMPLOYEE")
+            db.add(role)
+            db.flush()
+        base_local = data.email.split("@")[0].lower()
+        email = data.email.lower()
+        if db.query(User).filter(User.email == email).first():
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                                detail="A user with this email already exists")
+        employee_id = f"CE-{_uuid.uuid4().hex[:10].upper()}"
+        while db.query(User).filter(User.employee_id == employee_id).first():
+            employee_id = f"CE-{_uuid.uuid4().hex[:10].upper()}"
+        linked = User(
+            id=str(_uuid.uuid4()),
+            email=email,
+            employee_id=employee_id,
+            hashed_password=get_password_hash(_uuid.uuid4().hex + "!Aa1"),
+            full_name=data.full_name,
+            phone=data.phone,
+            role_id=role.id,
+            school_id=None,  # platform-level account, not school-bound
+            is_active=True,
+            must_change_password=True,
+        )
+        db.add(linked)
+        db.flush()
+        user_id = linked.id
     emp = corporate_service.create_employee(
         db=db,
-        **data.model_dump(),
+        **payload,
+        user_id=user_id,
         created_by=current_user.id,
     )
     return _employee_to_response(emp)
 
 
-@router.get("/corporate/employees/{emp_id}", response_model=CorporateEmployeeResponse)
+@router.get("/corporate/employees/{emp_id}", response_model=CorporateEmployeeResponse, dependencies=CORPORATE_ROLES)
 def get_employee(
     emp_id: str,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_EMPLOYEE_VIEW),
+    current_user: User = Depends(get_current_user),
 ):
     emp = corporate_service.get_employee(db, emp_id)
     if not emp:
@@ -107,12 +153,12 @@ def get_employee(
     return _employee_to_response(emp)
 
 
-@router.patch("/corporate/employees/{emp_id}", response_model=CorporateEmployeeResponse)
+@router.patch("/corporate/employees/{emp_id}", response_model=CorporateEmployeeResponse, dependencies=CORPORATE_ROLES)
 def update_employee(
     emp_id: str,
     data: CorporateEmployeeUpdate,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_EMPLOYEE_EDIT),
+    current_user: User = Depends(get_current_user),
 ):
     emp = corporate_service.update_employee(db, emp_id, data.model_dump(exclude_unset=True), current_user.id)
     if not emp:
@@ -120,21 +166,21 @@ def update_employee(
     return _employee_to_response(emp)
 
 
-@router.delete("/corporate/employees/{emp_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/corporate/employees/{emp_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=CORPORATE_ROLES)
 def delete_employee(
     emp_id: str,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_EMPLOYEE_EDIT),
+    current_user: User = Depends(get_current_user),
 ):
     ok = corporate_service.delete_employee(db, emp_id, current_user.id)
     if not ok:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found")
 
 
-@router.get("/corporate/dashboard", response_model=CorporateDashboardResponse)
+@router.get("/corporate/dashboard", response_model=CorporateDashboardResponse, dependencies=CORPORATE_ROLES)
 def corporate_dashboard(
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CORPORATE_SETTINGS_MANAGE),
+    current_user: User = Depends(get_current_user),
 ):
     data = corporate_service.get_dashboard(db)
     return CorporateDashboardResponse(**data)

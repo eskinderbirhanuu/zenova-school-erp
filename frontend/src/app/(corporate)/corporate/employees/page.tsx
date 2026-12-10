@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { useCorporateEmployees, useDeleteCorporateEmployee } from "@/hooks/queries"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Loader2, Plus, Search, Pencil, Trash2 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
@@ -17,9 +18,9 @@ export default function EmployeesPage() {
   const router = useRouter()
   const { data: employees, isLoading } = useCorporateEmployees()
   const deleteMutation = useDeleteCorporateEmployee()
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
 
   const doDelete = async (id: string) => {
-    if (!confirm("Delete this employee?")) return
     try {
       await deleteMutation.mutateAsync(id)
       toast({ title: "Employee deleted" })
@@ -79,7 +80,7 @@ export default function EmployeesPage() {
                   <td className="py-3">
                     <div className="flex gap-2">
                       <Button variant="ghost" size="sm" onClick={() => router.push(`/corporate/employees/${emp.id}`)}><Pencil className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="sm" onClick={() => doDelete(emp.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                      <Button variant="ghost" size="sm" onClick={() => setDeleteTarget({ id: emp.id, name: emp.full_name })}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                     </div>
                   </td>
                 </tr>
@@ -88,6 +89,20 @@ export default function EmployeesPage() {
           </table>
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}
+        title="Delete employee?"
+        description={
+          deleteTarget
+            ? <>This permanently removes <span className="font-semibold">{deleteTarget.name}</span> and deactivates their linked login account. This cannot be undone.</>
+            : ""
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={async () => { if (deleteTarget) await doDelete(deleteTarget.id) }}
+      />
     </div>
   )
 }

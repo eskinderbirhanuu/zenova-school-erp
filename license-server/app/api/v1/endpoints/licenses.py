@@ -1,18 +1,86 @@
 """License management endpoints."""
-from fastapi import APIRouter, Depends, HTTPException, status
+import hashlib
+import hmac
+import json
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.database import get_db
 from app.schemas import (
     LicenseVerifyRequest, LicenseVerifyResponse,
     LicenseActivateRequest, LicenseActivateResponse,
-    LicenseKeyGenerate,
+    LicenseKeyGenerate, LicenseStateChangeRequest, LicenseRenewRequest,
 )
 from app.services.license_service import (
     create_license, verify_license, activate_license, list_school_licenses,
+    suspend_license, revoke_license, renew_license,
 )
-from app.api.v1.endpoints.auth import get_current_admin
+from app.api.v1.endpoints.auth import get_current_admin, get_current_school
+from app.api.v1.deps import rate_limit_school_verify
 
 router = APIRouter()
+
+HMAC_MAX_CLOCK_SKEW = timedelta(minutes=5)
+HMAC_REPLAY_WINDOW = timedelta(minutes=10)
+
+
+def _canonical_school_verify_body(data: "LicenseVerifyRequest") -> dict:
+    """The exact dict both peers sign for a school-verify request.
+
+    Signing the parsed field set (rather than the raw bytes) keeps the school
+    server's client implementation trivial, so both ends must build this dict —
+    no more, no less.
+    """
+    return {
+        "key": data.key,
+        "machine_fingerprint": data.machine_fingerprint,
+        "tpm_sealed": data.tpm_sealed,
+        "environment": data.environment,
+        "school_code": data.school_code,
+    }
+
+
+def _verify_machine_hmac(request: Request, body: dict) -> bool:
+    """HMAC-SHA256 over `timestamp|server_id|canonical_json(body)`.
+
+    A paired school server verifies its licence on this path unattended (no
+    interactive school login), using the same shared secret that authenticates
+    heartbeats — HEARTBEAT_SECRET here, SYNC_SECRET on the school.
+    """
+    signature = request.headers.get("X-HMAC-Signature", "")
+    server_id = request.headers.get("X-Server-ID", "")
+    timestamp = request.headers.get("X-Timestamp", "")
+    if not (signature and server_id and timestamp):
+        return False
+    try:
+        ts = datetime.fromisoformat(timestamp)
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        return False
+    now = datetime.now(timezone.utc)
+    if abs(now - ts) > HMAC_MAX_CLOCK_SKEW and (now - ts) > HMAC_REPLAY_WINDOW:
+        return False
+    body_json = json.dumps(body, sort_keys=True, separators=(",", ":"))
+    message = f"{timestamp}|{server_id}|{body_json}".encode()
+    expected = hmac.new(settings.heartbeat_secret.encode(), message, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+
+
+def _school_verify_caller(request: Request, data: "LicenseVerifyRequest") -> str:
+    """Who is asking? A school token yields its school id; a paired machine
+    yields an empty string (its authority comes from the shared secret)."""
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        return get_current_school(auth.split(" ", 1)[1])
+    if _verify_machine_hmac(request, _canonical_school_verify_body(data)):
+        return ""
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="School token or X-HMAC-Signature required",
+    )
 
 
 @router.get("/ping")
@@ -23,27 +91,49 @@ def ping():
 @router.post("/verify", response_model=LicenseVerifyResponse)
 def verify(data: LicenseVerifyRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
     """Admin-protected verify endpoint — used by control center."""
-    result = verify_license(db, data.key, data.machine_fingerprint)
+    result = verify_license(db, data.key, data.machine_fingerprint, school_code=data.school_code)
     return LicenseVerifyResponse(
         valid=result["valid"],
         license_type=result.get("license_type"),
         status=result.get("status"),
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
+        school_code=result.get("school_code"),
         message=result["message"],
     )
 
 
-@router.post("/school-verify", response_model=LicenseVerifyResponse)
-def school_verify(data: LicenseVerifyRequest, db: Session = Depends(get_db)):
-    """Public verify endpoint — called by school servers (no admin token needed)."""
-    result = verify_license(db, data.key, data.machine_fingerprint)
+@router.post("/school-verify", response_model=LicenseVerifyResponse, dependencies=[Depends(rate_limit_school_verify)])
+def school_verify(data: LicenseVerifyRequest, request: Request, db: Session = Depends(get_db)):
+    """Verify a licence on behalf of a school server.
+
+    Two ways in, both machine-facing:
+
+    * a school token (role='school') — the school_code in the request must match
+      the authenticated school; and
+    * an HMAC signature from a paired school server, so an unattended school can
+      verify its licence the same way it sends heartbeats.
+
+    An HMAC-authenticated caller carries no school id, so the licence's own
+    school_code binding is what rejects a key belonging to another school.
+    """
+    caller_school_id = _school_verify_caller(request, data)
+    if caller_school_id and data.school_code and data.school_code != caller_school_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="school_code does not match authenticated school"
+        )
+    result = verify_license(
+        db, data.key, data.machine_fingerprint,
+        school_code=data.school_code, school_id=caller_school_id or None,
+    )
     return LicenseVerifyResponse(
         valid=result["valid"],
         license_type=result.get("license_type"),
         status=result.get("status"),
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
+        school_code=result.get("school_code"),
         message=result["message"],
     )
 
@@ -62,8 +152,9 @@ def generate(data: LicenseKeyGenerate, db: Session = Depends(get_db), admin: str
     lic = create_license(
         db, data.school_id, data.license_type,
         data.valid_until, data.max_users, data.max_branches,
+        data.school_code,
     )
-    return {"key": lic.key, "id": lic.id, "license_type": lic.license_type}
+    return {"key": lic.key, "id": lic.id, "license_type": lic.license_type, "school_code": lic.school_code}
 
 
 @router.get("/school/{school_id}")
@@ -74,3 +165,21 @@ def get_school_licenses(school_id: str, db: Session = Depends(get_db), admin: st
         "licenses": [l.to_dict() for l in licenses],
         "total": len(licenses),
     }
+
+
+@router.post("/suspend")
+def suspend(data: LicenseStateChangeRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Suspend a license (admin-only; reversible)."""
+    return suspend_license(db, data.key, actor=admin, reason=data.reason)
+
+
+@router.post("/revoke")
+def revoke(data: LicenseStateChangeRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Revoke a license (admin-only; permanent — the key never verifies again)."""
+    return revoke_license(db, data.key, actor=admin, reason=data.reason)
+
+
+@router.post("/renew")
+def renew(data: LicenseRenewRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Renew a license by extending its expiry (admin-only)."""
+    return renew_license(db, data.key, data.valid_until, actor=admin)

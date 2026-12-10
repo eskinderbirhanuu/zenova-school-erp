@@ -1,0 +1,138 @@
+"use client"
+
+import { Bell, User, LogOut, Menu, ChevronDown, Moon, Sun, Settings } from "lucide-react"
+import { useState, useRef, useEffect } from "react"
+import { THEMES, useTheme } from "../hooks/useTheme"
+
+interface TopBarProps {
+  title: string
+  subtitle?: string
+  action?: React.ReactNode
+  onMenuClick?: () => void
+  onLogout?: () => void
+}
+
+export function TopBar({ title, subtitle, action, onMenuClick, onLogout }: TopBarProps) {
+  const [showUserMenu, setShowUserMenu] = useState(false)
+  const [showNotifications, setShowNotifications] = useState(false)
+  const userMenuRef = useRef<HTMLDivElement>(null)
+  const notificationsRef = useRef<HTMLDivElement>(null)
+  const { theme, toggleMode } = useTheme()
+  const currentTheme = THEMES.find((t) => t.id === theme) ?? THEMES[0]
+  const siblingTheme = THEMES.find((t) => t.id === currentTheme.sibling) ?? THEMES[0]
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setShowUserMenu(false)
+      }
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
+        setShowNotifications(false)
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
+
+  return (
+    <header className="topbar flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-800 sticky top-0 z-30">
+      <div className="flex items-center gap-4">
+        <button
+          onClick={onMenuClick}
+          className="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+          aria-label="Toggle menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+        <div className="min-w-0">
+          <h1 className="text-h3 truncate">{title}</h1>
+          {subtitle && (
+            <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        {action}
+
+        <div className="flex items-center gap-2">
+          {/* Notifications */}
+          <div className="relative" ref={notificationsRef}>
+            <button
+              onClick={() => { setShowNotifications(!showNotifications); setShowUserMenu(false) }}
+              className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Notifications"
+              aria-expanded={showNotifications}
+            >
+              <Bell className="h-5 w-5" />
+            </button>
+            {showNotifications && (
+              <div className="absolute right-0 top-full mt-2 w-80 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl animate-slide-in-down">
+                <div className="p-4 border-b border-slate-200 dark:border-slate-700">
+                  <h3 className="font-semibold text-slate-900 dark:text-white">Notifications</h3>
+                </div>
+                <div className="max-h-80 overflow-y-auto">
+                  <div className="p-4 text-center text-slate-500 dark:text-slate-400">
+                    No notifications yet
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Theme Toggle */}
+          <button
+            onClick={toggleMode}
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
+            aria-label={`Switch to ${siblingTheme.name} theme`}
+            title={`Switch to ${siblingTheme.name} theme`}
+          >
+            <Sun className="h-5 w-5 dark:hidden" />
+            <Moon className="hidden h-5 w-5 dark:block" />
+          </button>
+
+          {/* User Menu */}
+          <div className="relative" ref={userMenuRef}>
+            <button
+              onClick={() => { setShowUserMenu(!showUserMenu); setShowNotifications(false) }}
+              className="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="User menu"
+              aria-expanded={showUserMenu}
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-900/30">
+                <span className="text-sm font-medium text-brand-700 dark:text-brand-300">AD</span>
+              </div>
+              <span className="hidden sm:block text-sm font-medium text-slate-700 dark:text-slate-300">Admin</span>
+              <ChevronDown className="h-4 w-4 text-slate-400" />
+            </button>
+            {showUserMenu && (
+              <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl animate-scale-in">
+                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+                  <p className="font-medium text-slate-900 dark:text-white">Administrator</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">admin@zenova.app</p>
+                </div>
+                <button className="w-full px-4 py-2.5 text-left text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2">
+                  <User className="h-4 w-4" />
+                  Profile
+                </button>
+                <button className="w-full px-4 py-2.5 text-left text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2">
+                  <Settings className="h-4 w-4" />
+                  Settings
+                </button>
+                <hr className="border-slate-200 dark:border-slate-700" />
+                <button
+                  onClick={() => { setShowUserMenu(false); onLogout?.() }}
+                  className="w-full px-4 py-2.5 text-left text-sm text-error-600 hover:bg-error-50 dark:hover:bg-error-900/20 flex items-center gap-2"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  )
+}

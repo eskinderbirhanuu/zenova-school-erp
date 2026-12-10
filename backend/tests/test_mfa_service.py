@@ -1,7 +1,7 @@
 """Tests for MFA service — TOTP setup, verification, backup codes, disable."""
 import json
-from unittest.mock import MagicMock, patch, ANY
-from datetime import datetime, timezone
+from unittest.mock import MagicMock, patch
+
 import pytest
 
 
@@ -39,7 +39,7 @@ class TestMfaSetup:
         assert user.mfa_enabled is False  # not yet enabled
 
     def test_complete_mfa_setup_success(self, db):
-        from app.services.mfa_service import initiate_mfa_setup, complete_mfa_setup
+        from app.services.mfa_service import complete_mfa_setup, initiate_mfa_setup
         user = make_user()
         setup = initiate_mfa_setup(db, user)
         secret = setup["secret"]
@@ -53,7 +53,7 @@ class TestMfaSetup:
         assert user.mfa_enabled is True
 
     def test_complete_mfa_setup_invalid_code(self, db):
-        from app.services.mfa_service import initiate_mfa_setup, complete_mfa_setup
+        from app.services.mfa_service import complete_mfa_setup, initiate_mfa_setup
         user = make_user()
         initiate_mfa_setup(db, user)
 
@@ -93,16 +93,18 @@ class TestMfaVerification:
         assert verify_mfa_code(user, "123456") is False
 
     def test_verify_backup_code_valid(self):
-        from app.services.mfa_service import verify_backup_code
         import hashlib
+
+        from app.services.mfa_service import verify_backup_code
         code = "ABCD1234"
         hashed = hashlib.sha256(code.encode()).hexdigest()
         user = make_user(mfa_backup_codes=json.dumps([hashed]))
         assert verify_backup_code(user, code) is True
 
     def test_verify_backup_code_invalid(self):
-        from app.services.mfa_service import verify_backup_code
         import hashlib
+
+        from app.services.mfa_service import verify_backup_code
         code = "WRONGCODE"
         hashed = hashlib.sha256(code.encode()).hexdigest()
         user = make_user(mfa_backup_codes=json.dumps([hashed]))

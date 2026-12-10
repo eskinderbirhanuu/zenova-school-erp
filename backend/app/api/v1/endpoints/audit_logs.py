@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
+
+from app.core.pagination import build_paginated_response, paginate
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
-from app.api.v1.deps import get_current_user
-from app.models.user import User
 from app.models.audit_log import AuditLog
-from app.core.pagination import paginate, build_paginated_response
+from app.models.user import User
 
 router = APIRouter(tags=["audit"])
 
@@ -16,7 +17,9 @@ def list_audit_logs(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(
+        Permission.AUDIT_VIEW, Permission.LICENSE_MANAGE, Permission.SETTINGS_MANAGE
+    ),
 ):
     q = db.query(AuditLog)
     if not current_user.is_superuser:

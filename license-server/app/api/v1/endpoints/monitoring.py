@@ -1,17 +1,28 @@
 """School monitoring endpoints — receive health reports from local servers."""
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.models import MonitoringEvent, School
 from app.schemas import MonitoringReport
-from app.api.v1.endpoints.auth import get_current_admin
+from app.api.v1.endpoints.auth import get_current_admin, get_current_school
+from app.api.v1.deps import rate_limit_monitoring_report
 
 router = APIRouter()
 
 
-@router.post("/report")
-def report_monitoring(data: MonitoringReport, db: Session = Depends(get_db)):
+@router.post("/report", dependencies=[Depends(rate_limit_monitoring_report)])
+def report_monitoring(data: MonitoringReport, db: Session = Depends(get_db), school_id: str = Depends(get_current_school)):
+    """School-scoped monitoring report — requires valid school token.
+
+    The school token (role='school') ensures only registered schools can submit reports.
+    The school_id in the request must match the authenticated school's ID.
+    """
+    if data.school_id != school_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="school_id does not match authenticated school"
+        )
     event = MonitoringEvent(
         school_id=data.school_id,
         event_type=data.event_type,
