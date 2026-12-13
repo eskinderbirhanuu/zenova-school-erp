@@ -97,7 +97,12 @@ result, files changed.
 - [x] Verified: 5 ETB platform fee recorded per transaction, idempotent per transaction, aggregated into monthly invoices (`platform_commission_service`).
 - [x] Tests: 4 lifecycle + 11 update tests pass.
 - [ ] Open (business): commission amount (5 ETB) is hardcoded; make configurable only after decision #4 in AUDIT_REPORT §4.
-### 4. Real-day simulation with realistic data — not started
+### 4. Real-day simulation with realistic data — partially verified
+- [x] Reproduced: pg_dump/pg_restore round-trip on a copy of the school DB; row counts match for students, users, invoices, attendance.
+- [x] Verified: school backend test suite still green (1013 passed) after packaging changes.
+- [x] Verified: licence server reachable; school licence key validates as ACTIVE (expiry 2028-12-31).
+- [ ] Not run: 5,000-student / 300-staff / 500k-attendance seed (no scaled seed harness exists yet).
+- [ ] Not run: full school day (attendance by NFC/QR, marks, invoice + payment, report card print), license expiry -> view-only -> renew -> recover.
 ### 5. Chaos and failure tests — not started
 ### 6. Security test (OWASP) — not started
 ### 7. Data migration INTO Zenova — not started
