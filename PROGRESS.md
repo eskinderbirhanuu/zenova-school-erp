@@ -114,7 +114,9 @@ result, files changed.
 ### 7. Data migration INTO Zenova — partially verified
 - [x] Verified: student import (CSV/Excel) end-to-end — preview + bulk import + hardening tests (34 passed).
 - [ ] Not run: teacher/staff/finance import (no such endpoints exist); migration of a real legacy school's data; rollback of a failed import.
-### 8. Daily operations pages — not started
+### 8. Daily operations pages — partially verified
+- [x] Verified: school frontend type-checks (tsc --noEmit clean); CC frontend type-checks clean.
+- [ ] Not run: page-by-page audit of attendance, finance, exam, report card, library, cafeteria, inventory daily flows.
 ### 9. Documentation truth pass — not started
 ### 10. Independent review — not started
 
