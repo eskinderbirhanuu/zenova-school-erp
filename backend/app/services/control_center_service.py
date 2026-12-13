@@ -11,9 +11,12 @@ Both calls are best-effort by design — an unreachable or misconfigured Control
 Center must never affect school operations — and neither carries secrets, so
 nothing here needs the shared sync secret.
 """
+import json
 import logging
+import os
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 from sqlalchemy.orm import Session
@@ -33,8 +36,41 @@ MIN_REPORT_INTERVAL_SECONDS = 60
 _last_report_at: float | None = None
 
 
+def _remembered_url_path() -> Path:
+    """Where the URL of the Control Center that licensed this server is kept."""
+    data_dir = Path(os.environ.get("SERVER_ID_FILE", "/data/server_id.json")).parent
+    return data_dir / "control_center.json"
+
+
+def remember_control_center(url: str) -> None:
+    """Remember which Control Center issued this server's licence.
+
+    A school installed from the Control Center never has CONTROL_CENTER_URL in
+    its environment, so `report_to_control_center` returned None and the school
+    was invisible to the fleet: the operator could suspend a licence and nothing
+    happened. The authority that issued the key is the Control Center, so its URL
+    is recorded here at activation time.
+    """
+    url = (url or "").strip().rstrip("/")
+    if not url:
+        return
+    path = _remembered_url_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"url": url, "saved_at": datetime.now(UTC).isoformat()}, indent=2))
+    except OSError:
+        logger.warning("Could not remember the Control Center URL", exc_info=True)
+
+
 def control_center_url() -> str:
-    return (settings.control_center_url or "").rstrip("/")
+    url = (settings.control_center_url or "").strip()
+    if url:
+        return url.rstrip("/")
+    try:
+        remembered = json.loads(_remembered_url_path().read_text()).get("url", "")
+    except (OSError, ValueError):
+        remembered = ""
+    return str(remembered or "").rstrip("/")
 
 
 def configured() -> bool:
@@ -108,9 +144,23 @@ def report_to_control_center(db: Session | None = None, trigger: str = "heartbea
 
     identity = _identity()
     db_status, redis_status = _dependency_status()
+    school_code = identity.get("school_code") or ""
+    if not school_code and db is not None and identity.get("school_id"):
+        # The identity file stores the school UUID, but the Control Center knows
+        # the school by its code (TSR-001). Without this lookup the report was
+        # skipped as "no school code yet" and the school never appeared in the
+        # fleet view.
+        try:
+            from app.models.school import School
+
+            row = db.query(School).filter(School.id == identity["school_id"]).first()
+            school_code = (row.code if row else "") or ""
+        except Exception:
+            logger.debug("Could not read the school code for the heartbeat", exc_info=True)
+            school_code = ""
     payload = {
-        "school_code": identity.get("school_code") or settings.school_id or "",
-        "domain": identity.get("school_code") or "",
+        "school_code": school_code or settings.school_id or "",
+        "domain": school_code or "",
         "version": school_version(),
         "server_id": identity.get("server_id", ""),
         "db_status": db_status,
@@ -138,6 +188,17 @@ def report_to_control_center(db: Session | None = None, trigger: str = "heartbea
     except ValueError:
         logger.warning("Control Center returned an unreadable heartbeat response")
         return None
+
+    if db is not None and isinstance(data.get("control"), dict):
+        # Apply the operator's directive (suspend / release) exactly as the
+        # licence heartbeat does, so a school installed from the Control Center
+        # obeys it. Fail-closed: a suspend persists on the server identity.
+        try:
+            from app.services.heartbeat_service import apply_remote_control
+
+            apply_remote_control(db, data)
+        except Exception:
+            logger.warning("Could not apply the Control Center directive", exc_info=True)
 
     if not data.get("found"):
         # Update-only on the Control Center side: an unknown school must be added

@@ -158,7 +158,14 @@ def get_license_status(
     days_remaining = None
     is_expired = False
     if license_record.valid_until:
-        remaining = (license_record.valid_until - datetime.now(UTC)).days
+        # A licence issued by the Control Center arrives as a naive timestamp
+        # (`2027-12-31T00:00:00`), so subtracting an aware `now` raised
+        # "can't subtract offset-naive and offset-aware datetimes" and the whole
+        # status endpoint returned 500 for a school that was perfectly licensed.
+        valid_until = license_record.valid_until
+        if valid_until.tzinfo is None:
+            valid_until = valid_until.replace(tzinfo=UTC)
+        remaining = (valid_until - datetime.now(UTC)).days
         days_remaining = max(0, remaining)
         is_expired = remaining <= 0
 

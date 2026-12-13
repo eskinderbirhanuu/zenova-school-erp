@@ -24,6 +24,7 @@ from app.schemas.license import (
 from app.services.license_server_service import (
     generate_license_on_server, verify_license_on_server_public,
     suspend_license_on_server, revoke_license_on_server, renew_license_on_server,
+    reactivate_license_on_server,
 )
 from app.config import settings
 
@@ -158,6 +159,9 @@ def generate_license_key_endpoint(
     _admin: dict = Depends(verify_token),
 ):
     """Generate a license key via external license server and create local record."""
+    customer = db.query(Customer).filter(Customer.id == data.customer_id).first()
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
     # Call external license server to generate license
     import asyncio
     result = asyncio.run(generate_license_on_server(
@@ -166,6 +170,9 @@ def generate_license_key_endpoint(
         valid_until=data.expires_at,
         max_users=data.seats,
         max_branches=1,
+        # Bind the key to this school and carry its name to the school installer.
+        school_code=customer.school_code,
+        school_name=customer.name,
     ))
     
     if not result:
@@ -345,8 +352,13 @@ def activate_license(
     lic.is_active = True
     db.commit()
     db.refresh(lic)
+    # Mirror suspend/revoke: the licence server is the validation authority, and
+    # a suspension recorded there must be lifted there too. Otherwise the school
+    # keeps being refused with "License has been suspended" after reactivation.
+    synced = asyncio.run(reactivate_license_on_server(lic.license_key))
     record_audit(db, "license.activate", "license", lic.id,
-                 detail=f"status {previous_status} -> active")
+                 detail=(f"status {previous_status} -> active"
+                         + ("" if synced else " (license server propagation FAILED)")))
     db.commit()
     return lic
 

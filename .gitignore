@@ -99,3 +99,6 @@ ssh_status.txt
 *.tsbuildinfo
 test_output*.txt
 backend/app/data/backups/
+
+# local test credentials (never commit)
+.local-test-credentials.txt

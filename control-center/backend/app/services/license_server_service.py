@@ -67,8 +67,15 @@ async def generate_license_on_server(
     valid_until: Optional[str] = None,
     max_users: int = 100,
     max_branches: int = 1,
+    school_code: Optional[str] = None,
+    school_name: Optional[str] = None,
 ) -> Optional[dict]:
-    """Generate a license on the external license server."""
+    """Generate a license on the external license server.
+
+    The school code and name travel with the request so the authority can bind
+    the key to that school and hand the name back to the school installer,
+    which has no other way to learn it.
+    """
     try:
         resp = await _make_authenticated_request(
             "POST",
@@ -79,6 +86,8 @@ async def generate_license_on_server(
                 "valid_until": valid_until,
                 "max_users": max_users,
                 "max_branches": max_branches,
+                "school_code": school_code,
+                "school_name": school_name,
             },
         )
         if resp and resp.status_code == 200:
@@ -183,6 +192,18 @@ async def suspend_license_on_server(license_key: str, reason: Optional[str] = No
     """Suspend a license on the external license server (state propagation)."""
     return await _license_state_change_on_server(
         "/api/v1/license/suspend", {"key": license_key, "reason": reason}
+    )
+
+
+async def reactivate_license_on_server(license_key: str) -> Optional[dict]:
+    """Lift a suspension on the license server (state propagation).
+
+    Without this, reactivating in the Control Center never reached the
+    authority: the licence server kept refusing the key with "License has been
+    suspended" while the operator's screen said active.
+    """
+    return await _license_state_change_on_server(
+        "/api/v1/license/reactivate", {"key": license_key}
     )
 
 

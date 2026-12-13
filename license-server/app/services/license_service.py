@@ -1,4 +1,5 @@
 """License key generation and verification (cloud side)."""
+import secrets
 import uuid
 import hashlib
 import json
@@ -32,15 +33,43 @@ def record_license_audit(db: Session, lic: SchoolLicense, action: str,
     ))
 
 
+# Base58 alphabet (no 0/O/I/l) — must match the school ERP's generator.
+_BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def _base58_encode(data: bytes) -> str:
+    n = int.from_bytes(data, "big")
+    chars = []
+    while n > 0:
+        n, r = divmod(n, 58)
+        chars.append(_BASE58_ALPHABET[r])
+    for byte in data:
+        if byte == 0:
+            chars.append("1")
+        else:
+            break
+    return "".join(reversed(chars))
+
+
 def generate_license_key(school_id: str, license_type: str = "main") -> str:
-    """Generate a deterministic license key.
-    Format: ZNV-{TYPE}-{BASE58_HASH}-{CRC32}
+    """Generate a 256-bit licence key in the shape the school ERP accepts.
+
+    Format: ZNV-{TYPE}-{base58(32 bytes)}-{CRC32 of the base58 part}
+
+    The ERP's `verify_license_key_format` accepts only SAL-…, the legacy
+    64-bit ZNV-XXXX-XXXX-XXXX-XXXX, and this 256-bit shape. An earlier
+    16-hex-digit body was rejected there with "Invalid license key format",
+    so every key issued here was unusable at the school.
+
+    `school_id` is kept in the signature for callers, but the key is not
+    derived from it: keys are random, and the binding is the stored
+    `school_code`, checked at verification time.
     """
-    raw = f"{school_id}:{license_type}:{uuid.uuid4().hex}:{_utcnow().isoformat()}"
-    hash_part = hashlib.sha256(raw.encode()).hexdigest()[:16].upper()
-    crc = zlib_crc32(hash_part)
     type_code = license_type[0].upper() if license_type else "M"
-    return f"ZNV-{type_code}-{hash_part}-{crc}"
+    if type_code not in ("M", "B", "O", "T"):
+        type_code = "M"
+    body = _base58_encode(secrets.token_bytes(32))
+    return f"ZNV-{type_code}-{body}-{zlib_crc32(body)}"
 
 
 def zlib_crc32(data: str) -> str:
@@ -51,33 +80,47 @@ def zlib_crc32(data: str) -> str:
 def create_license(db: Session, school_id: str, license_type: str = "main",
                    valid_until: Optional[str] = None,
                    max_users: int = 100, max_branches: int = 1,
-                   school_code: Optional[str] = None) -> SchoolLicense:
+                   school_code: Optional[str] = None,
+                   school_name: Optional[str] = None) -> SchoolLicense:
     key = generate_license_key(school_id, license_type)
-    until = None
+    issued_at = _utcnow()
     if valid_until:
+        # A typo must never become a silent one-year licence: the previous
+        # fallback to issued_at + 365d turned an unparseable date into a valid
+        # long-lived key. Reject it instead.
         try:
-            until = datetime.fromisoformat(valid_until)
-            if until.tzinfo is not None:
-                until = until.replace(tzinfo=None)
+            until = datetime.fromisoformat(str(valid_until).replace("Z", "+00:00"))
         except (ValueError, TypeError):
-            until = _utcnow() + timedelta(days=365)
+            raise ValueError(f"Invalid valid_until datetime: {valid_until!r}") from None
+        if until.tzinfo is not None:
+            until = until.replace(tzinfo=None)
     else:
-        until = _utcnow() + timedelta(days=365)
+        until = issued_at + timedelta(days=365)
+
+    # Invariant: a licence in the ACTIVE state always expires after it was
+    # issued. A back-dated request is still recorded (so it can be renewed and
+    # audited) but is born EXPIRED, so no code path can ever treat it as active.
+    already_expired = until <= issued_at
+    status = LicenseStatus.EXPIRED.value if already_expired else LicenseStatus.ACTIVE.value
 
     lic = SchoolLicense(
         school_id=school_id,
         school_code=(school_code or "").strip() or None,
+        school_name=(school_name or "").strip() or None,
         key=key,
         license_type=license_type,
-        status=LicenseStatus.ACTIVE.value,
-        valid_from=_utcnow(),
+        status=status,
+        valid_from=issued_at,
         valid_until=until,
         max_users=max_users,
         max_branches=max_branches,
     )
     db.add(lic)
     db.flush()
-    record_license_audit(db, lic, "issue", new_status=LicenseStatus.ACTIVE.value, detail=f"type={license_type}")
+    record_license_audit(db, lic, "issue", new_status=status, detail=f"type={license_type}")
+    if already_expired:
+        record_license_audit(db, lic, "expire", new_status=LicenseStatus.EXPIRED.value,
+                             detail=f"issued with valid_until={until.isoformat()} not after issue date")
     db.commit()
     db.refresh(lic)
     return lic
@@ -131,6 +174,7 @@ def verify_license(db: Session, key: str, machine_fingerprint: Optional[str] = N
         "valid_until": lic.valid_until.isoformat() if lic.valid_until else None,
         "max_users": lic.max_users,
         "school_code": lic.school_code,
+        "school_name": lic.school_name,
         "message": "License is valid",
     }
 
@@ -152,7 +196,7 @@ def activate_license(db: Session, key: str, machine_fingerprint: str) -> dict:
 
 def suspend_license(db: Session, key: str, actor: Optional[str] = None,
                     reason: Optional[str] = None) -> dict:
-    """Suspend a license (reversible — reactivate by re-activating the school flow)."""
+    """Suspend a license (reversible with `reactivate_license`)."""
     lic = db.query(SchoolLicense).filter(SchoolLicense.key == key).first()
     if not lic:
         return {"ok": False, "message": "License key not found"}
@@ -166,6 +210,32 @@ def suspend_license(db: Session, key: str, actor: Optional[str] = None,
                          new_status=LicenseStatus.SUSPENDED.value, actor=actor, detail=reason)
     db.commit()
     return {"ok": True, "message": "License suspended", "status": lic.status}
+
+
+def reactivate_license(db: Session, key: str, actor: Optional[str] = None) -> dict:
+    """Lift a suspension.
+
+    Suspension was a one-way door: the Control Center could suspend a licence
+    here, but activating it again only changed the Control Center's own row, so
+    the school kept failing verification with "License has been suspended" while
+    the operator saw "active". Revocation stays permanent by design; an expired
+    licence must be renewed, not reactivated.
+    """
+    lic = db.query(SchoolLicense).filter(SchoolLicense.key == key).first()
+    if not lic:
+        return {"ok": False, "message": "License key not found"}
+    if lic.status == LicenseStatus.REVOKED.value:
+        return {"ok": False, "message": "License has been revoked and cannot be reactivated"}
+    if lic.valid_until is not None and lic.valid_until <= _utcnow():
+        return {"ok": False, "message": "License has expired — renew it instead"}
+    if lic.status == LicenseStatus.ACTIVE.value:
+        return {"ok": True, "message": "License is already active", "status": lic.status}
+    previous = lic.status
+    lic.status = LicenseStatus.ACTIVE.value
+    record_license_audit(db, lic, "reactivate", previous_status=previous,
+                         new_status=LicenseStatus.ACTIVE.value, actor=actor)
+    db.commit()
+    return {"ok": True, "message": "License reactivated", "status": lic.status}
 
 
 def revoke_license(db: Session, key: str, actor: Optional[str] = None,
@@ -198,6 +268,11 @@ def renew_license(db: Session, key: str, valid_until: str,
             until = until.replace(tzinfo=None)
     except (ValueError, TypeError):
         return {"ok": False, "message": "Invalid valid_until datetime"}
+    # Renewing must move the expiry forward; a past date cannot make a licence
+    # active again (the school would otherwise report "renewed" and still fail
+    # verification on the next heartbeat).
+    if until <= _utcnow():
+        return {"ok": False, "message": "valid_until must be in the future"}
     previous = lic.status
     lic.valid_until = until
     if previous == LicenseStatus.EXPIRED.value:

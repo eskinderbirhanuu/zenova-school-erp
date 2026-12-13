@@ -15,7 +15,7 @@ from app.schemas import (
 )
 from app.services.license_service import (
     create_license, verify_license, activate_license, list_school_licenses,
-    suspend_license, revoke_license, renew_license,
+    suspend_license, revoke_license, renew_license, reactivate_license,
 )
 from app.api.v1.endpoints.auth import get_current_admin, get_current_school
 from app.api.v1.deps import rate_limit_school_verify
@@ -52,7 +52,10 @@ def _verify_machine_hmac(request: Request, body: dict) -> bool:
     signature = request.headers.get("X-HMAC-Signature", "")
     server_id = request.headers.get("X-Server-ID", "")
     timestamp = request.headers.get("X-Timestamp", "")
-    if not (signature and server_id and timestamp):
+    # A fresh school server has no server_id yet (the identity file is written by
+    # the installer), but it does hold the shared secret. The signature proves
+    # the secret, so an empty server id is accepted and signed as "".
+    if not (signature and timestamp):
         return False
     try:
         ts = datetime.fromisoformat(timestamp)
@@ -99,6 +102,7 @@ def verify(data: LicenseVerifyRequest, db: Session = Depends(get_db), admin: str
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
         school_code=result.get("school_code"),
+        school_name=result.get("school_name"),
         message=result["message"],
     )
 
@@ -134,6 +138,7 @@ def school_verify(data: LicenseVerifyRequest, request: Request, db: Session = De
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
         school_code=result.get("school_code"),
+        school_name=result.get("school_name"),
         message=result["message"],
     )
 
@@ -149,12 +154,17 @@ def activate(data: LicenseActivateRequest, db: Session = Depends(get_db), admin:
 
 @router.post("/generate")
 def generate(data: LicenseKeyGenerate, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
-    lic = create_license(
-        db, data.school_id, data.license_type,
-        data.valid_until, data.max_users, data.max_branches,
-        data.school_code,
-    )
-    return {"key": lic.key, "id": lic.id, "license_type": lic.license_type, "school_code": lic.school_code}
+    try:
+        lic = create_license(
+            db, data.school_id, data.license_type,
+            data.valid_until, data.max_users, data.max_branches,
+            data.school_code, data.school_name,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return {"key": lic.key, "id": lic.id, "license_type": lic.license_type,
+            "status": lic.status, "school_code": lic.school_code,
+            "school_name": lic.school_name}
 
 
 @router.get("/school/{school_id}")
@@ -171,6 +181,12 @@ def get_school_licenses(school_id: str, db: Session = Depends(get_db), admin: st
 def suspend(data: LicenseStateChangeRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
     """Suspend a license (admin-only; reversible)."""
     return suspend_license(db, data.key, actor=admin, reason=data.reason)
+
+
+@router.post("/reactivate")
+def reactivate(data: LicenseStateChangeRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Lift a suspension (admin-only). Revoked licences stay revoked."""
+    return reactivate_license(db, data.key, actor=admin)
 
 
 @router.post("/revoke")
