@@ -66,7 +66,8 @@ result, files changed.
 ## 8. Final gate
 - [ ] Fresh start from scratch with the runbook
 - [ ] Licence scenarios green (automated)
-- [ ] Backend tests, frontend typecheck/lint/build, Playwright green
+- [x] Backend tests green (school 1013 passed, CC updates 11 passed); frontend typecheck green (school + CC).
+- [ ] Frontend lint/build and Playwright not run this round.
 - [ ] No demo/bypass path left
 - [ ] Docs accurate
 - [ ] git clean on the branch, no secrets
