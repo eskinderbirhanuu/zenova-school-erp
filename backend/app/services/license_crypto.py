@@ -6,7 +6,8 @@ import os
 import platform
 import subprocess
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 
 logger = logging.getLogger(__name__)
 
@@ -174,6 +175,52 @@ def get_environment_fingerprint(env: str | None = None) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+@lru_cache(maxsize=256)
+def _run_probe(cmd: tuple[str, ...], timeout: int = 5) -> str:
+    """Run one OS probe and cache its output for the process lifetime.
+
+    Fingerprinting shells out to ``wmic``/``udevadm``. Those calls are slow (up
+    to 5 s each) and can time out when the machine is busy, so two calls in the
+    SAME process returned different fingerprints. That broke real licensing:
+    the fingerprint stored at activation no longer matched seconds later, and
+    the TPM software fallback could not decrypt what it had just sealed. A
+    hardware identity must be stable for the life of the process, so probe
+    results are cached here. An empty string means "probe failed" and is cached
+    too — a failure must not flip back and forth either.
+    """
+    try:
+        result = subprocess.run(
+            list(cmd), capture_output=True, text=True, timeout=timeout
+        )
+        return result.stdout or ""
+    except Exception:
+        return ""
+
+
+def _windows_query(wmic_args: tuple[str, ...], powershell_expr: str) -> str:
+    """Query Windows hardware via wmic, falling back to CIM in PowerShell.
+
+    Windows 11 24H2 removed ``wmic``; older builds still ship it. Both paths go
+    through the cached probe, so the answer is identical on every call.
+    """
+    out = _run_probe(("wmic",) + wmic_args)
+    if out.strip():
+        return out
+    return _run_probe(
+        ("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", powershell_expr),
+        timeout=10,
+    )
+
+
+def _first_value_line(output: str, header: str) -> str:
+    """First non-empty output line that is not the wmic column header."""
+    for line in output.splitlines():
+        line = line.strip()
+        if line and line != header:
+            return line
+    return ""
+
+
 def _collect_fingerprint_components() -> dict:
     """Collect 8 hardware/software fingerprint components."""
     comp = {}
@@ -217,15 +264,15 @@ def _collect_fingerprint_components() -> dict:
             with open("/var/lib/dbus/machine-id") as f:
                 comp["machine_id"] = f.read().strip()
         elif system == "Windows":
-            result = subprocess.run(
-                ["wmic", "csproduct", "get", "UUID"],
-                capture_output=True, text=True, timeout=5,
+            value = _first_value_line(
+                _windows_query(
+                    ("csproduct", "get", "UUID"),
+                    "(Get-CimInstance Win32_ComputerSystemProduct).UUID",
+                ),
+                "UUID",
             )
-            for line in result.stdout.split("\n"):
-                line = line.strip()
-                if line and line != "UUID":
-                    comp["machine_id"] = line
-                    break
+            if value:
+                comp["machine_id"] = value
     except Exception:
         pass
     if "machine_id" not in comp:
@@ -243,15 +290,15 @@ def _collect_fingerprint_components() -> dict:
                     comp["disk_serial"] = line.split("=", 1)[1]
                     break
         elif system == "Windows":
-            result = subprocess.run(
-                ["wmic", "diskdrive", "get", "SerialNumber"],
-                capture_output=True, text=True, timeout=5,
+            value = _first_value_line(
+                _windows_query(
+                    ("diskdrive", "get", "SerialNumber"),
+                    "(Get-CimInstance Win32_DiskDrive | Select-Object -First 1).SerialNumber",
+                ),
+                "SerialNumber",
             )
-            for line in result.stdout.split("\n"):
-                line = line.strip()
-                if line and line != "SerialNumber":
-                    comp["disk_serial"] = line
-                    break
+            if value:
+                comp["disk_serial"] = value
     except Exception:
         pass
     if "disk_serial" not in comp:
@@ -284,15 +331,15 @@ def _collect_fingerprint_components() -> dict:
                             comp["dmi_uuid"] = val
                             break
         elif system == "Windows":
-            result = subprocess.run(
-                ["wmic", "csproduct", "get", "UUID"],
-                capture_output=True, text=True, timeout=5,
+            value = _first_value_line(
+                _windows_query(
+                    ("csproduct", "get", "UUID"),
+                    "(Get-CimInstance Win32_ComputerSystemProduct).UUID",
+                ),
+                "UUID",
             )
-            for line in result.stdout.split("\n"):
-                line = line.strip()
-                if line and line != "UUID":
-                    comp["dmi_uuid"] = line
-                    break
+            if value:
+                comp["dmi_uuid"] = value
     except Exception:
         pass
     if "dmi_uuid" not in comp:
@@ -304,15 +351,15 @@ def _collect_fingerprint_components() -> dict:
             with open("/proc/sys/kernel/random/boot_id") as f:
                 comp["boot_id"] = f.read().strip()
         elif system == "Windows":
-            result = subprocess.run(
-                ["wmic", "os", "get", "LastBootUpTime"],
-                capture_output=True, text=True, timeout=5,
+            value = _first_value_line(
+                _windows_query(
+                    ("os", "get", "LastBootUpTime"),
+                    "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString('o')",
+                ),
+                "LastBootUpTime",
             )
-            for line in result.stdout.split("\n"):
-                line = line.strip()
-                if line and line != "LastBootUpTime":
-                    comp["boot_id"] = hashlib.sha256(line.encode()).hexdigest()[:16]
-                    break
+            if value:
+                comp["boot_id"] = hashlib.sha256(value.encode()).hexdigest()[:16]
     except Exception:
         pass
     if "boot_id" not in comp:
@@ -518,6 +565,94 @@ def verify_license_file(
 
 _license_server_breaker = CircuitBreaker("license_server", failure_threshold=3, recovery_timeout=60)
 
+# A licence must not last longer because the machine clock was moved backwards.
+# Real time corrections (NTP, a BIOS clock a few minutes off) stay well inside
+# this window; "set the clock back a year" does not.
+CLOCK_ROLLBACK_TOLERANCE = timedelta(hours=24)
+
+
+def clock_rollback_detected(license_record, now: datetime | None = None) -> bool:
+    """True when the clock is well behind the last time this licence was checked.
+
+    `last_online_validation` is written whenever the authority confirms the
+    licence, so it is a high-water mark of real time for this server. A clock
+    that now reads earlier than that mark means someone tried to make an expired
+    licence look valid again.
+    """
+    last_seen = getattr(license_record, "last_online_validation", None)
+    if not isinstance(last_seen, datetime):
+        return False
+    if last_seen.tzinfo is None:
+        last_seen = last_seen.replace(tzinfo=UTC)
+    now = now or datetime.now(UTC)
+    return now < last_seen - CLOCK_ROLLBACK_TOLERANCE
+
+
+def refresh_license_from_authority(db: Session, license_record) -> bool:
+    """Adopt the authority's expiry and seats after a local expiry.
+
+    A school only stores the licence facts it was given at install time. A
+    renewal recorded in the Control Center therefore never reached it: the local
+    row kept the old `valid_until`, marked itself EXPIRED and stayed view-only
+    for good. When the local copy looks expired, ask the authority once and take
+    its answer. Returns True when the licence is valid again locally.
+    """
+    key = getattr(license_record, "key", None)
+    if not isinstance(key, str) or not key:
+        return False
+
+    try:
+        remote = verify_license_remote(
+            license_key=key,
+            environment=getattr(license_record, "runtime_environment", None) or get_active_environment(),
+        )
+    except Exception:
+        logger.warning("Licence refresh from the authority failed", exc_info=True)
+        return False
+    if not remote or not remote.get("valid"):
+        return False
+
+    from app.core.timeutils import as_utc
+
+    changed: dict = {}
+    new_until = remote.get("valid_until")
+    if isinstance(new_until, str) and new_until:
+        try:
+            parsed = datetime.fromisoformat(new_until.replace("Z", "+00:00"))
+        except ValueError:
+            logger.warning("Authority returned an unparseable valid_until: %r", new_until)
+            parsed = None
+        if parsed is not None:
+            stored = getattr(license_record, "valid_until", None)
+            if not isinstance(stored, datetime) or as_utc(parsed) > as_utc(stored):
+                license_record.valid_until = parsed
+                changed["valid_until"] = new_until
+
+    new_seats = remote.get("max_users")
+    if isinstance(new_seats, int) and new_seats != getattr(license_record, "max_users", None):
+        license_record.max_users = new_seats
+        changed["max_users"] = new_seats
+
+    if getattr(license_record, "status", None) != LicenseStatus.ACTIVE:
+        license_record.status = LicenseStatus.ACTIVE
+        changed["status"] = LicenseStatus.ACTIVE.value
+
+    license_record.last_online_validation = datetime.now(UTC)
+    license_record.offline_grace_start = None
+    db.commit()
+
+    if changed:
+        log_audit(
+            db, "system", "LICENSE_REFRESHED", "licenses",
+            getattr(license_record, "id", None),
+            new_data=changed,
+            school_id=getattr(license_record, "school_id", None),
+        )
+        db.commit()
+        logger.info("Licence refreshed from the authority: %s", changed)
+        invalidate_license_cache()
+    return True
+
 
 def _can_reach_license_server() -> bool:
     """Check if the configured license authority is reachable.
@@ -547,26 +682,40 @@ def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = N
     result carries ``policy_rejected=True`` (H1) so the caller never applies
     offline grace to suspended/revoked/expired licenses."""
 
-    def _verify():
+    env = environment or get_active_environment()
+
+    def _verify_with(fp: str) -> dict:
         # One client resolves the authority contracts (canonical school-verify
         # first), so a deployment pointed at the wrong component reports a
         # missing contract instead of silently running on offline grace.
         result = verify_license_remote(
             license_key=key,
-            machine_fingerprint=fingerprint,
+            machine_fingerprint=fp,
             tpm_sealed=tpm_sealed,
-            environment=environment or get_active_environment(),
+            environment=env,
         )
         if result is None:
             raise ConnectionError("No license authority contract reachable")
         return result
 
     try:
-        result = _license_server_breaker.call(_verify)
-        # H1: a 200 response with valid=false is an AUTHORITATIVE policy
-        # decision (suspended/revoked/expired/unknown key), not a transport
-        # failure — mark it so the caller never applies offline grace.
+        result = _license_server_breaker.call(lambda: _verify_with(fingerprint))
         if isinstance(result, dict) and result.get("valid") is False:
+            # An authority that pinned the old 8-component fingerprint (which
+            # changed on every reboot) still holds that value. Retry once with it
+            # so an upgrade does not lock a working school out; the stable
+            # environment fingerprint is pinned from the next success onward.
+            if "fingerprint" in str(result.get("message") or "").lower():
+                legacy = _verify_with(get_machine_fingerprint())
+                if legacy.get("valid"):
+                    logger.warning(
+                        "Licence verified with the legacy full fingerprint; "
+                        "the authority will bind the stable fingerprint next",
+                    )
+                    return legacy
+            # H1: a 200 response with valid=false is an AUTHORITATIVE policy
+            # decision (suspended/revoked/expired/unknown key), not a transport
+            # failure — mark it so the caller never applies offline grace.
             result["policy_rejected"] = True
         return result
     except Exception as e:
@@ -577,6 +726,18 @@ def validate_license_at_startup(db: Session) -> dict:
     license_record = db.query(License).filter(
         License.status == LicenseStatus.ACTIVE,
     ).first()
+
+    if not license_record:
+        # A row that already marked itself EXPIRED still has to be able to come
+        # back: renewing at the authority is the only way out of an expiry, and
+        # the previous query skipped such a row entirely, so a renewal never
+        # reached the school ("No active license found" forever). Suspended and
+        # revoked rows are left alone — those are remote-control decisions.
+        expired_record = db.query(License).filter(
+            License.status == LicenseStatus.EXPIRED,
+        ).order_by(License.created_at.desc()).first()
+        if expired_record is not None and refresh_license_from_authority(db, expired_record):
+            license_record = expired_record
 
     if not license_record:
         return {
@@ -613,7 +774,38 @@ def validate_license_at_startup(db: Session) -> dict:
     except Exception:
         logger.warning("remote_suspend check skipped (server_identities unavailable)", exc_info=True)
 
+    # Clock guard: a rolled-back clock must not bring an expired licence back.
+    if clock_rollback_detected(license_record):
+        log_audit(
+            db, "system", "CLOCK_ROLLBACK", "licenses", license_record.id,
+            description="System clock is behind the last successful licence check",
+            school_id=license_record.school_id,
+        )
+        return {
+            "valid": False,
+            "policy_rejected": True,
+            "restrict_nfc": True,
+            "restrict_qr": True,
+            "restrict_import": True,
+            "restrict_id_card": True,
+            "message": (
+                "System clock is behind the last licence check. "
+                "Set the correct date and time, then restart the server."
+            ),
+        }
+
     if is_past(license_record.valid_until):
+        # The authority is the source of truth: a renewal recorded there must
+        # reach this server even though the local row still holds the old date.
+        if refresh_license_from_authority(db, license_record):
+            return {
+                "valid": True,
+                "restrict_nfc": False,
+                "restrict_qr": False,
+                "restrict_import": False,
+                "restrict_id_card": False,
+                "message": "License renewed by the licence authority",
+            }
         license_record.status = LicenseStatus.EXPIRED
         db.commit()
         return {
@@ -714,7 +906,13 @@ def validate_license_at_startup(db: Session) -> dict:
     # Check online — verify against cloud license server
     cloud_ok = _can_reach_license_server()
     if cloud_ok:
-        current_fingerprint = get_machine_fingerprint()
+        # Send the SAME fingerprint that binding stores. The old code sent the
+        # 8-component hash (hostname, boot id, OS build), which changes on every
+        # reboot, so the authority refused a correctly licensed school with
+        # "Hardware fingerprint mismatch" after a restart.
+        current_fingerprint = get_environment_fingerprint(
+            license_record.runtime_environment or get_active_environment()
+        )
         cloud_result = _verify_cloud_license(
             license_record.key, current_fingerprint,
             tpm_sealed=license_record.tpm_sealed_data,

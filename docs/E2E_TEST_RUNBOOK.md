@@ -121,11 +121,33 @@ The reply contains `control.suspend`; the durable lock is
 Covers: CC login, school + licence creation (idempotent), valid key accepted,
 unknown / malformed / empty / other-school keys rejected, `initialize-main`,
 admin login, `/auth/me`, dashboard, heartbeat reaching the fleet view, suspend
-locking the school, reactivate releasing it. Result on 2026-12-13: **15/15**.
+locking the school, reactivate releasing it, and the licence scenarios:
+
+| Scenario | How the script does it | What must happen |
+|---|---|---|
+| Expiry → view only | licence expired on the authority, then the school validates | status `is_expired`, reads 200, NFC 403, licence invalid |
+| Renewal recovers | `POST /licenses/{id}/renew` with a future date | the school adopts the new expiry, NFC 200 |
+| Offline grace | authority unreachable, `offline_grace_start` 1 day old | still valid, message says offline grace |
+| Grace limit | `offline_grace_start` 40 days old (docker limit 15) | licence invalid, message says grace expired |
+| Tampered key | last character of the key changed | rejected |
+| Forged `.lic` | licence signed with another RSA key | signature rejected |
+| Clock change | `last_online_validation` set 3 days ahead | licence refused, message says clock |
+| Cloned disk | `hardware_id` replaced with another machine | licence locked, device change request filed |
+| Seats | `max_users` set to the current account count | `POST /staff` answers 409 "Seat limit reached" |
+
+Result on 2026-12-13: **34/34**.
+
+Two steps in the script are test setup, not product behaviour, and each says so
+in a comment: the licence server's own row is moved to an expired date (it
+refuses a renewal to a past date on purpose), and its bound fingerprint is
+cleared once so the stable fingerprint can be pinned (see
+`docs/LICENSE_FIXES.md` #7).
 
 ## 7. Known limits of this round
 
 - The school under test is a throwaway stack; the fleet view of the real school
   server still needs the rebuilt image (the URL-memory fix ships with it).
-- Expiry, tamper, clock change, cloned disk and limit enforcement are not covered
-  by the script yet (see `PROGRESS.md`).
+- A licence status that is already cached can take up to 30 minutes to notice a
+  renewal; the script clears the cache so the check is immediate.
+- The clone scenario simulates the hardware change in the database (a real copy
+  to a second machine cannot be made in this stack).

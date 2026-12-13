@@ -20,6 +20,7 @@ Credentials come from `.local-test-credentials.txt` (untracked) or env:
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -287,6 +288,253 @@ def main() -> int:
         heartbeat()
         check("Reactivate in CC releases the lock", remote_suspend() == "false",
               f"after={remote_suspend()}")
+
+    if not licence_id:
+        return summary()
+
+    # ── 8. Licence scenarios on the live school ─────────────────────────
+    # These change the school's own licence row, so every one of them records
+    # the original values and puts them back before the next scenario runs.
+
+    sql_errors: list[str] = []
+
+    def psql(sql: str) -> str:
+        out = subprocess.run(
+            ["docker", "exec", "lick-db-1", "psql", "-U", "zenova", "-d", "zenova_lick", "-tAc", sql],
+            capture_output=True, text=True, timeout=60,
+        )
+        # A silently failed UPDATE made two scenarios look like product bugs in
+        # the first run (psql's status enum is UPPERCASE), so errors are kept.
+        if out.returncode != 0 or out.stderr.strip():
+            sql_errors.append(out.stderr.strip() or out.stdout.strip()[-200:])
+        return out.stdout.strip() or out.stderr.strip()[-200:]
+
+    def school_py(code: str) -> str:
+        """Run a snippet inside the school backend container."""
+        out = subprocess.run(
+            ["docker", "exec", "lick-backend-1", "python", "-c", code],
+            capture_output=True, text=True, timeout=180,
+        )
+        return (out.stdout or out.stderr or "").strip()
+
+    def validate_now() -> dict:
+        """Run the real startup validator (cache dropped first) and return its answer."""
+        code = (
+            "import json\n"
+            "from app.database import SessionLocal\n"
+            "from app.services.license_crypto import invalidate_license_cache, validate_license_at_startup\n"
+            "invalidate_license_cache()\n"
+            "db = SessionLocal()\n"
+            "print('RESULT=' + json.dumps(validate_license_at_startup(db)))\n"
+        )
+        out = school_py(code)
+        for line in out.splitlines():
+            if line.startswith("RESULT="):
+                return json.loads(line[len("RESULT="):])
+        return {"error": out[-400:]}
+
+    def clear_cache() -> None:
+        school_py("from app.services.license_crypto import invalidate_license_cache as f; f()")
+
+    where = f"key = '{key}'"
+    original = psql(
+        "SELECT coalesce(valid_until::text,''), coalesce(max_users::text,''), "
+        "coalesce(hardware_id,''), coalesce(status::text,''), "
+        "coalesce(last_online_validation::text,'') "
+        f"FROM licenses WHERE {where}"
+    )
+    orig_until, orig_seats, orig_hw, orig_status, orig_seen = (original.split("|") + [""] * 5)[:5]
+
+    # One-time upgrade step for the stable fingerprint: the authority pinned the
+    # old 8-component hash, which changes on every reboot. Clearing it lets the
+    # school bind the stable fingerprint (see docs/LICENSE_FIXES.md #7).
+    subprocess.run(
+        ["docker", "exec", "zenova-license-server", "python", "-c",
+         "from app.database import SessionLocal\n"
+         "from app.models.models import SchoolLicense\n"
+         "db = SessionLocal()\n"
+         f"for row in db.query(SchoolLicense).filter(SchoolLicense.key == '{key}').all():\n"
+         "    row.machine_fingerprint = None\n"
+         "db.commit()\nprint('rebind-ok')"],
+        capture_output=True, text=True, timeout=120,
+    )
+
+    def licensed_nfc() -> httpx.Response:
+        """One licensed-feature call: NFC validation is gated by the licence."""
+        return school_post("/nfc/validate", {"card_uid": "04A1B2C3D4E5"})
+
+    # 8a. Expired → view only. The expiry is set at the authority as well as
+    # locally, so this is a real expiry and not a local edit that a renewal in
+    # the Control Center would immediately undo.
+    # The licence server refuses a renewal to a past date on purpose, so the
+    # expiry is applied to its own row (test setup, like moving a calendar).
+    expired_authority = subprocess.run(
+        ["docker", "exec", "zenova-license-server", "python", "-c",
+         "from datetime import datetime\n"
+         "from app.database import SessionLocal\n"
+         "from app.models.models import SchoolLicense\n"
+         "db = SessionLocal()\n"
+         f"row = db.query(SchoolLicense).filter(SchoolLicense.key == '{key}').first()\n"
+         "row.valid_until = datetime(2020, 1, 1)\n"
+         "row.status = 'EXPIRED'\n"
+         "db.commit()\nprint('authority-expiry-ok')"],
+        capture_output=True, text=True, timeout=120,
+    )
+    check("Authority: the licence is expired for this scenario",
+          "authority-expiry-ok" in (expired_authority.stdout or ""),
+          ((expired_authority.stderr or "") or (expired_authority.stdout or ""))[-150:])
+    cc.post(f"{CC}/licenses/{licence_id}/renew", json={"expires_at": "2020-01-01T00:00:00Z"})
+    psql(f"UPDATE licenses SET valid_until = now() - interval '1 day', status = 'ACTIVE' WHERE {where}")
+    clear_cache()
+    st = school.get(f"{SCHOOL}/licenses/status/current")
+    body = st.json() if st.status_code == 200 else {}
+    check("Expired: status endpoint reports is_expired", body.get("is_expired") is True,
+          f"{st.status_code} {st.text[:120]}")
+    reads = school.get(f"{SCHOOL}/dashboard/overview")
+    check("Expired: reads still work (view only)", reads.status_code == 200, f"{reads.status_code}")
+    gate = validate_now()
+    check("Expired: licensed features are locked",
+          gate.get("valid") is False and gate.get("restrict_nfc") is True,
+          str(gate.get("message") or gate)[:140])
+    clear_cache()
+    nfc_resp = licensed_nfc()
+    check("Expired: the NFC endpoint answers 403", nfc_resp.status_code == 403,
+          f"{nfc_resp.status_code} {nfc_resp.text[:110]}")
+
+    # 8b. Renewal in the Control Center reaches the school.
+    renew = cc.post(f"{CC}/licenses/{licence_id}/renew", json={"expires_at": "2028-12-31T00:00:00Z"})
+    check("CC: renew the expired licence", renew.status_code == 200, f"{renew.status_code} {renew.text[:120]}")
+    gate = validate_now()
+    renewed_until = psql(f"SELECT valid_until::text FROM licenses WHERE {where}")
+    check("Renewed: the school adopts the new expiry",
+          gate.get("valid") is True and renewed_until.startswith("2028"),
+          f"local expiry={renewed_until} message={str(gate.get('message'))[:90]}")
+    clear_cache()
+    nfc_resp = licensed_nfc()
+    check("Renewed: licensed features work again", nfc_resp.status_code == 200,
+          f"{nfc_resp.status_code} {nfc_resp.text[:110]}")
+
+    # 8c. Offline grace period (the network is the only thing stubbed out here).
+    psql(f"UPDATE licenses SET offline_grace_start = now() - interval '1 day', "
+         f"last_online_validation = now() - interval '2 hours' WHERE {where}")
+    grace = school_py(
+        "import json\n"
+        "from app.database import SessionLocal\n"
+        "from app.services import license_crypto as lc\n"
+        "lc._can_reach_license_server = lambda: False\n"
+        "db = SessionLocal()\n"
+        "print('RESULT=' + json.dumps(lc.validate_license_at_startup(db)))\n"
+    )
+    grace_result = {}
+    for line in grace.splitlines():
+        if line.startswith("RESULT="):
+            grace_result = json.loads(line[len("RESULT="):])
+    grace_message = (grace_result.get("message") or "").lower()
+    check("Grace: the school keeps working while the authority is down",
+          grace_result.get("valid") is True and ("grace" in grace_message or "offline" in grace_message),
+          str(grace_result.get("message") or grace)[:140])
+
+    psql(f"UPDATE licenses SET offline_grace_start = now() - interval '40 days', "
+         f"runtime_environment = 'docker' WHERE {where}")
+    expired_grace = school_py(
+        "import json\n"
+        "from app.database import SessionLocal\n"
+        "from app.services import license_crypto as lc\n"
+        "lc._can_reach_license_server = lambda: False\n"
+        "db = SessionLocal()\n"
+        "print('RESULT=' + json.dumps(lc.validate_license_at_startup(db)))\n"
+    )
+    expired_result = {}
+    for line in expired_grace.splitlines():
+        if line.startswith("RESULT="):
+            expired_result = json.loads(line[len("RESULT="):])
+    check("Grace: past the limit the licence stops",
+          expired_result.get("valid") is False and "grace" in (expired_result.get("message") or "").lower(),
+          str(expired_result.get("message") or expired_grace)[:140])
+    psql(f"UPDATE licenses SET offline_grace_start = NULL WHERE {where}")
+
+    # 8d. A tampered key or licence file never verifies.
+    tampered_key = key[:-1] + ("0" if key[-1] != "0" else "1")
+    tampered = school_post("/installer/verify-license", {"license_key": tampered_key, "school_code": SCHOOL_CODE})
+    tampered_body = tampered.json() if tampered.status_code == 200 else {}
+    check("Tampered: a changed licence key is rejected", tampered_body.get("valid") is False,
+          str(tampered_body.get("message"))[:110])
+
+    # A licence file forged with a key that is not ZENOVA's (the school image
+    # holds only the public key, so this is exactly what an attacker can do).
+    tampered_file = school_py(
+        "import base64, json\n"
+        "from cryptography.hazmat.primitives import hashes, serialization\n"
+        "from cryptography.hazmat.primitives.asymmetric import padding, rsa\n"
+        "from app.services.license_crypto import verify_license_file\n"
+        "k = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n"
+        "p = {'version': 2, 'school_id': 'school-1', 'school_name': 'Forger', "
+        "'machine_fingerprint': '*', 'valid_until': '3099-01-01T00:00:00', "
+        "'created_at': '2026-01-01T00:00:00'}\n"
+        "sig = k.sign(json.dumps(p, separators=(',', ':')).encode(), "
+        "padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=32), hashes.SHA256())\n"
+        "forged = base64.b64encode(json.dumps({'payload': p, 'signature': "
+        "base64.b64encode(sig).decode()}, separators=(',', ':')).encode()).decode()\n"
+        "print('RESULT=' + str(verify_license_file(forged)))\n"
+    )
+    check("Tampered: a .lic signed by another key is rejected", "RESULT=None" in tampered_file,
+          tampered_file[-140:])
+
+    # 8e. A rolled-back clock does not extend the licence.
+    psql(f"UPDATE licenses SET last_online_validation = now() + interval '3 days' WHERE {where}")
+    rolled = validate_now()
+    check("Clock: a clock set back is detected",
+          rolled.get("valid") is False and "clock" in (rolled.get("message") or "").lower(),
+          str(rolled.get("message") or rolled)[:140])
+    psql(f"UPDATE licenses SET last_online_validation = now() WHERE {where}")
+
+    # 8f. A cloned disk is detected through the hardware binding.
+    cloned_hw = base64.b64encode(
+        json.dumps({"machine_id": "e2e-cloned-machine"}).encode()
+    ).decode()
+    psql(f"UPDATE licenses SET hardware_id = '{cloned_hw}', status = 'ACTIVE' WHERE {where}")
+    cloned = validate_now()
+    check("Clone: different hardware locks the licence",
+          cloned.get("valid") is False and "hardware changed" in (cloned.get("message") or "").lower(),
+          str(cloned.get("message") or cloned)[:160])
+    requests_made = psql(
+        "SELECT count(*) FROM device_change_requests WHERE license_id = "
+        f"(SELECT id FROM licenses WHERE {where})"
+    )
+    check("Clone: a device change request is filed", requests_made not in ("0", "", "None"),
+          f"rows={requests_made}")
+    psql(f"UPDATE licenses SET hardware_id = '{orig_hw}', status = '{orig_status or 'ACTIVE'}', "
+         f"last_online_validation = now() WHERE {where}")
+    psql("DELETE FROM device_change_requests WHERE license_id = "
+         f"(SELECT id FROM licenses WHERE {where})")
+
+    # 8g. The seat count stops one more account.
+    used = psql("SELECT count(*) FROM users WHERE is_active AND deleted_at IS NULL")
+    try:
+        used_count = int(used)
+    except ValueError:
+        used_count = 0
+    psql(f"UPDATE licenses SET max_users = {used_count} WHERE {where}")
+    probe_email = f"seat.probe.{secrets.token_hex(3)}@{SCHOOL_DOMAIN}"
+    probe = school_post("/staff", {
+        "full_name": "Seat Limit Probe",
+        "email": probe_email,
+        "phone": "+251911000009",
+        "role_name": "REGISTRAR",
+    })
+    check("Seats: a full licence refuses one more account",
+          probe.status_code == 409 and "seat limit" in probe.text.lower(),
+          f"{probe.status_code} {probe.text[:140]}")
+    check("Seats: the probe account was not created",
+          psql(f"SELECT count(*) FROM users WHERE email = '{probe_email}'") == "0")
+    psql(f"UPDATE licenses SET max_users = {orig_seats or 'NULL'} WHERE {where}")
+
+    # 8h. Everything restored: the school is licensed and working again.
+    psql(f"UPDATE licenses SET status = 'ACTIVE', offline_grace_start = NULL WHERE {where}")
+    final = validate_now()
+    check("Restored: the licence is valid at the end of the run", final.get("valid") is True,
+          str(final.get("message") or final)[:140])
+    check("Every SQL statement applied", not sql_errors, str(sql_errors)[:200])
 
     return summary()
 

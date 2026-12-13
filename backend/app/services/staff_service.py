@@ -53,6 +53,11 @@ def create_staff(
     if not staff_role:
         raise NotFoundException(f"{role_name} role not found. Run seed first.", code=ErrorCode.NOT_FOUND_ROLE)
 
+    # The licence sells a number of accounts; stop before the row is written.
+    from app.services.seat_limit import assert_seat_available
+
+    assert_seat_available(db, school_id)
+
     user = User(
         email=email,
         hashed_password=get_password_hash(password),

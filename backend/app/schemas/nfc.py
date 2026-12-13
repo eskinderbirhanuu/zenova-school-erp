@@ -30,10 +30,13 @@ class NFCValidateRequest(BaseModel):
 
 
 class NFCValidateResponse(BaseModel):
+    # Optional: an unknown, inactive or expired card carries none of these.
+    # Without the defaults the service's rejection dict failed validation and a
+    # scan of an unregistered card answered HTTP 500 instead of `valid: false`.
     valid: bool
-    reference_type: str | None
-    reference_id: str | None
-    status: str | None
+    reference_type: str | None = None
+    reference_id: str | None = None
+    status: str | None = None
     message: str
 
 

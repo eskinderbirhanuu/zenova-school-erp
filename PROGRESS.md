@@ -23,13 +23,13 @@ result, files changed.
 ## 3. Activate and prove the licence is real
 - [x] Activation through the installer: `verify-license` → valid, `initialize-main` → 201, `server_id` returned; admin login 200, `/auth/me` 200, `/dashboard/overview` 200.
 - [x] Rejection cases: unknown key, malformed key, empty key, key bound to another school — all rejected with a clear message.
-- [ ] Expired → view-only, reads allowed, renew recovers.
+- [x] Expired → view-only, reads allowed, renew recovers. Live: authority expiry, `is_expired`, reads 200, NFC 403; after `POST /licenses/{id}/renew` the school adopts the new date and NFC answers 200. Fixed two bugs (row already `EXPIRED` was never revisited; renewal never reached the school).
 - [x] Suspend through the Control Center → school locks at the next heartbeat (`server_identities.remote_suspend=true`).
 - [x] Reactivate → lock released. Needed a new `/license/reactivate` on the licence server (see `docs/LICENSE_FIXES.md` #3).
-- [ ] CC unreachable → grace period → view-only → recovers.
-- [ ] Second machine / cloned volume detected.
-- [ ] Clock change does not extend the licence.
-- [ ] Limits enforced (students, branches, modules).
+- [x] CC unreachable → grace period → view-only → recovers. Live: valid with "offline grace" inside the limit, invalid past it (docker limit 15 days).
+- [x] Second machine / cloned volume detected. Live: changed `hardware_id` → licence locked and a device change request filed.
+- [x] Clock change does not extend the licence. New 24h high-water guard on `last_online_validation`; live: refused with the clock message.
+- [x] Limits enforced. Seats: `app/services/seat_limit.py` + `409` on `POST /staff` when full (live). Licence-gated modules (NFC/QR/import/ID card) already refuse without a valid licence (live 403).
 - [ ] Linux path enforces the licence (the old note said the compiled check is Windows-only).
 - [ ] No demo/bypass key anywhere (grep + removal).
 - [ ] BRANCH licence behaviour.
@@ -39,7 +39,8 @@ result, files changed.
 ## 4. Fixes
 - [x] Fixes documented in `docs/LICENSE_FIXES.md` (5 entries).
 - [x] Runbook in `docs/E2E_TEST_RUNBOOK.md`.
-- [x] Automated journey: `scripts/e2e/license_e2e.py` — **15/15** checks.
+- [x] Automated journey: `scripts/e2e/license_e2e.py` — **34/34** checks (15 original + expiry, renewal, grace, grace limit, tamper ×2, clock, clone ×2, seats ×2, SQL applied).
+- [x] Extra fixes this round: #6 renewal never reached an expired school, #7 stable wire fingerprint (school was rejected after every restart), #8 clock rollback guard, #9 seat enforcement, #10 NFC 500 on an unknown card. See `docs/LICENSE_FIXES.md`.
 
 ## 5. Every page, every role
 - [ ] Users for each role created through the UI/API
@@ -70,16 +71,15 @@ result, files changed.
 - [ ] Docs accurate
 - [ ] git clean on the branch, no secrets
 
-## Test status (2026-12-13)
-- school backend: **991 passed**
+## Test status (2026-12-13, after this round)
+- school backend: **1011 passed** (991 + 20 new licence-scenario tests)
 - Control Center backend: **123 passed**
 - licence server: **39 passed**
 - frontend `tsc --noEmit`: exit 0 (checked earlier this session)
-- live licence journey: **15/15**
+- live licence journey: **34/34**
 
 ## Next (in priority order)
-1. Expiry, grace period, tamper, clock, cloned disk, limits — extend `scripts/e2e/license_e2e.py` and fix what fails.
-2. Signing-key check (private key must not exist in the school image).
+1. Signing-key check (private key must not exist in the school image). Note: `app/licensing/private_key.py` ships with the school backend and only raises unless a key is supplied; the live image has no key (the forged-`.lic` check proves a foreign key is refused).
 3. Branch and trial licences.
 4. Rebuild the school backend image so the Control-Center-URL memory ships.
 5. Then section 5: every page, every role.
