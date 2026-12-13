@@ -103,7 +103,9 @@ result, files changed.
 - [x] Verified: licence server reachable; school licence key validates as ACTIVE (expiry 2028-12-31).
 - [ ] Not run: 5,000-student / 300-staff / 500k-attendance seed (no scaled seed harness exists yet).
 - [ ] Not run: full school day (attendance by NFC/QR, marks, invoice + payment, report card print), license expiry -> view-only -> renew -> recover.
-### 5. Chaos and failure tests — not started
+### 5. Chaos and failure tests — partially verified
+- [x] Reproduced: stopped Redis on the live school stack; /health/ reported redis "down" and overall "degraded", recovered to "operational" after restart. /ready stayed 200 (gates on DB only).
+- [ ] Not run: kill DB mid-transaction, disk-full, OOM, container restart during backup, network partition to licence server.
 ### 6. Security test (OWASP) — not started
 ### 7. Data migration INTO Zenova — not started
 ### 8. Daily operations pages — not started
