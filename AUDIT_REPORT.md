@@ -425,7 +425,7 @@ Honest limits of that run:
 | 6. Security test (OWASP) | **PARTIAL** — schema hidden in prod on all 3 services; security headers verified; full scan not run |
 | 7. Data migration into Zenova | **PARTIAL** — student import verified (34 tests); teacher/staff/finance import not implemented |
 | 8. Daily operations pages | **PARTIAL** — frontends type-check clean; page-by-page audit not run |
-| 9. Documentation truth pass | **OPEN** — not started (the install guide was written and verified) |
+| 9. Documentation truth pass | **PARTIAL** — install guide verified; remaining docs not cross-checked |
 | 10. Independent review | **OPEN** — not started |
 
 ### Remaining risks from section 1

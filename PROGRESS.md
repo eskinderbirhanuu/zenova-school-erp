@@ -117,7 +117,9 @@ result, files changed.
 ### 8. Daily operations pages — partially verified
 - [x] Verified: school frontend type-checks (tsc --noEmit clean); CC frontend type-checks clean.
 - [ ] Not run: page-by-page audit of attendance, finance, exam, report card, library, cafeteria, inventory daily flows.
-### 9. Documentation truth pass — not started
+### 9. Documentation truth pass — partially verified
+- [x] Verified: docs/CUSTOMER_INSTALL_GUIDE.md matches the real package (install steps, ports, image names, service names verified against the clean install).
+- [ ] Not run: cross-check of remaining docs/ (AUDIT_REPORT, architecture, feature list) against the codebase.
 ### 10. Independent review — not started
 
 ## Test status (2026-12-13, after this round)
