@@ -25,11 +25,17 @@ from app.database import SessionLocal
 
 logger = configure_logging(settings.environment)
 
+# The API schema is a development aid. In a customer deployment it must be off:
+# /openapi.json describes every route, parameter and role guard, which is a map
+# for an attacker. ENVIRONMENT=production is set by the shipped compose file.
+_IS_PRODUCTION = os.getenv("ENVIRONMENT") == "production"
+
 app = FastAPI(
     title="ZENOVA ERP",
     version="1.0.0",
-    docs_url="/docs" if os.getenv("ENVIRONMENT") != "production" else None,
-    redoc_url="/redoc" if os.getenv("ENVIRONMENT") != "production" else None,
+    docs_url=None if _IS_PRODUCTION else "/docs",
+    redoc_url=None if _IS_PRODUCTION else "/redoc",
+    openapi_url=None if _IS_PRODUCTION else "/openapi.json",
 )
 
 ALLOWED_ORIGINS = [

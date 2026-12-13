@@ -1,22 +1,45 @@
-FROM python:3.12-slim AS builder
+# The PostgreSQL client version must match the database server. A 17 client
+# dumping a 16 server writes `SET transaction_timeout = 0`, which 16 rejects, so
+# the dump could not be restored. Copying the binaries from the same image tag
+# the database runs (`postgres:16`) makes the two versions identical by
+# construction, and needs no third-party APT repository.
+FROM postgres:16-bookworm AS pgclient
+
+FROM python:3.12-slim-bookworm AS builder
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc libpq-dev && rm -rf /var/lib/apt/lists/*
-
+# No compiler: every requirement has a manylinux wheel (psycopg2-binary).
+# Slow school-server links made pip abort a 2 MB wheel on a 15 s read timeout;
+# a longer timeout and a few retries keep a release build repeatable.
+ENV PIP_DEFAULT_TIMEOUT=120 \
+    PIP_RETRIES=10
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # ── Runtime stage (no build toolchain, smaller attack surface) ─────────
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 WORKDIR /app
 
+# Backup and restore are part of the product: without `pg_dump`/`psql` the Backup
+# screen wrote a placeholder file and no restore could ever run. `age` encrypts
+# each backup, which is on by default.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 curl && rm -rf /var/lib/apt/lists/*
+    libpq5 curl age && rm -rf /var/lib/apt/lists/*
+
+COPY --from=pgclient /usr/lib/postgresql/16 /usr/lib/postgresql/16
+RUN ln -sf /usr/lib/postgresql/16/bin/pg_dump /usr/local/bin/pg_dump \
+    && ln -sf /usr/lib/postgresql/16/bin/psql /usr/local/bin/psql \
+    && ln -sf /usr/lib/postgresql/16/bin/pg_restore /usr/local/bin/pg_restore \
+    && pg_dump --version
 
 RUN groupadd -r zenova && useradd -r -g zenova -d /app -s /sbin/nologin zenova
+# The server identity file (/data/server_id.json) is written at install time.
+# A named volume mounted here inherits this directory's owner, so it must belong
+# to the app user: a root-owned volume made every fresh install fail with
+# PermissionError right after the licence check.
+RUN mkdir -p /data && chown zenova:zenova /data
 
 COPY --from=builder /usr/local /usr/local
 ENV PYTHONDONTWRITEBYTECODE=1 \

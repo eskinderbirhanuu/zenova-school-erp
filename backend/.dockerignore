@@ -1,10 +1,59 @@
-__pycache__
-*.pyc
+# What the customer's image must NOT contain.
+# This file is the only thing that decides it: the build context is ./backend,
+# so every path below would otherwise be copied by `COPY . .`.
+
+# ── The licence signing key and pre-signed licence files ───────────────
+# Shipping the private key hands every customer the ability to mint licences.
+# The runtime verifies signatures with the public key embedded in
+# app/licensing/public_key.py, so neither directory is needed in the image.
+keys/
+dist/
+*.pem
+
+# ── Development and test material ─────────────────────────────────────
+tests/
+scripts/
+test_output*.txt
+uvicorn_err.txt
+load_test.py
+sync_stress_test.py
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ── Local data that belongs to the operator, not the image ────────────
+uploads/
+data/
+*.db
+*.sqlite3
+
+# ── Deployment and environment files ──────────────────────────────────
+# The customer receives their own compose file and .env inside the package.
+docker-compose*.yml
 .env
-.git
-.gitignore
-*.md
+*.env.local
 Dockerfile
 .dockerignore
-venv
-.venv
+
+# ── Windows-only build artefacts of the licence guard ──────────────────
+# The Linux image loads app/licensing/coreval.so. The .c source, the MSVC
+# import library and the Windows OpenSSL DLL are only used to build it on a
+# developer machine; a 3.5 MB DLL that grep flags as "PRIVATE KEY" has no
+# business in a customer image.
+app/licensing/coreval.c
+app/licensing/*.exp
+app/licensing/*.lib
+app/licensing/*.dll
+
+# ── Documentation, VCS, editor noise ──────────────────────────────────
+*.md
+.git
+.gitignore
+.gitattributes
+.vscode/
+.idea/
+.DS_Store

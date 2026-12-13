@@ -71,6 +71,28 @@ result, files changed.
 - [ ] Docs accurate
 - [ ] git clean on the branch, no secrets
 
+## Addendum 4 — shipping, lifecycle, resilience
+
+### 1. The package that is sold to schools
+- [x] Found: the built backend image shipped `keys/license_private.pem` (the licence signing key), `tests/`, `scripts/` (key generation, demo seeds), `dist/licenses`, `uploads/`, caches and stray logs. `backend/.dockerignore` now excludes all of it. Build context checked: only `app/ alembic/ alembic.ini requirements.txt docker-entrypoint.sh pyproject.toml .env.example`, 2.5 MB (was 7 MB), no PEM private key.
+- [x] Found: `.env.example`/compose pointed at the stale `https://superadmin.free.nf`, published Postgres and Redis to the host with no Redis password, did not mount `/data` (server identity lost on every recreate) or uploads, and shipped a bare HTTP nginx with no TLS, no `/api/v1/ws` and no `/runtime-config.js`.
+- [x] Fixed: hardened `school-erp/docker-compose.yml` (no DB/Redis ports, Redis password, `/data` + uploads volumes, healthchecks, one authority URL, `SYNC_SECRET`), `school-erp/nginx.conf` = the TLS/WS/runtime-config config, new `school-erp/install.sh` (Docker/RAM/disk/NTP checks, secrets, certificate, start, health wait), new `release/package-release.sh` (refuses to package keys/tests/env/DB), `release/verify-package.sh` (ship gate), new `release/README.txt`, `docs/CUSTOMER_INSTALL_GUIDE.md` (English + Amharic).
+- [x] `/openapi.json` (and `/docs`, `/redoc`) now return nothing when `ENVIRONMENT=production`; regression test `backend/tests/test_api_schema_exposure.py` (2 passed).
+- [x] Clean-host install from the package files only (no repository): `bash install.sh` → exit 0 in **113 s**, 5 services healthy; web 200, `/api/v1/health/live` 200, `/api/v1/installer/status` 200, `/installer/school` 200, `/runtime-config.js` school mode, HTTP→HTTPS 301, DB/Redis unpublished, 122 tables and **0 users** (no demo data). Run on Windows + Docker Desktop, not a clean Ubuntu VM; images were preloaded so `docker load` was not timed.
+- [x] Found and fixed while installing: `SYNC_SECRET` missing → backend crash loop; misspelled duplicate `uploads:` volume → invalid compose file; `install.sh` checked the wrong image name; `openssl` absent gave no message.
+- [x] Rebuilt backend image verified (`zenova/backend:pkgtest`, 366 MB, 28 min on this link): no `/app/keys`, `/app/tests`, `/app/scripts`, `/app/dist`, `/app/uploads`, `.env`, `.git`, or licence Windows build artefacts; no private key material (only CA certs); runs as uid 999 (non-root); healthcheck present; `docs_url`/`redoc_url`/`openapi_url` all `None` in production. `release/verify-package.sh` style checks pass.
+- [x] Authority decision: the **Control Center** is the only authority a school talks to; `license-server/` is its internal signing service. Written in `docs/CUSTOMER_INSTALL_GUIDE.md` §3.
+
+### 2. Updates and versioning — not started
+### 3. School lifecycle in the Control Center — not started
+### 4. Real-day simulation with realistic data — not started
+### 5. Chaos and failure tests — not started
+### 6. Security test (OWASP) — not started
+### 7. Data migration INTO Zenova — not started
+### 8. Daily operations pages — not started
+### 9. Documentation truth pass — not started
+### 10. Independent review — not started
+
 ## Test status (2026-12-13, after this round)
 - school backend: **1011 passed** (991 + 20 new licence-scenario tests)
 - Control Center backend: **123 passed**
@@ -79,7 +101,8 @@ result, files changed.
 - live licence journey: **34/34**
 
 ## Next (in priority order)
-1. Signing-key check (private key must not exist in the school image). Note: `app/licensing/private_key.py` ships with the school backend and only raises unless a key is supplied; the live image has no key (the forged-`.lic` check proves a foreign key is refused).
-3. Branch and trial licences.
-4. Rebuild the school backend image so the Control-Center-URL memory ships.
-5. Then section 5: every page, every role.
+1. Finish the backend image rebuild and run `release/verify-package.sh` against it (must print SHIP OK).
+2. Repeat the clean install on an Ubuntu VM with real image tarballs, and time the full flow.
+3. Addendum 4 section 2: updates and versioning (release manifest, upgrade from 1.0.0, rollback).
+4. Section 3: school lifecycle in the Control Center (create → licence → suspend → renew → delete).
+5. Sections 4–10 in order.

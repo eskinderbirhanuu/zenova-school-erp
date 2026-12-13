@@ -1,52 +1,78 @@
-ZENOVA School ERP — Customer Release Package
-==============================================
+ZENOVA School ERP — Customer Package
+====================================
 
-This package contains everything needed to deploy ZENOVA on your
-Ubuntu server.
+This package installs a complete school ERP on one Ubuntu server.
+It contains pre-built images. There is no source code in it.
 
-WHAT'S INCLUDED
----------------
-- Docker images (pre-built, no source code)
-- docker-compose.yml (deployment configuration)
-- install.sh (installation script)
+CONTENTS
+--------
+  install.sh                      the installer (one command)
+  docker-compose.yml              the services it starts
+  .env.example                    every setting, documented
+  nginx.conf                      HTTPS + API proxy
+  zenova-backend-<version>.tar.gz
+  zenova-frontend-<version>.tar.gz
+  checksums.txt                   sha256 of every file
 
 REQUIREMENTS
 ------------
-- Ubuntu 20.04+ (or any Linux with Docker)
-- Docker Engine 24+ (https://docs.docker.com/engine/install/ubuntu/)
-- 4GB+ RAM, 20GB+ disk space
-- Active internet connection for first setup
+  Ubuntu 22.04 or 24.04 (64-bit)
+  Docker Engine 24+ with the Compose plugin
+  4 GB RAM (8 GB recommended), 20 GB free disk
+  One licence key and the Control Center address, from ZENOVA
 
-INSTALLATION
-------------
-1. Upload this package to your server:
-     scp zenova-v1.0.0.zip user@server:~
+INSTALL (about 10 minutes)
+--------------------------
+  1. Copy the package to the server and unpack it:
+       scp zenova-<version>.tar.gz user@server:~/
+       ssh user@server
+       tar -xzf zenova-<version>.tar.gz
+       cd zenova-<version>
 
-2. Unzip:
-     unzip zenova-v1.0.0.zip -d zenova
-     cd zenova
+  2. Check the files are intact:
+       sha256sum -c checksums.txt
 
-3. Run installer:
-     bash install.sh
+  3. Run the installer:
+       sudo bash install.sh
 
-4. Edit configuration:
-     nano .env
-   Set at minimum:
-   - SECRET_KEY (generate: openssl rand -hex 32)
-   - DB_PASSWORD (choose a strong password)
-   - ZENOVA_LICENSE_KEY (provided by ZENOVA team)
-   - SCHOOL_ID (provided during registration)
+     It asks for three values from ZENOVA:
+       Control Center address   e.g. https://cc.example.com
+       Licence key              e.g. ZNV-M-xxxxxxxx-xxxxxxxx
+       School code              e.g. TSR-001
+     It then writes .env, creates a certificate, starts the services and
+     waits until the API answers.
 
-5. Start the system:
-     docker compose up -d
+  4. Open the setup page in a browser:
+       https://<server-ip>/installer/school
+     Follow the three steps: licence check, admin account, school details.
+     The certificate is self-signed, so accept the browser warning once.
 
-6. Access web interface:
-     http://YOUR_SERVER_IP:3000
+  5. Sign in at https://<server-ip>/ with the admin account you created.
+
+EVERYDAY COMMANDS
+-----------------
+  docker compose ps                 status of the five services
+  docker compose logs -f backend    live log
+  docker compose restart backend    restart one service
+  docker compose down               stop everything (data is kept)
+
+  Backups run from the Backup page in the app and land in the `server-data`
+  volume (BACKUP_DIR=/data/backups). The database, uploads and the server
+  identity are all on volumes, so `docker compose down` never loses them.
+
+UPDATE
+------
+  tar -xzf zenova-<new-version>.tar.gz && cd zenova-<new-version>
+  sudo bash install.sh        # keeps the existing .env
+  # point the running stack at the new images:
+  docker compose up -d
+
+  The backend runs the database migrations at start. Take a backup first
+  (Admin > Backup) - the restore page can roll the database back.
 
 SUPPORT
 -------
-Email: support@zenovaerp.com
-License Server: https://superadmin.free.nf
+  support@zenovaerp.com
+  Include the support bundle: Admin > System Health > Download support bundle.
 
-(c) 2026 ZENOVA. All rights reserved.
-Proprietary software — no source code distribution.
+(c) 2026 ZENOVA. Proprietary software. No source code is included or licensed.
