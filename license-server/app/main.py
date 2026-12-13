@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import FastAPI, Depends, Request
@@ -37,6 +38,10 @@ def _ensure_schema() -> None:
                 conn.execute("ALTER TABLE school_licenses ADD COLUMN school_code VARCHAR(255)")
                 conn.commit()
                 logger.info("Migrated school_licenses: added school_code column")
+            if "school_name" not in cols:
+                conn.execute("ALTER TABLE school_licenses ADD COLUMN school_name VARCHAR(255)")
+                conn.commit()
+                logger.info("Migrated school_licenses: added school_name column")
         finally:
             conn.close()
     except Exception as exc:  # pragma: no cover - defensive
@@ -54,10 +59,32 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Schema bootstrap at application lifespan startup (ZEN-031).
+
+    Replaces the deprecated ``@app.on_event("startup")`` hook so the service
+    keeps working under modern ASGI runtimes and gives uvicorn a real
+    lifespan signal.
+    """
+    _ensure_schema()
+    Base.metadata.create_all(bind=engine)
+    yield
+    # No shutdown work today (no background tasks, no pooled webhook workers).
+
+
+import os
+
+_IS_PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() in ("production", "prod")
+
 app = FastAPI(
     title="ZENOVA License Server",
     version="1.0.0",
     description="Cloud license management for ZENOVA School ERP",
+    lifespan=lifespan,
+    docs_url=None if _IS_PRODUCTION else "/docs",
+    redoc_url=None if _IS_PRODUCTION else "/redoc",
+    openapi_url=None if _IS_PRODUCTION else "/openapi.json",
 )
 
 origins = settings.cors_origins
@@ -85,12 +112,6 @@ app.include_router(licenses.router, prefix="/api/v1/license", tags=["license"])
 app.include_router(schools.router, prefix="/api/v1/schools", tags=["schools"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
 app.include_router(monitoring.router, prefix="/api/v1/monitoring", tags=["monitoring"])
-
-
-@app.on_event("startup")
-def on_startup():
-    _ensure_schema()
-    Base.metadata.create_all(bind=engine)
 
 
 @app.get("/")

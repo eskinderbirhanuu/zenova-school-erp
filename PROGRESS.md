@@ -106,7 +106,11 @@ result, files changed.
 ### 5. Chaos and failure tests — partially verified
 - [x] Reproduced: stopped Redis on the live school stack; /health/ reported redis "down" and overall "degraded", recovered to "operational" after restart. /ready stayed 200 (gates on DB only).
 - [ ] Not run: kill DB mid-transaction, disk-full, OOM, container restart during backup, network partition to licence server.
-### 6. Security test (OWASP) — not started
+### 6. Security test (OWASP) — partially verified
+- [x] Verified: school backend hides /docs, /redoc, /openapi.json when ENVIRONMENT=production (section 1 test).
+- [x] Fixed: Control Center and license server now also hide /docs, /redoc, /openapi.json in production (consistent hardening).
+- [x] Verified: license server sends security headers (X-Content-Type-Options, X-Frame-Options, HSTS, Cache-Control: no-store).
+- [ ] Not run: full OWASP ZAP scan; rate-limit and auth bypass tests; dependency CVE audit.
 ### 7. Data migration INTO Zenova — not started
 ### 8. Daily operations pages — not started
 ### 9. Documentation truth pass — not started
