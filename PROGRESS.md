@@ -90,7 +90,13 @@ result, files changed.
 - [x] Tests: `test_updates_and_delete.py` 11 passed (added 4 version-selection tests); frontend tsc clean.
 - [x] Documented the operator update procedure in `docs/CUSTOMER_INSTALL_GUIDE.md` §8.
 - [ ] Not done: package checksum verification tooling on the school side (documented as `sha256sum` step); automated rollback drill (section 5).
-### 3. School lifecycle in the Control Center — not started
+### 3. School lifecycle in the Control Center — done (verified)
+- [x] Reproduced: CC admin API lifecycle end-to-end (`test_school_lifecycle_channel_e2e.py`): register -> issue licence -> activate -> suspend -> revoke, plus school deactivation hiding it from mobile.
+- [x] Verified: activate/suspend/revoke/renew/deactivate all propagate to the licence server (best-effort sync recorded in audit).
+- [x] Verified: delete_customer refuses (409) when licenses exist (`test_updates_and_delete.py`).
+- [x] Verified: 5 ETB platform fee recorded per transaction, idempotent per transaction, aggregated into monthly invoices (`platform_commission_service`).
+- [x] Tests: 4 lifecycle + 11 update tests pass.
+- [ ] Open (business): commission amount (5 ETB) is hardcoded; make configurable only after decision #4 in AUDIT_REPORT §4.
 ### 4. Real-day simulation with realistic data — not started
 ### 5. Chaos and failure tests — not started
 ### 6. Security test (OWASP) — not started
