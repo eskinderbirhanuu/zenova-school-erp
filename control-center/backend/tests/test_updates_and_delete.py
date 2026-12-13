@@ -101,6 +101,53 @@ class TestUpdatesUpload:
         assert client.get(f"/api/v1/updates/{target['id']}/download").status_code == 401
 
 
+class TestLatestVersionSelection:
+    """`/updates/latest` must compare versions numerically and serve the
+    highest version, not the most recently uploaded one."""
+
+    def _upload(self, client, admin_token, version, min_version="0.0.0"):
+        import io
+        resp = client.post(
+            "/api/v1/updates",
+            data={"version": version, "changelog": "", "min_version": min_version},
+            files={"file": ("u.tar.gz", io.BytesIO(b"x"), "application/gzip")},
+            headers=_admin_headers(admin_token),
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    def test_higher_version_beats_lexically_smaller_one(self, client, admin_token):
+        # "1.10.0" must be chosen over "1.2.0" even though "1.2.0" was uploaded
+        # last; a string sort would pick the wrong one.
+        self._upload(client, admin_token, "1.2.0")
+        self._upload(client, admin_token, "1.10.0")
+        data = client.get("/api/v1/updates/latest?current_version=1.0.0").json()
+        assert data["update_available"] is True
+        assert data["version"] == "1.10.0"
+
+    def test_min_version_is_compared_numerically(self, client, admin_token):
+        # min_version "1.10.0": a school on 1.2.0 is below the minimum and must
+        # NOT receive the update. Under string comparison "1.10.0" <= "1.2.0"
+        # is True (because '1' < '2'), so the buggy code would serve it.
+        self._upload(client, admin_token, "2.0.0", min_version="1.10.0")
+        below = client.get("/api/v1/updates/latest?current_version=1.2.0").json()
+        assert below["update_available"] is False
+        # A school already at 1.10.0 (or above) receives it.
+        at_min = client.get("/api/v1/updates/latest?current_version=1.10.0").json()
+        assert at_min["update_available"] is True
+        assert at_min["version"] == "2.0.0"
+
+    def test_already_up_to_date_reports_no_update(self, client, admin_token):
+        self._upload(client, admin_token, "3.0.0")
+        data = client.get("/api/v1/updates/latest?current_version=3.0.0").json()
+        assert data["update_available"] is False
+
+    def test_no_candidates_returns_unavailable(self, client, admin_token):
+        data = client.get("/api/v1/updates/latest?current_version=0.0.0").json()
+        # Either no updates at all or none eligible — both mean unavailable.
+        assert data["update_available"] is False
+
+
 class TestCustomerDeleteGuard:
     def test_delete_customer_without_licenses_succeeds(self, client, admin_token):
         customer = _create_customer(client, admin_token, name="Delete Me School")

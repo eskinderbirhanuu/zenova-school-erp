@@ -1,6 +1,25 @@
-import hashlib, os
+import hashlib, os, re
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
+
+
+def _version_key(version: str | None) -> tuple[int, ...]:
+    """Compare dotted version strings numerically, not lexically.
+
+    "1.10.0" must sort above "1.2.0" and "1.0.0" above "0.9.9"; a plain
+    string comparison gets both wrong and would hide or serve the wrong update.
+    Missing or non-numeric parts become 0 so a malformed value cannot crash the
+    comparison or make an update invisible.
+    """
+    parts = []
+    for chunk in re.split(r"[^0-9]+", (version or "").strip()):
+        if chunk == "":
+            continue
+        try:
+            parts.append(int(chunk))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts) if parts else (0,)
 
 from app.api.v1.endpoints.auth import verify_token
 from app.config import settings
@@ -56,10 +75,19 @@ async def upload_update(
 
 @router.get("/latest")
 def latest_update(current_version: str = "0.0.0", db: Session = Depends(get_db)):
-    update = db.query(Update).filter(
-        Update.min_version <= current_version
-    ).order_by(Update.created_at.desc()).first()
-    if not update:
+    current_key = _version_key(current_version)
+    # A school must be at least min_version to receive an update; compare
+    # versions numerically (see _version_key), not as strings.
+    candidates = [
+        u for u in db.query(Update).all()
+        if _version_key(u.min_version) <= current_key
+    ]
+    if not candidates:
+        return {"update_available": False}
+    # Serve the highest version, not the most recently uploaded one: a lower
+    # version uploaded later must not replace a newer one already published.
+    update = max(candidates, key=lambda u: (_version_key(u.version), u.created_at))
+    if _version_key(update.version) <= current_key:
         return {"update_available": False}
     return {
         "update_available": True,

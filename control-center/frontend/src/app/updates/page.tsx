@@ -5,7 +5,7 @@ import { Package, Upload } from "lucide-react"
 import { AppShell } from "../components/AppShell"
 import { LoginScreen } from "../components/LoginScreen"
 import { DataTable, Column } from "../components/DataTable"
-import { useAuth } from "../hooks/useAuth"
+import { useAuth, getStoredToken } from "../hooks/useAuth"
 import { useToast } from "../components/Toast"
 
 interface UpdateRow {
@@ -19,11 +19,38 @@ interface UpdateRow {
 }
 
 function UpdatesContent() {
-  const { token, ready, apiFetch } = useAuth()
+  const { token, ready, apiFetch, apiBase } = useAuth()
   const { showToast } = useToast()
   const [updates, setUpdates] = useState<UpdateRow[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
+  const [downloadingId, setDownloadingId] = useState<number | null>(null)
+
+  const download = async (row: UpdateRow) => {
+    setDownloadingId(row.id)
+    try {
+      const res = await fetch(`${apiBase}/updates/${row.id}/download`, {
+        headers: { Authorization: `Bearer ${getStoredToken()}` },
+      })
+      if (!res.ok) {
+        showToast({ type: "error", title: "Download failed", message: `Server returned ${res.status}.` })
+        return
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `zenova-${row.version}.tar.gz`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      showToast({ type: "error", title: "Download failed", message: "Network error." })
+    } finally {
+      setDownloadingId(null)
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -56,6 +83,19 @@ function UpdatesContent() {
     { key: "version", header: "Version", sortable: true, render: (row) => <span className="font-medium">v{row.version}</span> },
     { key: "min_version", header: "Min Version", render: (row) => <span className="font-mono text-xs">v{row.min_version}</span> },
     { key: "file_size", header: "Size", render: (row) => `${(row.file_size / 1024 / 1024).toFixed(1)} MB` },
+    {
+      key: "download", header: "", sortable: false,
+      render: (row) => (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={downloadingId === row.id}
+          onClick={() => download(row)}
+        >
+          {downloadingId === row.id ? "Downloading…" : "Download"}
+        </button>
+      ),
+    },
     {
       key: "is_mandatory", header: "Mandatory", sortable: true,
       render: (row) => row.is_mandatory

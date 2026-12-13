@@ -84,6 +84,53 @@ started, with a fresh database (122 tables) and **0 users** — no demo data. Th
 run reused images that were already loaded, so add the time to load the two
 image archives (about 660 MB) on a real server.
 
+---
+
+## 8. Updating ZENOVA / ዜኖቫን ማዘመን
+
+ZENOVA never upgrades itself. An operator does it by hand, in this order:
+
+1. **Check.** On the school server, open Settings → System → “Check for
+   updates”, or run `curl -s http://localhost:8088/api/v1/health/update-status`
+   (authenticated). The Control Center replies with the new version, changelog,
+   package size and SHA-256.
+2. **Download** the package from the Control Center (Updates page → Download),
+   or receive it from ZENOVA.
+3. **Verify the file.** `sha256sum zenova-<version>.tar.gz` must equal the
+   checksum shown by the Control Center. Stop if it does not.
+4. **Back up the database.** `bash scripts/backup-now.sh` (or the Backup page).
+   Confirm the dump exists in `/data/backups`.
+5. **Unpack and load the images.** `tar -xzf zenova-<version>.tar.gz`, then
+   `gunzip -c zenova-backend-<version>.tar.gz | docker load` and the same for
+   frontend.
+6. **Run migrations.** `docker compose --env-file .env up -d` then
+   `docker compose exec backend alembic upgrade head`. If it fails, run
+   `alembic downgrade -1` and stop.
+7. **Health check.** `curl -s https://localhost/api/v1/health/live` and
+   `/api/v1/health/ready` must both return 200; log in as an admin and open
+   the dashboard.
+8. **Roll back on failure.** Restore the database from step 4, re-load the
+   previous images, and restart.
+
+Never run two versions at once, and never skip the backup.
+
+የዜኖቫ ራሱ አይዘመንም። ኦፕሬተር በእጅ ያዘምናል፣ በዚህ ቅደም ተከተል:
+
+1. **ማረጋገጥ** — በትምህርት ቤት ሰርቨር Settings → System → “Check for updates”
+   (ወይም `curl` ከላይ)።
+2. **ማውረድ** — ከቁጥጥር ማዕከል (Updates → Download) ወይም ከዜኖቫ።
+3. **ፋይሉን ማረጋገጥ** — `sha256sum` ከቁጥጥር ማዕከል ከተሰጠው checksum ጋር መመሳሰል
+   አለበት።
+4. **የውሂብ ቋት ምትኬ** — `scripts/backup-now.sh` (ወይም Backup ገጽ)። ፋይሉ
+   `/data/backups` ውስጥ መኖሩን ያረጋግጡ።
+5. **ምስሎችን መጫን** — `tar -xzf ...` ከዚያ `docker load`።
+6. **Migration ማሄድ** — `docker compose ... up -d` ከዚያ `alembic upgrade head`።
+   ካልተሳካ `alembic downgrade -1` እና ይቆሙ።
+7. **ጤና ምርመራ** — `/health/live` እና `/health/ready` ሁለቱም 200 መመለስ
+   አለባቸው።
+8. **በ_AA (failure) ወደ ኋላ መመለስ** — ከደረጃ 4 የውሂብ ቋት ምትኬን መመለስ፣
+   የቀድሞውን ምስል መጫን፣ እንደገና ማስጀመር።
+
 ### Step 4 — Complete the setup in the browser / ደረጃ 4 — በአሳሽ ማጠናቀቅ
 
 Open:

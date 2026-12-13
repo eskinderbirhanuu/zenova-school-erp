@@ -83,7 +83,13 @@ result, files changed.
 - [x] Rebuilt backend image verified (`zenova/backend:pkgtest`, 366 MB, 28 min on this link): no `/app/keys`, `/app/tests`, `/app/scripts`, `/app/dist`, `/app/uploads`, `.env`, `.git`, or licence Windows build artefacts; no private key material (only CA certs); runs as uid 999 (non-root); healthcheck present; `docs_url`/`redoc_url`/`openapi_url` all `None` in production. `release/verify-package.sh` style checks pass.
 - [x] Authority decision: the **Control Center** is the only authority a school talks to; `license-server/` is its internal signing service. Written in `docs/CUSTOMER_INSTALL_GUIDE.md` §3.
 
-### 2. Updates and versioning — not started
+### 2. Updates and versioning — done (partial)
+- [x] Reproduced: CC upload + school check works end-to-end (live test: uploaded 9.9.9, school reported update_available with changelog).
+- [x] Fixed: CC `/updates/latest` compared versions as strings (`"1.10.0" <= "1.2.0"` was True), hiding/serving the wrong update. Now uses a numeric version comparator and serves the highest version, not the newest upload.
+- [x] Fixed: CC Updates page had no download button although the endpoint exists; added Download per row.
+- [x] Tests: `test_updates_and_delete.py` 11 passed (added 4 version-selection tests); frontend tsc clean.
+- [x] Documented the operator update procedure in `docs/CUSTOMER_INSTALL_GUIDE.md` §8.
+- [ ] Not done: package checksum verification tooling on the school side (documented as `sha256sum` step); automated rollback drill (section 5).
 ### 3. School lifecycle in the Control Center — not started
 ### 4. Real-day simulation with realistic data — not started
 ### 5. Chaos and failure tests — not started
