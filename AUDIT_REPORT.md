@@ -399,13 +399,28 @@ Honest limits of that run:
   CA certs); it runs as uid 999; its healthcheck is present; and
   `docs_url`/`redoc_url`/`openapi_url` are all `None` in production.
 
+### Sections 2–3 (done this round)
+
+- Section 2: reproduced the update flow end-to-end on the live stacks
+  (CC upload -> school `/health/update-status` reported 9.9.9 with changelog).
+  Fixed string-based version comparison in CC `/updates/latest` (now numeric,
+  serves highest version not newest upload). Added a Download button to the
+  CC Updates page. Documented the operator update procedure in
+  `docs/CUSTOMER_INSTALL_GUIDE.md` §8. Tests: 11 passed (4 new).
+- Section 3: lifecycle (register -> issue -> activate -> suspend -> revoke ->
+  renew -> deactivate) verified via `test_school_lifecycle_channel_e2e.py`
+  (4 passed) and the delete guard (409 on licensed school). The 5 ETB
+  per-transaction platform fee is recorded idempotently and aggregated into
+  monthly invoices. Open: commission amount is hardcoded pending business
+  decision #4.
+
 ### Sections 2–10
 
 | Section | State |
 |---|---|
-| 2. Updates and versioning | **OPEN** — not started |
-| 3. School lifecycle in the Control Center | **OPEN** — not started |
-| 4. Real-day simulation with realistic data | **OPEN** — not started |
+| 2. Updates and versioning | **DONE (partial)** — version comparison fixed, download button added, operator procedure documented; checksum tooling + rollback drill remain |
+| 3. School lifecycle in the Control Center | **DONE (verified)** — 4 lifecycle tests + delete guard pass; 5 ETB fee recorded per transaction |
+| 4. Real-day simulation with realistic data | **OPEN** — not started (needs a 5,000-student seed + full school-day harness) |
 | 5. Chaos and failure tests | **OPEN** — not started |
 | 6. Security test (OWASP) | **OPEN** — not started |
 | 7. Data migration into Zenova | **OPEN** — not started |
