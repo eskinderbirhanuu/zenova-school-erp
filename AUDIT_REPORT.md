@@ -420,7 +420,7 @@ Honest limits of that run:
 |---|---|
 | 2. Updates and versioning | **DONE (partial)** — version comparison fixed, download button added, operator procedure documented; checksum tooling + rollback drill remain |
 | 3. School lifecycle in the Control Center | **DONE (verified)** — 4 lifecycle tests + delete guard pass; 5 ETB fee recorded per transaction |
-| 4. Real-day simulation with realistic data | **PARTIAL** — backup/restore round-trip verified; 1013 backend tests pass; scaled 5,000-student day not run |
+| 4. Real-day simulation with realistic data | **PARTIAL** — 5,000-student seed + backup/restore verified (2.2 MB, 2.7 s); full school-day API run not done |
 | 5. Chaos and failure tests | **PARTIAL** — Redis stop/start verified (degraded -> recovered); full suite not run |
 | 6. Security test (OWASP) | **PARTIAL** — schema hidden in prod on all 3 services; security headers verified; full scan not run |
 | 7. Data migration into Zenova | **PARTIAL** — student import verified (34 tests); teacher/staff/finance import not implemented |
