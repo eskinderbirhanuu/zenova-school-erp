@@ -10,6 +10,7 @@ from passlib.context import CryptContext
 
 from app.config import settings
 from app.schemas.auth import LoginRequest, TokenResponse
+from app.services.totp import verify_totp
 
 router = APIRouter()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -104,6 +105,12 @@ def login(req: LoginRequest, request: Request):
     if not _verify_credentials(req.email, req.password):
         _record_login_failure(ip)
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    # Second factor: when configured (always in production) the password alone
+    # must never issue a token. A bad/missing code counts as a failed login.
+    totp_secret = settings.super_admin_totp_secret or ""
+    if totp_secret and not verify_totp(totp_secret, req.totp_code or ""):
+        _record_login_failure(ip)
+        raise HTTPException(status_code=401, detail="Invalid authenticator code")
     _clear_login_failures(ip)
     token = create_access_token({"sub": "admin", "email": req.email})
     return TokenResponse(access_token=token)

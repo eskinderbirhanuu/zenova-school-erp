@@ -151,3 +151,138 @@ cleared once so the stable fingerprint can be pinned (see
   renewal; the script clears the cache so the check is immediate.
 - The clone scenario simulates the hardware change in the database (a real copy
   to a second machine cannot be made in this stack).
+## 8. Ubuntu Control Center host (U) — reboot verification
+
+Run this on a person's console or SSH session with administrator rights on U.
+The stack is `~/zenova-deploy` (compose project `zenova-u`). The licence server
+has no published host port; the Control Center API and UI bind only to the LAN
+address `10.152.48.6` (ports 8001 and 3001).
+
+Before the reboot:
+
+```bash
+cd ~/zenova-deploy
+docker compose ps
+docker inspect -f '{{.Name}} {{.HostConfig.RestartPolicy.Name}}' \
+  zenova-u-license zenova-u-cc-backend zenova-u-cc-frontend zenova-u-cc-db
+```
+
+Expect four containers, all `unless-stopped`. Each container should be `Up` and
+healthy where a healthcheck exists.
+
+Reboot:
+
+```bash
+sudo reboot
+```
+
+Wait 1–2 minutes, then SSH back to U and check:
+
+```bash
+uptime -s                       # boot time is just now
+timedatectl status              # "System clock synchronized: yes"
+docker ps --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
+```
+
+Expect `zenova-u-license`, `zenova-u-cc-backend`, `zenova-u-cc-frontend` and
+`zenova-u-cc-db` running. Expect `zenova-u-license` to show **no** `0.0.0.0:8002`
+or `10.152.48.6:8002` mapping. Expect the CC API on `10.152.48.6:8001` and the
+CC UI on `10.152.48.6:3001`.
+
+From the Windows PC (W):
+
+```bash
+curl -fsS http://10.152.48.6:8001/api/v1/health/live
+curl -fsS -o /dev/null -w '%{http_code}\n' http://10.152.48.6:3001/
+curl -m 3 http://10.152.48.6:8002/ || echo "8002 not reachable from LAN (expected)"
+```
+
+Then prove the school heartbeat still reaches the Control Center. On W, force a
+heartbeat from School 1:
+
+```bash
+docker exec zenova-backend-1 python -c "from app.database import SessionLocal; \
+from app.services.control_center_service import report_to_control_center; \
+print(report_to_control_center(SessionLocal(), force=True))"
+```
+
+Open the school's page in the Control Center: `last_seen_at` (or the heartbeat
+list) must show the new time. Repeat for School 2 with `zenova2-backend-1`.
+Record PASS/FAIL, the boot time and the heartbeat time in
+`docs/TWO_MACHINE_TEST_REPORT.md` (item 10). A second machine cannot prove U's
+reboot without administrator rights on U — do not mark item 10 PASS from W
+alone.
+
+### U firewall and LAN-only exposure
+
+`~/zenova-deploy/docker-compose.yml` must:
+
+- publish **no** port for `license-server` (it is reachable only on the compose
+  network as `http://license-server:8000`);
+- bind `cc-backend` and `cc-frontend` to `10.152.48.6:8001` and
+  `10.152.48.6:3001`, not `0.0.0.0`;
+- keep `cc-db` unpublished.
+
+Apply the host firewall (the SSH rule first, so the session survives):
+
+```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow from 10.152.48.0/24 to any port 22 proto tcp
+sudo ufw allow from 10.152.48.0/24 to any port 8001 proto tcp
+sudo ufw allow from 10.152.48.0/24 to any port 3001 proto tcp
+sudo ufw --force enable
+sudo ufw status numbered
+```
+
+The licence server must still work from the Control Center:
+
+```bash
+docker exec zenova-u-cc-backend curl -fsS http://license-server:8000/api/v1/license/ping
+```
+
+From W, the CC UI and API must answer on `http://10.152.48.6:8001` and
+`http://10.152.48.6:3001`, and `http://10.152.48.6:8002` must fail (connection
+refused or timeout). Do not forward any of these ports on the router. Bind the
+compose ports to the current U LAN IP; if U's LAN address changes, update the
+bindings and re-check.
+
+### U clock (NTP)
+
+During the two-machine test the Windows PC (W) clock was about 3 hours behind
+real time (checked against the HTTP Date from deb.debian.org); U's clock matched
+real time. Fix W's clock (Windows Settings → Time & language → Sync now, or
+`w32tm /resync` in an administrator prompt) before production use, and confirm
+U is synchronised:
+
+```bash
+sudo timedatectl set-ntp true
+systemctl status systemd-timesyncd --no-pager   # or chrony if installed
+timedatectl status                              # expect "System clock synchronized: yes"
+timedatectl timesync-status                     # offset should be small (ms)
+```
+
+If the network blocks the default NTP servers, install and configure `chrony`
+with a reachable pool, then confirm `timedatectl status` shows synchronized.
+Keep U and all school servers on NTP: the licence rollback guard allows 24 h,
+but accurate clocks keep logs and audit timestamps comparable.
+
+## 9. HTTPS for the LAN path (documented next step)
+
+The current LAN path is plain HTTP (`http://10.152.48.6:8001` and
+`http://10.152.48.6:3001`). The planned step is a reverse proxy with a local CA;
+it was not implemented in this round.
+
+1. On U, create a local CA (for example `step-ca`, `mkcert` or an OpenSSL CA)
+   and issue a server certificate with SANs `IP:10.152.48.6` and a LAN name such
+   as `DNS:zenova-cc.lan`.
+2. Run a reverse proxy (nginx or Caddy) on U bound to the LAN IP on 443:
+   `/` → `cc-frontend:3001`, `/api/` → `cc-backend:8001`. Stop publishing the
+   backend and UI ports to the LAN once the proxy works.
+3. Install the local CA root certificate on W and each school server; set
+   `ZENOVA_LICENSE_SERVER=https://zenova-cc.lan` on the schools (and the CC UI
+   build arg `NEXT_PUBLIC_API_URL=https://zenova-cc.lan/api/v1`).
+4. Keep `license-server` unpublished; keep 8002 off the LAN.
+5. Re-run the login, verify, suspend/resume and heartbeat checks over HTTPS.
+   After the switch, rotate the admin password and TOTP secret, because both
+   were sent over plain HTTP during the test.

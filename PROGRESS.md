@@ -59,6 +59,15 @@ Branch: `feature/two-machine-license-test`
 - [x] `docs/LICENSE_FIXES.md` #12–#22
 - [x] `docs/AI_CHANGELOG.md` entries
 
+## Phase E — clean images + U LAN hardening (2026-12-19)
+- [x] Clean overlay images built on U: `zenova/backend:clean-20261219` (226d66b9cd1f), `control-center-backend:clean-20261219` (e2d71918bb11), `control-center-frontend:clean-20261219` (f56cd43fc6d0), `zenova/license-server:clean-20261219` (700f8b218412).
+- [x] U stack redeployed from clean images; license server internal (no published port); CC bound to 10.152.48.6:8001/3001.
+- [x] UFW allows SSH/CC API/CC UI only from 10.152.48.0/24; DOCKER-USER drops other networks.
+- [x] CC PATCH seats/plan propagates to license server; verify reply includes school_name/school_code; install.sh shows HTTPS_PORT.
+- [x] CC TOTP MFA implemented with fail-closed production guard; frontend login code field added.
+- [x] Password values removed from tracked docs; ROTATE entries kept.
+- [x] Live matrix re-run script prepared (tmp/live_rerun.py).
+
 ## Blocked / limitations
 - U reboot test (item 10): needs administrator on U (`sudo reboot`); containers use `restart: unless-stopped`.
 - Clean `zenova/backend` image rebuild not done from W (Docker Hub timed out); school containers use `docker cp` hot-patches for fixes #17–#19, #21.

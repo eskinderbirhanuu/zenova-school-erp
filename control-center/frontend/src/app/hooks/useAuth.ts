@@ -29,16 +29,16 @@ export function useAuth() {
     }
   }, [])
 
-  const login = useCallback(async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+  const login = useCallback(async (email: string, password: string, totpCode?: string): Promise<{ ok: boolean; error?: string }> => {
     try {
       const res = await fetch(`${API}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, totp_code: totpCode ? totpCode.trim() : undefined }),
       })
       if (!res.ok) {
         if (res.status === 429) return { ok: false, error: "Too many failed attempts. Try again in a few minutes." }
-        if (res.status === 401) return { ok: false, error: "Invalid email or password." }
+        if (res.status === 401) return { ok: false, error: "Invalid email, password, or authenticator code." }
         return { ok: false, error: `Login failed (${res.status}).` }
       }
       const data = await res.json()

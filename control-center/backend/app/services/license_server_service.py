@@ -188,6 +188,27 @@ async def _license_state_change_on_server(path: str, payload: dict) -> Optional[
     return None
 
 
+async def update_license_on_server(
+    license_key: str,
+    max_users: Optional[int] = None,
+    max_branches: Optional[int] = None,
+    plan: Optional[str] = None,
+) -> Optional[dict]:
+    """Propagate seat / branch / plan changes to the licence authority.
+
+    Without this, PATCH /licenses/{id} changed only the Control Center row and
+    the schools kept the old seats and plan from the authority.
+    """
+    payload: dict = {"key": license_key}
+    if max_users is not None:
+        payload["max_users"] = max_users
+    if max_branches is not None:
+        payload["max_branches"] = max_branches
+    if plan is not None:
+        payload["plan"] = plan
+    return await _license_state_change_on_server("/api/v1/license/update", payload)
+
+
 async def suspend_license_on_server(license_key: str, reason: Optional[str] = None) -> Optional[dict]:
     """Suspend a license on the external license server (state propagation)."""
     return await _license_state_change_on_server(

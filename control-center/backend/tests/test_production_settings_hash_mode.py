@@ -15,6 +15,7 @@ import pytest
 BACKEND_DIR = pathlib.Path(__file__).resolve().parents[1]
 STRONG_SECRET = "u" * 48
 STRONG_LS_PASSWORD = "licence-server-password-01"
+STRONG_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 # Any non-empty passlib-style value: config validation only needs to see that a
 # hash was configured; login verification is covered by test_login_security.py.
 BCRYPT_HASH = "$2b$12$abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ01234"
@@ -24,6 +25,7 @@ _VARIABLES = (
     "SECRET_KEY",
     "SUPER_ADMIN_PASSWORD",
     "SUPER_ADMIN_PASSWORD_HASH",
+    "SUPER_ADMIN_TOTP_SECRET",
     "LICENSE_SERVER_ADMIN_PASSWORD",
 )
 
@@ -48,6 +50,7 @@ def _production(**overrides):
         "LICENSE_SERVER_ADMIN_PASSWORD": STRONG_LS_PASSWORD,
         "SUPER_ADMIN_PASSWORD": "",
         "SUPER_ADMIN_PASSWORD_HASH": "",
+        "SUPER_ADMIN_TOTP_SECRET": STRONG_TOTP_SECRET,
     }
     base.update(overrides)
     return base

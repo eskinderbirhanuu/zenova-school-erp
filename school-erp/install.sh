@@ -141,12 +141,17 @@ docker compose exec -T backend curl -fsS http://localhost:8000/api/v1/health/liv
 
 # ── 6. Next step ────────────────────────────────────────────────────
 PUBLIC_HOST=$(grep -E '^PUBLIC_HOST=' .env | cut -d= -f2)
+HTTPS_PORT=$(grep -E '^HTTPS_PORT=' .env | cut -d= -f2)
+HTTPS_PORT=${HTTPS_PORT:-443}
+HTTPS_PORT_SUFFIX=""
+[ "$HTTPS_PORT" = "443" ] || HTTPS_PORT_SUFFIX=":${HTTPS_PORT}"
+BASE_URL="https://${PUBLIC_HOST:-localhost}${HTTPS_PORT_SUFFIX}"
 cat <<DONE
 
   ZENOVA is running.
 
-    Open:      https://${PUBLIC_HOST:-localhost}/
-    Setup:     https://${PUBLIC_HOST:-localhost}/installer/school
+    Open:      ${BASE_URL}/
+    Setup:     ${BASE_URL}/installer/school
     Licence:   enter the licence key from .env at the setup step
     Logs:      docker compose logs -f backend
     Status:    docker compose ps

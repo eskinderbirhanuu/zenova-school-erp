@@ -45,6 +45,11 @@ class SchoolLicense(Base):
     school_code = Column(String(255), nullable=True, index=True,
                          comment="Public school code (e.g. AAMA-001) the license is bound to. "
                                  "Enables wrong-school rejection on school-verify.")
+    school_name = Column(String(255), nullable=True,
+                         comment="School name as registered in the Control Center, so the "
+                                 "school installer can create its school record from the licence.")
+    plan = Column(String(50), nullable=True,
+                  comment="Plan name recorded in the Control Center (standard, premium, ...).")
     key = Column(String(255), unique=True, nullable=False, index=True)
     license_type = Column(String(50), nullable=False)
     status = Column(String(50), default=LicenseStatus.ACTIVE.value)
@@ -62,8 +67,10 @@ class SchoolLicense(Base):
             "id": self.id,
             "school_id": self.school_id,
             "school_code": self.school_code,
+            "school_name": self.school_name,
             "key": self.key[:8] + "...",
             "license_type": self.license_type,
+            "plan": self.plan,
             "status": self.status,
             "valid_from": self.valid_from.isoformat() if self.valid_from else None,
             "valid_until": self.valid_until.isoformat() if self.valid_until else None,

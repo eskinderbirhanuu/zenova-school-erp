@@ -9,6 +9,7 @@ rotate the leaked value. Do not commit credentials, keys or tokens.
 - `ROTATE: deploy/.license-e2e-key` — local E2E key file in the working tree; added to `.gitignore`, rotate if it was ever shared.
 - `ROTATE: backend/app/services/license_crypto.py` — earlier history contains a fallback fingerprint/secret constant path; verify the production deployment uses its own keys and rotate any test keys from this run.
 - `ROTATE: docs/SECURITY_FINDINGS.md` — this file only lists file names; no values.
+- `ROTATE: docs/ai-engineering/2026-08-24_ENGINEERING_REPORT.md` — earlier revision contained a plaintext test login/password; the value was removed on 2026-12-19, rotate the password if the host is still reachable.
 
 ## Checked during item 14 (no leak found)
 

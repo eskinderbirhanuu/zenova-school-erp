@@ -81,7 +81,8 @@ def create_license(db: Session, school_id: str, license_type: str = "main",
                    valid_until: Optional[str] = None,
                    max_users: int = 100, max_branches: int = 1,
                    school_code: Optional[str] = None,
-                   school_name: Optional[str] = None) -> SchoolLicense:
+                   school_name: Optional[str] = None,
+                   plan: Optional[str] = None) -> SchoolLicense:
     key = generate_license_key(school_id, license_type)
     issued_at = _utcnow()
     if valid_until:
@@ -114,6 +115,7 @@ def create_license(db: Session, school_id: str, license_type: str = "main",
         valid_until=until,
         max_users=max_users,
         max_branches=max_branches,
+        plan=(plan or "").strip() or None,
     )
     db.add(lic)
     db.flush()
@@ -173,6 +175,7 @@ def verify_license(db: Session, key: str, machine_fingerprint: Optional[str] = N
         "status": lic.status,
         "valid_until": lic.valid_until.isoformat() if lic.valid_until else None,
         "max_users": lic.max_users,
+        "plan": lic.plan,
         "school_code": lic.school_code,
         "school_name": lic.school_name,
         "message": "License is valid",
@@ -192,6 +195,52 @@ def activate_license(db: Session, key: str, machine_fingerprint: str) -> dict:
     record_license_audit(db, lic, "activate", previous_status=lic.status, new_status=lic.status)
     db.commit()
     return {"activated": True, "message": "License activated successfully"}
+
+
+def update_license_terms(db: Session, key: str,
+                         max_users: Optional[int] = None,
+                         max_branches: Optional[int] = None,
+                         plan: Optional[str] = None,
+                         actor: Optional[str] = None) -> dict:
+    """Update the licence terms (seats, branches, plan) after issue.
+
+    The Control Center's PATCH /licenses/{id} used to change only its own row,
+    so a seat or plan change never reached the authority or the schools. Only
+    supplied fields are changed; at least one must be supplied. The key, status
+    and expiry are not touched here (use suspend/reactivate/revoke/renew).
+    """
+    lic = db.query(SchoolLicense).filter(SchoolLicense.key == key).first()
+    if not lic:
+        return {"ok": False, "message": "License key not found"}
+    changed: dict = {}
+    if max_users is not None:
+        if max_users < 1:
+            return {"ok": False, "message": "max_users must be at least 1"}
+        if lic.max_users != max_users:
+            lic.max_users = max_users
+            changed["max_users"] = max_users
+    if max_branches is not None:
+        if max_branches < 1:
+            return {"ok": False, "message": "max_branches must be at least 1"}
+        if lic.max_branches != max_branches:
+            lic.max_branches = max_branches
+            changed["max_branches"] = max_branches
+    if plan is not None:
+        clean_plan = plan.strip()
+        if not clean_plan:
+            return {"ok": False, "message": "plan must not be empty"}
+        if lic.plan != clean_plan:
+            lic.plan = clean_plan
+            changed["plan"] = clean_plan
+    if not changed:
+        return {"ok": True, "message": "No licence terms changed", "status": lic.status,
+                "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan}
+    record_license_audit(db, lic, "update", previous_status=lic.status, new_status=lic.status,
+                         actor=actor, detail=", ".join(f"{k}={v}" for k, v in changed.items()))
+    db.commit()
+    return {"ok": True, "message": "License terms updated", "status": lic.status,
+            "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan,
+            "changed": changed}
 
 
 def suspend_license(db: Session, key: str, actor: Optional[str] = None,

@@ -341,3 +341,91 @@ lacked the attribute.
 `ServerIdentity`; migration `g7h8i9j0k1l2` already creates the column.
 **Files.** `backend/app/models/server.py`
 
+## 23. Control Center PATCH `/licenses/{id}` (seats / plan) did not reach the authority
+
+**Symptom.** Change the seat count or plan on a licence in the Control Center.
+The Control Center shows the new values, but schools keep the old seats and plan
+from the licence server. Only renew/suspend/activate/revoke propagated.
+
+**Root cause.** The licence server had no endpoint to update licence terms after
+issue, and the Control Center's PATCH handler only changed its own row.
+
+**Fix.**
+- Licence server: `POST /api/v1/license/update` (admin only) updates
+  `max_users`, `max_branches` and `plan`; only supplied fields change; a
+  `LicenseAuditEvent` with action `update` is recorded. `plan` is a new nullable
+  column on `school_licenses`, added by the idempotent SQLite migration in
+  `_ensure_schema()` (existing databases are altered on startup).
+- `LicenseVerifyResponse` now carries `plan`; `generate`, `verify` and
+  `school-verify` return it.
+- Control Center: `update_license_on_server()` calls the new endpoint. PATCH
+  `/licenses/{id}` propagates seats and/or plan when either is in the request
+  and records a `license.update` audit row (`propagation FAILED` when the
+  authority is unreachable, same convention as suspend/revoke).
+
+**Files.** `license-server/app/api/v1/endpoints/licenses.py`,
+`license-server/app/services/license_service.py`,
+`license-server/app/models/models.py`, `license-server/app/schemas.py`,
+`license-server/app/main.py`,
+`control-center/backend/app/services/license_server_service.py`,
+`control-center/backend/app/api/v1/endpoints/licenses.py`
+**Tests.** `license-server/tests/test_license_update_terms.py` (3 tests),
+`control-center/backend/tests/test_license_patch_and_verify_fields.py` (3 tests).
+
+## 24. Control Center verify reply omitted `school_code` / `school_name`
+
+**Symptom.** Installing a school from the Control Center left the school's
+display name equal to its school code (`TS1-001` instead of `Test School 1`).
+The licence server already returned `school_name`, but the Control Center's
+`validate-public` reply — the contract the school actually calls — did not.
+
+**Fix.** `LicenseValidateResponse` gained `school_code` and `school_name`;
+`_validate_local_license()` fills them from the customer row.
+The installer already copies `school_name`/`school_code` from the verify reply
+into the new school row.
+
+**Files.** `control-center/backend/app/schemas/license.py`,
+`control-center/backend/app/api/v1/endpoints/licenses.py`
+**Tests.** `control-center/backend/tests/test_license_patch_and_verify_fields.py`
+(`test_validate_public_returns_school_code_and_name`).
+
+## 25. `install.sh` final message omitted a non-default HTTPS port
+
+**Symptom.** A second school installed with `HTTPS_PORT=8444` printed
+`https://<ip>/` instead of `https://<ip>:8444/`, sending the operator to the
+wrong address.
+
+**Fix.** The final message reads `HTTPS_PORT` from `.env` and appends `:<port>`
+unless it is 443.
+**Files.** `school-erp/install.sh`
+**Verified.** Re-ran the updated installer in `tmp/school2` (port 8444): it
+printed `Open: https://10.152.48.210:8444/` and `Setup:
+https://10.152.48.210:8444/installer/school`. `bash -n school-erp/install.sh`
+passes.
+
+## 26. Control Center had no MFA for the staff login
+
+**Symptom.** A single password was enough to reach every licence action.
+
+**Fix (minimal, safe).** TOTP (RFC 6238, SHA-1, 30 s, 6 digits) as a second
+factor for the Control Center admin login.
+- `SUPER_ADMIN_TOTP_SECRET` (base32) is required in production; startup refuses
+  a missing or malformed secret, like the existing admin-password guard.
+- `POST /api/v1/auth/login` accepts `totp_code`; a missing/wrong/replayed code
+  returns 401 and counts against the existing per-IP login rate limit.
+  A correct password alone never issues a token when the secret is configured.
+- Login screen has an authenticator-code field; `useAuth().login` sends it.
+- Design, enrolment and limits: `docs/CONTROL_CENTER_MFA.md`.
+
+**Files.** `control-center/backend/app/services/totp.py` (new),
+`control-center/backend/app/config.py`,
+`control-center/backend/app/schemas/auth.py`,
+`control-center/backend/app/api/v1/endpoints/auth.py`,
+`control-center/frontend/src/app/hooks/useAuth.ts`,
+`control-center/frontend/src/app/components/LoginScreen.tsx`,
+`control-center/docker-compose.yml`, `deploy/docker-compose.cc.yml`,
+`deploy/.env.cc.example`, `.env.local-test.example`,
+`docs/CONTROL_CENTER_MFA.md`.
+**Tests.** `control-center/backend/tests/test_totp_mfa.py` (5 tests),
+`control-center/backend/tests/test_config_guards.py` (TOTP secret guard tests);
+79 Control Center tests passed in total for the touched suites.

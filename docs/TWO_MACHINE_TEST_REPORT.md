@@ -14,7 +14,7 @@ Fixes: `docs/LICENSE_FIXES.md` #12–#22
 
 Notes:
 - U LAN address changed mid-test (`10.48.168.x` → `10.152.48.6`); W stayed `10.152.48.210`.
-- **Clock skew:** U system clock is 3 hours ahead of W (U UTC 08:56 vs W UTC 05:56 at the same instant). U clock was not changed (needs administrator action). Consequence: `last_online_validation` written by a school from U's wall clock is ahead of W's clock, so the 24 h high-water-mark check is the only guard; rollback guard tested at 3 days (item 13). Not a licence failure within 24 h. See "Known gaps".
+- **Clock skew (corrected 2026-12-19):** W's system clock is about 3 hours behind real time (W 08:00 UTC vs HTTP Date from deb.debian.org 11:00 UTC). U's clock matched real time (U `timedatectl`: UTC 10:44, NTP service active, clock synchronized). The skew seen in earlier test timestamps came from W, not U. Consequence: `last_online_validation` written from W's wall clock is behind the authority's clock; the 24 h high-water-mark check is the only guard; rollback guard tested at 3 days (item 13). W (and U, already synced) must use NTP. See "Known gaps".
 - Test-only actions: shortening expiry in the authority DB, renewing to 2028-12-31, switching the local licence row, and setting `offline_grace_start` back 60 days. No production setting was weakened.
 - Test credentials are only in git-ignored `.env.local-test` and `tmp/` (not committed).
 
@@ -62,7 +62,7 @@ Result: **13 PASS, 2 PASS with gaps/fixes, 1 partial (item 14), U reboot BLOCKED
 - **Clean school image rebuild not done on W.** Docker Hub pulls timed out from W and base images were not local. The two running school stacks use `docker cp` hot-patches for the backend fixes (#17–#19, #21). Rebuild `zenova/backend` on a host with registry access (or on U) and redeploy before calling the branch production-ready.
 - **CC PATCH `/licenses/{id}` (seats/plan) does not propagate** to the licence server; only renew/suspend/activate/revoke do. Seats changed in CC alone do not reach the school.
 - **Active-licence extension only refreshes locally** when expired or after restart/status refresh; it is not applied immediately on heartbeat while the local expiry is still in the future (by design to avoid clock issues; document for operators).
-- **3 h clock skew between U and W** is environmental; set U via NTP. The 24 h rollback guard covers it for now, but logs show timestamps offset.
+- **3 h clock skew between U and W** is environmental; W is 3 hours behind real time, U is NTP-synced and correct. Fix W's clock (NTP/`w32tm /resync`). The 24 h rollback guard covers it for now, but logs show timestamps offset.
 - **CC verify response omits `school_name`/`school_code`**; school display names fall back to the code.
 - **`install.sh` final message omits a non-default HTTPS port** (minor).
 - **Item 14 not tested:** MFA on CC (not implemented there) and TLS on the LAN path (plain HTTP between W and U).
@@ -73,9 +73,9 @@ Result: **13 PASS, 2 PASS with gaps/fixes, 1 partial (item 14), U reboot BLOCKED
 - `ROTATE: .env.local-test` (contains SSH/test passwords and tokens; never committed)
 - `ROTATE: docs/SECURITY_FINDINGS.md` (list of tracked files with secrets that need rotation; values not repeated)
 - `tmp/` holds test keys, tokens, logs and SSH helper scripts; keep it untracked or delete after the test.
-- Change the U login password (`p`) and any test admin passwords used in this run.
+- ROTATE: docs/TWO_MACHINE_TEST_REPORT.md
 - Reboot U with administrator rights to close item 10.
-- Set U system clock via NTP.
+- Fix W's clock (NTP) and keep U on NTP (U is already synchronized).
 - Rebuild and redeploy `zenova/backend` on a host with Docker Hub access to bake in fixes #17–#19 and #21 (instead of `docker cp` patches).
 - Deploy this branch for the Control Center so `email-validator` is present.
 

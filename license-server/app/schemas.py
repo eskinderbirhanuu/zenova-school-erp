@@ -29,6 +29,8 @@ class LicenseKeyGenerate(BaseModel):
     max_users: int = 100
     max_branches: int = 1
     school_code: Optional[str] = None
+    school_name: Optional[str] = None
+    plan: Optional[str] = None
 
 
 class LicenseVerifyRequest(BaseModel):
@@ -45,7 +47,9 @@ class LicenseVerifyResponse(BaseModel):
     status: Optional[str] = None
     valid_until: Optional[str] = None
     max_users: Optional[int] = None
+    plan: Optional[str] = None
     school_code: Optional[str] = None
+    school_name: Optional[str] = None
     message: str = ""
 
 
@@ -83,3 +87,10 @@ class LicenseStateChangeRequest(BaseModel):
 class LicenseRenewRequest(BaseModel):
     key: str
     valid_until: str
+
+
+class LicenseUpdateRequest(BaseModel):
+    key: str
+    max_users: Optional[int] = None
+    max_branches: Optional[int] = None
+    plan: Optional[str] = None

@@ -10,6 +10,7 @@ export function LoginScreen() {
   const { showToast } = useToast()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [totpCode, setTotpCode] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
@@ -22,7 +23,7 @@ export function LoginScreen() {
       return
     }
     setSubmitting(true)
-    const result = await login(email.trim(), password)
+    const result = await login(email.trim(), password, totpCode)
     setSubmitting(false)
     if (result.ok) {
       // The token-state sync in useAuth() makes the parent page re-render
@@ -88,6 +89,23 @@ export function LoginScreen() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="login-totp" className="form-label">
+                  Authenticator code (6 digits)
+                </label>
+                <input
+                  id="login-totp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  className="form-input"
+                  placeholder="123456"
+                  maxLength={6}
+                  value={totpCode}
+                  onChange={e => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                />
               </div>
 
               {error && (

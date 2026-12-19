@@ -12,10 +12,12 @@ from app.schemas import (
     LicenseVerifyRequest, LicenseVerifyResponse,
     LicenseActivateRequest, LicenseActivateResponse,
     LicenseKeyGenerate, LicenseStateChangeRequest, LicenseRenewRequest,
+    LicenseUpdateRequest,
 )
 from app.services.license_service import (
     create_license, verify_license, activate_license, list_school_licenses,
     suspend_license, revoke_license, renew_license, reactivate_license,
+    update_license_terms,
 )
 from app.api.v1.endpoints.auth import get_current_admin, get_current_school
 from app.api.v1.deps import rate_limit_school_verify
@@ -101,6 +103,7 @@ def verify(data: LicenseVerifyRequest, db: Session = Depends(get_db), admin: str
         status=result.get("status"),
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
+        plan=result.get("plan"),
         school_code=result.get("school_code"),
         school_name=result.get("school_name"),
         message=result["message"],
@@ -137,6 +140,7 @@ def school_verify(data: LicenseVerifyRequest, request: Request, db: Session = De
         status=result.get("status"),
         valid_until=result.get("valid_until"),
         max_users=result.get("max_users"),
+        plan=result.get("plan"),
         school_code=result.get("school_code"),
         school_name=result.get("school_name"),
         message=result["message"],
@@ -158,12 +162,12 @@ def generate(data: LicenseKeyGenerate, db: Session = Depends(get_db), admin: str
         lic = create_license(
             db, data.school_id, data.license_type,
             data.valid_until, data.max_users, data.max_branches,
-            data.school_code, data.school_name,
+            data.school_code, data.school_name, data.plan,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     return {"key": lic.key, "id": lic.id, "license_type": lic.license_type,
-            "status": lic.status, "school_code": lic.school_code,
+            "status": lic.status, "plan": lic.plan, "school_code": lic.school_code,
             "school_name": lic.school_name}
 
 
@@ -175,6 +179,17 @@ def get_school_licenses(school_id: str, db: Session = Depends(get_db), admin: st
         "licenses": [l.to_dict() for l in licenses],
         "total": len(licenses),
     }
+
+
+@router.post("/update")
+def update(data: LicenseUpdateRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
+    """Update licence terms (seats, branches, plan) after issue (admin-only)."""
+    if data.max_users is None and data.max_branches is None and data.plan is None:
+        raise HTTPException(status_code=422, detail="Supply at least one of max_users, max_branches, plan")
+    return update_license_terms(
+        db, data.key, max_users=data.max_users, max_branches=data.max_branches,
+        plan=data.plan, actor=admin,
+    )
 
 
 @router.post("/suspend")

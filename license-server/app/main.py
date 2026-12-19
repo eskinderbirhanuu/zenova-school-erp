@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -42,6 +43,10 @@ def _ensure_schema() -> None:
                 conn.execute("ALTER TABLE school_licenses ADD COLUMN school_name VARCHAR(255)")
                 conn.commit()
                 logger.info("Migrated school_licenses: added school_name column")
+            if "plan" not in cols:
+                conn.execute("ALTER TABLE school_licenses ADD COLUMN plan VARCHAR(50)")
+                conn.commit()
+                logger.info("Migrated school_licenses: added plan column")
         finally:
             conn.close()
     except Exception as exc:  # pragma: no cover - defensive
@@ -72,8 +77,6 @@ async def lifespan(_app: FastAPI):
     yield
     # No shutdown work today (no background tasks, no pooled webhook workers).
 
-
-import os
 
 _IS_PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() in ("production", "prod")
 

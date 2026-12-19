@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 from enum import Enum
+
+from app.services import license_status
 
 
 class LicenseType(str, Enum):
@@ -57,6 +59,16 @@ class LicenseResponse(BaseModel):
     notes: str
     created_at: datetime
     updated_at: datetime
+    # The status an operator should read. `status` is what the row stores; a row
+    # still marked active past `expires_at` is expired on the clock, and the
+    # licence server already refuses it. Derived with the same rule the schools
+    # table and the heartbeat use, so no two pages can disagree.
+    effective_status: str = "unknown"
+
+    @model_validator(mode="after")
+    def _derive_effective_status(self) -> "LicenseResponse":
+        self.effective_status = license_status.status_of(self)  # type: ignore[arg-type]
+        return self
 
 
 class LicenseListResponse(BaseModel):
@@ -83,6 +95,11 @@ class LicenseValidateResponse(BaseModel):
     activated_at: str = ""
     revoked_at: str = ""
     seats_used: int = 0
+    # School identity from the Control Center's own record. The school installer
+    # needs these so its local school row gets the display name and code instead
+    # of falling back to the code as the name.
+    school_code: str = ""
+    school_name: str = ""
 
 
 class LicenseKeyGenerateRequest(BaseModel):

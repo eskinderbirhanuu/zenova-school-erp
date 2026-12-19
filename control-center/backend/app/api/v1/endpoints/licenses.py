@@ -24,7 +24,7 @@ from app.schemas.license import (
 from app.services.license_server_service import (
     generate_license_on_server, verify_license_on_server_public,
     suspend_license_on_server, revoke_license_on_server, renew_license_on_server,
-    reactivate_license_on_server,
+    reactivate_license_on_server, update_license_on_server,
 )
 from app.config import settings
 
@@ -232,10 +232,27 @@ def update_license(
     if "status" in update_data and update_data["status"]:
         update_data["status"] = LicenseStatus(update_data["status"])
 
+    terms_changed = any(k in update_data for k in ("seats", "plan"))
     for key, val in update_data.items():
         setattr(lic, key, val)
     db.commit()
     db.refresh(lic)
+
+    # Seats and plan live in the authority too: a change here must reach the
+    # licence server, otherwise schools keep the old seat limit and plan.
+    synced = None
+    if terms_changed:
+        synced = asyncio.run(update_license_on_server(
+            lic.license_key,
+            max_users=lic.seats if "seats" in update_data else None,
+            plan=lic.plan if "plan" in update_data else None,
+        ))
+    record_audit(
+        db, "license.update", "license", lic.id,
+        detail=("fields=" + ",".join(sorted(update_data))
+                + ("" if (not terms_changed or synced) else " (license server propagation FAILED)")),
+    )
+    db.commit()
     return lic
 
 
@@ -332,6 +349,8 @@ def _validate_local_license(req: LicenseValidateRequest, db: Session, record: bo
         activated_at=lic.activated_at.isoformat() if lic.activated_at else "",
         revoked_at=lic.revoked_at.isoformat() if lic.revoked_at else "",
         seats_used=0,
+        school_code=(customer.school_code or ""),
+        school_name=(customer.name or ""),
     )
 
 

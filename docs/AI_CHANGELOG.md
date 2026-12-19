@@ -63,3 +63,48 @@ files, what and why, how tested, and anything another tool must not undo.
   heartbeat fallback; do not hard-code `COMPOSE_PROJECT_NAME`.
 - Known: U reboot BLOCKED (no admin access); W containers use `docker cp` patches
   until `zenova/backend` is rebuilt with these fixes; no secrets in docs.
+
+## 2026-12-19 — Freebuff — feature/two-machine-license-test (clean images + CC MFA + LAN hardening)
+
+### Clean images and U LAN-only redeploy
+- Files: `tmp/Dockerfile.backend.overlay`, `tmp/Dockerfile.cc-backend.overlay`,
+  `tmp/Dockerfile.cc-frontend.overlay`, `tmp/u_overlay_build.sh`, `tmp/u_deploy_clean.sh`,
+  `tmp/u_ufw.sh`, `tmp/u_ufw_fix.sh`, `docs/TWO_MACHINE_TEST_REPORT.md`,
+  `docs/E2E_TEST_RUNBOOK.md`, `PROGRESS.md`.
+- What: Built clean overlay images on U for license server, CC backend, CC frontend;
+  redeployed U stack with license server internal and CC bound to 10.152.48.6:8001/3001;
+  applied ufw + DOCKER-USER rules to allow only 10.152.48.0/24.
+- Tested: `docker ps` shows clean images and expected ports; internal license ping OK.
+- Do not undo: keep license server port unpublished and firewall rules in place.
+
+### CC seats/plan propagation and verify fields
+- Files: `control-center/backend/app/api/v1/endpoints/licenses.py`,
+  `control-center/backend/app/services/license_server_service.py`,
+  `control-center/backend/app/schemas/license.py`,
+  `control-center/backend/tests/test_license_patch_and_verify_fields.py`,
+  `control-center/backend/tests/test_integration_license_server.py`.
+- What: PATCH /licenses/{id} propagates seats/plan to license server and audit;
+  verify response includes school_name/school_code.
+- Tested: targeted CC tests + integration workflow D passed.
+- Do not undo: keep propagation + audit failure reporting.
+
+### CC TOTP MFA (minimal)
+- Files: `control-center/backend/app/services/totp.py`, `control-center/backend/app/config.py`,
+  `control-center/backend/app/schemas/auth.py`, `control-center/backend/app/api/v1/endpoints/auth.py`,
+  `control-center/frontend/src/app/hooks/useAuth.ts`, `control-center/frontend/src/app/components/LoginScreen.tsx`,
+  `control-center/backend/tests/test_totp_mfa.py`, `docs/CONTROL_CENTER_MFA.md`.
+- What: production requires base32 TOTP secret; login requires totp_code; replay guard in memory.
+- Tested: targeted CC tests (139 passed + production settings tests).
+- Do not undo: fail-closed guard stays; do not bypass MFA.
+
+### install.sh HTTPS port message
+- Files: `school-erp/install.sh`.
+- What: final message uses HTTPS_PORT.
+- Tested: `bash -n` OK; live check prints port 8444.
+- Do not undo: keep HTTPS_PORT suffix.
+
+### Password removal and docs
+- Files: `docs/TWO_MACHINE_TEST_REPORT.md`, `docs/SECURITY_FINDINGS.md`, `AGENTS.md`.
+- What: removed password values from tracked docs; kept ROTATE entries.
+- Tested: grep for password values in docs; no tracked password strings remain.
+- Do not undo: keep only ROTATE references.

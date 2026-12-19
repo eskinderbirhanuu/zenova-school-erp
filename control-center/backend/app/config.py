@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # Optional bcrypt hash (passlib format). When set, SUPER_ADMIN_PASSWORD is
     # ignored and the hash is verified instead — avoids storing plaintext creds.
     super_admin_password_hash: str = ""
+    # Base32 TOTP secret (RFC 6238). Required in production: when set, every
+    # admin login must also present a valid 6-digit authenticator code.
+    super_admin_totp_secret: str = ""
     update_storage_path: str = "/app/updates"
     metrics_retention_days: int = 90
     license_server_url: str = "http://localhost:8002"
@@ -61,6 +64,20 @@ class Settings(BaseSettings):
                 print(
                     "FATAL: SUPER_ADMIN_PASSWORD must be at least 12 characters in production "
                     "(or set SUPER_ADMIN_PASSWORD_HASH to use hash-only mode)",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            # MFA: the Control Center has a single environment admin, so TOTP is
+            # enforced with a shared base32 secret. Refuse to run production
+            # without it rather than silently running password-only.
+            from app.services.totp import normalize_secret
+
+            if not normalize_secret(self.super_admin_totp_secret or ""):
+                print(
+                    "FATAL: SUPER_ADMIN_TOTP_SECRET is required in production — provide a "
+                    "base32 TOTP secret (at least 16 characters, A-Z and 2-7). Generate one "
+                    "with: python -c \"import base64, secrets; "
+                    "print(base64.b32encode(secrets.token_bytes(20)).decode().rstrip('='))\"",
                     file=sys.stderr,
                 )
                 sys.exit(1)

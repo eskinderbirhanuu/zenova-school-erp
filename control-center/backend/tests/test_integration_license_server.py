@@ -103,6 +103,7 @@ def integration_env(license_server_url, monkeypatch):
     monkeypatch.setattr(lic_ep, "suspend_license_on_server", lss.suspend_license_on_server)
     monkeypatch.setattr(lic_ep, "revoke_license_on_server", lss.revoke_license_on_server)
     monkeypatch.setattr(lic_ep, "renew_license_on_server", lss.renew_license_on_server)
+    monkeypatch.setattr(lic_ep, "update_license_on_server", lss.update_license_on_server)
     # Reset the cached license-server admin token between tests
     monkeypatch.setattr(lss, "LICENSE_SERVER_ADMIN_TOKEN", None)
     monkeypatch.setattr(lss, "LICENSE_SERVER_TOKEN_EXPIRY", None)
@@ -246,3 +247,50 @@ def test_workflow_b_suspend_propagates_and_renew(client, admin_token, integratio
     actions = [e["action"] for e in a.json()["events"]]
     assert "suspend" in actions
     assert "renew" in actions
+
+
+def test_workflow_d_patch_seats_plan_propagates_and_verify_fields(client, admin_token, integration_env):
+    """PATCH seats/plan -> real licence-server update; validate-public returns school fields."""
+    auth = {"Authorization": f"Bearer {admin_token}"}
+    expires = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
+    r = client.post("/api/v1/customers/school-with-license", headers=auth, json={
+        "name": "Patch Propagation School",
+        "email": "admin@patchprop.example.com",
+        "domain": "patchprop.example.com",
+        "school_code": "INTEG-004",
+        "license_type": "main",
+        "plan": "standard",
+        "seats": 100,
+        "expires_at": expires,
+    })
+    assert r.status_code == 200, r.text
+    key = r.json()["license_key"]
+    license_id = r.json()["license"]["id"]
+
+    r = client.patch(f"/api/v1/licenses/{license_id}", headers=auth,
+                     json={"seats": 77, "plan": "premium"})
+    assert r.status_code == 200, r.text
+    assert r.json()["seats"] == 77 and r.json()["plan"] == "premium"
+
+    h = _ls_admin_headers(integration_env)
+    v = httpx.post(f"{integration_env}/api/v1/license/verify", headers=h,
+                   json={"key": key, "school_code": "INTEG-004"}, timeout=10.0)
+    assert v.status_code == 200, v.text
+    body = v.json()
+    assert body["valid"] is True
+    assert body["max_users"] == 77
+    assert body["plan"] == "premium"
+    assert body["school_code"] == "INTEG-004"
+    assert body["school_name"] == "Patch Propagation School"
+
+    vp = client.post("/api/v1/licenses/validate-public", json={
+        "license_key": key,
+        "school_id": "INTEG-004",
+        "domain": "patchprop.example.com",
+    })
+    assert vp.status_code == 200
+    vp_body = vp.json()
+    assert vp_body["valid"] is True
+    assert vp_body["school_code"] == "INTEG-004"
+    assert vp_body["school_name"] == "Patch Propagation School"
+    assert vp_body["seats"] == 77 and vp_body["plan"] == "premium"
