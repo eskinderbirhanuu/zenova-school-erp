@@ -3,7 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.v1.deps import get_current_user, get_include_deleted
+from app.api.v1.deps import get_current_user, get_include_deleted, require_licensed_feature
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.user import User
@@ -180,6 +180,7 @@ def get_parent_id_card(
     parent_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    _: None = Depends(require_licensed_feature("id_card")),
 ):
     from html import escape as _e
 

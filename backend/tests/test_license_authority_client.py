@@ -223,3 +223,29 @@ class TestPing:
     def test_ping_false_without_a_configured_url(self):
         with patch("app.config.settings.license_server_url", ""):
             assert client.ping_license_authority() is False
+
+    def test_ping_falls_back_to_control_center_health_on_404(self):
+        """A Control Center has no /license/ping; its /health/live means up."""
+        seen = []
+
+        def handler(url, body, headers):
+            seen.append(url)
+            if url.endswith("/api/v1/health/live"):
+                return _Response(200, {"status": "alive"})
+            return _Response(404, {"detail": "Not Found"})
+
+        with _install_transport(handler):
+            assert client.ping_license_authority() is True
+        assert seen == [
+            "https://authority.test/api/v1/license/ping",
+            "https://authority.test/api/v1/health/live",
+        ]
+
+    def test_ping_false_when_control_center_health_is_down_too(self):
+        def handler(url, body, headers):
+            if url.endswith("/api/v1/health/live"):
+                return _Response(503, {"detail": "down"})
+            return _Response(404, {"detail": "Not Found"})
+
+        with _install_transport(handler):
+            assert client.ping_license_authority() is False

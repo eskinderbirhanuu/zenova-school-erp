@@ -588,6 +588,38 @@ def clock_rollback_detected(license_record, now: datetime | None = None) -> bool
     return now < last_seen - CLOCK_ROLLBACK_TOLERANCE
 
 
+def _resolve_school_code(db: Session, license_record) -> str | None:
+    """The school code to send with an authority verification.
+
+    The Control Center's ``validate-public`` needs the school code (or id) to
+    find the customer row; without it every runtime cloud check was rejected
+    with "License does not belong to this school". The installer already passes
+    the code; runtime checks did not, so a school installed from the Control
+    Center silently fell back to offline grace. Prefer the server identity file,
+    then the local School row (license_record.school_id is the school UUID).
+    """
+    try:
+        from app.core import server_identity
+
+        identity = server_identity.get_server_identity() or {}
+        code = str(identity.get("school_code") or "").strip()
+        if code:
+            return code
+    except Exception:  # pragma: no cover - identity file is optional
+        logger.debug("Server identity unavailable while resolving school code")
+    try:
+        from app.models.school import School
+
+        school_id = getattr(license_record, "school_id", None)
+        if school_id and db is not None:
+            row = db.query(School).filter(School.id == school_id).first()
+            if row is not None and getattr(row, "code", None):
+                return str(row.code).strip() or None
+    except Exception:  # pragma: no cover - defensive
+        logger.debug("Could not resolve the school code from the School row", exc_info=True)
+    return None
+
+
 def refresh_license_from_authority(db: Session, license_record) -> bool:
     """Adopt the authority's expiry and seats after a local expiry.
 
@@ -602,9 +634,12 @@ def refresh_license_from_authority(db: Session, license_record) -> bool:
         return False
 
     try:
+        school_code = _resolve_school_code(db, license_record)
         remote = verify_license_remote(
             license_key=key,
             environment=getattr(license_record, "runtime_environment", None) or get_active_environment(),
+            school_code=school_code,
+            school_id=school_code,
         )
     except Exception:
         logger.warning("Licence refresh from the authority failed", exc_info=True)
@@ -674,7 +709,8 @@ def _can_reach_license_server() -> bool:
 
 
 def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = None,
-                           environment: str | None = None) -> dict:
+                           environment: str | None = None,
+                           school_code: str | None = None) -> dict:
     """Verify license against cloud license server.
 
     Distinguishes transport failures from policy rejections: when the server
@@ -693,6 +729,8 @@ def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = N
             machine_fingerprint=fp,
             tpm_sealed=tpm_sealed,
             environment=env,
+            school_code=school_code,
+            school_id=school_code,
         )
         if result is None:
             raise ConnectionError("No license authority contract reachable")
@@ -917,6 +955,7 @@ def validate_license_at_startup(db: Session) -> dict:
             license_record.key, current_fingerprint,
             tpm_sealed=license_record.tpm_sealed_data,
             environment=license_record.runtime_environment,
+            school_code=_resolve_school_code(db, license_record),
         )
         if cloud_result.get("valid"):
             # Reset offline grace period on successful cloud check

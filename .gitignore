@@ -102,3 +102,7 @@ backend/app/data/backups/
 
 # local test credentials (never commit)
 .local-test-credentials.txt
+deploy/.license-e2e-key
+
+# local two-machine test environment (never commit)
+.env.local-test

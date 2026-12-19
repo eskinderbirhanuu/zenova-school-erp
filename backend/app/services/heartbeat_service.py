@@ -97,13 +97,46 @@ def apply_remote_control(db: Session, data: dict) -> None:
         logger.exception("Failed to apply remote control directives")
 
 
+def _resolve_school_code(db: Session, identity) -> str:
+    """The school code the authority knows (identity stores only the UUID)."""
+    code = getattr(identity, "school_code", None)
+    if isinstance(code, str) and code:
+        return code
+    school_id = getattr(identity, "school_id", None)
+    if isinstance(school_id, str) and school_id:
+        from app.models.school import School
+
+        school = db.query(School).filter(School.id == school_id).first()
+        if school is not None and getattr(school, "code", None):
+            return school.code
+    if settings.school_id:
+        return settings.school_id
+    return identity.server_id
+
+
+def _current_license_key(db: Session, identity) -> str:
+    """The key this server was activated with (ServerIdentity has no key column)."""
+    key = getattr(identity, "current_license_key", None)
+    if isinstance(key, str) and key:
+        return key
+    from app.models.license import License
+
+    licence = (
+        db.query(License)
+        .filter(License.deleted_at.is_(None))
+        .order_by(License.created_at.desc())
+        .first()
+    )
+    return (getattr(licence, "key", None) or "") if licence is not None else ""
+
+
 def send_heartbeat(db: Session) -> dict:
     """Send heartbeat to license server with HW fingerprint. Returns server response."""
     identity = db.query(ServerIdentity).first()
     if not identity:
         return {"status": "error", "message": "Server not initialized"}
 
-    school_code = identity.school_code or identity.server_id
+    school_code = _resolve_school_code(db, identity)
     # No hardcoded fallback secret: when SYNC_SECRET is not configured we simply
     # omit the HMAC header (the org/CC side also treats missing secret as
     # "no authentication required"). A hardcoded default like
@@ -118,7 +151,7 @@ def send_heartbeat(db: Session) -> dict:
         "server_role": identity.server_role,
         "version": settings.build_id or "0",
         "timestamp": timestamp,
-        "license_key": identity.current_license_key or "",
+        "license_key": _current_license_key(db, identity),
     }
 
     def _do_heartbeat():
@@ -143,23 +176,46 @@ def send_heartbeat(db: Session) -> dict:
     try:
         data = _heartbeat_breaker.call(_do_heartbeat)
 
-        identity.last_heartbeat = datetime.now(UTC)
-        identity.last_heartbeat_response = json.dumps(data)
+        identity.last_seen = datetime.now(UTC)
+        identity.last_heartbeat_error = None
         db.commit()
 
         apply_remote_control(db, data)
         _report_to_control_center(db)
 
         return data
+    except httpx.HTTPStatusError as e:
+        # A Control Center is the customer-facing authority but has no
+        # /api/v1/heartbeat route: its public school heartbeat is the control
+        # channel (report_to_control_center applies the suspend/release
+        # directive itself). Fall back to it instead of failing every hour.
+        if e.response is not None and e.response.status_code == 404:
+            report = _report_to_control_center(db)
+            if isinstance(report, dict) and report.get("found"):
+                identity.last_seen = datetime.now(UTC)
+                identity.last_heartbeat_error = None
+                db.commit()
+                return {
+                    "status": "ok",
+                    "authority": "control_center",
+                    "control": report.get("control") or {},
+                }
+            identity.last_heartbeat_error = "Control Center heartbeat failed or unknown school"
+            db.commit()
+            return {"status": "error", "message": identity.last_heartbeat_error}
+        return _record_heartbeat_error(db, identity, e)
     except Exception as e:
-        identity.last_heartbeat = now = datetime.now(UTC)
-        identity.last_heartbeat_error = str(e)[:500]
-        db.commit()
-        logger.warning("Heartbeat failed: %s", e)
-        return {"status": "error", "message": str(e)}
+        return _record_heartbeat_error(db, identity, e)
 
 
-def _report_to_control_center(db: Session) -> None:
+def _record_heartbeat_error(db: Session, identity, error: Exception) -> dict:
+    identity.last_heartbeat_error = str(error)[:500]
+    db.commit()
+    logger.warning("Heartbeat failed: %s", error)
+    return {"status": "error", "message": str(error)}
+
+
+def _report_to_control_center(db: Session) -> dict | None:
     """Keep the operator's fleet view current alongside the licence heartbeat.
 
     Best-effort and independent of the licence authority: a school with no
@@ -168,9 +224,10 @@ def _report_to_control_center(db: Session) -> None:
     try:
         from app.services.control_center_service import report_to_control_center
 
-        report_to_control_center(db, trigger="heartbeat")
+        return report_to_control_center(db, trigger="heartbeat")
     except Exception:
         logger.debug("Control Center report skipped", exc_info=True)
+        return None
 
 
 def check_heartbeat_due(db: Session) -> bool:
@@ -178,11 +235,12 @@ def check_heartbeat_due(db: Session) -> bool:
     identity = db.query(ServerIdentity).first()
     if not identity:
         return False
-    if not identity.last_heartbeat:
+    last_seen = getattr(identity, "last_seen", None)
+    if not last_seen:
         return True
     from app.core.timeutils import as_utc
 
-    elapsed = datetime.now(UTC) - as_utc(identity.last_heartbeat)
+    elapsed = datetime.now(UTC) - as_utc(last_seen)
     return elapsed >= timedelta(hours=HEARTBEAT_INTERVAL_HOURS)
 
 

@@ -187,3 +187,157 @@ On a throwaway stack served over plain HTTP, the `Secure` cookies are dropped by
 every HTTP client, so the browser flow fails with *"Invalid or missing CSRF
 token"*. The test stack sets `ENVIRONMENT=development` and `COOKIE_SECURE=false`.
 Production keeps `Secure` on (`config.py` forces it when `ENVIRONMENT=production`).
+
+## 12. Heartbeat suspend message showed a Python module instead of the licence state
+
+**Symptom.** When a school's licence was suspended/expired, the Control Center's
+heartbeat reply carried `"message": "License <module 'fastapi.status' ...> — contact ZENOVA"`
+(the control directive itself was correct).
+
+**Root cause.** `partners.py` imported `status` from `fastapi` and the reply used
+`f"License {status} ..."` instead of the `licence_state` local variable.
+
+**Fix.** Use `licence_state` in the message.
+**Files.** `control-center/backend/app/api/v1/endpoints/partners.py`
+**Tests.** `control-center/backend/tests/test_public_school_heartbeat.py`
+(asserts the suspended reply message contains "suspended" and not "module"; 15 passed).
+
+## 13. Control Center image would not build from a fresh clone
+
+**Symptom.** `docker build ./control-center/frontend` failed with
+`failed to calculate checksum ... "/app/public": not found`.
+
+**Root cause.** The runtime stage copies `/app/public`, but `public/` is empty and git
+does not track empty directories, so a fresh clone has no `public/` directory.
+
+**Fix.** `RUN mkdir -p public` in the builder stage before `npm run build`.
+**Files.** `control-center/frontend/Dockerfile`
+
+## 14. Internal images baked local files and tests (no `.dockerignore`)
+
+**Symptom.** `license-server/` and `control-center/backend/` had no `.dockerignore`;
+`COPY . .` would copy local SQLite databases, `.env`, `tests/` and caches into the
+image. The Control Center backend also failed to start from a `main` build because
+`email-validator` was missing there (present on the feature branch, which adds
+`email-validator` and `pydantic[email]`).
+
+**Fix.** Added `.dockerignore` to `license-server/` and `control-center/backend/`.
+Deploy the feature branch for the dependency fix.
+**Files.** `license-server/.dockerignore`, `control-center/backend/.dockerignore`
+
+## 15. Customer backend image contained the licence signing private key
+
+**Symptom.** `docker run zenova/backend:1.0.0 ls /app/keys` showed
+`license_private.pem` and `license_public.pem`.
+
+**Root cause.** The prebuilt image predated the `backend/.dockerignore` that excludes
+`keys/` and `*.pem`; building from the current tree excludes them.
+
+**Fix.** Rebuilt `zenova/backend:1.0.0` with the current `.dockerignore`; verified
+`/app/keys` is absent and `/app/app/licensing/coreval.so` loads
+(`has_c_extension() == True`).
+
+## 16. Windows `coreval.pyd` would not load and its builder crashed on Windows
+
+**Symptom.** Native Windows `.venv312` (Python 3.12) logged
+`ImportError: DLL load failed while importing coreval` and fell back to pure Python;
+`scripts/build-coreval.py` crashed with `TypeError: argument should be a str or an
+os.PathLike object ..., not 'NoneType'`.
+
+**Root cause.** (1) The committed `coreval.pyd` was compiled against `python314.dll`,
+not the Python 3.12 runtime. (2) `sysconfig.get_config_var("LIBDIR")` is `None` on
+Windows, so the builder could not find `python312.lib` (it lives in `<base_prefix>/libs`).
+**Fix.** Fallback `_PYTHON_LIBDIR = sysconfig.get_config_var("LIBDIR") or base_prefix/libs`
+in `backend/scripts/build-coreval.py`; rebuilt `coreval.pyd` with the Python 3.12 venv.
+**Verified.** `has_c_extension()` is `True` on native Windows Python 3.12 and in the
+Linux `zenova/backend:1.0.0` container.
+**Files.** `backend/scripts/build-coreval.py` (binary `coreval.pyd` is local/untracked).
+
+## 17. A school pointed at the Control Center never cloud-verified or bound its machine
+
+**Symptom.** School installed with a key from the Control Center showed "License
+valid offline" instead of "cloud verified"; the machine fingerprint was never
+pinned, and licence changes did not reach the school.
+
+**Root cause.** `ping_license_authority()` probed only `/api/v1/license/ping`.
+The standalone licence server and org servers answer that path; the Control
+Center answers `/api/v1/health/live` and returns 404 to the ping. The school
+treated the authority as down and silently ran on the offline grace period, so
+`validate-public` was never called.
+
+**Fix.** A 404 on the ping falls back to `/api/v1/health/live`.
+**Files.** `backend/app/services/license_authority_client.py`
+**Tests.** `backend/tests/test_license_authority_client.py`.
+
+## 18. Runtime cloud verify was rejected with "License does not belong to this school"
+
+**Symptom.** Installer verify passed, but every runtime verification after
+startup failed the school check, so the school fell back to offline grace.
+
+**Root cause.** The runtime `_verify_cloud_license` / `refresh_license_from_authority`
+calls sent no `school_code`/`school_id`, while `validate-public` requires the
+school identifier. The school row stores a UUID, not the code.
+
+**Fix.** `_resolve_school_code()` reads the code from the server identity, then
+the `schools` row (by `school_id`), then `settings.school_id`; the verify and
+refresh calls pass it as both `school_code` and `school_id`.
+**Files.** `backend/app/services/license_crypto.py`
+**Tests.** `backend/tests/test_cloud_verify_school_code.py`.
+
+## 19. Hourly heartbeat crashed and never applied Control Center suspend/resume
+
+**Symptom.** After startup, the Control Center never got periodic heartbeats;
+suspend and resume did nothing until the school restarted.
+
+**Root cause.** (1) `send_heartbeat` read `identity.school_code`,
+`identity.current_license_key`, `identity.last_heartbeat` and
+`last_heartbeat_error`, none of which exist on `ServerIdentity`; every call
+raised `AttributeError`. (2) The school posts to `/api/v1/heartbeat`, which the
+Control Center does not have (404); its control channel is
+`POST /api/v1/public/schools/heartbeat` (fix #2).
+
+**Fix.** Resolve the school code from `School.code` by `identity.school_id`
+(fallbacks: `settings.school_id`, `server_id`) and the key from the latest
+`License` row; use `last_seen`; map `ServerIdentity.last_heartbeat_error`
+(column already exists in migration `g7h8i9j0k1l2`). On a 404 from
+`/api/v1/heartbeat`, fall back to `report_to_control_center()` and return the
+Control Center directive.
+**Files.** `backend/app/services/heartbeat_service.py`,
+`backend/app/models/server.py`
+**Tests.** `backend/tests/test_heartbeat_service_control_center.py`.
+
+## 20. A second school on one host took over the first school's stack
+
+**Symptom.** Installing School 2 on W would share compose project `zenova` and
+recreate/attach to School 1's containers and volumes.
+
+**Root cause.** `school-erp/install.sh` wrote a fixed
+`COMPOSE_PROJECT_NAME=zenova` into `.env`.
+
+**Fix.** Use `COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-zenova}` so the
+installer keeps the default and accepts an override for a second school.
+**Files.** `school-erp/install.sh`
+**Verified.** School 2 installed in project `zenova2` with its own DB, volumes,
+ports 8081/8444 and students; both schools ran at the same time.
+
+## 21. Parent ID card printed with an expired or suspended licence
+
+**Symptom.** Licence status carried `restrict_id_card`, but the ID card endpoint
+never checked it; the card printed in view-only mode.
+
+**Fix.** `get_parent_id_card` calls `require_licensed_feature("id_card")` like
+NFC, QR and import. Invalid licence → 403 "View only mode. Cannot use id_card
+without a valid license."; valid licence → normal response.
+**Files.** `backend/app/api/v1/endpoints/parents.py`
+**Tests.** `backend/tests/test_id_card_license_gate.py` (2 passed); live check
+403 invalid / 404 normal on W.
+
+## 22. `ServerIdentity.last_heartbeat_error` was not mapped
+
+**Symptom.** Writing the error column from fix #19 failed because the ORM model
+lacked the attribute.
+
+**Fix.** Added `last_heartbeat_error = Column(String(512), nullable=True)` to
+`ServerIdentity`; migration `g7h8i9j0k1l2` already creates the column.
+**Files.** `backend/app/models/server.py`
+

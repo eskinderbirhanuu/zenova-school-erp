@@ -94,8 +94,10 @@ else
         echo "SCHOOL_ID=${SCHOOL}"
         echo "ZENOVA_VERSION=${VERSION}"
         # The package folder is named zenova-1.0.0; a dot is not allowed in a
-        # Compose project name, so the project is pinned here.
-        echo "COMPOSE_PROJECT_NAME=zenova"
+        # Compose project name, so the project is pinned here. A second school
+        # on the same Docker host must pass a different COMPOSE_PROJECT_NAME or
+        # it would share (and recreate) the first school's containers/volumes.
+        echo "COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-zenova}"
         echo "PUBLIC_HOST=${PUBLIC_HOST}"
         echo "HTTP_PORT=${HTTP_PORT:-80}"
         echo "HTTPS_PORT=${HTTPS_PORT:-443}"

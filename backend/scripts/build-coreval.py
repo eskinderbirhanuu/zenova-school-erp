@@ -29,7 +29,11 @@ import sysconfig
 
 PYTHON_INC = sysconfig.get_path("include")
 PYLIB_NAME = f"python{sys.version_info.major}{sys.version_info.minor}.lib"
-PYTHON_LIB = Path(sysconfig.get_config_var("LIBDIR")) / PYLIB_NAME
+# On Windows CPython does not set LIBDIR; the import library lives under
+# <base_prefix>/libs. Without the fallback the builder crashed with
+# "argument should be ... not 'NoneType'" before it could compile anything.
+_PYTHON_LIBDIR = sysconfig.get_config_var("LIBDIR") or str(Path(sys.base_prefix) / "libs")
+PYTHON_LIB = Path(_PYTHON_LIBDIR) / PYLIB_NAME
 
 
 def find_msvc_version() -> str:

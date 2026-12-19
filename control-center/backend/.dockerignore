@@ -1,0 +1,10 @@
+# Never bake environment files, local databases or tests into the image.
+.env
+*.db
+*.sqlite3
+tests/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+Dockerfile
+.dockerignore

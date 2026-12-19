@@ -237,7 +237,7 @@ def school_heartbeat(
             "suspend": bool(suspended),
             "force_verify": False,
             "message": (
-                f"License {status} — contact ZENOVA" if suspended
+                f"License {licence_state} — contact ZENOVA" if suspended
                 else ""
             )[:200],
         },

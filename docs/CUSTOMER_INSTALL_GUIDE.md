@@ -224,3 +224,16 @@ The backend runs the migrations at start. Take a backup first.
 
 Support / ድጋፍ: `support@zenovaerp.com` — attach the support bundle
 (Admin → System Health → Download support bundle).
+
+## Second school on the same server
+
+By default the installer uses the Compose project name `zenova`. To run a second,
+separate school on the same Docker host, give it its own project name, ports and
+data folder, for example:
+
+```bash
+COMPOSE_PROJECT_NAME=zenova2 HTTP_PORT=8081 HTTPS_PORT=8444 bash install.sh
+```
+
+The two schools then have separate containers, databases and volumes. Each school
+still needs its own licence key; a key from one school is rejected by the other.

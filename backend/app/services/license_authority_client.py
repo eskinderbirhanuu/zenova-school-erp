@@ -42,6 +42,7 @@ ADMIN_PATH = "/api/v1/license/verify"
 CONTROL_CENTER_PATH = "/api/v1/licenses/validate-public"
 PING_PATH = "/api/v1/license/ping"
 CONTROL_CENTER_PING_PATH = "/api/v1/license/ping"
+CONTROL_CENTER_LIVE_PATH = "/api/v1/health/live"
 
 
 def _base_url() -> str:
@@ -205,10 +206,12 @@ def verify_license_remote(
 def ping_license_authority(timeout: float = 5.0) -> bool:
     """True when the authority answers its health probe.
 
-    The standalone license server exposes ``/api/v1/license/ping``; org-mode
-    ZENOVA servers expose the same path, so one probe covers both. A Control
-    Center answers its own ``/health/live`` instead, which the caller may probe
-    separately.
+    The standalone license server and org-mode ZENOVA servers expose
+    ``/api/v1/license/ping``. A Control Center does not: it answers its own
+    ``/api/v1/health/live`` instead. Without this fallback a school pointed at
+    the Control Center got a 404 from the ping, treated the authority as down
+    and silently ran on the offline grace period without ever calling
+    ``validate-public`` (so the machine was never bound either).
     """
     base = _base_url()
     if not base:
@@ -216,7 +219,12 @@ def ping_license_authority(timeout: float = 5.0) -> bool:
     try:
         with httpx.Client(timeout=timeout) as client:
             resp = client.get(f"{base}{PING_PATH}")
-        return resp.status_code == 200
+            if resp.status_code == 200:
+                return True
+            if resp.status_code == 404:
+                live = client.get(f"{base}{CONTROL_CENTER_LIVE_PATH}")
+                return live.status_code == 200
+        return False
     except Exception as exc:
         logger.debug("License authority ping failed: %s", type(exc).__name__)
         return False

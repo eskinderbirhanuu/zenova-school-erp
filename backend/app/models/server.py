@@ -34,3 +34,4 @@ class ServerIdentity(Base):
     remote_suspend = Column(Boolean, default=False, nullable=False)
     remote_suspend_message = Column(String(500), nullable=True)
     remote_suspend_at = Column(DateTime, nullable=True)
+    last_heartbeat_error = Column(String(512), nullable=True)
