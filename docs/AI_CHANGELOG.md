@@ -229,3 +229,14 @@ files, what and why, how tested, and anything another tool must not undo.
 - Tested: `git archive HEAD:backend | tar -xO docker-entrypoint.sh` starts `#!/bin/sh\n`;
   container healthy on S; matrix re-run on the final image PASS 14/14.
 - Do not undo: keep `backend/.gitattributes`.
+
+### Tracked migration c7f2a9e4b1d6 for archive builds (commit `3edd01b`)
+- File: `backend/alembic/versions/c7f2a9e4b1d6_drop_global_payment_idempotency_unique.py`.
+- What: the migration existed only untracked in the working tree; the school DB
+  is at this alembic head, so an image built from `git archive HEAD` failed with
+  `Can't locate revision identified by 'c7f2a9e4b1d6'`. Committed as-is and added
+  to the final image `zenova/backend:round2-20261220` = `8aac8d7ec50a`
+  (overlay on U; `alembic heads` = `[c7f2a9e4b1d6]`).
+- Tested: in-image `ScriptDirectory.get_heads()`, container healthy on S, matrix
+  re-run PASS 14/14.
+- Do not undo: the school DB head depends on this file.

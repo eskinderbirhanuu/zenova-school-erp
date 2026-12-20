@@ -41,7 +41,7 @@ No secret, licence key, password, TOTP secret or private key is written in this 
 | Alias | `https://control.zenova.test` (UI 301 → www, `/api/*` answered directly for LAN failover) | `https://highschool1.zenova.test` (301 → www) |
 | Front door | Caddy 2 (`zenova-u-caddy`, ports 80/443, restart unless-stopped) | nginx from the customer package (`zenova-school1-nginx-1`, 80/443) |
 | Stack | `~/zenova-deploy` (project `zenova-u`): `cc-db`, `cc-backend` (127.0.0.1:8001), `cc-frontend` (127.0.0.1:3001), `license-server` (internal, no host port), `caddy`, `dnsmasq` (`10.152.48.6:53`) | `~/zenova-highschool1` (project `zenova-school1`): `backend`, `db`, `redis`, `frontend`, `nginx` — 5/5 healthy |
-| Images | `zenova/license-server:clean-20261220` (35223038da64), `control-center-backend:clean-20261220` (a5205658a505), `control-center-frontend:clean-20261220` (5c89bc30ccdf) | `zenova/backend:round2-20261220` (e757c1b049f8), `zenova/frontend:round2-20261220` (3cb2ca38dfa1) |
+| Images | `zenova/license-server:clean-20261220` (35223038da64), `control-center-backend:clean-20261220` (a5205658a505), `control-center-frontend:clean-20261220` (5c89bc30ccdf) | `zenova/backend:round2-20261220` (8aac8d7ec50a), `zenova/frontend:round2-20261220` (3cb2ca38dfa1) |
 | TLS | Local CA `deploy/certs/zenova-local-root.crt` (public only); server certs on the hosts, keys untracked | Same local CA; `ssl/fullchain.pem` + `ssl/privkey.pem` (mode 600, untracked) |
 | Authority config | — | `ZENOVA_AUTHORITY_URLS=https://www.control.zenova.test,https://control.zenova.test`; container `extra_hosts` fallback name → U IP |
 
@@ -79,6 +79,7 @@ Accounts / identities (no passwords here):
 | **Feature gate did not enforce the plan**: on the `standard` plan (nfc=false, id_card=false) `POST /api/v1/nfc/validate` answered `200 {"valid":false,"message":"NFC card not found"}` and `GET /parents/{id}/id-card` answered `404` instead of `403`. `require_licensed_feature` only looked at `valid`, never at `restrict_<feature>` while the licence was valid | `require_licensed_feature` now blocks a feature when the status carries a feature set and `restrict_<feature>` is true: `403 "Your licence plan does not include nfc. Contact ZENOVA to upgrade."`; legacy/offline-grace statuses (no `features` key) keep working | `24a1547` | `backend/tests/test_license_features.py::TestFeatureGate` (5 new tests); group run 39 passed |
 | Heartbeat reply from the Control Center fallback did not include the licence `features` (only `control`), so the feature set was invisible in the heartbeat response | `send_heartbeat` CC fallback returns `features` | `24a1547` | covered by `TestHeartbeatFeatures` (`test_license_features.py`) |
 | **Rebuilt backend image did not start** on S: `exec ./docker-entrypoint.sh: no such file or directory` — the Windows `git archive HEAD:backend` wrote CRLF into the script (the root `.gitattributes` is not applied to a subtree archive); the image built cleanly but the container restart-looped | `backend/.gitattributes` (`*.sh text eol=lf`, `Dockerfile text eol=lf`); verified `git archive HEAD:backend` now gives LF; the tag was re-committed on U from the already-built image with the LF entrypoint (overlay) and re-shipped to S; container starts healthy | `edb0561` | archive byte check (`#!/bin/sh\n`), `sh -n` in the image, container healthy on S |
+| **Archive-built image restart loop**: `Can't locate revision identified by 'c7f2a9e4b1d6'` — the payments idempotency migration existed only untracked in the working tree; the school DB is at this head | Tracked the migration (`3edd01b`), added it (overlay) to the tag `zenova/backend:round2-20261220` = `8aac8d7ec50a`; in-image `alembic heads` = `[c7f2a9e4b1d6]`; container healthy on S | `3edd01b` | `alembic heads` in image, `docker compose ps` healthy, matrix re-run PASS 14/14 |
 | **LAN failover broken by the alias**: `https://control.zenova.test` 301-redirected everything to `www.control.zenova.test`, so when the www name was unreachable the school's second authority URL redirected to the dead name and the school fell into offline mode (row 20 failed) | Caddy alias site now reverse-proxies `/api/*` (and `/api`) to the CC backend and redirects only the UI; `deploy/caddy/Caddyfile.control-center`, applied on U + `docker restart zenova-u-caddy` | `24a1547` | live: W `https://control.zenova.test/api/v1/health/live` → 200, `https://control.zenova.test/` → 301 `https://www.control.zenova.test/`; row 20 PASS |
 
 Earlier-round fixes already committed in `882dd02`/`ae11970` (first login/MFA, CA trust in
@@ -151,11 +152,13 @@ Notes:
 
 - U: running unchanged from the clean builds (licence server, CC backend, CC frontend, Caddy with the
   updated Caddyfile, dnsmasq). CC admin in fresh first-login state (`FIRST_LOGIN.txt` current).
-- S: `zenova/backend:round2-20261220` = `e757c1b049f8` — image rebuilt from the branch source with
+- S: `zenova/backend:round2-20261220` = `8aac8d7ec50a` — image rebuilt from the branch source with
   commit `24a1547` (full build `3ec02ef7556a`), then the same tag re-committed on U with the LF
-  `docker-entrypoint.sh` (overlay; the full build carried a CRLF shebang — see §4, `edb0561`). Saved to
-  `zenova-backend-round2-20261220.tar.gz` (121,664,658 bytes), shipped to S, loaded and recreated
-  (`docker inspect zenova-school1-backend-1` → `sha256:e757c1b049f8…`); container healthy.
+  `docker-entrypoint.sh` (overlay; the full build carried a CRLF shebang — see §4, `edb0561`) and with the
+  untracked alembic migration `c7f2a9e4b1d6` added (`3edd01b`; the school DB head). Saved to
+  `zenova-backend-round2-20261220.tar.gz` (121,671,289 bytes), shipped to S, loaded and recreated
+  (`docker inspect zenova-school1-backend-1` → `sha256:8aac8d7ec50a…`); container healthy, alembic head
+  `c7f2a9e4b1d6` = DB head.
   `zenova/frontend:round2-20261220` = `3cb2ca38dfa1` (mixed-case key fix). Stack `zenova-school1`,
   5/5 healthy; school licence `HS1-001` active with the standard feature set; the matrix was re-run
   on this final running image (same 14/14 PASS).
@@ -274,7 +277,8 @@ licensed (the licence binds `machine_id`, not the IP).
 | `9a21329` | Installer keeps mixed-case licence keys (regression test) |
 | `24a1547` | Enforce licence feature entitlements at the API gate; heartbeat returns features; alias answers the API for LAN failover |
 | `d1cc7b4` | `docs/ROUND2_REPORT.md`, alias note in `docs/DOMAIN_AND_ACCESS.md`, `PROGRESS.md`, `docs/AI_CHANGELOG.md` |
-| `625c8d9`, `edb0561` | Final image record, `backend/.gitattributes` (LF for shell scripts in subtree archives), Dockerfile comment |
+| `625c8d9`, `edb0561`, `0615986` | Final image record, `backend/.gitattributes` (LF for shell scripts in subtree archives), Dockerfile comment |
+| `3edd01b` | `backend/alembic/versions/c7f2a9e4b1d6_drop_global_payment_idempotency_unique.py` (was untracked; the school DB is at this alembic head, archive build failed without it) |
 
 Tests run this round (all passing): school backend `test_license_features.py` +
 `test_id_card_license_gate.py` + `test_license_scenarios.py` → **39 passed**; `test_license.py -k
