@@ -98,28 +98,6 @@ export default function MainSchoolInstallerPage() {
     }
   }
 
-  const renderProgressSteps = () => (
-    <div className="flex items-center justify-center gap-2 mb-6">
-      <div className={`flex items-center gap-1.5 ${step === "verify" ? "text-green-400" : "text-gray-500"}`}>
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${step === "verify" ? "bg-green-500 text-white" : step === "form" || step === "result" ? "bg-green-500 text-white" : "bg-gray-700 text-gray-400"}`}>
-          1
-        </div>
-        {step === "form" || step === "result" && <div className="w-12 h-0.5 bg-green-500" />}
-      </div>
-      <div className={`flex items-center gap-1.5 ${step === "form" ? "text-green-400" : step === "result" ? "text-green-400" : "text-gray-500"}`}>
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${step === "form" || step === "result" ? "bg-green-500 text-white" : "bg-gray-700 text-gray-400"}`}>
-          2
-        </div>
-        {step === "result" && <div className="w-12 h-0.5 bg-green-500" />}
-      </div>
-      <div className={`flex items-center gap-1.5 ${step === "result" ? "text-green-400" : "text-gray-500"}`}>
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${step === "result" ? "bg-green-500 text-white" : "bg-gray-700 text-gray-400"}`}>
-          3
-        </div>
-      </div>
-    </div>
-  )
-
   const renderVerifyStep = () => (
     <div>
       <div className="text-center mb-6">
@@ -147,7 +125,7 @@ export default function MainSchoolInstallerPage() {
           <input
             type="text"
             value={licenseKey}
-            onChange={e => setLicenseKey(e.target.value.toUpperCase())}
+            onChange={e => setLicenseKey(e.target.value.trim())}
             required
             className="w-full mt-1.5 px-4 py-3 rounded-xl bg-gray-800/60 border border-gray-700 text-white placeholder-gray-500 focus:border-purple-500/50 focus:outline-none font-mono tracking-wider"
             placeholder="ZNV-ABC-123-XYZ"
@@ -278,7 +256,7 @@ export default function MainSchoolInstallerPage() {
   )
 
   const renderResultStep = () => (
-    <div className="min-h-screen bg-installer flex items-center justify-center p-4">
+    <div>
       <div className="w-full max-w-md">
         <div className="text-center mb-6">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-green-500/10">
@@ -326,17 +304,11 @@ export default function MainSchoolInstallerPage() {
   return (
     <div className="min-h-screen bg-installer flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <button onClick={() => router.push("/installer/school")} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white mb-6 transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Back
-        </button>
-
-        <div className="text-center mb-6">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-purple-500/10">
-            <Key className="w-7 h-7 text-purple-400" />
-          </div>
-          <h2 className="text-xl font-bold text-white">Verify License Key</h2>
-          <p className="text-sm text-gray-400 mt-1">Enter your license key to begin setup</p>
-        </div>
+        {step !== "result" && (
+          <button onClick={() => router.push("/installer/school")} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white mb-6 transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
+        )}
 
         {step === "verify" && renderVerifyStep()}
 

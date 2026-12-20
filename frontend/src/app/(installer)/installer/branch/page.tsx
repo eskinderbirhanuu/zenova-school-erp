@@ -152,35 +152,35 @@ export default function BranchInstallerPage() {
             <input
               type="text"
               value={branchLicense}
-              onChange={e => setBranchLicense(e.target.value.toUpperCase())}
+              onChange={e => setBranchLicense(e.target.value.trim())}
               required
               className="w-full mt-1.5 px-4 py-3 rounded-xl bg-gray-800/60 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none font-mono tracking-wider"
               placeholder="BLC-XXXX"
             />
           </div>
-          <div className="border-t border-gray-700/50 pt-4">
-            <p className="text-xs text-gray-500 mb-3">Admin Account <span className="text-gray-600">(optional)</span></p>
-            <label className="text-sm font-medium text-gray-300">Admin Email</label>
-            <input
-              type="email"
-              value={adminEmail}
-              onChange={e => setAdminEmail(e.target.value)}
-              className="w-full mt-1.5 px-4 py-3 rounded-xl bg-gray-800/60 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none"
-              placeholder="admin@branch.com"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-gray-300">Password</label>
-            <input
-              type="password"
-              value={adminPassword}
-              onChange={e => setAdminPassword(e.target.value)}
-              minLength={6}
-              className="w-full mt-1.5 px-4 py-3 rounded-xl bg-gray-800/60 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none"
-              placeholder="Min 6 characters"
-            />
-          </div>
-          <div className="border-t border-gray-700/50 pt-4">
+          <div className="border-t border-gray-700/50 pt-4 space-y-4">
+            <p className="text-xs text-gray-500">Admin Account <span className="text-gray-600">(optional — leave blank to use the main school admin)</span></p>
+            <div>
+              <label className="text-sm font-medium text-gray-300">Admin Email</label>
+              <input
+                type="email"
+                value={adminEmail}
+                onChange={e => setAdminEmail(e.target.value)}
+                className="w-full mt-1.5 px-4 py-3 rounded-xl bg-gray-800/60 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none"
+                placeholder="admin@branch.com"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-300">Password</label>
+              <input
+                type="password"
+                value={adminPassword}
+                onChange={e => setAdminPassword(e.target.value)}
+                minLength={6}
+                className="w-full mt-1.5 px-4 py-3 rounded-xl bg-gray-800/60 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500/50 focus:outline-none"
+                placeholder="Min 6 characters"
+              />
+            </div>
           </div>
           <div>
             <label className="text-sm font-medium text-gray-300">

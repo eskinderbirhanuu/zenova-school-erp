@@ -124,7 +124,7 @@ export default function SuperAdminInstallerPage() {
             <input
               type="text"
               value={licenseKey}
-              onChange={e => setLicenseKey(e.target.value.toUpperCase())}
+              onChange={e => setLicenseKey(e.target.value.trim())}
               required
               className="w-full mt-1.5 px-4 py-3 rounded-xl bg-gray-800/60 border border-gray-700 text-white placeholder-gray-500 focus:border-yellow-500/50 focus:outline-none font-mono"
               placeholder="SAL-XXXX-XXXX-XXXX"
