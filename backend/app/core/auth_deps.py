@@ -140,10 +140,16 @@ def require_licensed_feature(feature: str = "default"):
     async def _check(current_user: User = Depends(get_current_user)):
         from app.services.license_crypto import get_cached_license_status
         status_data = get_cached_license_status()
-        if not status_data["valid"]:
-            restrict_key = f"restrict_{feature}"
+        restrict_key = f"restrict_{feature}"
+        if not status_data.get("valid", False):
             if status_data.get(restrict_key, True):
                 raise ForbiddenException(f"View only mode. Cannot use {feature} without a valid license.")
+        elif "features" in status_data and status_data.get(restrict_key, False):
+            # A valid licence can still exclude a feature: the licence's feature
+            # set (plan entitlements) is enforced, not only the view-only lock.
+            raise ForbiddenException(
+                f"Your licence plan does not include {feature}. Contact ZENOVA to upgrade.",
+            )
         return current_user
     return _check
 

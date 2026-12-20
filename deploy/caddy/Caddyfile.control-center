@@ -34,8 +34,28 @@
 	reverse_proxy /* cc-frontend:3001
 }
 
-# Alias without www -> canonical name
+# Alias without www: the API answers directly (it is the LAN fallback URL in
+# ZENOVA_AUTHORITY_URLS, so a redirect to the canonical name would defeat the
+# failover when that name is unreachable); the UI still redirects to the
+# canonical name.
 {$CC_HOST_ALIAS}:443 {
 	tls /etc/caddy/certs/cc-chain.pem /etc/caddy/certs/cc.key
-	redir https://{$CC_HOST}{uri} permanent
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "SAMEORIGIN"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy cc-backend:8001
+	}
+	handle /api {
+		reverse_proxy cc-backend:8001
+	}
+	handle {
+		redir https://{$CC_HOST}{uri} permanent
+	}
 }

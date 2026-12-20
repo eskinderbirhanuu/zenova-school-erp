@@ -191,6 +191,64 @@ class TestHeartbeatFeatures:
         assert locked["restrict_qr"] is True
 
 
+class TestFeatureGate:
+    """The API gate must enforce the licence's feature set, not only view-only.
+
+    Found in the two-machine run: the standard plan (nfc=false) still let
+    POST /api/v1/nfc/validate answer 200 on the activated school because
+    require_licensed_feature only looked at `valid`.
+    """
+
+    @staticmethod
+    def _run(status, feature="nfc"):
+        import asyncio
+
+        from app.core.auth_deps import require_licensed_feature
+
+        with patch("app.services.license_crypto.get_cached_license_status", return_value=status):
+            return asyncio.run(require_licensed_feature(feature)(SimpleNamespace(id="u1")))
+
+    def test_valid_licence_without_the_feature_blocks_the_endpoint(self):
+        import pytest
+
+        from app.core.exceptions import ForbiddenException
+
+        status = {"valid": True, "features": BASE_QR, "restrict_nfc": True, "restrict_qr": False}
+        with pytest.raises(ForbiddenException) as exc:
+            self._run(status, "nfc")
+        assert "nfc" in str(exc.value.detail).lower()
+        assert "plan" in str(exc.value.detail).lower()
+
+    def test_valid_licence_with_the_feature_allows_the_endpoint(self):
+        status = {"valid": True, "features": BASE_QR, "restrict_nfc": True, "restrict_qr": False}
+        user = self._run(status, "qr")
+        assert user.id == "u1"
+
+    def test_offline_grace_keeps_working_despite_restrict_flags(self):
+        # The offline-grace status carries `valid: True` and legacy restrict flags
+        # but no `features` key: the school keeps working during the grace period.
+        status = {
+            "valid": True, "restrict_nfc": True, "restrict_qr": True,
+            "restrict_import": True, "restrict_id_card": True,
+            "message": "License valid offline (15 days remaining, docker)",
+        }
+        assert self._run(status, "nfc").id == "u1"
+
+    def test_invalid_licence_still_answers_view_only_mode(self):
+        import pytest
+
+        from app.core.exceptions import ForbiddenException
+
+        status = {"valid": False, "restrict_nfc": True, "message": "License has expired"}
+        with pytest.raises(ForbiddenException) as exc:
+            self._run(status, "nfc")
+        assert "view only mode" in str(exc.value.detail).lower()
+
+    def test_legacy_licence_without_features_allows_everything(self):
+        status = {"valid": True, "features": {}, "restrict_nfc": False, "restrict_qr": False}
+        assert self._run(status, "nfc").id == "u1"
+
+
 class TestConfigFeatures:
     def test_base_plan_reports_nfc_and_qr_off_in_config(self):
         from app.api.v1.endpoints.features import get_features

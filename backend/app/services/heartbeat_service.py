@@ -216,6 +216,7 @@ def send_heartbeat(db: Session) -> dict:
                     "status": "ok",
                     "authority": "control_center",
                     "control": report.get("control") or {},
+                    "features": report.get("features") or {},
                 }
             identity.last_heartbeat_error = "Control Center heartbeat failed or unknown school"
             db.commit()
