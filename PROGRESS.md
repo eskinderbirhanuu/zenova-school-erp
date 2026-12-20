@@ -107,4 +107,8 @@ Branch: `feature/two-machine-license-test`
 - [x] `docs/ROUND2_REPORT.md` written; secret scan of Round 2 commits done (no keys/secrets; IPs only in docs); branch pushed.
 
 ## Final image ID + post-deploy check
-- (filled after the rebuild completes)
+- Full build on U (commit `24a1547`): `zenova/backend:round2-20261220` = `3ec02ef7556a`. It failed to start on S: `exec ./docker-entrypoint.sh: no such file or directory` — the Windows `git archive HEAD:backend` wrote CRLF into `docker-entrypoint.sh` (the root `.gitattributes` is not applied to a subtree archive).
+- Fix: `backend/.gitattributes` (`*.sh text eol=lf`, `Dockerfile text eol=lf`, commit `edb0561`) — `git archive HEAD:backend` now yields LF; the tag was re-committed on U from the already-built image with the LF entrypoint (overlay) = `e757c1b049f8`, saved (121,664,658 bytes), shipped U→S, `docker load`, `docker compose up -d --force-recreate backend`.
+- S container: `zenova-school1-backend-1`, image `sha256:e757c1b049f8a1728f568e42fff77a751952ecc152086b1dafaa17a921aa3ae2`, healthy; log shows `[ZENOVA] Trusting extra CA chain` + migrations; 5/5 containers healthy.
+- Matrix re-run on this final running image (rows 2–13, 20, 21): `tmp/matrix.log` / `tmp/matrix_results.json` (previous image run in `tmp/matrix_prefinal.log`).
+- Branch `feature/two-machine-license-test` pushed to origin; last commits: docs `d1cc7b4`, image record `625c8d9`, packaging `.gitattributes` `edb0561` (+ docs update commit).

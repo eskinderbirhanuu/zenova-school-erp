@@ -217,3 +217,15 @@ files, what and why, how tested, and anything another tool must not undo.
 - Activation by name, 22-row matrix (20 PASS, 2 BLOCKED reboot rows), N1–N10 (6 PASS, 4 BLOCKED),
   row 19 revoke tested then U DBs restored from `~/row19-backup/`. `docs/ROUND2_REPORT.md` holds
   the evidence, bugs/fixes, gaps, BLOCKED commands and cleanup instructions. No secrets in docs.
+
+### Rebuilt backend image CRLF entrypoint (commit `edb0561`)
+- Files: `backend/.gitattributes`, `backend/Dockerfile` (comment).
+- What: `git archive HEAD:backend` on Windows ignored the root `.gitattributes` and wrote
+  CRLF into `docker-entrypoint.sh`; the rebuilt image failed with
+  `exec ./docker-entrypoint.sh: no such file or directory`. `backend/.gitattributes`
+  (`*.sh text eol=lf`, `Dockerfile text eol=lf`) makes the subtree archive LF.
+  The tag `zenova/backend:round2-20261220` was re-committed on U from the already-built
+  image with the LF entrypoint (`e757c1b049f8`) and shipped to S.
+- Tested: `git archive HEAD:backend | tar -xO docker-entrypoint.sh` starts `#!/bin/sh\n`;
+  container healthy on S; matrix re-run on the final image PASS 14/14.
+- Do not undo: keep `backend/.gitattributes`.
