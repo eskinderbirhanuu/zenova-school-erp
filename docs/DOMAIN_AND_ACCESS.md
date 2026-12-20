@@ -108,6 +108,9 @@ On S, the backend container already gets the names through
   - `https://www.control.zenova.test/` → Control Center UI (Next.js on :3001)
   - `https://www.control.zenova.test/api/*` → Control Center API (:8001)
   - `https://control.zenova.test/` → 301 to `https://www.control.zenova.test`
+  - `https://control.zenova.test/api/*` → Control Center API directly (the alias
+    is the LAN fallback URL in `ZENOVA_AUTHORITY_URLS`; a redirect to the www
+    name would defeat the failover when that name is unreachable)
   - `http://…` → 301 to HTTPS
 - The UI bundle is built with `NEXT_PUBLIC_API_URL=/api/v1` (same origin), so
   the browser talks only to the front door name.

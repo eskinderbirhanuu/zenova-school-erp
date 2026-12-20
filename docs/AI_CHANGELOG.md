@@ -190,3 +190,30 @@ files, what and why, how tested, and anything another tool must not undo.
   school backend `-k "license or heartbeat or feature or config"` 226 passed.
 - Do not undo: never disable TLS verification for the authority; never treat a missing feature set as
   "all off" (legacy licences must keep working); keep PATCH → licence server propagation.
+
+## 2026-12-20 — Freebuff — feature/two-machine-license-test (Round 2 run)
+
+### Licence feature gate + alias failover fix (commit `24a1547`)
+- Files: `backend/app/core/auth_deps.py`, `backend/app/services/heartbeat_service.py`,
+  `backend/tests/test_license_features.py`, `deploy/caddy/Caddyfile.control-center`, `docs/DOMAIN_AND_ACCESS.md`.
+- What: `require_licensed_feature` now also blocks a feature when the licence status carries
+  a feature set and `restrict_<feature>` is true (a valid `standard` licence had allowed
+  NFC/ID card through the API: 200/404 instead of 403). Offline-grace/legacy statuses (no
+  `features` key) still allow gated features. Heartbeat CC fallback reply returns `features`.
+  Caddy alias name `control.zenova.test` reverse-proxies `/api/*` to the CC backend (it stays
+  301 to www for the UI): the alias is the LAN fallback URL, the redirect broke failover.
+- Tested: `pytest tests/test_license_features.py tests/test_id_card_license_gate.py tests/test_license_scenarios.py`
+  → 39 passed; live: alias `/api/v1/health/live` 200, alias `/` 301, matrix rows 3–5, 20 PASS.
+- Do not undo: feature enforcement depends on the `"features"` key in the cached licence
+  status; do not drop it from the cloud-valid branch or offline grace will block features.
+
+### Installer licence key case fix (commit `9a21329`)
+- Files: `frontend/src/app/(installer)/installer/{main,branch,super-admin}/page.tsx`,
+  `frontend/src/test/InstallerLicenseKey.test.tsx`.
+- What: inputs no longer upper-case every keystroke (real `ZNV-M-…` keys are mixed case).
+- Tested: vitest 3 passed; frontend image `3cb2ca38dfa1` on S activated the real key.
+
+### Round 2 real run results
+- Activation by name, 22-row matrix (20 PASS, 2 BLOCKED reboot rows), N1–N10 (6 PASS, 4 BLOCKED),
+  row 19 revoke tested then U DBs restored from `~/row19-backup/`. `docs/ROUND2_REPORT.md` holds
+  the evidence, bugs/fixes, gaps, BLOCKED commands and cleanup instructions. No secrets in docs.
