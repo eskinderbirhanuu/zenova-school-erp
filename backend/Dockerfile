@@ -47,7 +47,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 COPY --chown=zenova:zenova . .
-RUN chmod +x docker-entrypoint.sh
+# Normalise CRLF on shell scripts (a Windows checkout/archive can carry CRLF;
+# `exec ./docker-entrypoint.sh` fails with "no such file or directory" when the
+# shebang ends in \r). Safe for LF files.
+RUN find . -maxdepth 3 -name '*.sh' -exec sed -i 's/\r$//' {} + && chmod +x docker-entrypoint.sh
 
 USER zenova
 

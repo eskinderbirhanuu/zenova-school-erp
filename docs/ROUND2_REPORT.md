@@ -41,7 +41,7 @@ No secret, licence key, password, TOTP secret or private key is written in this 
 | Alias | `https://control.zenova.test` (UI 301 → www, `/api/*` answered directly for LAN failover) | `https://highschool1.zenova.test` (301 → www) |
 | Front door | Caddy 2 (`zenova-u-caddy`, ports 80/443, restart unless-stopped) | nginx from the customer package (`zenova-school1-nginx-1`, 80/443) |
 | Stack | `~/zenova-deploy` (project `zenova-u`): `cc-db`, `cc-backend` (127.0.0.1:8001), `cc-frontend` (127.0.0.1:3001), `license-server` (internal, no host port), `caddy`, `dnsmasq` (`10.152.48.6:53`) | `~/zenova-highschool1` (project `zenova-school1`): `backend`, `db`, `redis`, `frontend`, `nginx` — 5/5 healthy |
-| Images | `zenova/license-server:clean-20261220` (35223038da64), `control-center-backend:clean-20261220` (a5205658a505), `control-center-frontend:clean-20261220` (5c89bc30ccdf) | `zenova/backend:round2-20261220` (final ID: see `PROGRESS.md`), `zenova/frontend:round2-20261220` (3cb2ca38dfa1) |
+| Images | `zenova/license-server:clean-20261220` (35223038da64), `control-center-backend:clean-20261220` (a5205658a505), `control-center-frontend:clean-20261220` (5c89bc30ccdf) | `zenova/backend:round2-20261220` (3ec02ef7556a), `zenova/frontend:round2-20261220` (3cb2ca38dfa1) |
 | TLS | Local CA `deploy/certs/zenova-local-root.crt` (public only); server certs on the hosts, keys untracked | Same local CA; `ssl/fullchain.pem` + `ssl/privkey.pem` (mode 600, untracked) |
 | Authority config | — | `ZENOVA_AUTHORITY_URLS=https://www.control.zenova.test,https://control.zenova.test`; container `extra_hosts` fallback name → U IP |
 
@@ -150,10 +150,12 @@ Notes:
 
 - U: running unchanged from the clean builds (licence server, CC backend, CC frontend, Caddy with the
   updated Caddyfile, dnsmasq). CC admin in fresh first-login state (`FIRST_LOGIN.txt` current).
-- S: `zenova/backend:round2-20261220` — final image rebuilt from the branch source with the fixes in
-  commit `24a1547` (image ID and deploy log in `PROGRESS.md`); `zenova/frontend:round2-20261220`
-  `3cb2ca38dfa1` (mixed-case key fix). Stack `zenova-school1`, 5/5 healthy; school licence `HS1-001`
-  active with the standard feature set.
+- S: `zenova/backend:round2-20261220` = `3ec02ef7556a` — final image rebuilt from the branch source
+  with the fixes in commit `24a1547`, shipped to S in the customer package tar
+  (`zenova-backend-round2-20261220.tar.gz`, 121,664,210 bytes), loaded and recreated
+  (`docker inspect zenova-school1-backend-1` → `sha256:3ec02ef7556a…`); `zenova/frontend:round2-20261220`
+  = `3cb2ca38dfa1` (mixed-case key fix). Stack `zenova-school1`, 5/5 healthy; school licence `HS1-001`
+  active with the standard feature set; the matrix was re-run on this final image (same 14/14 PASS).
 - Test-environment reset performed: licence features restored to the standard set; the synthetic
   role users / parent / student / `HS2-001` / QR rows remain as synthetic test data; U databases
   restored after row 19.
