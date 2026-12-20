@@ -1,0 +1,144 @@
+# ZENOVA Control Center stack (machine U) — canonical repo copy.
+#
+# Services: internal licence server (no published port), Control Center DB,
+# CC backend, CC frontend, Caddy front door (HTTPS with the ZENOVA local CA)
+# and a LAN-only dnsmasq that answers the `.test` names.
+#
+# NO secrets and NO IP addresses in this file. Values come from the untracked
+# `.env` next to this file on the server (mode 600), e.g.:
+#   CC_SECRET_KEY, CC_DB_PASSWORD, CC_ADMIN_EMAIL, CC_ADMIN_PASSWORD,
+#   CC_TOTP_SECRET, LS_*, LICENSE_SERVER_*, ALLOWED_ORIGINS,
+#   CC_HOST, CC_HOST_ALIAS, CC_ORIGIN, CC_LAN_IP
+name: zenova-u
+
+services:
+  license-server:
+    image: zenova/license-server:clean-20261219
+    container_name: zenova-u-license
+    restart: unless-stopped
+    # Internal only: reachable as http://license-server:8000 on the compose network.
+    expose:
+      - "8000"
+    environment:
+      ENVIRONMENT: production
+      SECRET_KEY: ${LS_SECRET_KEY}
+      SUPER_ADMIN_EMAIL: ${LS_SUPER_ADMIN_EMAIL}
+      SUPER_ADMIN_PASSWORD: ${LS_SUPER_ADMIN_PASSWORD}
+      DATABASE_URL: sqlite:///./data/zenova_cloud.db
+      CORS_ORIGINS: '["${CC_ORIGIN}"]'
+      HEARTBEAT_SECRET: ${LS_HEARTBEAT_SECRET}
+    volumes:
+      - license-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/license/ping').read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  cc-db:
+    image: postgres:16-alpine
+    container_name: zenova-u-cc-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${CC_DB_USER}
+      POSTGRES_PASSWORD: ${CC_DB_PASSWORD}
+      POSTGRES_DB: ${CC_DB_NAME}
+    volumes:
+      - cc-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${CC_DB_USER} -d ${CC_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  cc-backend:
+    image: control-center-backend:clean-20261220
+    container_name: zenova-u-cc-backend
+    restart: unless-stopped
+    # Direct port is local-only; the browser reaches the API through Caddy
+    # (https://${CC_HOST}/api/v1) on the same origin as the UI.
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - ./first-login:/run/zenova
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql://${CC_DB_USER}:${CC_DB_PASSWORD}@cc-db:5432/${CC_DB_NAME}
+      SECRET_KEY: ${CC_SECRET_KEY}
+      SUPER_ADMIN_EMAIL: ${CC_ADMIN_EMAIL}
+      SUPER_ADMIN_PASSWORD: ${CC_ADMIN_PASSWORD}
+      SUPER_ADMIN_TOTP_SECRET: ${CC_TOTP_SECRET}
+      LICENSE_SERVER_URL: ${LICENSE_SERVER_URL}
+      LICENSE_SERVER_ADMIN_EMAIL: ${LICENSE_SERVER_ADMIN_EMAIL}
+      LICENSE_SERVER_ADMIN_PASSWORD: ${LICENSE_SERVER_ADMIN_PASSWORD}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+    depends_on:
+      cc-db:
+        condition: service_healthy
+      license-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/api/v1/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  cc-frontend:
+    image: control-center-frontend:clean-20261220
+    container_name: zenova-u-cc-frontend
+    restart: unless-stopped
+    # Local-only direct port; the public front door is Caddy on 443.
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      # Baked at build time too: the Round 2 build uses the same-origin /api/v1.
+      NEXT_PUBLIC_API_URL: /api/v1
+    depends_on:
+      cc-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: zenova-u-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CC_HOST: ${CC_HOST}
+      CC_HOST_ALIAS: ${CC_HOST_ALIAS}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/certs:/etc/caddy/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      cc-backend:
+        condition: service_healthy
+      cc-frontend:
+        condition: service_healthy
+
+  dnsmasq:
+    # LAN-only DNS for the `.test` names (binding: ${CC_LAN_IP}:53).
+    image: zenova/dnsmasq:local
+    container_name: zenova-u-dnsmasq
+    restart: unless-stopped
+    ports:
+      - "${CC_LAN_IP}:53:53/udp"
+      - "${CC_LAN_IP}:53:53/tcp"
+    volumes:
+      - ./names/dnsmasq.conf:/etc/dnsmasq.conf:ro
+
+volumes:
+  license-data:
+  cc-pgdata:
+  caddy-data:
+  caddy-config:

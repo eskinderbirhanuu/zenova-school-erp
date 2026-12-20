@@ -1,5 +1,6 @@
 import os
 import warnings
+from urllib.parse import quote, unquote
 
 from pydantic import AliasChoices, Field, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -45,6 +46,23 @@ def is_placeholder_sync_secret(value: str | None) -> bool:
     return upper.startswith("CHANGE_ME") or upper.startswith("CHANGEME")
 
 
+def requote_url_password(url: str) -> str:
+    """Return `url` with its password percent-encoded.
+
+    The password ends at the LAST '@' of the authority (passwords may contain
+    '@'); everything after it is host[:port][/path]. Unquoting first makes the
+    function idempotent: '%40' and a literal '@' both end up as '%40'.
+    """
+    scheme, sep, rest = url.partition("://")
+    if not sep or "@" not in rest:
+        return url
+    credentials, at, host_part = rest.rpartition("@")
+    user, colon, password = credentials.partition(":")
+    if not colon:
+        return url
+    return f"{scheme}{sep}{user}:{quote(unquote(password), safe='')}{at}{host_part}"
+
+
 class Settings(BaseSettings):
     database_url: str = "postgresql://zenova_user:zenova_pass@localhost:5432/zenova_db"
     redis_url: str = "redis://localhost:6379/0"
@@ -59,6 +77,20 @@ class Settings(BaseSettings):
     login_rate_window_seconds: int = 300
     mfa_login_rate_limit: int = 10
     mfa_login_rate_window_seconds: int = 300
+
+    @field_validator("database_url", "redis_url", mode="before")
+    @classmethod
+    def _encode_url_password(cls, v):
+        """Percent-encode the password inside a DB/Redis URL.
+
+        deploy/docker-compose.vps.yml builds DATABASE_URL from a raw
+        DB_PASSWORD, so a password containing '@', ':', '/' or '#' shifted
+        the host: DB_PASSWORD="Zenova@2026" produced
+        postgresql://zenova:Zenova@2026@db:5432/... and SQLAlchemy failed with
+        "could not translate host name \"2026@db\"". Encode the password part
+        here; the result is idempotent for already-encoded values.
+        """
+        return requote_url_password(v) if isinstance(v, str) else v
 
     @field_validator("login_rate_limit", "mfa_login_rate_limit", mode="before")
     @classmethod
@@ -109,11 +141,22 @@ class Settings(BaseSettings):
     db_pool_size: int = 10
     db_max_overflow: int = 20
 
-    backup_encrypt_enabled: bool = False
+    # On by default: a backup on a school server holds every student record.
+    # The first backup creates an age key at BACKUP_KEY_DIR when no key is set.
+    backup_encrypt_enabled: bool = True
     backup_encryption_key: str = ""
+    # Where the generated age keypair lives. Empty = next to (not inside) the
+    # backup directory. The identity file must also be copied off the server.
+    backup_key_dir: str = ""
+    # A school with no successful backup for this many hours raises a warning on
+    # the Backup screen.
+    backup_stale_hours: int = 36
     backup_cloud_url: str = ""
     backup_cloud_access_key: str = ""
     backup_cloud_secret_key: str = ""
+    # Cloud uploads carry the whole database and send Basic-auth credentials.
+    # Plain HTTP is refused unless this is explicitly enabled for a trusted link.
+    backup_cloud_allow_insecure: bool = False
     # Where in-app backups (POST /backups) are written. Empty = the default
     # repo-relative services/data/backups. Deployments must point this at a
     # mounted persistent volume (BACKUP_DIR=/data/backups in compose) so
@@ -142,6 +185,28 @@ class Settings(BaseSettings):
             "LICENSE_SERVER_URL", "ZENOVA_LICENSE_SERVER"
         ),
     )
+    # Ordered list of authority URLs, comma-separated (env `ZENOVA_AUTHORITY_URLS`),
+    # e.g. "https://www.control.zenova.test,http://control.zenova.test:8001".
+    # The school tries them in order (stable name first, LAN fallback second).
+    # When empty, only `license_server_url` is used.
+    authority_urls: str = Field(
+        default="",
+        validation_alias=AliasChoices("ZENOVA_AUTHORITY_URLS", "AUTHORITY_URLS"),
+    )
+
+    def authority_url_list(self) -> list[str]:
+        """Authority base URLs in try order (deduplicated, without trailing slash)."""
+        raw = [u.strip().rstrip("/") for u in (self.authority_urls or "").split(",")]
+        urls = [u for u in raw if u]
+        if not urls:
+            fallback = (self.license_server_url or "").strip().rstrip("/")
+            if fallback:
+                urls = [fallback]
+        seen: list[str] = []
+        for url in urls:
+            if url not in seen:
+                seen.append(url)
+        return seen
     # Control Center (fleet view + update channel). Empty disables both the
     # liveness report and update checks — a school with no Control Center must
     # behave exactly as before.

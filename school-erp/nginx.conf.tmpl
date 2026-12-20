@@ -13,9 +13,13 @@ http {
         server frontend:3000;
     }
 
+    # Rendered by install.sh from nginx.conf.tmpl — {{SCHOOL_HOST}} is replaced
+    # with the school's name (e.g. www.highschool1.zenova.test) or `_` when no
+    # name is configured. {{ALIAS_SERVER_BLOCK}} becomes the alias->www redirect.
+
     server {
         listen 80;
-        server_name _;
+        server_name {{SCHOOL_HOST}};
 
         location /.well-known/acme-challenge/ {
             root /var/www/certbot;
@@ -26,9 +30,10 @@ http {
         }
     }
 
+{{ALIAS_SERVER_BLOCK}}
     server {
         listen 443 ssl http2;
-        server_name _;
+        server_name {{SCHOOL_HOST}};
 
         ssl_certificate /etc/nginx/ssl/fullchain.pem;
         ssl_certificate_key /etc/nginx/ssl/privkey.pem;

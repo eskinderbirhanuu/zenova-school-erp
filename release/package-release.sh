@@ -43,11 +43,12 @@ echo "==> Copying deployment files (no source code)"
 cp school-erp/install.sh        "${RELEASE_DIR}/install.sh"
 cp school-erp/docker-compose.yml "${RELEASE_DIR}/docker-compose.yml"
 cp school-erp/.env.example      "${RELEASE_DIR}/.env.example"
-cp school-erp/nginx.conf        "${RELEASE_DIR}/nginx.conf"
+# nginx.conf is rendered by install.sh from the template (school name + alias).
+cp school-erp/nginx.conf.tmpl   "${RELEASE_DIR}/nginx.conf.tmpl"
 cp release/README.txt           "${RELEASE_DIR}/README.txt"
 # A CRLF in install.sh fails on Linux with "$'\r': command not found", and a
-# CRLF in nginx.conf breaks directives that run to the end of the line.
-for f in install.sh nginx.conf docker-compose.yml .env.example README.txt; do
+# CRLF in nginx.conf.tmpl breaks directives that run to the end of the line.
+for f in install.sh nginx.conf.tmpl docker-compose.yml .env.example README.txt; do
     sed -i 's/\r$//' "${RELEASE_DIR}/${f}"
 done
 chmod +x "${RELEASE_DIR}/install.sh"

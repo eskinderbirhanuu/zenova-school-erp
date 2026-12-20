@@ -84,4 +84,15 @@ Branch: `feature/two-machine-license-test`
 - [x] Admin `admin@zenova.app` created; `~/zenova-deploy/FIRST_LOGIN.txt` (symlink → `first-login/FIRST_LOGIN.txt`, owner john, mode 600) holds a fresh one-time password; MFA off, must_change_password=true.
 - [x] Playwright proof 10/10 on live U; screenshots `docs/ui/cc-login/`; W clock is 6 h behind U (observed 21600 s) — TOTP codes must use server time.
 - [x] `docs/CONTROL_CENTER_FIRST_LOGIN.md`, `docs/CONTROL_CENTER_MFA.md` updated.
-- Remaining Round 2: Part 1 §2 / Part 3 names + Caddy + dnsmasq + hosts scripts + systemd; Part 2 S machine (`p@10.152.48.132`) from customer package + 22-row matrix; `docs/ROUND2_REPORT.md`; `docs/DOMAIN_AND_ACCESS.md`; `docs/CUSTOMER_INSTALL_GUIDE.md`; secret scan + push.
+- Remaining Round 2: Part 2 S machine (`p@10.152.48.132`) from customer package + 22-row matrix; `docs/ROUND2_REPORT.md`; `docs/CUSTOMER_INSTALL_GUIDE.md`; secret scan + push.
+
+## Round 2 — Part 3: names + front door + LAN DNS (DONE 2026-12-20, reboot verify BLOCKED)
+- [x] `deploy/names.env` (www.control.zenova.test / alias, www.highschool1.zenova.test / alias).
+- [x] Local CA (`deploy/certs/zenova-local-root.crt` public only) + server certs (U SAN names+IP, S SAN names+IP, valid to 2029; keys untracked on servers, mode 600).
+- [x] U stack: canonical `deploy/control-center/docker-compose.yml` live on U — license-server internal, cc-db, cc-backend (127.0.0.1:8001, first-login volume), cc-frontend (127.0.0.1:3001, built `/api/v1`), caddy (80/443, alias->www 301, HTTP->HTTPS), dnsmasq container (`zenova/dnsmasq:local`, 10.152.48.6:53).
+- [x] Verified from W: `https://www.control.zenova.test` UI 200, API 200 (`--cacert`), alias 301, HTTP 301; direct 8001/3001/8002 closed from LAN; DNS via 10.152.48.6 answers both names + external names (upstream 10.152.48.113). Windows curl needs `--ssl-no-revoke`.
+- [x] Playwright CC login proof re-run through the HTTPS name: 10/10 (screenshots `docs/ui/cc-login/` refreshed; W clock 21600 s behind U — TOTP computed from server time).
+- [x] School backend `ZENOVA_AUTHORITY_URLS` ordered failover + tests (27 passed); `school-erp` installer renders `nginx.conf` from `nginx.conf.tmpl` with `SCHOOL_HOST`/alias, writes `ZENOVA_AUTHORITY_URLS`/`CC_HOST_IP`/`docker-compose.names.yml` (extra_hosts fallback), self-signed SAN includes names; `release/package-release.sh` ships tmpl.
+- [x] `scripts/names/add-hosts-windows.ps1` + `add-hosts-linux.sh`, `deploy/systemd/zenova.service` template, `scripts/zenova-status.sh`, `docs/DOMAIN_AND_ACCESS.md`.
+- [ ] BLOCKED (needs sudo on U/S): enable `zenova.service`, `ufw` rules for 53/80/443 + SSH, reboot U/S for N6–N8, import root CA on W/phone, run hosts script on W, router DNS setting. Exact commands in `docs/ROUND2_REPORT.md`.
+- [ ] S school install from customer package (in progress — clean images building on U, tag `round2-20261220`).

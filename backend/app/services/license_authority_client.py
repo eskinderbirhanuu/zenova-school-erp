@@ -46,7 +46,14 @@ CONTROL_CENTER_LIVE_PATH = "/api/v1/health/live"
 
 
 def _base_url() -> str:
-    return (settings.license_server_url or "").rstrip("/")
+    """First configured authority URL (kept for callers/tests that need one)."""
+    urls = _base_urls()
+    return urls[0] if urls else ""
+
+
+def _base_urls() -> list[str]:
+    """Authority base URLs in try order: `ZENOVA_AUTHORITY_URLS`, else LICENSE_SERVER_URL."""
+    return settings.authority_url_list()
 
 
 def _canonical_payload(license_key, machine_fingerprint, school_code,
@@ -145,8 +152,8 @@ def verify_license_remote(
     or ``None`` when no contract could be reached — which callers must treat as
     a transport failure, never as a validation decision.
     """
-    base = _base_url()
-    if not base:
+    bases = _base_urls()
+    if not bases:
         logger.warning("License authority URL is not configured")
         return None
 
@@ -161,44 +168,49 @@ def verify_license_remote(
     )
 
     last_status: str = ""
-    for contract, path, payload in attempts:
-        try:
-            with httpx.Client(timeout=timeout) as client:
-                resp = client.post(
-                    f"{base}{path}", json=payload, headers=_machine_headers(payload)
-                )
-        except Exception as exc:  # transport failure — do not mask as a decision
-            logger.warning(
-                "License authority unreachable at %s%s (%s)", base, path, type(exc).__name__
-            )
-            return None
-
-        if resp.status_code == 200:
+    for base in bases:
+        for contract, path, payload in attempts:
             try:
-                body = resp.json()
-            except ValueError:
-                last_status = f"{contract}: invalid JSON"
-                continue
-            result = _normalise(contract, body)
-            if result.get("contract") != contract:  # pragma: no cover - defensive
-                result["contract"] = contract
-            logger.info(
-                "License verified via %s (%s)", contract,
-                "valid" if result.get("valid") else "rejected",
-            )
-            return result
+                with httpx.Client(timeout=timeout) as client:
+                    resp = client.post(
+                        f"{base}{path}", json=payload, headers=_machine_headers(payload)
+                    )
+            except Exception as exc:  # transport failure — try the next authority URL
+                logger.warning(
+                    "License authority unreachable at %s%s (%s) — trying the next authority URL",
+                    base, path, type(exc).__name__,
+                )
+                last_status = f"{base}: {type(exc).__name__}"
+                break
 
-        last_status = f"{contract}: HTTP {resp.status_code}"
-        # 404 means this deployment simply does not serve that contract — worth
-        # trying the next one. A 401 from the admin contract on a server that
-        # only exposes the canonical path is the same situation in practice.
-        logger.debug("License authority contract %s unavailable: HTTP %s",
-                     contract, resp.status_code)
+            if resp.status_code == 200:
+                try:
+                    body = resp.json()
+                except ValueError:
+                    last_status = f"{contract}: invalid JSON"
+                    continue
+                result = _normalise(contract, body)
+                if result.get("contract") != contract:  # pragma: no cover - defensive
+                    result["contract"] = contract
+                result["authority_url"] = base
+                logger.info(
+                    "License verified via %s at %s (%s)", contract, base,
+                    "valid" if result.get("valid") else "rejected",
+                )
+                return result
+
+            last_status = f"{contract}: HTTP {resp.status_code}"
+            # 404 means this deployment simply does not serve that contract — worth
+            # trying the next one. A 401 from the admin contract on a server that
+            # only exposes the canonical path is the same situation in practice.
+            logger.debug("License authority contract %s unavailable at %s: HTTP %s",
+                         contract, base, resp.status_code)
 
     logger.warning(
-        "No license authority contract answered at %s (%s). Check LICENSE_SERVER_URL: "
-        "point it at a license server or an org-mode ZENOVA server, not the Control "
-        "Center (%s).", base, last_status or "no response", CONTROL_CENTER_PATH,
+        "No license authority contract answered at %s (%s). Check LICENSE_SERVER_URL / "
+        "ZENOVA_AUTHORITY_URLS: point it at a license server or an org-mode ZENOVA "
+        "server, not the Control Center (%s).", ", ".join(bases),
+        last_status or "no response", CONTROL_CENTER_PATH,
     )
     return None
 
@@ -213,18 +225,19 @@ def ping_license_authority(timeout: float = 5.0) -> bool:
     and silently ran on the offline grace period without ever calling
     ``validate-public`` (so the machine was never bound either).
     """
-    base = _base_url()
-    if not base:
+    bases = _base_urls()
+    if not bases:
         return False
-    try:
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.get(f"{base}{PING_PATH}")
-            if resp.status_code == 200:
-                return True
-            if resp.status_code == 404:
-                live = client.get(f"{base}{CONTROL_CENTER_LIVE_PATH}")
-                return live.status_code == 200
-        return False
-    except Exception as exc:
-        logger.debug("License authority ping failed: %s", type(exc).__name__)
-        return False
+    for base in bases:
+        try:
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.get(f"{base}{PING_PATH}")
+                if resp.status_code == 200:
+                    return True
+                if resp.status_code == 404:
+                    live = client.get(f"{base}{CONTROL_CENTER_LIVE_PATH}")
+                    if live.status_code == 200:
+                        return True
+        except Exception as exc:
+            logger.debug("License authority ping failed at %s: %s", base, type(exc).__name__)
+    return False

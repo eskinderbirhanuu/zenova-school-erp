@@ -137,3 +137,28 @@ files, what and why, how tested, and anything another tool must not undo.
 - Do not undo: keep setup tokens (`password_change`, `mfa_setup`, `mfa_verify`) rejected by
   `verify_token`; keep recovery codes hashed and single-use; keep the CLI refusal of a second super admin;
   never log or doc passwords/codes/secrets. `segno` is required for the QR code (backend image).
+
+### Friendly names, Caddy front door, LAN DNS, authority URL failover
+- Files: `deploy/names.env` (new), `deploy/caddy/Caddyfile.control-center` (new),
+  `deploy/control-center/docker-compose.yml` (new canonical U stack), `deploy/dnsmasq/zenova.conf.tmpl`,
+  `deploy/scripts/render-dnsmasq.sh`, `deploy/systemd/zenova.service`, `deploy/certs/zenova-local-root.crt`
+  (public root CA only), `scripts/names/add-hosts-windows.ps1`, `scripts/names/add-hosts-linux.sh`,
+  `scripts/zenova-status.sh`, `backend/app/config.py` (`authority_url_list`),
+  `backend/app/services/license_authority_client.py` (ordered failover),
+  `backend/tests/test_authority_urls_failover.py` (new), `school-erp/install.sh`,
+  `school-erp/nginx.conf.tmpl` (replaces `nginx.conf`), `school-erp/docker-compose.yml`, `school-erp/.env.example`,
+  `release/package-release.sh`, `docs/DOMAIN_AND_ACCESS.md` (new).
+- What: names `www.control.zenova.test` (+ alias) and `www.highschool1.zenova.test` (+ alias) from one env file.
+  U: Caddy (HTTPS, local-CA cert, `/api/*` -> cc-backend, `/` -> cc-frontend, alias->www redirect, HTTP->HTTPS),
+  LAN dnsmasq container bound to U's LAN IP:53 (4 names + upstream forward), CC direct ports bound to 127.0.0.1,
+  licence server still internal, CC frontend rebuilt with same-origin `/api/v1` (MSYS path conversion gotcha:
+  use `MSYS_NO_PATHCONV=1` when building from Git Bash or the value becomes `C:/Program Files/Git/api/v1`).
+  School backend: `ZENOVA_AUTHORITY_URLS` ordered list with failover (transport error -> next URL; authoritative
+  answer stops; all dead -> None/grace). School installer: `SCHOOL_HOST`/alias, rendered nginx names + alias
+  redirect, `ZENOVA_AUTHORITY_URLS`, optional `CC_HOST_IP` -> `docker-compose.names.yml` extra_hosts fallback.
+- Tested: `tests/test_authority_urls_failover.py` + `test_license_authority_client.py` 27 passed;
+  live from W: HTTPS API 200 / UI 200 / alias 301 / http 301 / direct 8001,3001,8002 closed;
+  `nslookup` via 10.152.48.6 answers both names + external names; Playwright proof 10/10 via
+  `https://www.control.zenova.test` (screenshots refreshed). Windows curl needs `--ssl-no-revoke` for the private CA.
+- Do not undo: no IPs/secrets in tracked files — LAN addresses come from the untracked host `.env`;
+  keep the licence server unpublished; keep school authority verification (`httpx` default = verify on).

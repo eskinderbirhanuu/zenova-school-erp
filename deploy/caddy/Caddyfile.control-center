@@ -1,0 +1,41 @@
+# ZENOVA Control Center front door (machine U) — Caddy + local-CA TLS.
+# Serves the Control Center UI and proxies /api/* to the CC backend on the
+# compose network. The licence server is NOT exposed here (internal only).
+# Names come from deploy/names.env (passed as CC_HOST / CC_HOST_ALIAS env vars).
+{
+	auto_https off
+	admin off
+}
+
+# HTTP -> HTTPS for every host name
+:80 {
+	redir https://{host}{uri} permanent
+}
+
+# Canonical name: UI + API
+{$CC_HOST}:443 {
+	tls /etc/caddy/certs/cc-chain.pem /etc/caddy/certs/cc.key
+
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "SAMEORIGIN"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# API (same origin as the UI — the UI is built with NEXT_PUBLIC_API_URL=/api/v1)
+	reverse_proxy /api/* cc-backend:8001
+	reverse_proxy /api cc-backend:8001
+
+	# Control Center UI
+	reverse_proxy /* cc-frontend:3001
+}
+
+# Alias without www -> canonical name
+{$CC_HOST_ALIAS}:443 {
+	tls /etc/caddy/certs/cc-chain.pem /etc/caddy/certs/cc.key
+	redir https://{$CC_HOST}{uri} permanent
+}

@@ -2,6 +2,8 @@
 .env
 .env.local
 *.env
+# The names file is not a secret: web names only, no addresses or keys.
+!deploy/names.env
 
 # Python
 __pycache__/

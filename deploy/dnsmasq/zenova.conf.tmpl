@@ -1,0 +1,16 @@
+# ZENOVA LAN DNS template (rendered by deploy/scripts/render-dnsmasq.sh).
+# Answers the friendly `.test` names from deploy/names.env and forwards every
+# other query to the upstream resolver. No IP addresses live in the repository:
+# the LAN addresses are supplied by the per-host (untracked) environment file.
+no-resolv
+no-hosts
+domain-needed
+bogus-priv
+
+address=/{{CC_HOST}}/{{CC_IP}}
+address=/{{CC_HOST_ALIAS}}/{{CC_IP}}
+address=/{{SCHOOL_HOST}}/{{SCHOOL_IP}}
+address=/{{SCHOOL_HOST_ALIAS}}/{{SCHOOL_IP}}
+
+# Everything else is forwarded to the normal upstream DNS.
+server={{UPSTREAM_DNS}}

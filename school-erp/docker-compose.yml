@@ -75,13 +75,15 @@ services:
       ZENOVA_LICENSE_SERVER: "${ZENOVA_LICENSE_SERVER:-}"
       LICENSE_SERVER_URL: "${ZENOVA_LICENSE_SERVER:-}"
       CONTROL_CENTER_URL: "${ZENOVA_LICENSE_SERVER:-}"
+      # Ordered authority URLs: stable name first, LAN fallback second.
+      ZENOVA_AUTHORITY_URLS: "${ZENOVA_AUTHORITY_URLS:-}"
       SCHOOL_ID: "${SCHOOL_ID:-}"
       # Signs heartbeat and sync traffic. install.sh generates it; the same
       # value is registered for this school in the Control Center. Without it
       # the backend refuses to start while a Control Center URL is configured.
       SYNC_SECRET: "${SYNC_SECRET:?Run install.sh to generate SYNC_SECRET}"
-      ALLOWED_ORIGINS: "https://${PUBLIC_HOST:-localhost},http://${PUBLIC_HOST:-localhost}"
-      CORS_ORIGINS: "https://${PUBLIC_HOST:-localhost},http://${PUBLIC_HOST:-localhost}"
+      ALLOWED_ORIGINS: "https://${PUBLIC_HOST:-localhost},http://${PUBLIC_HOST:-localhost},https://${SCHOOL_HOST:-localhost},https://${SCHOOL_HOST_ALIAS:-localhost}"
+      CORS_ORIGINS: "https://${PUBLIC_HOST:-localhost},http://${PUBLIC_HOST:-localhost},https://${SCHOOL_HOST:-localhost},https://${SCHOOL_HOST_ALIAS:-localhost}"
       # Backups and the server identity must survive `docker compose up` on a
       # recreated container: both live on the data volume, not in the image.
       BACKUP_DIR: /data/backups
