@@ -1,139 +1,565 @@
 "use client"
 
 import { FormEvent, useState } from "react"
-import { Shield, Eye, EyeOff } from "lucide-react"
+import { Shield, Eye, EyeOff, KeyRound, Smartphone, ShieldCheck, Copy, Check } from "lucide-react"
 import { useAuth } from "@/app/hooks/useAuth"
 import { useToast } from "./Toast"
 
+type Step = "login" | "change_password" | "mfa_setup" | "recovery_codes" | "mfa_verify"
+
+interface MfaSetupData {
+  secret: string
+  otpauth_uri: string
+  qr_svg: string
+}
+
 export function LoginScreen() {
-  const { login } = useAuth()
+  const { login, changePassword, mfaSetup, mfaConfirm, mfaVerify, completeLogin } = useAuth()
   const { showToast } = useToast()
+
+  const [step, setStep] = useState<Step>("login")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [totpCode, setTotpCode] = useState("")
+  const [useRecovery, setUseRecovery] = useState(false)
+  const [recoveryInput, setRecoveryInput] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
 
-  const handleSubmit = async (e: FormEvent) => {
+  // First-login flow state. The setup token is a limited token and is never
+  // stored as the session token until the flow completes.
+  const [setupToken, setSetupToken] = useState("")
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [mfa, setMfa] = useState<MfaSetupData | null>(null)
+  const [enrollCode, setEnrollCode] = useState("")
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
+  const [codesSaved, setCodesSaved] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [verifyCode, setVerifyCode] = useState("")
+  const [verifyRecovery, setVerifyRecovery] = useState(false)
+  const [verifyRecoveryInput, setVerifyRecoveryInput] = useState("")
+
+  const signedIn = () => {
+    showToast({ type: "success", title: "Signed in", message: "Welcome to the ZENOVA Control Center." })
+  }
+
+  const startMfaEnrollment = async (token: string) => {
+    const res = await mfaSetup(token)
+    if (!res.ok || !res.data) {
+      setError(res.error || "Could not start authenticator setup.")
+      return
+    }
+    setMfa({
+      secret: res.data.secret,
+      otpauth_uri: res.data.otpauth_uri,
+      qr_svg: res.data.qr_svg || "",
+    })
+    setEnrollCode("")
+    setStep("mfa_setup")
+  }
+
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
     setError("")
     if (!email.trim() || !password) {
       setError("Email and password are required.")
       return
     }
+    if (useRecovery && !recoveryInput.trim()) {
+      setError("Enter one of your recovery codes.")
+      return
+    }
     setSubmitting(true)
-    const result = await login(email.trim(), password, totpCode)
+    const result = await login(
+      email.trim(),
+      password,
+      useRecovery ? undefined : totpCode,
+      useRecovery ? recoveryInput : undefined,
+    )
     setSubmitting(false)
-    if (result.ok) {
-      // The token-state sync in useAuth() makes the parent page re-render
-      // from LoginScreen to the dashboard — no navigation needed (we are at "/").
-      showToast({ type: "success", title: "Signed in", message: "Welcome to the ZENOVA Control Center." })
-    } else {
+    if (!result.ok) {
       setError(result.error || "Login failed.")
+      return
+    }
+    if (result.nextStep === "done" || !result.nextStep) {
+      signedIn()
+      return
+    }
+    const token = result.setupToken || ""
+    setSetupToken(token)
+    if (result.nextStep === "change_password") {
+      setNewPassword("")
+      setConfirmPassword("")
+      setStep("change_password")
+    } else if (result.nextStep === "mfa_setup") {
+      await startMfaEnrollment(token)
+    } else if (result.nextStep === "mfa_verify") {
+      setVerifyCode("")
+      setVerifyRecovery(false)
+      setVerifyRecoveryInput("")
+      setStep("mfa_verify")
     }
   }
 
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault()
+    setError("")
+    if (newPassword !== confirmPassword) {
+      setError("The two new passwords do not match.")
+      return
+    }
+    setSubmitting(true)
+    const res = await changePassword(setupToken, password, newPassword)
+    setSubmitting(false)
+    if (!res.ok) {
+      setError(res.error || "Could not change the password.")
+      return
+    }
+    const token = res.token || setupToken
+    setSetupToken(token)
+    if (res.nextStep === "done") {
+      signedIn()
+      return
+    }
+    if (res.nextStep === "mfa_verify") {
+      setVerifyCode("")
+      setVerifyRecovery(false)
+      setVerifyRecoveryInput("")
+      setStep("mfa_verify")
+      return
+    }
+    // Remember the new password as the current one for any later step.
+    setPassword(newPassword)
+    await startMfaEnrollment(token)
+  }
+
+  const handleConfirmMfa = async (e: FormEvent) => {
+    e.preventDefault()
+    setError("")
+    if (!/^\d{6}$/.test(enrollCode.trim())) {
+      setError("Enter the 6-digit code from your authenticator app.")
+      return
+    }
+    setSubmitting(true)
+    const res = await mfaConfirm(setupToken, enrollCode.trim())
+    setSubmitting(false)
+    if (!res.ok) {
+      setError(res.error || "Could not enable MFA.")
+      return
+    }
+    setRecoveryCodes(res.data?.recovery_codes || [])
+    setSetupToken(res.token || setupToken)
+    setCodesSaved(false)
+    setStep("recovery_codes")
+  }
+
+  const handleFinishRecovery = () => {
+    if (!codesSaved) {
+      setError("Confirm that you saved the recovery codes to continue.")
+      return
+    }
+    setError("")
+    completeLogin(setupToken)
+    signedIn()
+  }
+
+  const handleMfaVerify = async (e: FormEvent) => {
+    e.preventDefault()
+    setError("")
+    setSubmitting(true)
+    const res = await mfaVerify(
+      setupToken,
+      verifyRecovery ? undefined : verifyCode.trim(),
+      verifyRecovery ? verifyRecoveryInput : undefined,
+    )
+    setSubmitting(false)
+    if (!res.ok) {
+      setError(res.error || "Verification failed.")
+      return
+    }
+    completeLogin(res.token || setupToken)
+    signedIn()
+  }
+
+  const copyCodes = async () => {
+    try {
+      await navigator.clipboard.writeText(recoveryCodes.join("\n"))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* clipboard may be unavailable on HTTP origins; codes stay visible */
+    }
+  }
+
+  const header = (title: string, subtitle: string, icon: React.ReactNode) => (
+    <div className="mb-8 flex flex-col items-center text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 shadow-sm">
+        {icon}
+      </div>
+      <h1 className="mt-4 text-h3 text-slate-900 dark:text-white">{title}</h1>
+      <p className="mt-1 text-body-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
+    </div>
+  )
+
+  const errorLine = error && (
+    <p className="form-error" role="alert">{error}</p>
+  )
+
+  const submitButton = (label: string, busyLabel: string) => (
+    <button type="submit" className="btn btn-primary w-full" disabled={submitting}>
+      {submitting ? (
+        <>
+          <svg className="h-4 w-4 animate-spin mr-2" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          {busyLabel}
+        </>
+      ) : label}
+    </button>
+  )
+
+  // ── Step: login ────────────────────────────────────────────────────────
+  if (step === "login") {
+    return (
+      <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="w-full max-w-md">
+          {header("ZENOVA Control Center", "Central administration for schools, licenses, and monitoring",
+            <Shield className="h-6 w-6 text-white" />)}
+
+          <div className="card p-8">
+            <form onSubmit={handleLogin} noValidate>
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="login-email" className="form-label">
+                    Email <span className="text-error-500" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="username"
+                    className="form-input"
+                    placeholder="admin@zenova.app"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="login-password" className="form-label">
+                    Password <span className="text-error-500" aria-hidden="true">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      className="form-input pr-10"
+                      placeholder="••••••••••••"
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(s => !s)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {!useRecovery ? (
+                  <div>
+                    <label htmlFor="login-totp" className="form-label">
+                      Authenticator code (6 digits)
+                    </label>
+                    <input
+                      id="login-totp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      className="form-input"
+                      placeholder="123456"
+                      maxLength={6}
+                      value={totpCode}
+                      onChange={e => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                    />
+                    <p className="mt-1 text-caption text-slate-500 dark:text-slate-400">
+                      Required after you enroll an authenticator app. Leave empty at first login.
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="login-recovery" className="form-label">
+                      Recovery code
+                    </label>
+                    <input
+                      id="login-recovery"
+                      type="text"
+                      autoComplete="off"
+                      className="form-input font-mono"
+                      placeholder="ABCDE-12345"
+                      value={recoveryInput}
+                      onChange={e => setRecoveryInput(e.target.value.toUpperCase())}
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="text-caption text-brand-600 hover:text-brand-700 dark:text-brand-400"
+                  onClick={() => { setUseRecovery(v => !v); setError("") }}
+                >
+                  {useRecovery ? "Use authenticator code instead" : "Use a recovery code instead"}
+                </button>
+
+                {errorLine}
+                {submitButton("Sign In", "Signing in…")}
+              </div>
+            </form>
+          </div>
+
+          <p className="mt-6 text-center text-caption text-slate-400 dark:text-slate-400">
+            Authorized administrators only. All actions are audited.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Step: forced password change ───────────────────────────────────────
+  if (step === "change_password") {
+    return (
+      <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="w-full max-w-md">
+          {header("Set a new password", "Your one-time password must be changed before you can use the Control Center.",
+            <KeyRound className="h-6 w-6 text-white" />)}
+          <div className="card p-8">
+            <form onSubmit={handleChangePassword} noValidate>
+              <div className="space-y-4">
+                <p className="text-body-sm text-slate-600 dark:text-slate-300">
+                  Signed in as <span className="font-medium text-slate-900 dark:text-white">{email}</span>
+                </p>
+                <div>
+                  <label htmlFor="new-password" className="form-label">
+                    New password <span className="text-error-500" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    className="form-input"
+                    placeholder="At least 12 characters"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    required
+                  />
+                  <p className="mt-1 text-caption text-slate-500 dark:text-slate-400">
+                    At least 12 characters. Use three of: lowercase letters, uppercase letters, digits, symbols.
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="confirm-password" className="form-label">
+                    Confirm new password <span className="text-error-500" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    className="form-input"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                {errorLine}
+                {submitButton("Save password & continue", "Saving…")}
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Step: MFA enrollment ───────────────────────────────────────────────
+  if (step === "mfa_setup") {
+    const qrSrc = mfa?.qr_svg
+      ? `data:image/svg+xml;utf8,${encodeURIComponent(mfa.qr_svg)}`
+      : ""
+    return (
+      <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="w-full max-w-lg">
+          {header("Set up your authenticator app", "Two-factor sign-in is required for Control Center staff.",
+            <Smartphone className="h-6 w-6 text-white" />)}
+          <div className="card p-8">
+            <ol className="mb-4 list-decimal space-y-1 pl-5 text-body-sm text-slate-600 dark:text-slate-300">
+              <li>Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or similar).</li>
+              <li>Scan this QR code with the app.</li>
+              <li>If you cannot scan it, add the setup key manually.</li>
+              <li>Enter the 6-digit code the app shows below.</li>
+            </ol>
+
+            {qrSrc && (
+              <div className="mb-4 flex justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={qrSrc}
+                  alt="QR code for authenticator setup"
+                  width={220}
+                  height={220}
+                  className="rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700"
+                />
+              </div>
+            )}
+
+            {mfa && (
+              <div className="mb-4 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+                <p className="text-caption font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Manual setup key
+                </p>
+                <p id="mfa-setup-key" className="mt-1 break-all font-mono text-body-sm text-slate-900 dark:text-white">
+                  {mfa.secret}
+                </p>
+                <p className="mt-1 text-caption text-slate-500 dark:text-slate-400">
+                  Account: {email} · Time-based · 6 digits · 30 seconds
+                </p>
+              </div>
+            )}
+
+            <form onSubmit={handleConfirmMfa} noValidate>
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="enroll-code" className="form-label">
+                    6-digit code from your app
+                  </label>
+                  <input
+                    id="enroll-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    className="form-input font-mono tracking-widest"
+                    placeholder="123456"
+                    maxLength={6}
+                    value={enrollCode}
+                    onChange={e => setEnrollCode(e.target.value.replace(/\D/g, ""))}
+                    required
+                  />
+                </div>
+                {errorLine}
+                {submitButton("Verify and enable MFA", "Verifying…")}
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Step: recovery codes (shown once) ──────────────────────────────────
+  if (step === "recovery_codes") {
+    return (
+      <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="w-full max-w-lg">
+          {header("Save your recovery codes", "These codes are shown only once. Each code signs you in one time if you lose your phone.",
+            <ShieldCheck className="h-6 w-6 text-white" />)}
+          <div className="card p-8">
+            <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-4 font-mono text-body-sm text-slate-900 dark:bg-slate-800/60 dark:text-white">
+              {recoveryCodes.map(code => (
+                <span key={code} data-testid="recovery-code" className="select-all">{code}</span>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={copyCodes}
+              className="btn btn-secondary mb-4 w-full"
+            >
+              {copied ? <><Check className="mr-2 h-4 w-4" /> Copied</> : <><Copy className="mr-2 h-4 w-4" /> Copy all codes</>}
+            </button>
+
+            <label className="mb-4 flex items-start gap-2 text-body-sm text-slate-700 dark:text-slate-200">
+              <input
+                id="codes-saved"
+                type="checkbox"
+                className="mt-1"
+                checked={codesSaved}
+                onChange={e => setCodesSaved(e.target.checked)}
+              />
+              <span>I have saved these recovery codes somewhere safe (password manager or printed paper).</span>
+            </label>
+
+            {errorLine}
+            <button
+              type="button"
+              id="finish-enrollment"
+              className="btn btn-primary w-full"
+              onClick={handleFinishRecovery}
+            >
+              Continue to dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Step: MFA verification after a password reset ──────────────────────
   return (
     <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
       <div className="w-full max-w-md">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 shadow-sm">
-            <Shield className="h-6 w-6 text-white" />
-          </div>
-          <h1 className="mt-4 text-h3 text-slate-900 dark:text-white">ZENOVA Control Center</h1>
-          <p className="mt-1 text-body-sm text-slate-500 dark:text-slate-400">
-            Central administration for schools, licenses, and monitoring
-          </p>
-        </div>
-
+        {header("Two-factor verification", "Enter the code from your authenticator app to finish signing in.",
+          <ShieldCheck className="h-6 w-6 text-white" />)}
         <div className="card p-8">
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleMfaVerify} noValidate>
             <div className="space-y-4">
-              <div>
-                <label htmlFor="login-email" className="form-label">
-                  Email <span className="text-error-500" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="username"
-                  className="form-input"
-                  placeholder="admin@zenova.app"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="login-password" className="form-label">
-                  Password <span className="text-error-500" aria-hidden="true">*</span>
-                </label>
-                <div className="relative">
+              {!verifyRecovery ? (
+                <div>
+                  <label htmlFor="verify-code" className="form-label">Authenticator code (6 digits)</label>
                   <input
-                    id="login-password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    className="form-input pr-10"
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
+                    id="verify-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    className="form-input font-mono tracking-widest"
+                    placeholder="123456"
+                    maxLength={6}
+                    value={verifyCode}
+                    onChange={e => setVerifyCode(e.target.value.replace(/\D/g, ""))}
                     required
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(s => !s)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
                 </div>
-              </div>
-
-              <div>
-                <label htmlFor="login-totp" className="form-label">
-                  Authenticator code (6 digits)
-                </label>
-                <input
-                  id="login-totp"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  className="form-input"
-                  placeholder="123456"
-                  maxLength={6}
-                  value={totpCode}
-                  onChange={e => setTotpCode(e.target.value.replace(/\D/g, ""))}
-                />
-              </div>
-
-              {error && (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
+              ) : (
+                <div>
+                  <label htmlFor="verify-recovery" className="form-label">Recovery code</label>
+                  <input
+                    id="verify-recovery"
+                    type="text"
+                    autoComplete="off"
+                    className="form-input font-mono"
+                    placeholder="ABCDE-12345"
+                    value={verifyRecoveryInput}
+                    onChange={e => setVerifyRecoveryInput(e.target.value.toUpperCase())}
+                    required
+                  />
+                </div>
               )}
-
-              <button type="submit" className="btn btn-primary w-full" disabled={submitting}>
-                {submitting ? (
-                  <>
-                    <svg className="h-4 w-4 animate-spin mr-2" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Signing in…
-                  </>
-                ) : (
-                  "Sign In"
-                )}
+              <button
+                type="button"
+                className="text-caption text-brand-600 hover:text-brand-700 dark:text-brand-400"
+                onClick={() => { setVerifyRecovery(v => !v); setError("") }}
+              >
+                {verifyRecovery ? "Use authenticator code instead" : "Use a recovery code instead"}
               </button>
+              {errorLine}
+              {submitButton("Verify & sign in", "Verifying…")}
             </div>
           </form>
         </div>
-
-        <p className="mt-6 text-center text-caption text-slate-400 dark:text-slate-400">
-          Authorized administrators only. All actions are audited.
-        </p>
       </div>
     </div>
   )

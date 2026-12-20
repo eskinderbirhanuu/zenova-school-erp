@@ -73,3 +73,15 @@ Branch: `feature/two-machine-license-test`
 - Clean `zenova/backend` image rebuild not done from W (Docker Hub timed out); school containers use `docker cp` hot-patches for fixes #17–#19, #21.
 - Gaps: CC PATCH seats/plan not propagated to licence server; active-licence extension only refreshes locally when expired/restart; CC verify reply omits `school_name`/`school_code`; `install.sh` omits non-default HTTPS port in final message; 3 h U/W clock skew; MFA not on CC; LAN uses plain HTTP.
 - Native Windows `coreval.pyd` requires Python 3.12 (`.venv312`); product path on W is the Linux container.
+
+## Round 2 — Part 1: Control Center first login + MFA (DONE 2026-12-20)
+- [x] CC DB staff accounts (`staff_users`) + CLI `create-admin`, `reset-admin-password`, `reset-mfa`, `list-admins`, `status` (`app/cli.py`).
+- [x] First-login flow: one-time password → forced password change → MFA enrollment (QR SVG + manual key) → 10 recovery codes (shown once, hashed) → dashboard.
+- [x] Login requires TOTP or single-use recovery code; per-account lockout 5/15 min + per-IP rate limit; audit events (no secrets).
+- [x] Legacy env-admin path kept only while no DB super admin exists.
+- [x] Backend 158 tests passing (15 new); tsc clean; CC frontend build OK.
+- [x] Deployed on U: images `clean-20261220` (backend `bad11ca67ed4` → rebuilt with QR xmlns fix `5b18a42c8b9e`? see `docker images` on U), CC backend + frontend recreated, healthy.
+- [x] Admin `admin@zenova.app` created; `~/zenova-deploy/FIRST_LOGIN.txt` (symlink → `first-login/FIRST_LOGIN.txt`, owner john, mode 600) holds a fresh one-time password; MFA off, must_change_password=true.
+- [x] Playwright proof 10/10 on live U; screenshots `docs/ui/cc-login/`; W clock is 6 h behind U (observed 21600 s) — TOTP codes must use server time.
+- [x] `docs/CONTROL_CENTER_FIRST_LOGIN.md`, `docs/CONTROL_CENTER_MFA.md` updated.
+- Remaining Round 2: Part 1 §2 / Part 3 names + Caddy + dnsmasq + hosts scripts + systemd; Part 2 S machine (`p@10.152.48.132`) from customer package + 22-row matrix; `docs/ROUND2_REPORT.md`; `docs/DOMAIN_AND_ACCESS.md`; `docs/CUSTOMER_INSTALL_GUIDE.md`; secret scan + push.

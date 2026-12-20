@@ -3,6 +3,16 @@
 Status: implemented and covered by automated tests. Live verification on U is
 recorded in `docs/TWO_MACHINE_TEST_REPORT.md`.
 
+> **Update 2026-12-20 — per-account first-login flow (preferred).** The
+> Control Center now has DB-backed staff accounts created with
+> `python -m app.cli create-admin --email admin@zenova.app`. Each account has
+> its own Fernet-encrypted TOTP secret, 10 bcrypt-hashed one-time recovery
+> codes, forced password change at first login and per-account lockout. The
+> enrollment is done in the browser (QR code + manual key) — see
+> `docs/CONTROL_CENTER_FIRST_LOGIN.md`. The shared-secret environment mode
+> described below still works when the database has **no** super admin
+> (rollout compatibility) and is what the automated legacy tests cover.
+
 ## Goal
 
 A leaked Control Center admin password must not be enough to issue, renew,

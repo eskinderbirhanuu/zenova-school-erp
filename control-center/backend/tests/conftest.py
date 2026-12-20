@@ -28,6 +28,7 @@ from app.models.customer import Customer
 from app.models.license import License
 from app.models.heartbeat import Heartbeat
 from app.models.update import Update
+from app.models.staff import StaffUser
 
 BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -103,6 +104,10 @@ def auto_patch_license_server(monkeypatch):
         AsyncMock(return_value=None),
     )
     monkeypatch.setattr(
+        "app.api.v1.endpoints.licenses.update_license_on_server",
+        AsyncMock(return_value={"ok": True}),
+    )
+    monkeypatch.setattr(
         httpx.AsyncHTTPTransport,
         "handle_async_request",
         AsyncMock(side_effect=AssertionError("External HTTP disabled in tests")),
@@ -114,6 +119,21 @@ def setup_db():
     Base.metadata.create_all(bind=engine)
     yield
     Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture
+def db_session():
+    """A session on the same in-memory database the app is overridden to use.
+
+    Tests that assert on persisted state must not open app.database.SessionLocal:
+    that points at the real engine, while the test app runs against the override
+    below.
+    """
+    db = TestingSessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 @pytest.fixture

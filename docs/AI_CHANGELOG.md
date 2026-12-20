@@ -108,3 +108,32 @@ files, what and why, how tested, and anything another tool must not undo.
 - What: removed password values from tracked docs; kept ROTATE entries.
 - Tested: grep for password values in docs; no tracked password strings remain.
 - Do not undo: keep only ROTATE references.
+
+## 2026-12-20 — Freebuff — feature/two-machine-license-test (Round 2 Part 1: CC first login + MFA)
+
+### Control Center first-login flow (CLI bootstrap + forced password change + MFA)
+- Files: `control-center/backend/app/models/staff.py` (new), `app/models/__init__.py`,
+  `app/services/secret_box.py` (new), `app/services/admin_auth.py` (new), `app/cli.py` (new),
+  `app/api/v1/endpoints/auth.py`, `app/schemas/auth.py`, `app/config.py`, `app/main.py`,
+  `requirements.txt` (`segno>=1.6,<2`), `tests/conftest.py`, `tests/test_admin_bootstrap_mfa.py` (new),
+  `control-center/frontend/src/app/hooks/useAuth.ts`, `components/LoginScreen.tsx`,
+  `docs/CONTROL_CENTER_FIRST_LOGIN.md` (new), `docs/CONTROL_CENTER_MFA.md`, `docs/ui/cc-login/*.png` (new).
+- What: DB-backed super admin account (`staff_users`) created by `python -m app.cli create-admin`
+  (random one-time password, printed once + written to owner-only file `FIRST_LOGIN.txt`, refuses a
+  second super admin). Login returns limited tokens for the first-login steps: forced password change →
+  MFA enrollment (TOTP secret encrypted with a `SECRET_KEY`-derived Fernet key; QR SVG + manual key) →
+  10 one-time recovery codes (bcrypt hashes, shown once). Login requires TOTP or a recovery code;
+  per-account lockout (5 failures → 15 min) plus the existing per-IP rate limit; audit rows for
+  password change, MFA setup/enroll, login method and lockout (no secrets). Break-glass CLI:
+  `reset-admin-password` (keeps MFA; next login = change password + MFA verify) and `reset-mfa`.
+  Legacy env-admin path (SUPER_ADMIN_EMAIL/PASSWORD + shared TOTP secret) still works while the DB
+  has no super admin, so existing tests and pre-bootstrap deploys keep working.
+- Tested: Control Center backend suite **158 passed** (15 new in `test_admin_bootstrap_mfa.py`);
+  `tsc --noEmit` clean; `next build` OK; live on U (images `control-center-backend:clean-20261220`,
+  `control-center-frontend:clean-20261220`): Playwright proof **10/10** (screenshots `docs/ui/cc-login/`).
+- Deployed on U: admin `admin@zenova.app`; one-time password file `~/zenova-deploy/FIRST_LOGIN.txt`
+  (symlink to `first-login/FIRST_LOGIN.txt`, owner john, mode 600); DB admin created, `must_change_password=true`,
+  MFA off at hand-off (final CLI reset after the proof).
+- Do not undo: keep setup tokens (`password_change`, `mfa_setup`, `mfa_verify`) rejected by
+  `verify_token`; keep recovery codes hashed and single-use; keep the CLI refusal of a second super admin;
+  never log or doc passwords/codes/secrets. `segno` is required for the QR code (backend image).

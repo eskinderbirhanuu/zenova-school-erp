@@ -19,6 +19,21 @@ _IS_PRODUCTION = os.getenv("ENVIRONMENT", settings.environment).lower() in ("pro
 async def lifespan(app: FastAPI):
     logger.info("Starting ZENOVA Control Center")
     init_db()
+    try:
+        from app.database import SessionLocal
+        from app.services import admin_auth
+
+        db = SessionLocal()
+        try:
+            if admin_auth.get_super_admin(db) is None:
+                logger.warning(
+                    "No Control Center admin account exists yet. Create one with: "
+                    "python -m app.cli create-admin --email admin@zenova.app"
+                )
+        finally:
+            db.close()
+    except Exception:  # pragma: no cover - startup hint must never block boot
+        logger.exception("Could not check for a Control Center admin account")
     yield
     logger.info("Shutting down ZENOVA Control Center")
 

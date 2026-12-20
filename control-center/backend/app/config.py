@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # Base32 TOTP secret (RFC 6238). Required in production: when set, every
     # admin login must also present a valid 6-digit authenticator code.
     super_admin_totp_secret: str = ""
+    # Per-account lockout for DB-backed staff accounts (first-login flow).
+    admin_lockout_attempts: int = 5
+    admin_lockout_minutes: int = 15
     update_storage_path: str = "/app/updates"
     metrics_retention_days: int = 90
     license_server_url: str = "http://localhost:8002"

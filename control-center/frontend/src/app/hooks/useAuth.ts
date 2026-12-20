@@ -6,9 +6,58 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 const TOKEN_KEY = "cc_token"
 const TOKEN_EVENT = "cc-token-changed"
 
+export type NextStep = "done" | "change_password" | "mfa_setup" | "mfa_verify"
+
+export interface LoginResult {
+  ok: boolean
+  error?: string
+  nextStep?: NextStep
+  setupToken?: string
+}
+
+export interface StepResult {
+  ok: boolean
+  error?: string
+  nextStep?: NextStep
+  token?: string
+  data?: any
+}
+
 export function getStoredToken(): string {
   if (typeof window === "undefined") return ""
   return localStorage.getItem(TOKEN_KEY) || ""
+}
+
+async function readError(res: Response): Promise<string> {
+  try {
+    const data = await res.json()
+    if (typeof data?.detail === "string") return data.detail
+  } catch {
+    /* not JSON */
+  }
+  if (res.status === 429) return "Too many failed attempts. Try again in a few minutes."
+  if (res.status === 401) return "Invalid email, password, or authenticator code."
+  return `Request failed (${res.status}).`
+}
+
+async function setupRequest(path: string, setupToken: string, body?: any, method = "POST"): Promise<StepResult> {
+  try {
+    const res = await fetch(`${API}${path}`, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${setupToken}` },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    if (!res.ok) return { ok: false, error: await readError(res) }
+    const data = await res.json()
+    return {
+      ok: true,
+      nextStep: (data.next_step as NextStep) || "done",
+      token: data.access_token,
+      data,
+    }
+  } catch {
+    return { ok: false, error: "Cannot reach the Control Center server. Check your connection." }
+  }
 }
 
 export function useAuth() {
@@ -29,27 +78,79 @@ export function useAuth() {
     }
   }, [])
 
-  const login = useCallback(async (email: string, password: string, totpCode?: string): Promise<{ ok: boolean; error?: string }> => {
+  /** Store the full-access token after login (or the first-login flow) completes. */
+  const completeLogin = useCallback((accessToken: string) => {
+    localStorage.setItem(TOKEN_KEY, accessToken)
+    setToken(accessToken)
+    window.dispatchEvent(new Event(TOKEN_EVENT))
+  }, [])
+
+  const login = useCallback(async (
+    email: string,
+    password: string,
+    totpCode?: string,
+    recoveryCode?: string,
+  ): Promise<LoginResult> => {
     try {
       const res = await fetch(`${API}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, totp_code: totpCode ? totpCode.trim() : undefined }),
+        body: JSON.stringify({
+          email,
+          password,
+          totp_code: totpCode ? totpCode.trim() : undefined,
+          recovery_code: recoveryCode ? recoveryCode.trim() : undefined,
+        }),
       })
       if (!res.ok) {
-        if (res.status === 429) return { ok: false, error: "Too many failed attempts. Try again in a few minutes." }
-        if (res.status === 401) return { ok: false, error: "Invalid email, password, or authenticator code." }
-        return { ok: false, error: `Login failed (${res.status}).` }
+        if (res.status === 429) {
+          let detail = ""
+          try { detail = (await res.json())?.detail || "" } catch { /* ignore */ }
+          return { ok: false, error: detail || "Too many failed attempts. Try again in a few minutes." }
+        }
+        return { ok: false, error: await readError(res) }
       }
       const data = await res.json()
-      localStorage.setItem(TOKEN_KEY, data.access_token)
-      setToken(data.access_token)
-      window.dispatchEvent(new Event(TOKEN_EVENT))
-      return { ok: true }
+      const step: NextStep = (data.next_step as NextStep) || "done"
+      if (step === "done") {
+        completeLogin(data.access_token)
+        return { ok: true, nextStep: "done" }
+      }
+      // First-login flow: the server issued a limited setup token. It is kept in
+      // component state only — never stored as the session token.
+      return { ok: true, nextStep: step, setupToken: data.access_token }
     } catch {
       return { ok: false, error: "Cannot reach the Control Center server. Check your connection." }
     }
-  }, [])
+  }, [completeLogin])
+
+  const changePassword = useCallback(
+    (setupToken: string, currentPassword: string, newPassword: string) =>
+      setupRequest("/auth/change-password", setupToken, {
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    [],
+  )
+
+  const mfaSetup = useCallback(
+    (setupToken: string) => setupRequest("/auth/mfa/setup", setupToken, undefined, "POST"),
+    [],
+  )
+
+  const mfaConfirm = useCallback(
+    (setupToken: string, code: string) => setupRequest("/auth/mfa/confirm", setupToken, { code }),
+    [],
+  )
+
+  const mfaVerify = useCallback(
+    (setupToken: string, totpCode?: string, recoveryCode?: string) =>
+      setupRequest("/auth/mfa/verify", setupToken, {
+        totp_code: totpCode ? totpCode.trim() : undefined,
+        recovery_code: recoveryCode ? recoveryCode.trim() : undefined,
+      }),
+    [],
+  )
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
@@ -78,5 +179,8 @@ export function useAuth() {
     }
   }, [])
 
-  return { token, ready, login, logout, apiFetch, apiBase: API }
+  return {
+    token, ready, login, logout, apiFetch, apiBase: API,
+    completeLogin, changePassword, mfaSetup, mfaConfirm, mfaVerify,
+  }
 }
