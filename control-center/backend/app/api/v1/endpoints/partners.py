@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.customer import Customer
 from app.models.heartbeat import Heartbeat
-from app.services import license_status
+from app.models.license import License
+from app.services import license_features, license_status
 
 logger = logging.getLogger("zenova.cc.partners")
 
@@ -228,11 +229,27 @@ def school_heartbeat(
     # school never learned and kept working.
     suspended = (not customer.is_active) or str(licence_state).lower() in ("suspended", "revoked", "expired")
 
+    # Feature entitlements of the school's current licence travel with every
+    # heartbeat, so toggling NFC/QR/ID card on the licence reaches the school
+    # without a reinstall (the school refreshes its cached licence status when
+    # this set differs from what it last applied).
+    current_licence = (
+        db.query(License)
+        .filter(License.customer_id == customer.id)
+        .order_by(License.created_at.desc())
+        .first()
+    )
+    features = (
+        license_features.parse_features(getattr(current_licence, "features", None))
+        if current_licence is not None else {}
+    )
+
     return {
         "found": True,
         "school_code": customer.school_code,
         "is_active": bool(customer.is_active),
         "license_status": licence_state,
+        "features": features,
         "control": {
             "suspend": bool(suspended),
             "force_verify": False,

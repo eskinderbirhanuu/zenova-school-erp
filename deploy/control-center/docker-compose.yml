@@ -13,7 +13,7 @@ name: zenova-u
 
 services:
   license-server:
-    image: zenova/license-server:clean-20261219
+    image: zenova/license-server:clean-20261220
     container_name: zenova-u-license
     restart: unless-stopped
     # Internal only: reachable as http://license-server:8000 on the compose network.

@@ -87,9 +87,14 @@ services:
       # Backups and the server identity must survive `docker compose up` on a
       # recreated container: both live on the data volume, not in the image.
       BACKUP_DIR: /data/backups
+      # Extra trust anchors for the authority certificate. The school's own
+      # chain file carries the local root CA when a LAN CA signed it; the
+      # entrypoint appends it to the public bundle (verification stays ON).
+      ZENOVA_EXTRA_CA_FILE: /etc/zenova/authority-chain.pem
     volumes:
       - server-data:/data
       - uploads:/app/uploads
+      - ./ssl/fullchain.pem:/etc/zenova/authority-chain.pem:ro
     depends_on:
       db:
         condition: service_healthy

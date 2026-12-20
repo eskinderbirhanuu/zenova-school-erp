@@ -47,6 +47,10 @@ def _ensure_schema() -> None:
                 conn.execute("ALTER TABLE school_licenses ADD COLUMN plan VARCHAR(50)")
                 conn.commit()
                 logger.info("Migrated school_licenses: added plan column")
+            if "features" not in cols:
+                conn.execute("ALTER TABLE school_licenses ADD COLUMN features TEXT")
+                conn.commit()
+                logger.info("Migrated school_licenses: added features column")
         finally:
             conn.close()
     except Exception as exc:  # pragma: no cover - defensive

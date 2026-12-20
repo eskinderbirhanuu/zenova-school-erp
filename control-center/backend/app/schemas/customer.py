@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from pydantic import BaseModel, Field, EmailStr, ConfigDict, field_serializer
 
 class CustomerCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
@@ -73,6 +73,26 @@ class CustomerResponse(BaseModel):
     school_type: str
     country: str
     city: str
+    # Presence — written by the school's own heartbeat (see the public
+    # /public/schools/heartbeat endpoint), so the fleet view can say when a
+    # deployment was last heard from instead of assuming it is online.
+    last_seen_at: Optional[datetime] = None
+    agent_server_id: str = ""
+
+    # The column stores naive UTC. A JSON timestamp with no offset is read as
+    # *local* time by browsers and app runtimes, which shifted every "last seen"
+    # by the viewer's UTC offset (a school that reported a minute ago showed as
+    # "3 h ago" in UTC+3). Label it as UTC on the wire.
+    @field_serializer("last_seen_at")
+    def _serialize_last_seen_at(self, value: Optional[datetime]) -> Optional[str]:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value.isoformat()
+    # The operator's licence view for this school, derived (not stored). Defaults
+    # to "unknown" so a response built without the enrichment still validates.
+    license_status: str = "unknown"
 
 
 class CustomerListResponse(BaseModel):
@@ -104,6 +124,8 @@ class SchoolCreateWithLicense(BaseModel):
     # License info
     license_type: str = "main"
     plan: str = "standard"
+    # Optional explicit feature set; when omitted the plan's feature set is used.
+    features: Optional[dict] = None
     seats: int = 500
     expires_at: str
 

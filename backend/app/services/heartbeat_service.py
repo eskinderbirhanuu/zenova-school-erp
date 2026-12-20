@@ -74,6 +74,23 @@ def apply_remote_control(db: Session, data: dict) -> None:
             r = get_redis()
             if r is not None:
                 r.delete("license:status")
+        # Feature entitlements delivered with the heartbeat: when they differ
+        # from the cached licence status (or the cache is empty), drop the cache
+        # so the next feature check re-verifies against the authority and picks
+        # up the new set (e.g. NFC enabled on the licence — no reinstall).
+        features = data.get("features")
+        if isinstance(features, dict) and not control.get("suspend"):
+            r = get_redis()
+            if r is not None:
+                try:
+                    cached_raw = r.get("license:status")
+                    cached = json.loads(cached_raw) if cached_raw else {}
+                    if cached.get("features") != features:
+                        r.delete("license:status")
+                        logger.info("Remote control: feature set changed — licence status cache cleared")
+                except Exception:
+                    logger.warning("Failed to refresh the cached licence features", exc_info=True)
+                    r.delete("license:status")
         if control.get("suspend"):
             _apply_suspend_to_identity(db, message)
             logger.warning("Remote control applied: license suspended (%s)", message)

@@ -32,6 +32,8 @@ class License(Base):
     license_type: Mapped[LicenseType] = mapped_column(SAEnum(LicenseType), default=LicenseType.MAIN, nullable=False)
     status: Mapped[LicenseStatus] = mapped_column(SAEnum(LicenseStatus), default=LicenseStatus.PENDING, nullable=False)
     plan: Mapped[str] = mapped_column(String(50), default="standard")
+    # JSON feature entitlements issued with the plan (NULL = legacy, all allowed).
+    features: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     seats: Mapped[int] = mapped_column(Integer, default=500)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     issued_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

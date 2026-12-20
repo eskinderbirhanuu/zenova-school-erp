@@ -16,9 +16,21 @@ from app.schemas.customer import (
 )
 from app.services.license_server_service import generate_license_on_server
 from app.services.audit import record_audit
+from app.services import license_features, license_status
 import asyncio
 
 router = APIRouter()
+
+
+def _with_license_status(customer: Customer, status_value: str) -> CustomerResponse:
+    """A customer row plus the derived licence status for the fleet table.
+
+    The status is computed, never stored: expiry depends on the clock, and a
+    stored copy would go stale between sweeps.
+    """
+    return CustomerResponse.model_validate(customer).model_copy(
+        update={"license_status": status_value}
+    )
 
 
 @router.get("", response_model=CustomerListResponse)
@@ -28,7 +40,15 @@ def list_customers(search: str = "", skip: int = 0, limit: int = 50, db: Session
         query = query.filter(Customer.name.ilike(f"%{search}%") | Customer.domain.ilike(f"%{search}%"))
     total = query.count()
     items = query.order_by(Customer.created_at.desc()).offset(skip).limit(limit).all()
-    return CustomerListResponse(total=total, items=items)
+    # One query for every licence on the page, not one per school.
+    statuses = license_status.statuses_for(db, [c.id for c in items])
+    return CustomerListResponse(
+        total=total,
+        items=[
+            _with_license_status(c, statuses.get(c.id, license_status.UNKNOWN))
+            for c in items
+        ],
+    )
 
 
 @router.post("", response_model=CustomerResponse)
@@ -65,11 +85,18 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
             raise HTTPException(status_code=400, detail="School code already registered")
     
     # Create the school
-    school_data = data.model_dump(exclude={"license_type", "plan", "seats", "expires_at", "notes"})
+    school_data = data.model_dump(exclude={"license_type", "plan", "seats", "expires_at", "notes", "features"})
     school = Customer(**school_data)
     db.add(school)
     db.flush()
-    
+
+    # Entitlements: explicit feature set, else the plan's feature set.
+    features = (
+        license_features.normalise_features(data.features)
+        if data.features is not None
+        else license_features.plan_features(data.plan)
+    )
+
     # Generate license key via external license server
     result = asyncio.run(generate_license_on_server(
         school_id=str(school.id),
@@ -77,6 +104,12 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
         valid_until=data.expires_at,
         max_users=data.seats,
         max_branches=1,
+        # Bind the key to this school code and carry the name, so the school
+        # installer can create its own school record from the licence.
+        school_code=school.school_code,
+        school_name=school.name,
+        plan=data.plan,
+        features=features,
     ))
     
     if not result:
@@ -93,6 +126,7 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
         license_key=license_key,
         license_type=license_type_enum,
         plan=data.plan,
+        features=license_features.dump_features(features),
         seats=data.seats,
         expires_at=datetime.fromisoformat(data.expires_at.replace("Z", "+00:00")),
         notes=data.notes,
@@ -109,7 +143,7 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
     db.commit()
     
     return SchoolCreateWithLicenseResponse(
-        customer=school,
+        customer=_with_license_status(school, license_status.status_of(lic)),
         license_key=lic.license_key,
         license={
             "id": lic.id,
@@ -117,6 +151,7 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
             "license_type": lic.license_type.value,
             "status": lic.status.value,
             "plan": lic.plan,
+            "features": features,
             "seats": lic.seats,
             "expires_at": lic.expires_at.isoformat(),
             "issued_at": lic.issued_at.isoformat(),
@@ -129,7 +164,7 @@ def get_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict =
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
-    return customer
+    return _with_license_status(customer, license_status.status_for(db, customer.id))
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
@@ -144,7 +179,9 @@ def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depend
     record_audit(db, "school.update", "school", customer.id,
                  detail=f"fields={','.join(data.model_dump(exclude_unset=True).keys())}")
     db.commit()
-    return customer
+    # Enriched like the read endpoints, so a client that renders the response of
+    # its own update does not show the derived licence status as "unknown".
+    return _with_license_status(customer, license_status.status_for(db, customer.id))
 
 
 @router.delete("/{customer_id}")

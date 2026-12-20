@@ -31,6 +31,7 @@ class LicenseKeyGenerate(BaseModel):
     school_code: Optional[str] = None
     school_name: Optional[str] = None
     plan: Optional[str] = None
+    features: Optional[dict] = None
 
 
 class LicenseVerifyRequest(BaseModel):
@@ -48,6 +49,8 @@ class LicenseVerifyResponse(BaseModel):
     valid_until: Optional[str] = None
     max_users: Optional[int] = None
     plan: Optional[str] = None
+    # Feature entitlements from the licence (None = legacy, all features allowed).
+    features: Optional[dict] = None
     school_code: Optional[str] = None
     school_name: Optional[str] = None
     message: str = ""
@@ -94,3 +97,4 @@ class LicenseUpdateRequest(BaseModel):
     max_users: Optional[int] = None
     max_branches: Optional[int] = None
     plan: Optional[str] = None
+    features: Optional[dict] = None

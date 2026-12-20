@@ -708,6 +708,25 @@ def _can_reach_license_server() -> bool:
         return False
 
 
+LICENSED_FEATURES = ("nfc", "qr", "import", "id_card")
+
+
+def restrict_flags_for_features(features) -> dict:
+    """Turn the authority's feature entitlements into `restrict_*` flags.
+
+    A licence issued with a feature set (e.g. base + QR, no NFC, no ID card)
+    must keep the missing features OFF even though the licence itself is valid.
+    Missing or empty entitlements are legacy licences: every feature allowed.
+    An unknown feature key is allowed; a key present as false is restricted.
+    """
+    if not isinstance(features, dict) or not features:
+        return {f"restrict_{name}": False for name in LICENSED_FEATURES}
+    return {
+        f"restrict_{name}": not bool(features.get(name, True))
+        for name in LICENSED_FEATURES
+    }
+
+
 def _verify_cloud_license(key: str, fingerprint: str, tpm_sealed: str | None = None,
                            environment: str | None = None,
                            school_code: str | None = None) -> dict:
@@ -962,12 +981,11 @@ def validate_license_at_startup(db: Session) -> dict:
             license_record.offline_grace_start = None
             license_record.last_online_validation = datetime.now(UTC)
             db.commit()
+            features = cloud_result.get("features")
             return {
                 "valid": True,
-                "restrict_nfc": False,
-                "restrict_qr": False,
-                "restrict_import": False,
-                "restrict_id_card": False,
+                **restrict_flags_for_features(features),
+                "features": features if isinstance(features, dict) else {},
                 "message": "License is valid (cloud verified)",
             }
         # H1: a POLICY rejection (suspended/revoked/expired/not found) must never

@@ -162,3 +162,31 @@ files, what and why, how tested, and anything another tool must not undo.
   `https://www.control.zenova.test` (screenshots refreshed). Windows curl needs `--ssl-no-revoke` for the private CA.
 - Do not undo: no IPs/secrets in tracked files — LAN addresses come from the untracked host `.env`;
   keep the licence server unpublished; keep school authority verification (`httpx` default = verify on).
+
+### Licence feature entitlements (plan = feature set) end-to-end
+- Files: `license-server/app/models/models.py` (`school_licenses.features`), `license-server/app/main.py`
+  (idempotent `ALTER TABLE ... ADD COLUMN features TEXT`), `schemas.py`, `services/license_service.py`,
+  `api/v1/endpoints/licenses.py`; `control-center/backend/app/services/license_features.py` (new:
+  `PLAN_FEATURES` standard=qr+import only, premium/enterprise=all; `normalise/parse/dump_features`),
+  `models/license.py` (+`features`), `database.py` (`_ensure_license_columns`), `schemas/license.py`,
+  `schemas/customer.py`, `services/license_server_service.py` (plan+features on generate/update),
+  `endpoints/licenses.py`, `endpoints/customers.py`, `endpoints/partners.py` (heartbeat returns features);
+  `backend/app/services/license_crypto.py` (`restrict_flags_for_features`, cloud-valid path uses the
+  authority's feature set), `backend/app/services/heartbeat_service.py` (changed feature set clears
+  `license:status`), `backend/app/api/v1/endpoints/features.py` (nfc/qr merged with licence gates),
+  `backend/docker-entrypoint.sh` (+`ZENOVA_EXTRA_CA_FILE` → certifi+chain bundle, `SSL_CERT_FILE`),
+  `school-erp/docker-compose.yml` (mounts `ssl/fullchain.pem` as `ZENOVA_EXTRA_CA_FILE`);
+  tests: `license-server/tests/test_license_features.py`, `control-center/backend/tests/test_license_features.py`,
+  `backend/tests/test_license_features.py`.
+- What: a licence now carries entitlements `{qr, nfc, id_card, import}`. Control Center derives them from
+  the plan when not given explicitly (standard = base + QR, no NFC, no ID card), stores them on the
+  licence, pushes them to the licence server at issue/PATCH, `validate-public` returns the authority's
+  set, and the public school heartbeat carries it too. The school keeps a valid licence's missing
+  features restricted (`restrict_nfc/restrict_id_card = true`); enabling NFC on the licence reaches the
+  school on the next heartbeat (cache cleared → re-verify) with no reinstall. Licences without a
+  stored feature set stay legacy = all features allowed. The school backend now trusts the private
+  root CA from its own `ssl/fullchain.pem` chain (appended to certifi; HTTPS verification remains ON).
+- Tested: license-server features+update+lifecycle 20 passed; Control Center whole suite 165 passed;
+  school backend `-k "license or heartbeat or feature or config"` 226 passed.
+- Do not undo: never disable TLS verification for the authority; never treat a missing feature set as
+  "all off" (legacy licences must keep working); keep PATCH → licence server propagation.

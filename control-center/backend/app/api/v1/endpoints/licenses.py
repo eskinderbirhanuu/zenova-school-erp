@@ -11,6 +11,7 @@ from app.database import get_db
 from app.models.license import License, LicenseType, LicenseStatus
 from app.models.customer import Customer
 from app.services.audit import record_audit
+from app.services import license_features
 from app.schemas.license import (
     LicenseCreate,
     LicenseResponse,
@@ -132,12 +133,18 @@ def create_license(
 ):
     # Generate secure license key
     license_key = generate_secure_license_key()
+    features = (
+        license_features.normalise_features(data.features)
+        if data.features is not None
+        else license_features.plan_features(data.plan)
+    )
 
     lic = License(
         customer_id=data.customer_id,
         license_key=license_key,
         license_type=data.license_type,
         plan=data.plan,
+        features=license_features.dump_features(features),
         seats=data.seats,
         expires_at=datetime.fromisoformat(data.expires_at.replace("Z", "+00:00")),
         notes=data.notes,
@@ -162,6 +169,11 @@ def generate_license_key_endpoint(
     customer = db.query(Customer).filter(Customer.id == data.customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
+    features = (
+        license_features.normalise_features(data.features)
+        if data.features is not None
+        else license_features.plan_features(data.plan)
+    )
     # Call external license server to generate license
     import asyncio
     result = asyncio.run(generate_license_on_server(
@@ -173,6 +185,8 @@ def generate_license_key_endpoint(
         # Bind the key to this school and carry its name to the school installer.
         school_code=customer.school_code,
         school_name=customer.name,
+        plan=data.plan,
+        features=features,
     ))
     
     if not result:
@@ -185,6 +199,7 @@ def generate_license_key_endpoint(
         license_key=license_key,
         license_type=data.license_type,
         plan=data.plan,
+        features=license_features.dump_features(features),
         seats=data.seats,
         expires_at=datetime.fromisoformat(data.expires_at.replace("Z", "+00:00")),
         notes=data.notes,
@@ -232,20 +247,26 @@ def update_license(
     if "status" in update_data and update_data["status"]:
         update_data["status"] = LicenseStatus(update_data["status"])
 
-    terms_changed = any(k in update_data for k in ("seats", "plan"))
+    terms_changed = any(k in update_data for k in ("seats", "plan", "features"))
+    features_value = None
+    if "features" in update_data:
+        # The column stores JSON text; None clears back to legacy (all allowed).
+        features_value = license_features.normalise_features(update_data["features"])
+        update_data["features"] = license_features.dump_features(features_value)
     for key, val in update_data.items():
         setattr(lic, key, val)
     db.commit()
     db.refresh(lic)
 
-    # Seats and plan live in the authority too: a change here must reach the
-    # licence server, otherwise schools keep the old seat limit and plan.
+    # Seats, plan and features live in the authority too: a change here must
+    # reach the licence server, otherwise schools keep the old limits/features.
     synced = None
     if terms_changed:
         synced = asyncio.run(update_license_on_server(
             lic.license_key,
             max_users=lic.seats if "seats" in update_data else None,
             plan=lic.plan if "plan" in update_data else None,
+            features=features_value if "features" in update_data else None,
         ))
     record_audit(
         db, "license.update", "license", lic.id,
@@ -284,6 +305,14 @@ def validate_license_public(req: LicenseValidateRequest, db: Session = Depends(g
 
     lic.last_validated = datetime.now(timezone.utc)
     db.commit()
+    if result is not None:
+        # The authority's entitlement set wins over the local copy, so a
+        # feature change made on the licence server reaches the school too.
+        authority_features = result.get("features")
+        if isinstance(authority_features, dict):
+            local.features = {
+                str(k): bool(v) for k, v in authority_features.items()
+            }
     local.message = (
         "License is valid (verified by license server)"
         if result is not None else "License is valid (local fallback)"
@@ -340,6 +369,7 @@ def _validate_local_license(req: LicenseValidateRequest, db: Session, record: bo
     return LicenseValidateResponse(
         valid=True,
         plan=lic.plan,
+        features=license_features.parse_features(getattr(lic, "features", None)),
         seats=lic.seats,
         expires_at=lic.expires_at.isoformat(),
         license_type=lic.license_type.value,

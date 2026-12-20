@@ -59,13 +59,40 @@ Checksum ካልተሳካ፣ ይዘጋጁና አዲስ ጥቅል ይጠይቁ።
 sudo bash install.sh
 ```
 
-It asks three values / ሦስት እሴቶችን ይጠይቃል:
+It asks four values / አራት እሴቶችን ይጠይቃል:
 
 | Question | Example | Where it comes from |
 |---|---|---|
-| Control Center address | `https://cc.zenova.et` | from ZENOVA |
-| Licence key | `ZNV-M-xxxxxxxxxxxxxxxx-ABCD` | Control Center → Schools → New School |
-| School code | `TSR-001` | the same school record |
+| Control Center address | `https://www.control.zenova.test` | from ZENOVA |
+| Licence key | `ZNV-M-...` | Control Center → Schools → New School (can be left empty and typed at the activation screen later) |
+| School code | `HS1-001` | the same school record (can be left empty and typed at the activation screen) |
+| School web name | `www.highschool1.zenova.test` | from ZENOVA (`deploy/names.env`); empty = IP only |
+
+Non-interactive (scripted) install — the same values as environment variables:
+
+```bash
+ZENOVA_LICENSE_SERVER=https://www.control.zenova.test \
+ZENOVA_AUTHORITY_URLS=https://www.control.zenova.test,https://control.zenova.test \
+SCHOOL_HOST=www.highschool1.zenova.test SCHOOL_HOST_ALIAS=highschool1.zenova.test \
+CC_HOST_IP=<Control Center LAN IP> COMPOSE_PROJECT_NAME=zenova-school1 \
+bash install.sh
+```
+
+- `ZENOVA_AUTHORITY_URLS` is tried in order (stable name first, LAN name second);
+  with `CC_HOST_IP` set the installer writes `docker-compose.names.yml` with
+  container-level `extra_hosts`, so the authority name still works when LAN DNS
+  is down.
+- `SCHOOL_HOST` / `SCHOOL_HOST_ALIAS` render `nginx.conf` from `nginx.conf.tmpl`
+  (alias answers with a 301 redirect to the www name) and add the names to CORS.
+- **Certificate**: put the ZENOVA-issued certificate files into `ssl/fullchain.pem`
+  and `ssl/privkey.pem` before running the installer (the chain file must contain
+  the root CA that signed it). `install.sh` keeps existing files and only creates a
+  self-signed certificate when none is present. The backend mounts its own
+  `ssl/fullchain.pem` into the container and trusts the extra root CA at start
+  (verification stays ON; nothing is disabled).
+- **Pre-activation state**: the package ships no licence and no account. After the
+  installer, the school shows "not licensed / needs activation" until the licence
+  key is entered at `/installer/school` in a browser.
 
 Then it does the rest by itself / ከዚያ ቀሪውን ራሱ ይሠራል:
 
@@ -133,14 +160,16 @@ Never run two versions at once, and never skip the backup.
 
 ### Step 4 — Complete the setup in the browser / ደረጃ 4 — በአሳሽ ማጠናቀቅ
 
-Open:
+Open (use the school's web name; add it to your DNS/hosts first — see
+`docs/DOMAIN_AND_ACCESS.md`):
 
 ```
-https://<server-ip>/installer/school
+https://www.highschool1.zenova.test/installer/school
 ```
 
-The certificate is self-signed. Accept the warning once.
-ሰርተፊኬቱ በራሱ የተፈረመ ነው። ማስጠንቀቂያውን አንድ ጊዜ ይቀበሉ።
+With the ZENOVA local CA the browser shows a warning until the root certificate
+`zenova-local-root.crt` is imported once (steps in `docs/DOMAIN_AND_ACCESS.md`).
+በአካባቢያዊው CA ጊዜ ማስጠንቀቂያው ይታያል፤ የስር ሰርተፊኬቱን አንድ ጊዜ ካስገቡ በኋላ ይጠፋል።
 
 1. The licence check passes (the installer shows the school name and expiry).
 2. Create the school administrator (email, strong password).
@@ -224,6 +253,33 @@ The backend runs the migrations at start. Take a backup first.
 
 Support / ድጋፍ: `support@zenovaerp.com` — attach the support bundle
 (Admin → System Health → Download support bundle).
+
+## Clean re-install (start again from zero)
+
+```bash
+cd zenova-<version>
+docker compose down -v            # removes containers AND volumes of this stack only
+docker compose -f docker-compose.yml -f docker-compose.names.yml down -v 2>/dev/null || true
+rm -f .env nginx.conf docker-compose.names.yml
+bash install.sh
+```
+
+`down -v` deletes the school database; take a backup first on a real server.
+
+## Verified run (2026-12-20, school server S)
+
+- `install.sh` loaded the two images (version `round2-20261220`), wrote `.env`
+  (mode 600), rendered `nginx.conf` for `www.highschool1.zenova.test`, wrote
+  `docker-compose.names.yml`, kept the ZENOVA-issued certificate in `ssl/`, and
+  the API answered `{"status":"alive"}` on `/api/v1/health/live`.
+- No account and no licence exist after install: the app is in the "not
+  licensed / needs activation" state until the key is entered in
+  `/installer/school`.
+- The image archives must sit in the same folder as `install.sh`
+  (`zenova-backend-<version>.tar.gz`, `zenova-frontend-<version>.tar.gz`): the
+  version is read from the backend archive name.
+- The installer warns when the machine has less than 4 GB RAM (the 3.2 GB test
+  server ran fine) and when NTP is not synchronised.
 
 ## Second school on the same server
 

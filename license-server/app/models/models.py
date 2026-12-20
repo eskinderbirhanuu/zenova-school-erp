@@ -1,8 +1,20 @@
+import json
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Boolean, DateTime, Float, Integer, Text, Numeric
 from app.database import Base
 import enum
+
+
+def _parse_features(raw):
+    """JSON text -> dict (None when unset/unreadable = legacy, all allowed)."""
+    if not raw:
+        return None
+    try:
+        value = json.loads(raw) if isinstance(raw, str) else raw
+    except (ValueError, TypeError):
+        return None
+    return value if isinstance(value, dict) else None
 
 
 class SchoolTier(str, enum.Enum):
@@ -50,6 +62,10 @@ class SchoolLicense(Base):
                                  "school installer can create its school record from the licence.")
     plan = Column(String(50), nullable=True,
                   comment="Plan name recorded in the Control Center (standard, premium, ...).")
+    features = Column(Text, nullable=True,
+                      comment="JSON feature entitlements issued with the plan, e.g. "
+                              "{\"qr\": true, \"nfc\": false, \"id_card\": false, \"import\": true}. "
+                              "NULL means legacy (all features enabled).")
     key = Column(String(255), unique=True, nullable=False, index=True)
     license_type = Column(String(50), nullable=False)
     status = Column(String(50), default=LicenseStatus.ACTIVE.value)
@@ -71,6 +87,7 @@ class SchoolLicense(Base):
             "key": self.key[:8] + "...",
             "license_type": self.license_type,
             "plan": self.plan,
+            "features": _parse_features(self.features),
             "status": self.status,
             "valid_from": self.valid_from.isoformat() if self.valid_from else None,
             "valid_until": self.valid_until.isoformat() if self.valid_until else None,

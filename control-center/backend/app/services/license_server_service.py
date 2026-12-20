@@ -69,6 +69,8 @@ async def generate_license_on_server(
     max_branches: int = 1,
     school_code: Optional[str] = None,
     school_name: Optional[str] = None,
+    plan: Optional[str] = None,
+    features: Optional[dict] = None,
 ) -> Optional[dict]:
     """Generate a license on the external license server.
 
@@ -88,6 +90,8 @@ async def generate_license_on_server(
                 "max_branches": max_branches,
                 "school_code": school_code,
                 "school_name": school_name,
+                "plan": plan,
+                "features": features,
             },
         )
         if resp and resp.status_code == 200:
@@ -193,6 +197,7 @@ async def update_license_on_server(
     max_users: Optional[int] = None,
     max_branches: Optional[int] = None,
     plan: Optional[str] = None,
+    features: Optional[dict] = None,
 ) -> Optional[dict]:
     """Propagate seat / branch / plan changes to the licence authority.
 
@@ -206,6 +211,8 @@ async def update_license_on_server(
         payload["max_branches"] = max_branches
     if plan is not None:
         payload["plan"] = plan
+    if features is not None:
+        payload["features"] = features
     return await _license_state_change_on_server("/api/v1/license/update", payload)
 
 

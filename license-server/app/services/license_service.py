@@ -16,6 +16,18 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def _licence_features(lic: SchoolLicense) -> Optional[dict]:
+    """Feature entitlements of a licence row (None = legacy, all features on)."""
+    raw = getattr(lic, "features", None)
+    if not raw:
+        return None
+    try:
+        value = json.loads(raw) if isinstance(raw, str) else raw
+    except (ValueError, TypeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
 def record_license_audit(db: Session, lic: SchoolLicense, action: str,
                          previous_status: Optional[str] = None,
                          new_status: Optional[str] = None,
@@ -82,7 +94,8 @@ def create_license(db: Session, school_id: str, license_type: str = "main",
                    max_users: int = 100, max_branches: int = 1,
                    school_code: Optional[str] = None,
                    school_name: Optional[str] = None,
-                   plan: Optional[str] = None) -> SchoolLicense:
+                   plan: Optional[str] = None,
+                   features: Optional[dict] = None) -> SchoolLicense:
     key = generate_license_key(school_id, license_type)
     issued_at = _utcnow()
     if valid_until:
@@ -116,6 +129,7 @@ def create_license(db: Session, school_id: str, license_type: str = "main",
         max_users=max_users,
         max_branches=max_branches,
         plan=(plan or "").strip() or None,
+        features=json.dumps(features) if isinstance(features, dict) else None,
     )
     db.add(lic)
     db.flush()
@@ -176,6 +190,7 @@ def verify_license(db: Session, key: str, machine_fingerprint: Optional[str] = N
         "valid_until": lic.valid_until.isoformat() if lic.valid_until else None,
         "max_users": lic.max_users,
         "plan": lic.plan,
+        "features": _licence_features(lic),
         "school_code": lic.school_code,
         "school_name": lic.school_name,
         "message": "License is valid",
@@ -201,6 +216,7 @@ def update_license_terms(db: Session, key: str,
                          max_users: Optional[int] = None,
                          max_branches: Optional[int] = None,
                          plan: Optional[str] = None,
+                         features: Optional[dict] = None,
                          actor: Optional[str] = None) -> dict:
     """Update the licence terms (seats, branches, plan) after issue.
 
@@ -232,15 +248,24 @@ def update_license_terms(db: Session, key: str,
         if lic.plan != clean_plan:
             lic.plan = clean_plan
             changed["plan"] = clean_plan
+    if features is not None:
+        if not isinstance(features, dict):
+            return {"ok": False, "message": "features must be an object"}
+        clean_features = json.dumps(features, sort_keys=True)
+        current = json.dumps(_licence_features(lic) or {}, sort_keys=True) if lic.features else None
+        if current != clean_features:
+            lic.features = clean_features
+            changed["features"] = json.dumps(features, sort_keys=True)
     if not changed:
         return {"ok": True, "message": "No licence terms changed", "status": lic.status,
-                "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan}
+                "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan,
+                "features": _licence_features(lic)}
     record_license_audit(db, lic, "update", previous_status=lic.status, new_status=lic.status,
                          actor=actor, detail=", ".join(f"{k}={v}" for k, v in changed.items()))
     db.commit()
     return {"ok": True, "message": "License terms updated", "status": lic.status,
             "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan,
-            "changed": changed}
+            "features": _licence_features(lic), "changed": changed}
 
 
 def suspend_license(db: Session, key: str, actor: Optional[str] = None,

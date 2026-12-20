@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from enum import Enum
 
-from app.services import license_status
+from app.services import license_features, license_status
 
 
 class LicenseType(str, Enum):
@@ -27,6 +27,8 @@ class LicenseCreate(BaseModel):
     customer_id: int
     license_type: LicenseType = LicenseType.MAIN
     plan: str = "standard"
+    # Optional explicit feature set; when omitted the plan's feature set is used.
+    features: Optional[dict] = None
     seats: int = Field(default=500, ge=1)
     expires_at: str
     notes: str = ""
@@ -34,6 +36,7 @@ class LicenseCreate(BaseModel):
 
 class LicenseUpdate(BaseModel):
     plan: Optional[str] = None
+    features: Optional[dict] = None
     seats: Optional[int] = Field(default=None, ge=1)
     expires_at: Optional[str] = None
     notes: Optional[str] = None
@@ -49,6 +52,7 @@ class LicenseResponse(BaseModel):
     license_type: LicenseType
     status: LicenseStatus
     plan: str
+    features: dict = Field(default_factory=dict)
     seats: int
     is_active: bool
     issued_at: datetime
@@ -64,6 +68,11 @@ class LicenseResponse(BaseModel):
     # licence server already refuses it. Derived with the same rule the schools
     # table and the heartbeat use, so no two pages can disagree.
     effective_status: str = "unknown"
+
+    @field_validator("features", mode="before")
+    @classmethod
+    def _parse_features(cls, value):
+        return license_features.parse_features(value)
 
     @model_validator(mode="after")
     def _derive_effective_status(self) -> "LicenseResponse":
@@ -86,6 +95,8 @@ class LicenseValidateRequest(BaseModel):
 class LicenseValidateResponse(BaseModel):
     valid: bool
     plan: str = ""
+    # Feature entitlements delivered to the school (empty = legacy, all allowed).
+    features: dict = Field(default_factory=dict)
     seats: int = 0
     expires_at: str = ""
     license_type: str = ""
@@ -106,6 +117,7 @@ class LicenseKeyGenerateRequest(BaseModel):
     customer_id: int
     license_type: LicenseType = LicenseType.MAIN
     plan: str = "standard"
+    features: Optional[dict] = None
     seats: int = Field(default=500, ge=1)
     expires_at: str
     notes: str = ""
