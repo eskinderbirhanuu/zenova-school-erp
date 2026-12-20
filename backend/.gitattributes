@@ -1,0 +1,4 @@
+# Keep shell scripts LF even when the backend subtree is archived alone on Windows
+# (the root .gitattributes is not applied to `git archive HEAD:backend`).
+*.sh text eol=lf
+Dockerfile text eol=lf
