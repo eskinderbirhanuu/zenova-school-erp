@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, JetBrains_Mono, Noto_Sans_Ethiopic } from "next/font/google"
+import localFont from "next/font/local"
 import Script from "next/script"
 import { Providers } from "@/services/providers"
 import { AuthProvider } from "@/services/auth-context"
@@ -8,22 +8,28 @@ import { PWARegister } from "@/components/pwa/register-sw"
 import { PWAInstallPrompt } from "@/components/pwa/install-prompt"
 import "./globals.css"
 
-// Brand fonts, self-hosted at build time (no runtime Google Fonts request —
-// ZENOVA must render correctly on offline school LANs).
-const inter = Inter({
-  subsets: ["latin"],
+// Brand fonts, vendored in ./fonts (variable woff2, latin / ethiopic subsets).
+// They used to be downloaded from Google Fonts at build time, which made the
+// image build fail whenever fonts.googleapis.com was slow or unreachable
+// (Round 3 finding: U could not reach it reliably). Local files make the build
+// fully offline and reproducible; no runtime font request either.
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-inter",
   display: "swap",
 })
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "100 800",
   variable: "--font-jetbrains-mono",
   display: "swap",
 })
-// Ethiopic subset only — Amharic text across the admin pages must render with
+// Ethiopic subset — Amharic text across the admin pages must render with
 // correct shapes (and offline-safe) instead of system-fallback tofu boxes.
-const notoEthiopic = Noto_Sans_Ethiopic({
-  subsets: ["ethiopic"],
+const notoEthiopic = localFont({
+  src: "./fonts/noto-sans-ethiopic.woff2",
+  weight: "100 900",
   variable: "--font-noto-ethiopic",
   display: "swap",
 })
