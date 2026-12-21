@@ -46,6 +46,28 @@ die() { echo -e "\033[1;31m[ERROR]\033[0m $*" >&2; exit 1; }
 # Must run as root
 [[ $EUID -eq 0 ]] || die "Run as root: sudo bash $0"
 
+# Machine role guard (Round 3): an install script must run on the SCHOOL server
+# only. The owner marks the host: `echo S | sudo tee /etc/zenova-role`.
+# `~/.zenova-role` is accepted as a bootstrap until the root file exists.
+# ZENOVA_ALLOW_UNMARKED=1 is a test/CI escape hatch (never set it on a server).
+ZENOVA_ROLE_FILE="${ZENOVA_ROLE_FILE:-}"
+if [ -z "$ZENOVA_ROLE_FILE" ]; then
+  if [ -r /etc/zenova-role ]; then ZENOVA_ROLE_FILE=/etc/zenova-role
+  elif [ -r "${HOME:-/root}/.zenova-role" ]; then ZENOVA_ROLE_FILE="${HOME:-/root}/.zenova-role"
+  fi
+fi
+ROLE_NOW="$( [ -n "$ZENOVA_ROLE_FILE" ] && [ -r "$ZENOVA_ROLE_FILE" ] && tr -d '[:space:]' < "$ZENOVA_ROLE_FILE" | head -c 8 || true )"
+echo "[zenova-guard] host=$(hostname) user=$(whoami) role=${ROLE_NOW:-none} required=S"
+if [ "$ROLE_NOW" != "S" ]; then
+  if [ -z "$ROLE_NOW" ] && [ "${ZENOVA_ALLOW_UNMARKED:-0}" = "1" ]; then
+    warn "no machine role marker; continuing because ZENOVA_ALLOW_UNMARKED=1 (test/CI only)"
+  elif [ -z "$ROLE_NOW" ]; then
+    die "No machine role marker. On the school server run as root: echo S | sudo tee /etc/zenova-role"
+  else
+    die "REFUSED: this install script belongs to the school server (S), but this machine is marked '$ROLE_NOW'."
+  fi
+fi
+
 log "ZENOVA School Server Installer — $(date)"
 
 # Detect Ubuntu
@@ -132,6 +154,10 @@ MASTER_SETUP_KEY=$MASTER_KEY
 SYNC_SECRET=$SYNC_SECRET
 HEARTBEAT_SECRET=$HEARTBEAT_SECRET
 
+# Control Center (operator fleet view + update channel). Optional: leave blank
+# for a school that runs without one.
+CONTROL_CENTER_URL=
+
 ZENOVA_VERSION=$VERSION
 ZENOVA_API_URL=http://backend:8000/api/v1
 ZENOVA_APP_MODE=school
@@ -204,6 +230,7 @@ services:
       MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
       SYNC_SECRET: ${SYNC_SECRET:-}
       ZENOVA_ALLOW_SYNC_HTTP: ${ZENOVA_ALLOW_SYNC_HTTP:-}
+      CONTROL_CENTER_URL: ${CONTROL_CENTER_URL:-}
       FEATURE_PUSH: ${FEATURE_PUSH:-false}
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
       FCM_CREDENTIALS_JSON: ${FCM_CREDENTIALS_JSON:-}

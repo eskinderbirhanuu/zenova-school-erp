@@ -27,6 +27,19 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+
+# Machine role guard (Round 3): the customer installer belongs on the SCHOOL
+# server only. Marker: /etc/zenova-role = S (root), ~/.zenova-role bootstrap.
+{ _zf="${ZENOVA_ROLE_FILE:-}"; if [ -z "$_zf" ]; then
+    if [ -r /etc/zenova-role ]; then _zf=/etc/zenova-role; elif [ -r "${HOME:-/root}/.zenova-role" ]; then _zf="${HOME:-/root}/.zenova-role"; fi
+  fi
+  _zr="$( [ -n "$_zf" ] && [ -r "$_zf" ] && tr -d '[:space:]' < "$_zf" | head -c 8 || true )"
+  echo "[zenova-guard] host=$(hostname) user=$(whoami) role=${_zr:-none} required=S"
+  if [ "$_zr" != "S" ]; then
+    if [ -z "$_zr" ] && [ "${ZENOVA_ALLOW_UNMARKED:-0}" = "1" ]; then echo "[WARN] no role marker; continuing (ZENOVA_ALLOW_UNMARKED=1, test only)"
+    elif [ -z "$_zr" ]; then echo "ERROR: no machine role marker. Run as root: echo S | sudo tee /etc/zenova-role" >&2; exit 3
+    else echo "ERROR: this installer belongs to the school server (S), but this machine is marked '$_zr'." >&2; exit 3; fi
+  fi; }
 BLUE='\033[0;34m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; NC='\033[0m'
 say()  { printf "${BLUE}==>${NC} %s\n" "$1"; }
 ok()   { printf "${GREEN}  OK${NC} %s\n" "$1"; }

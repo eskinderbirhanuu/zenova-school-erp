@@ -9,6 +9,35 @@ commits or nothing changes. Run from the repo root:
 """
 import os
 import re
+import sys
+from pathlib import Path
+
+
+def _zenova_require_school_machine() -> None:
+    """Machine role guard (Round 3): a school-DB reset runs on S only."""
+    marker = os.environ.get("ZENOVA_ROLE_FILE")
+    if not marker:
+        for cand in (Path("/etc/zenova-role"), Path.home() / ".zenova-role"):
+            if cand.is_file() and os.access(cand, os.R_OK):
+                marker = str(cand)
+                break
+    role = ""
+    if marker and os.access(marker, os.R_OK):
+        role = Path(marker).read_text().strip()[:8]
+    print(f"[zenova-guard] host={os.uname().nodename} user={os.environ.get('USER', '?')} role={role or 'none'} required=S")
+    if role == "S":
+        return
+    if not role and (os.environ.get("ZENOVA_ALLOW_UNMARKED") == "1" or os.environ.get("CI") == "1"):
+        print("[zenova-guard] no marker; continuing (CI/test only)", file=sys.stderr)
+        return
+    if not role:
+        print("REFUSED: no machine role marker. On the school server: echo S | sudo tee /etc/zenova-role", file=sys.stderr)
+    else:
+        print(f"REFUSED: this reset belongs to the school server (S), but this machine is marked '{role}'.\n" + "(Pass ZENOVA_ALLOW_UNMARKED=1 only in CI/test.)", file=sys.stderr)
+    sys.exit(3)
+
+
+_zenova_require_school_machine()
 
 import psycopg2
 from dotenv import load_dotenv
