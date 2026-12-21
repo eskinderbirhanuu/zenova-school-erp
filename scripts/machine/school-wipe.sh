@@ -17,14 +17,20 @@ cd "$STACK_DIR"
 
 [ -f docker-compose.yml ] || { echo "ERROR: $STACK_DIR has no docker-compose.yml (not a school stack dir)" >&2; exit 2; }
 
-PROJECT="${COMPOSE_PROJECT_NAME:-$(docker compose ls --format '{{.Name}} {{.ConfigFiles}}' 2>/dev/null | grep -F "$(pwd)" | awk '{print $1}' | head -1)}"
-echo "== school-wipe: dir=$STACK_DIR project=${PROJECT:-<from compose>}"
-if [ -n "$PROJECT" ]; then
-  echo "-- containers of project $PROJECT:"
-  docker ps -a --filter "label=com.docker.compose.project=${PROJECT}" --format '   {{.Names}} | {{.Image}} | {{.Status}}'
-  echo "-- volumes of project $PROJECT:"
-  docker volume ls --filter "label=com.docker.compose.project=${PROJECT}" --format '   {{.Name}}'
+# Project name: .env COMPOSE_PROJECT_NAME, else the directory name (compose v2
+# uses the lower-cased directory name when no project name is declared).
+PROJECT="${COMPOSE_PROJECT_NAME:-}"
+if [ -z "$PROJECT" ] && [ -f .env ]; then
+  PROJECT="$(grep -E '^COMPOSE_PROJECT_NAME=' .env | tail -1 | cut -d= -f2- | tr -d '\r"' || true)"
 fi
+if [ -z "$PROJECT" ]; then
+  PROJECT="$(basename "$STACK_DIR" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')"
+fi
+echo "== school-wipe: dir=$STACK_DIR project=${PROJECT}"
+echo "-- containers of project $PROJECT:"
+docker ps -a --filter "label=com.docker.compose.project=${PROJECT}" --format '   {{.Names}} | {{.Image}} | {{.Status}}' || true
+echo "-- volumes of project $PROJECT:"
+docker volume ls --filter "label=com.docker.compose.project=${PROJECT}" --format '   {{.Name}}' || true
 
 # Never touch other projects: compose down is scoped to this project name only.
 docker compose down -v --remove-orphans
