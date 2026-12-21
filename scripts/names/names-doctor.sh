@@ -175,6 +175,8 @@ check_dns "$CC_HOST" "$CC_IP"
 check_dns "$CC_HOST_ALIAS" "$CC_IP"
 check_dns "$SCHOOL_HOST" "$SCHOOL_IP"
 check_dns "$SCHOOL_HOST_ALIAS" "$SCHOOL_IP"
+[ -n "${SCHOOL2_HOST:-}" ] && check_dns "$SCHOOL2_HOST" "$SCHOOL_IP"
+[ -n "${SCHOOL2_HOST_ALIAS:-}" ] && check_dns "$SCHOOL2_HOST_ALIAS" "$SCHOOL_IP"
 echo
 
 echo "-- TCP 80/443"

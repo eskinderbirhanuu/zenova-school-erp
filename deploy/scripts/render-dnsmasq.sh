@@ -36,5 +36,12 @@ sed \
   -e "s/{{SCHOOL_IP}}/${SCHOOL_LAN_IP}/g" \
   -e "s/{{UPSTREAM_DNS}}/${UPSTREAM_DNS}/g" \
   "$TEMPLATE" > "$OUT"
+# Optional second school on the same school server (Round 3: High School 2).
+if [ -n "${SCHOOL2_HOST:-}" ] && [ -n "${SCHOOL2_HOST_ALIAS:-}" ]; then
+  {
+    printf 'address=/%s/%s\n' "$SCHOOL2_HOST" "$SCHOOL_LAN_IP"
+    printf 'address=/%s/%s\n' "$SCHOOL2_HOST_ALIAS" "$SCHOOL_LAN_IP"
+  } >> "$OUT"
+fi
 chmod 644 "$OUT"
 echo "wrote $OUT ($(grep -c '^address=' "$OUT") names, upstream ${UPSTREAM_DNS})"
