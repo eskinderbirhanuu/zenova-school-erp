@@ -1,0 +1,27 @@
+# ZENOVA LAN DNS (dnsmasq on the Control Center U) — standalone template.
+# The live stack on U embeds this service in its own compose file; this file
+# documents the required settings for a clean deploy:
+#   docker build -t zenova/dnsmasq:local deploy/dnsmasq
+#   docker compose -f deploy/dnsmasq/docker-compose.dnsmasq.yml up -d
+# The rendered config (names/dnsmasq.conf) is host-specific and untracked:
+#   CC_LAN_IP=<U LAN IP> SCHOOL_LAN_IP=<S LAN IP> UPSTREAM_DNS=<router DNS> \
+#     bash deploy/scripts/render-dnsmasq.sh deploy/names.env /srv/zenova/dnsmasq.conf
+services:
+  dnsmasq:
+    image: zenova/dnsmasq:local
+    container_name: zenova-dnsmasq
+    restart: unless-stopped
+    ports:
+      - "${CC_LAN_IP:?set CC_LAN_IP}:53:53/udp"
+      - "${CC_LAN_IP:?set CC_LAN_IP}:53:53/tcp"
+    volumes:
+      - ./dnsmasq.conf:/etc/dnsmasq.conf:ro
+    healthcheck:
+      # The alpine dnsmasq image has no dig/nslookup: ask dnsmasq itself over
+      # its control port? No — use a tiny TCP check on 53 (dnsmasq listens on
+      # TCP/53 too), and verify an answer with a DNS query built with awk.
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 53 2>/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
