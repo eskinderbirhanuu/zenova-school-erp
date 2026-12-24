@@ -483,6 +483,18 @@ def request_refund(
     if existing:
         raise PaymentError("Refund already requested for this payment")
 
+    # refunds.parent_id is NOT NULL. Office-recorded payments (cash/bank at the
+    # desk) carry no parent_id, so resolve the parent from the student's link.
+    parent_id = payment.parent_id
+    if not parent_id and payment.student_id:
+        link = db.query(ParentStudentLink).filter(
+            ParentStudentLink.student_id == payment.student_id,
+            ParentStudentLink.school_id == payment.school_id,
+        ).order_by(ParentStudentLink.is_primary.desc()).first()
+        parent_id = link.parent_id if link else None
+    if not parent_id:
+        raise PaymentError("No parent is linked to this payment's student")
+
     refund = Refund(
         id=str(uuid.uuid4()),
         refund_number=_next_sequence_number(db, "RFD", payment.school_id),
@@ -490,7 +502,7 @@ def request_refund(
         receipt_id=None,  # Will be set if receipt exists
         invoice_id=payment.invoice_id,
         student_id=payment.student_id,
-        parent_id=payment.parent_id,
+        parent_id=parent_id,
         school_id=payment.school_id,
         amount=amount,
         reason=reason,
