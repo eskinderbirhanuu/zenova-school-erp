@@ -1,0 +1,11 @@
+# audit-context-building (digest)
+- Source: https://github.com/trailofbits/skills @ c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5
+- Path: plugins/audit-context-building/skills/audit-context-building/ · License: CC-BY-SA-4.0
+- Reviewed: SKILL.md + file list (docs-only, no scripts, no URLs/commands; allowed-tools: Workflow Task Read Grep Glob).
+- Use BEFORE hunting bugs: map what each function assumes/guarantees and what it depends on elsewhere.
+- Record per function: invariants (with line), assumptions taken on faith (and what enforces them), calls + what it needs from each, open questions.
+- Most valuable: assumptions with `nothing found` (code relies on something nothing enforces) → hand to hunting phase.
+- Follow the calls: correctness depends on callees; read every path, not just the success path.
+- Do not name vulns/severity here — that's the next phase. Where records disagree, quote both, don't reconcile.
+- Format docs live in the skill's resources/ (ANALYSIS_FORMAT.md, DOMAIN_NOTES.md).
+- Used for: Phase 0 license-flow mapping; Phase 1/2 audit of license verify/binding paths.

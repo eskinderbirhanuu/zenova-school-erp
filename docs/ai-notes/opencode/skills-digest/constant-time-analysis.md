@@ -1,0 +1,11 @@
+# constant-time-analysis (digest)
+- Source: https://github.com/trailofbits/skills @ c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5
+- Path: plugins/constant-time-analysis/skills/constant-time-analysis/ · License: CC-BY-SA-4.0
+- Reviewed: SKILL.md (docs-only, no scripts present in folder; references analyzer at {baseDir}/ct_analyzer/analyzer.py which is NOT shipped in this folder → analyzer unavailable, use review guidance only).
+- Use when reviewing crypto/signature/verify code: look for secret-dependent branches, early-exit comparisons (==, memcmp, strcmp), division/modulo on secrets, table lookups indexed by secrets, weak RNG (Math.random vs crypto random).
+- Static assembly/bytecode view only; never executes code; does not cover cache/microarchitectural channels.
+- Report must state compiler/arch/opt-level; strength-reduction via constant divisor varies by compiler.
+- Triage: flag only when the flagged operation actually handles secrets (keys, nonces, tokens, passwords).
+- Python/JS/Ruby/PHP: bytecode reflects interpreter; anonymous callbacks fall back to source scan.
+- For our stack: review license HMAC/signature compares and TOTP compares for constant-time compare usage; do not claim timing measurement.
+- Used for: Phase 1 license crypto suite design; Phase 3 CC security review.

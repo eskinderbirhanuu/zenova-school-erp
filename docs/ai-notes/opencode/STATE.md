@@ -1,5 +1,10 @@
-Step: 1 setup complete. RULES.md + HANDOFF.md + PROJECT_MAP.md + LICENSE_FLOW.md created. Skills reviewed (max 3). verify.sh baseline recorded. Wait: server identity not yet checked, U may be unreachable on current LAN. Will check in Phase 0 step B.
+# STATE.md — opencode lane
 
-Next: SSH identity discovery (A1 checks) on U and S via safe LAN scan (port 22 /24, users john and p). Then read-only endpoint checks on confirmed CC.
-
-Open problems: Which IP is U (10.152.48.6 unreachable, 192.168.1.6 reachable, 192.168.1.3 = W). Need to verify U=192.168.1.6 by identity output.
+Step: Phase 0 done on W-side: state files, PROJECT_MAP, LICENSE_FLOW, 3 skills reviewed+digested, verify.sh baseline GREEN (selected suites) / full baseline recorded (backend 975p 5f 5s; lic-server 38p; CC 114p 2f — all pre-existing).
+Last command: verify.sh → PASS 8 FAIL 0.
+Next 3 actions:
+1. SSH identity discovery: port-22 scan of W's /24 + old IPs; identify U (john@john + CC containers, /etc/zenova-role) vs S (p@pp + school ERP) by identity output only; write git-ignored .ssh-config.local; record reachable/blocked in STATE.
+2. A1 read-only checks on confirmed CC (login page, /health, headers, unauthenticated endpoint probe).
+3. A2 real license lifecycle on U with throwaway OC-TEST-... records + cleanup.
+BLOCKED: none yet (SSH identity not checked yet).
+Notes: graphify hook dirtied graphify-out/* after commit — not mine, not staged. Untracked control-center/.../license_status.py leftover — not mine, left untouched.
