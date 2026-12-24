@@ -1,10 +1,10 @@
 # STATE.md — opencode lane
 
-Step: Phase 0 done on W-side: state files, PROJECT_MAP, LICENSE_FLOW, 3 skills reviewed+digested, verify.sh baseline GREEN (selected suites) / full baseline recorded (backend 975p 5f 5s; lic-server 38p; CC 114p 2f — all pre-existing).
-Last command: verify.sh → PASS 8 FAIL 0.
+Step: Phase 0 complete; Step B started. U identified & reachable via `ssh -F .ssh-config.local zenova-u` (john@john, zenova-u-* CC+license containers). Next = A1 read-only CC checks.
+Last command: identity check `hostname; whoami; docker ps` on U → john / john / zenova-u-*.
 Next 3 actions:
-1. SSH identity discovery: port-22 scan of W's /24 + old IPs; identify U (john@john + CC containers, /etc/zenova-role) vs S (p@pp + school ERP) by identity output only; write git-ignored .ssh-config.local; record reachable/blocked in STATE.
-2. A1 read-only checks on confirmed CC (login page, /health, headers, unauthenticated endpoint probe).
-3. A2 real license lifecycle on U with throwaway OC-TEST-... records + cleanup.
-BLOCKED: none yet (SSH identity not checked yet).
-Notes: graphify hook dirtied graphify-out/* after commit — not mine, not staged. Untracked control-center/.../license_status.py leftover — not mine, left untouched.
+1. A1 read-only checks on real CC (U): login page by name https://www.control.zenova.test, HTTPS lock, /health, headers (CSP/cookies/HSTS), version info, unauthenticated endpoint probe (only public/health allowed).
+2. Record A1 evidence in TEST_EVIDENCE/ (secret-free), update STATE/CHANGELOG/DECISIONS, commit.
+3. Then A2 real license lifecycle with throwaway OC-TEST-... school on U (create → issue → check masked key → edit/extend → feature toggle → suspend → resume → revoke → audit → cleanup).
+BLOCKED: none. S is OFF (prompt says do not use until user says it is back).
+Notes: graphify hook dirtied graphify-out/* after commit — not mine, not staged. Untracked control-center/backend/app/services/license_status.py leftover — not mine, untouched. `.ssh-config.local` / `.ssh-known_hosts.local` git-ignored; `~/.ssh/known_hosts` not modified.
