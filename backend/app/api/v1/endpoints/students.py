@@ -216,6 +216,7 @@ def generate_student_qr(
     student_id: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_EDIT),
+    _: None = Depends(require_licensed_feature("qr")),
 ):
     student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=True)
     if not student:
@@ -230,6 +231,7 @@ def assign_student_nfc(
     card_uid: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_EDIT),
+    _: None = Depends(require_licensed_feature("nfc")),
 ):
     student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=True)
     if not student:
@@ -258,9 +260,15 @@ def _allowed_import_user_ids(db: Session, user_ids: set[str], school_id: str | N
         User.is_active.is_(True),
         User.is_superuser.is_(False),
     ).all()
+    # Self-registered portal accounts carry role_id only (no user_roles row),
+    # so accept either the primary role_id or a user_roles assignment.
+    from app.models.role import Role
+
+    student_role = db.query(Role).filter(Role.name == "STUDENT").first()
     student_accounts = {
         u.id for u in users
-        if any(getattr(r, "name", None) == "STUDENT" for r in (u.roles or []))
+        if (student_role is not None and u.role_id == student_role.id)
+        or any(getattr(r, "name", None) == "STUDENT" for r in (u.roles or []))
     }
     if not student_accounts:
         return set()

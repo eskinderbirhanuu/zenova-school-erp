@@ -338,8 +338,14 @@ def startup():
     try:
         from app.services.control_center_service import report_to_control_center
 
-        if report_to_control_center(trigger="startup", force=True):
-            logger.info("Reported startup heartbeat to the Control Center")
+        # report_to_control_center needs a DB session to read the school code and
+        # school name; without one the report was skipped as "no school code".
+        _hb_db = SessionLocal()
+        try:
+            if report_to_control_center(db=_hb_db, trigger="startup", force=True):
+                logger.info("Reported startup heartbeat to the Control Center")
+        finally:
+            _hb_db.close()
     except Exception:
         logger.debug("Control Center startup report skipped", exc_info=True)
 

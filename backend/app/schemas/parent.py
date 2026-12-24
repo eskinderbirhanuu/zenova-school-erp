@@ -28,6 +28,8 @@ class ParentUpdate(BaseModel):
     passport_id: str | None = None
     kebele_id: str | None = None
     photo_url: str | None = None
+    # Optional portal account link (admin action): a PARENT-role user of this school.
+    user_id: str | None = None
 
 
 class ParentResponse(BaseModel):
@@ -44,6 +46,7 @@ class ParentResponse(BaseModel):
     kebele_id: str | None
     photo_url: str | None
     school_id: str | None
+    user_id: str | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

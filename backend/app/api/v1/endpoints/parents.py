@@ -115,6 +115,39 @@ def get_parent(
     return result
 
 
+def _assert_linkable_portal_user(db: Session, user_id: str, role_name: str, school_id: str | None, parent_id: str) -> None:
+    """Validate a portal account before linking it to a Parent profile.
+
+    The account must be active, belong to the same school, hold the expected
+    role (by role_id or by a user_roles assignment), and not already be linked
+    to a different parent profile.
+    """
+    from app.models.parent import Parent
+    from app.models.role import Role
+
+    user = db.query(User).filter(
+        User.id == user_id,
+        User.school_id == school_id,
+        User.is_active.is_(True),
+        User.is_superuser.is_(False),
+    ).first()
+    role = db.query(Role).filter(Role.name == role_name).first()
+    has_role = bool(user and role) and (
+        user.role_id == role.id or any(getattr(r, "name", None) == role_name for r in (user.roles or []))
+    )
+    if not has_role:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"user_id is not an active {role_name} account in this school",
+        )
+    linked_elsewhere = db.query(Parent).filter(Parent.user_id == user_id, Parent.id != parent_id).first()
+    if linked_elsewhere:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This account is already linked to another parent profile",
+        )
+
+
 @router.patch("/parents/{parent_id}", response_model=ParentResponse)
 def update_parent(
     parent_id: str,
@@ -122,7 +155,10 @@ def update_parent(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.PARENT_CREATE),
 ):
-    parent = parent_service.update_parent(db, parent_id, data.model_dump(exclude_none=True), current_user.school_id, include_deleted=True)
+    payload = data.model_dump(exclude_none=True)
+    if payload.get("user_id"):
+        _assert_linkable_portal_user(db, payload["user_id"], "PARENT", current_user.school_id, parent_id)
+    parent = parent_service.update_parent(db, parent_id, payload, current_user.school_id, include_deleted=True)
     if not parent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent not found")
     return ParentResponse.model_validate(parent)

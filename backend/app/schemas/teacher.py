@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class TeacherCreate(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=255)
     email: str = Field(..., max_length=255)
-    phone: str = Field(..., max_length=50)
+    phone: str | None = Field(None, max_length=50)
     gender: str | None = Field(None, pattern="^(male|female)$")
     qualification: str | None = None
     department: str | None = None

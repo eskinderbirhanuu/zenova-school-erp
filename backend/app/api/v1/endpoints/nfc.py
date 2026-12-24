@@ -61,6 +61,7 @@ def get_nfc_card(
     uid: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    _: None = Depends(require_licensed_feature("nfc")),
 ):
     nfc = db.query(NFCCard).filter(NFCCard.card_uid == hash_card_uid(uid)).first()
     if not nfc:

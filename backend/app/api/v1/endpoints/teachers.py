@@ -182,17 +182,31 @@ def assign_teacher_section(
     return {"message": "Section assigned", "teacher_id": teacher_id, "section_id": data.section_id}
 
 
+def _find_teacher_profile(db: Session, teacher_id: str, school_id: str | None = None):
+    """Resolve a teacher by profile id OR business code (TCH-...).
+
+    Callers such as the setup wizard pass the value returned as ``id`` by
+    POST /teachers (the profile UUID); other callers use the TCH code.
+    """
+    from sqlalchemy import or_
+
+    from app.models.teacher_profile import TeacherProfile
+
+    q = db.query(TeacherProfile).filter(
+        or_(TeacherProfile.id == teacher_id, TeacherProfile.teacher_id == teacher_id)
+    )
+    if school_id:
+        q = q.filter(TeacherProfile.school_id == school_id)
+    return q.first()
+
+
 @router.post("/teachers/{teacher_id}/generate-qr")
 def generate_teacher_qr(
     teacher_id: str,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.TEACHER_CREATE),
 ):
-    from app.models.teacher_profile import TeacherProfile
-    profile = db.query(TeacherProfile).filter(
-        TeacherProfile.teacher_id == teacher_id,
-        TeacherProfile.school_id == current_user.school_id,
-    ).first()
+    profile = _find_teacher_profile(db, teacher_id, current_user.school_id)
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher not found")
     qr = qr_service.generate_qr(db, "teacher", profile.user_id, current_user.school_id, user_id=current_user.id)
@@ -206,11 +220,7 @@ def assign_teacher_nfc(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.TEACHER_CREATE),
 ):
-    from app.models.teacher_profile import TeacherProfile
-    profile = db.query(TeacherProfile).filter(
-        TeacherProfile.teacher_id == teacher_id,
-        TeacherProfile.school_id == current_user.school_id,
-    ).first()
+    profile = _find_teacher_profile(db, teacher_id, current_user.school_id)
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher not found")
     try:
@@ -227,12 +237,8 @@ def assign_teacher_subjects(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.TEACHER_CREATE),
 ):
-    from app.models.teacher_profile import TeacherProfile
     from app.models.teacher_subject import TeacherSubject
-    profile = db.query(TeacherProfile).filter(
-        TeacherProfile.teacher_id == teacher_id,
-        TeacherProfile.school_id == current_user.school_id,
-    ).first()
+    profile = _find_teacher_profile(db, teacher_id, current_user.school_id)
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher not found")
 
@@ -284,9 +290,8 @@ def get_teacher_subjects(
     current_user: User = Depends(get_current_user),
 ):
     from app.models.subject import Subject
-    from app.models.teacher_profile import TeacherProfile
     from app.models.teacher_subject import TeacherSubject
-    profile = db.query(TeacherProfile).filter(TeacherProfile.teacher_id == teacher_id).first()
+    profile = _find_teacher_profile(db, teacher_id, current_user.school_id)
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher not found")
     results = db.query(Subject).join(TeacherSubject, TeacherSubject.subject_id == Subject.id).filter(

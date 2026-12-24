@@ -405,7 +405,8 @@ def bulk_create_exam_results(db: Session, school_id: str, results_list: list, us
         created.append(r)
         student_ids.add(data.student_id)
     db.flush()
-    log_audit(db, user_id, "BULK_CREATE", "exam_result", ",".join(r.id for r in created[:10]), f"{len(created)} results recorded", school_id=school_id)
+    # audit_logs.record_id is varchar(36): one id only (a joined list overflowed it and 500'd).
+    log_audit(db, user_id, "BULK_CREATE", "exam_result", created[0].id if created else None, f"{len(created)} results recorded", school_id=school_id)
     db.commit()
     for r in created:
         db.refresh(r)

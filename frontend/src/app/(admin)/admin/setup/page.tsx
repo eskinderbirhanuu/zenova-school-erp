@@ -26,7 +26,7 @@ export default function SetupWizardPage() {
   const [classes, setClasses] = useState([{ name: "", code: "" }])
   const [sections, setSections] = useState<{ classIndex: number; name: string; capacity: number }[]>([])
   const [subjects, setSubjects] = useState<{ classIndex: number; name: string; code: string }[]>([])
-  const [teachers, setTeachers] = useState<{ full_name: string; email: string; password: string; subjectIndex: number }[]>([])
+  const [teachers, setTeachers] = useState<{ full_name: string; email: string; phone: string; password: string; subjectIndex: number }[]>([])
 
   const [createdClassIds, setCreatedClassIds] = useState<string[]>([])
   const [createdSubjectIds, setCreatedSubjectIds] = useState<string[]>([])
@@ -73,7 +73,7 @@ export default function SetupWizardPage() {
   }
 
   const addTeacher = () =>
-    setTeachers([...teachers, { full_name: "", email: "", password: "changeme123", subjectIndex: 0 }])
+    setTeachers([...teachers, { full_name: "", email: "", phone: "", password: "changeme123", subjectIndex: 0 }])
   const removeTeacher = (i: number) => {
     if (teachers.length > 1) setTeachers(teachers.filter((_, idx) => idx !== i))
   }
@@ -128,14 +128,15 @@ export default function SetupWizardPage() {
           ids.push(res.data.id)
         }
         setCreatedSubjectIds(ids)
-        setTeachers(ids.length > 0 ? [{ full_name: "", email: "", password: "changeme123", subjectIndex: 0 }] : [])
+        setTeachers(ids.length > 0 ? [{ full_name: "", email: "", phone: "", password: "changeme123", subjectIndex: 0 }] : [])
       } else if (step === 4) {
-        const invalid = teachers.find((t: any) => !t.full_name || !t.email)
-        if (invalid) { setError("Please fill in teacher name and email"); setSaving(false); return }
+        const invalid = teachers.find((t: any) => !t.full_name || !t.email || !t.phone)
+        if (invalid) { setError("Please fill in teacher name, email and phone"); setSaving(false); return }
         for (const t of teachers) {
           const res = await teacherService.create({
             full_name: t.full_name,
             email: t.email,
+            phone: t.phone,
             password: t.password,
           } as any)
           const teacherId = res.data.id
@@ -433,7 +434,7 @@ export default function SetupWizardPage() {
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label htmlFor={`setup-teacher-${i}-name`} className="block text-xs text-gray-500 mb-1">Full Name</label>
                         <input
@@ -453,6 +454,17 @@ export default function SetupWizardPage() {
                           value={t.email}
                           onChange={(e) => updateTeacher(i, "email", e.target.value)}
                           placeholder="john@school.com"
+                          className="w-full px-3 py-2 border rounded-lg text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor={`setup-teacher-${i}-phone`} className="block text-xs text-gray-500 mb-1">Phone</label>
+                        <input
+                          id={`setup-teacher-${i}-phone`}
+                          type="tel"
+                          value={t.phone}
+                          onChange={(e) => updateTeacher(i, "phone", e.target.value)}
+                          placeholder="+251911234567"
                           className="w-full px-3 py-2 border rounded-lg text-sm"
                         />
                       </div>
