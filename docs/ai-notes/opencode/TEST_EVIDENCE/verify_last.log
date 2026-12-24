@@ -1,0 +1,88 @@
+All checks passed!
+--- lic-tests ---
+184 passed, 2 warnings in 56.77s
+C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 39%]
+........................................................................ [ 78%]
+........................................                                 [100%]
+============================== warnings summary ===============================
+app\config.py:264
+  C:\Users\john\Pictures\zenova-opencode\backend\app\config.py:264: RuntimeWarning: SECRET_KEY is weak or too short. Generate a strong key for production with: python -c "import secrets; print(secrets.token_urlsafe(48))"
+    warnings.warn(
+
+..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+184 passed, 2 warnings in 56.77s
+
+--- lic-server ---
+38 passed, 7 warnings in 13.54s
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:1153: DeprecationWarning: 'asyncio.get_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    return asyncio.get_event_loop_policy()
+
+tests/test_license_lifecycle.py::test_suspend_rejects_then_renew_revives
+  C:\Users\john\Pictures\zenova-opencode\license-server\tests\test_license_lifecycle.py:93: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+
+tests/test_license_lifecycle.py::test_revoke_is_permanent
+  C:\Users\john\Pictures\zenova-opencode\license-server\tests\test_license_lifecycle.py:116: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+
+tests/test_license_lifecycle.py::test_expired_license_then_renew
+  C:\Users\john\Pictures\zenova-opencode\license-server\tests\test_license_lifecycle.py:128: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    past = (datetime.utcnow() - timedelta(days=1)).isoformat()
+
+tests/test_license_lifecycle.py::test_expired_license_then_renew
+  C:\Users\john\Pictures\zenova-opencode\license-server\tests\test_license_lifecycle.py:137: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+
+tests/test_license_lifecycle.py::test_state_changes_require_admin
+  C:\Users\john\Pictures\zenova-opencode\license-server\tests\test_license_lifecycle.py:167: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+38 passed, 7 warnings in 13.54s
+
+--- cc-tests ---
+57 passed, 2 warnings in 24.01s
+C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.........................................................                [100%]
+============================== warnings summary ===============================
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_license_features.py::test_standard_plan_is_base_plus_qr_without_nfc_or_id_card
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:1153: DeprecationWarning: 'asyncio.get_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    return asyncio.get_event_loop_policy()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+57 passed, 2 warnings in 24.01s
+
+--- cc-audit ---
+10 passed, 2 warnings in 3.69s
+C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..........                                                               [100%]
+============================== warnings summary ===============================
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_audit_and_lifecycle.py::test_school_create_is_audited
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:1153: DeprecationWarning: 'asyncio.get_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    return asyncio.get_event_loop_policy()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 2 warnings in 3.69s
+

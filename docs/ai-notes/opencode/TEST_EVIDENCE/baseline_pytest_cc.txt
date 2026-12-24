@@ -1,0 +1,33 @@
+C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.......F................................................................ [ 62%]
+.........F..................................                             [100%]
+============================== warnings summary ===============================
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_admin_bootstrap_mfa.py::TestBootstrapHelper::test_bootstrap_creates_first_admin_and_refuses_second
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:1153: DeprecationWarning: 'asyncio.get_event_loop_policy' is deprecated and slated for removal in Python 3.16
+    return asyncio.get_event_loop_policy()
+
+tests/test_public_school_heartbeat.py::TestPublicSchoolHeartbeat::test_known_school_is_recorded
+tests/test_public_school_heartbeat.py::TestPublicSchoolHeartbeat::test_suspended_licence_is_reported_to_the_school
+tests/test_public_school_heartbeat.py::TestPublicSchoolHeartbeat::test_expired_licence_is_reported_as_expired
+tests/test_public_school_heartbeat.py::TestResolveCarriesLicenceState::test_active_licence_is_not_locked
+tests/test_public_school_heartbeat.py::TestResolveCarriesLicenceState::test_revoked_licence_locks_the_school
+tests/test_public_school_heartbeat.py::TestResolveCarriesLicenceState::test_expired_licence_locks_the_school
+  C:\Users\john\Pictures\zenova-opencode\control-center\backend\tests\test_public_school_heartbeat.py:56: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    expires_at=datetime.utcnow() + timedelta(days=expires_in_days),
+
+tests/test_public_school_heartbeat.py::TestPublicSchoolHeartbeat::test_identifiers_are_required
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\anyio\_backends\_asyncio.py:1029: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    result = context.run(func, *args)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_admin_bootstrap_mfa.py::TestFirstLoginFlow::test_full_flow_bootstrap_to_dashboard
+FAILED tests/test_public_school_heartbeat.py::TestPublicSchoolHeartbeat::test_known_school_is_recorded
+2 failed, 114 passed, 9 warnings in 108.50s (0:01:48)
