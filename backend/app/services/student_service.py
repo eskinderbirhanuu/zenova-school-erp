@@ -316,6 +316,31 @@ def bulk_create_students(
             continue
         prepared.append((idx, clean))
 
+    # Duplicate student_id: inside this batch and against existing rows (soft-
+    # deleted rows still hold the unique index). Report per row; a raw unique
+    # violation would roll back the whole batch.
+    if prepared:
+        wanted = {clean.get("student_id") for _i, clean in prepared if clean.get("student_id")}
+        existing_ids: set[str] = set()
+        if wanted:
+            q = db.query(Student.student_id).filter(Student.student_id.in_(wanted))
+            try:
+                q = q.execution_options(include_deleted=True)
+            except Exception:
+                pass
+            existing_ids = {row[0] for row in q.all() if row and row[0]}
+        seen_ids: set[str] = set()
+        deduped: list[tuple[int, dict]] = []
+        for idx, clean in prepared:
+            sid = clean.get("student_id")
+            if sid:
+                if sid in seen_ids or sid in existing_ids:
+                    errors.append(f"Row {idx}: duplicate student_id '{sid}'")
+                    continue
+                seen_ids.add(sid)
+            deduped.append((idx, clean))
+        prepared = deduped
+
     if prepared:
         try:
             for _idx, clean in prepared:

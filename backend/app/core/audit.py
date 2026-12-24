@@ -43,6 +43,11 @@ def log_audit(
     school_id: str | None = None,
 ):
     """Add an audit row to the current session. Does NOT commit — caller owns the transaction."""
+    # audit_logs.record_id is varchar(36). Composite keys such as
+    # "<parent_id>_<student_id>" are 73 chars and made the write fail with a
+    # DataError, so the audit row must never overflow the column.
+    if record_id is not None and len(str(record_id)) > 36:
+        record_id = str(record_id)[:36]
     audit = AuditLog(
         school_id=school_id,
         table_name=table_name,

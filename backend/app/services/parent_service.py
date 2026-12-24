@@ -130,7 +130,7 @@ def link_parent_to_student(
         db=db,
         user_id=user_id or "system",
         table_name="parent_student_links",
-        record_id=f"{parent_id}_{student_id}",
+        record_id=parent_id,
         action="PARENT_LINKED",
         new_data={"parent_id": parent_id, "student_id": student_id},
         school_id=school_id,
@@ -156,7 +156,7 @@ def unlink_parent_from_student(db: Session, parent_id: str, student_id: str, sch
         db=db,
         user_id=user_id or "system",
         table_name="parent_student_links",
-        record_id=f"{parent_id}_{student_id}",
+        record_id=parent_id,
         action="PARENT_UNLINKED",
         school_id=school_id,
     )
