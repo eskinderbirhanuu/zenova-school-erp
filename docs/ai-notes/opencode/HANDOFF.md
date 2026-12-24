@@ -7,21 +7,25 @@
 - Untracked leftover NOT mine, untouched: control-center/backend/app/services/license_status.py
 
 ## Done
-- Phase 0 partial: RULES.md, STATE.md, DECISIONS.md, CHANGELOG.md (this folder), PROJECT_MAP.md, LICENSE_FLOW.md written.
-- License code read with targeted greps + line ranges (license-server, backend/app/licensing, backend/app/services/license_crypto.py, control-center endpoints licenses.py / partners.py / monitoring.py / auth.py / customers.py).
+- Phase 0: state files (RULES/STATE/DECISIONS/HANDOFF/CHANGELOG/SKILLS_LOG), PROJECT_MAP.md, LICENSE_FLOW.md, 3 reviewed skills (trailofbits/skills @ c8b88217) + digests, scripts/opencode/verify.sh + baseline (GREEN 8/0; full baseline pre-existing failures recorded in TEST_EVIDENCE/baseline_summary.md).
+- U identity confirmed via `ssh -F .ssh-config.local zenova-u` (john@john; containers zenova-u-cc-backend, zenova-u-license, zenova-u-cc-frontend, zenova-u-caddy, zenova-u-cc-db, zenova-u-dnsmasq). Alias + pinned host key in git-ignored `.ssh-config.local` / `.ssh-known_hosts.local`; `~/.ssh/known_hosts` untouched.
+- A1 read-only checks on real CC (U): 14/14 PASS; evidence in docs/ai-notes/opencode/TEST_EVIDENCE/a1/. Findings F-A1-1..5 in A1_REPORT.md.
 
 ## In progress
-- verify.sh baseline (lint, unit tests, alembic heads, secret scan, license suite) — next step.
+- A2 real license lifecycle on U with throwaway `OC-TEST-...` school — needs authenticated CC admin access (find if documented test login exists; else BLOCKED with exact ask for user).
 
 ## Next 5 steps
-1. Write scripts/opencode/verify.sh; run once on W; record baseline failures in CHANGELOG + TEST_EVIDENCE/.
-2. Commit phase 0 docs + script.
-3. SSH identity discovery (A0): safe LAN scan port 22 on W's /24, users john/p once each, identify by hostname/whoami/zenova-role; record reachable identity in .ssh-config.local (git-ignored).
-4. A1 read-only checks on confirmed CC (health, headers, unauthenticated endpoint probe).
-5. A2 real license lifecycle on confirmed CC with throwaway OC-TEST-... records; clean up afterwards.
+1. Check docs for a documented CC test login / bootstrap path; otherwise BLOCKED (need admin email+password or bootstrap) and continue A3.
+2. A2 on U (throwaway school OC-TEST-<date>-1) when login available: create school, issue license (QR yes, NFC no), masked key check, edit/extend, feature toggle, suspend/resume/revoke, audit entries, PATCH propagation; clean up via API.
+3. A3: commit pytest license crypto suite with throwaway key pair (tamper list per prompt), fix real bugs minimally.
+4. A4 binding tests (one key = one school = one fingerprint; concurrent activation; replay; brute-force rate limit/audit) on own stack.
+5. A5 heartbeat tests (duplicate/out-of-order/partial/slow/timeouts/DNS/TLS, offline grace, failover, verify response contains school name+school code).
 
 ## Traps
-- W = 192.168.1.3 today; 10.152.48.6 unreachable; 192.168.1.6 reachable. IPs are NOT identities — always re-verify.
-- backend/app/licensing/private_key.py must never be READ for value — existence/permissions only.
-- One alembic head before and after any migration I add; do not run migrations on anything but my own zenova-oc stack.
-- Do not read whole license_crypto.py (45 KB) — always line ranges.
+- IPs are not identities. Re-check identity at every SSH session (`hostname; whoami; docker ps`). W's LAN is 192.168.1.0/24; U is at 192.168.1.2 via alias only (never hardcode IPs in tracked files).
+- W DNS does not resolve CC names; use curl `--resolve` with hostname + `--cacert deploy/certs/zenova-local-root.crt --ssl-no-revoke` (Schannel cannot check revocation of local CA).
+- CC `/login` is 404; login screen is rendered client-side at `/` (title "ZENOVA Directorate").
+- CC login rate limit 5/300s per IP; do not burn attempts.
+- Never read `.env*`, private keys, or `~/.ssh` key files. `.ssh-config.local` is git-ignored.
+- verify.sh full-suite baseline pre-existing failures: backend 5 failed/975 passed, CC 2 failed/114 passed; license-server 38 passed. `test_audit_and_lifecycle.py` fails only when run after other CC license tests (run standalone as `cc-audit` in verify.sh).
+- graphify hook dirties graphify-out/* after commit — never stage it.
