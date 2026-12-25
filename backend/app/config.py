@@ -106,6 +106,12 @@ class Settings(BaseSettings):
                 raise ValueError("SECRET_KEY must be at least 32 characters")
             if self.cookie_secure is False:
                 self.cookie_secure = True
+            # SECURITY (F-07): production must not run on the built-in default DB password.
+            if "zenova_pass" in self.database_url:
+                raise ValueError(
+                    "DATABASE_URL uses the built-in default password; set DATABASE_URL with a unique "
+                    "database password in production"
+                )
         else:
             if self.secret_key in KNOWN_WEAK_KEYS or len(self.secret_key) < 32:
                 import warnings

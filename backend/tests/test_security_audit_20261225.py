@@ -236,3 +236,25 @@ class TestRestoreIdentifierAllowlist:
         out = _restore_json_into_engine(payload, eng)
         assert "schools" in out.get("_skipped", {})
         eng.dispose()
+
+
+class TestProductionRefusesDefaultDbPassword:
+    """F-07 (high): the built-in DATABASE_URL default contains a known password.
+    Production must refuse to start with it. Development behaviour is unchanged."""
+
+    def _settings(self, **kw):
+        from app.config import Settings
+        base = dict(environment="production", secret_key="k" * 48, cookie_secure=True,
+                    database_url="postgresql://zenova_user:zenova_pass@db:5432/zenova_db")
+        base.update(kw)
+        return Settings(_env_file=None, **base)
+
+    def test_production_with_default_password_refuses_to_start(self):
+        with pytest.raises(ValueError, match="default password"):
+            self._settings().validate()
+
+    def test_production_with_unique_password_is_accepted(self):
+        self._settings(database_url="postgresql://zenova_user:Xq9-unique@db:5432/zenova_db").validate()
+
+    def test_development_with_default_password_still_allowed(self):
+        self._settings(environment="development", secret_key="x" * 48).validate()
