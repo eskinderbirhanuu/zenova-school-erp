@@ -95,6 +95,16 @@ services:
       - server-data:/data
       - uploads:/app/uploads
       - ./ssl/fullchain.pem:/etc/zenova/authority-chain.pem:ro
+      # Hardware binding (G-1): the licence's docker-environment fingerprint is
+      # built from /etc/machine-id. Without this mount the container has no
+      # machine-id, every deployment of this image computed the SAME constant
+      # fingerprint (sha256("no-machine-id")) and a licence key accepted on one
+      # server was also accepted on any other server running the same image.
+      # The host's machine-id is stable across reboots and unique per machine.
+      # Rollout note: applying this to an ALREADY-ACTIVATED server changes its
+      # fingerprint once — the school then enters the device-review flow and a
+      # Super Admin approves the rebind (by design, fail-closed).
+      - /etc/machine-id:/etc/machine-id:ro
     depends_on:
       db:
         condition: service_healthy

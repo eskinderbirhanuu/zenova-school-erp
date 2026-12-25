@@ -78,6 +78,10 @@ services:
     command: -c "uvicorn app.main:app --host 0.0.0.0 --port 8000"
     volumes:
       - server-data:/data
+      # Hardware binding (G-1): see school-erp/docker-compose.yml. The host's
+      # machine-id makes the docker-environment licence fingerprint unique per
+      # machine instead of constant for every deployment of the image.
+      - /etc/machine-id:/etc/machine-id:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/live"]
       interval: 30s
