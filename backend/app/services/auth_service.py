@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import secrets
 from jose import jwt, JWTError
+from jose.exceptions import JOSEError
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.core.security import verify_password, get_password_hash, validate_password_strength
@@ -93,17 +94,23 @@ def create_refresh_token(data: dict) -> str:
 
 
 def decode_token(token: str) -> dict | None:
-    """Try RS256 first, fall back to HS256 for backward compatibility."""
+    """Try RS256 first, fall back to HS256 for backward compatibility.
+
+    SECURITY (A-09): the RS256 branch no longer accepts HS256, so the public PEM cannot
+    be used as an HMAC secret (key confusion). Catch JOSEError, the base class of both
+    JWTError and JWKError. python-jose raises JWKError for some bad inputs, and that
+    escaped as a 500 before.
+    """
     if settings.jwt_public_key:
         try:
-            payload = jwt.decode(token, settings.jwt_public_key, algorithms=["RS256", "HS256"])
+            payload = jwt.decode(token, settings.jwt_public_key, algorithms=["RS256"])
             return payload
-        except JWTError:
+        except JOSEError:
             pass
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
         return payload
-    except JWTError:
+    except JOSEError:
         return None
 
 
