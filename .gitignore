@@ -108,3 +108,6 @@ deploy/.license-e2e-key
 
 # local two-machine test environment (never commit)
 .env.local-test
+
+# Local SSH config (machine addresses) — never tracked
+.ssh-config.local

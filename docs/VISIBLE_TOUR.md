@@ -1,117 +1,54 @@
-# ZENOVA Round 3 — Visible Tour on W (Windows workstation)
+# Visible tour on W — scripts/prove-it (2026-12-25)
 
-The visible tour is a headed Playwright run on the real Windows PC (W) against the
-real Control Center (U) and the real school server (S), through the public names
-(`https://www.control.zenova.test`, `https://www.highschool2.zenova.test`).
-It uses the **system Chrome** (`channel: "chrome"`) and the **system certificate
-store** — there is no `ignoreHTTPSErrors` in the tour script. If W does not trust
-the local root CA, the run fails with a certificate error on purpose: that is a
-finding, not something the script hides.
+Headed system Chrome on W (Windows PC), slow motion, one blue "Step …" banner per page,
+screenshot + video per page, and a `results.json` + `index.html` per phase.
+No `ignoreHTTPSErrors`: the tour passes a **scoped** certificate pin list
+(`--ignore-certificate-errors-spki-list`, SPKI of the ZENOVA local root CA and of the
+throwaway self-signed leaf) and a **name → IP map** (`--host-resolver-rules`) as Chrome
+command-line flags for the tour window only. W's hosts file, DNS and certificate store
+are not touched by the agent (see `docs/OPEN_THESE_LINKS.md` §4 for the user script).
 
-Script: `e2e/visible-tour/visible-tour.mjs` (committed).
+Scripts (committed):
 
-## 1. What you (the user) must do on W once
+| File | What it does |
+|---|---|
+| `scripts/prove-it/prove-it.mjs` | Headed browser tour. Phases: `bootstrap` (Control Center first login → forced password change → MFA setup → recovery codes → dashboard → schools → create school via UI → licences → licence detail → audit → monitoring → alias redirect → mobile viewport), `activate` (fresh school server installer → licence verify → admin creation → "School Server Activated!" → admin login → dashboard/students/school/settings → Control Center shows heartbeat), `roles` (log in through the UI as ADMIN, REGISTRAR, TEACHER, FINANCE (TOTP code in the MFA form), DIRECTOR, PARENT, STUDENT and open two pages each), `final` (leaves the Control Center and school tabs open for the user), `cc-pages`. |
+| `scripts/prove-it/license-matrix.mjs` | API-level licence tests against the real U + real S throwaway stack. `setup-roles` creates synthetic accounts (incl. FINANCE MFA bootstrap); `matrix` runs the 39-check licence matrix; `post` re-checks the view-only state after revoke. |
+| `scripts/prove-it/open-tabs.ps1` | Opens the Control Center and school tabs in the user's normal browser (leaves them open; types no password). |
+| `scripts/prove-it/setup-w-names-and-ca.ps1` | User-run, Administrator: idempotent hosts entries for the `.test` names + imports the public root CA + flushes DNS cache. Does not store secrets. |
 
-### 1.1 Make W resolve the `.test` names
-
-Option A — hosts file (one command, Administrator PowerShell, from the repo root):
-
-```powershell
-.\scripts\names\add-hosts-windows.ps1 -CcIp 192.168.1.2 -SchoolIp 192.168.1.6
-```
-
-The script backs up the hosts file first and adds:
-
-| Name | IP |
-|------|----|
-| `www.control.zenova.test`, `control.zenova.test` | `192.168.1.2` (U) |
-| `www.highschool1.zenova.test`, `highschool1.zenova.test` | `192.168.1.6` (S) |
-| `www.highschool2.zenova.test`, `highschool2.zenova.test` | `192.168.1.6` (S) |
-
-Option B — router/PC DNS: set the DNS server of W's Wi-Fi adapter (or the router
-DHCP DNS) to `192.168.1.2` (U's dnsmasq), which answers the same names for every
-device on the LAN. Reserve `192.168.1.2` for U and `192.168.1.6` for S in the
-router DHCP table first.
-
-Check: `Resolve-DnsName www.control.zenova.test` → `192.168.1.2`,
-`Resolve-DnsName www.highschool2.zenova.test` → `192.168.1.6`.
-
-### 1.2 Trust the local root certificate on W
-
-Administrator PowerShell, from the repo root:
+## Run
 
 ```powershell
-Import-Certificate -FilePath .\deploy\certs\zenova-local-root.crt -CertStoreLocation Cert:\CurrentUser\Root
+node scripts\prove-it\license-matrix.mjs setup-roles
+node scripts\prove-it\license-matrix.mjs matrix
+node scripts\prove-it\license-matrix.mjs post
+node scripts\prove-it\prove-it.mjs bootstrap
+node scripts\prove-it\prove-it.mjs activate
+node scripts\prove-it\prove-it.mjs roles
+node scripts\prove-it\prove-it.mjs final --keep-open
 ```
 
-Close and reopen Chrome. Check: `https://www.control.zenova.test` and
-`https://www.highschool2.zenova.test` open with a padlock and no warning.
+Untracked configuration lives in `tmp/prove-it/` (git-ignored): `config.json` (URLs, file
+names), `cc_admin_creds.json`, `pi-test.json`, `pi_role_creds.json`. Never commit them.
 
-### 1.3 Create the tour's own fresh school (the story needs a NEW school)
+## What the tour checks on every page
 
-Before the run, create a new school in the Control Center UI (e.g.
-`Tour School 2026-12-24`, code `TOUR-001`, plan QR yes / NFC no / ID card yes),
-add its name to U's dnsmasq (`scripts/render-dnsmasq.sh` + `names.env`), copy the
-licence key shown once into `tmp/tour_license.txt` (git-ignored), and add the
-names to W's hosts file (or router DNS).
+HTTP status, browser console errors (benign ones filtered: `favicon.ico` 404, the
+pre-login `/api/v1/auth/me` 401), the certificate lock, the `control.zenova.test` →
+`www` redirect, and a 390 px mobile viewport on the Control Center dashboard.
+Screenshots mask licence keys (`ZNV-…`), the MFA setup secret and recovery codes in the
+DOM before capture — the product itself does not mask keys (finding F-BROKEN-1).
 
-## 2. Configuration (untracked, never committed)
+## Honest status of the 2026-12-25 run
 
-Create `tmp/visible-tour.env.json` (git-ignored):
+| Phase | Result | Evidence |
+|---|---|---|
+| `bootstrap` | 14/16 — the 2 fails are recorded findings: licence keys are shown unmasked in the UI; the licence detail does not show the entitlement feature set | `tmp/prove-it/2026-12-25/bootstrap/` |
+| `activate` | 8/9 — the 1 fail is a transient Next.js prefetch console error (`Failed to fetch RSC payload … Falling back to browser navigation`) | `tmp/prove-it/2026-12-25/activate/` |
+| `matrix` + `post` | 34/39 and 4/6 — see `docs/PROVE_IT_REPORT.md` for which rows are real findings and which are test-script expectation errors | `tmp/prove-it/2026-12-25/matrix/` |
+| `roles` | See `docs/PROVE_IT_REPORT.md` §2 | `tmp/prove-it/2026-12-25/roles/` |
 
-```json
-{
-  "date": "2026-12-24",
-  "cc_url": "https://www.control.zenova.test",
-  "school_url": "https://www.tour-school.zenova.test",
-  "school_code": "TOUR-001",
-  "license_key_file": "tmp/tour_license.txt",
-  "cc_admin": { "email": "admin@zenova.app", "password": "<CC admin password>", "totp_secret": "<BASE32 secret>" },
-  "school_admin": { "email": "admin@tour.zenova.app", "password": "<chosen at activation>" },
-  "teacher": { "email": "teacher@tour.zenova.app", "password": "<chosen>" }
-}
-```
-
-`tmp/u_now.txt` must contain U's Unix time in seconds (`ssh john@192.168.1.2 date +%s > tmp/u_now.txt`),
-because the W clock may differ and the MFA code must match U's clock.
-
-## 3. Run
-
-From the repo root on W (normal PowerShell, a desktop session):
-
-```powershell
-node e2e/visible-tour/visible-tour.mjs
-```
-
-## 4. What the run does
-
-| Step | Story item | Evidence |
-|------|-----------|----------|
-| a | Open the Control Center, log in with MFA, show the schools list | `a-cc-schools.png` |
-| b | School record and licence (key never shown unmasked in evidence) | `b-cc-school-list.png` |
-| c | Open the new school: not activated, empty → activate with the real key (wrong key is covered in the B2 rehearsal, `tmp/round3-evidence/2026-12-22/school/`) | `c-school-fresh.png`, `c-school-activated.png` |
-| d | Back in the Control Center: heartbeat visible | `d-cc-heartbeat.png` |
-| e | Setup wizard: academic year → grades → sections → subjects → first teacher → complete | `e-wizard-complete.png` |
-| f | Admin dashboard with real school data | `f-dashboard.png` |
-| g | Fees page (invoice → payment → receipt is exercised end to end in B2.5 evidence `b2c-results.json`) | `g-fees.png` |
-| h | Suspend from the Control Center, school shows the block message, resume | operator click + `h-cc-suspend.png` (machine check: B3 matrix row 6/7) |
-| i | Enable NFC in the licence from the Control Center, school picks it up after heartbeat | operator click + `i-cc-features.png` (machine check: B3 matrix row 5) |
-| j | Mobile app flow on W (Expo web export, and phone checklist) | see `docs/MOBILE_APP_TEST_PLAN.md` |
-
-Each step shows a blue banner at the top of the page, takes a screenshot and
-asserts a real condition (page text, URL). Results go to
-`tmp/round3-evidence/<date>/visible-tour/results.json` and `index.html`; the
-video is in `video/`. The browser stays open at the end with the Control Center
-and the school in two tabs.
-
-## 5. Honest status
-
-- The script was **not run on W with the system trust store** in this round:
-  W's hosts file and certificate store are changed by the user (sections 1.1,
-  1.2), and a display session on W was not available to the agent.
-- The same flows were rehearsed headless (debug TLS with
-  `ignoreHTTPSErrors` and `--host-resolver-rules`) against the real U and S;
-  those results are in `tmp/round3-evidence/2026-12-22/` and are reported in
-  `docs/ROUND3_REPORT.md`.
-- Steps h, i and j need an operator action in the Control Center UI / on the
-  phone; the machine-checked equivalents are in the B3 matrix and Part D.
+The old Round 3 visible-tour script (`e2e/visible-tour/visible-tour.mjs`) is not used by
+this run; it needed `ignoreHTTPSErrors` and manual operator steps, and W's names/CA were
+never set up. This document replaces its description for the 2026-12-25 PROVE IT run.

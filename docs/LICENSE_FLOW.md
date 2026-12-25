@@ -108,3 +108,65 @@ Truth taken from the code on branch `feature/two-machine-license-test`
   licence server env). Verified: rebuilt `zenova/backend:1.0.0` has no `/app/keys`.
 - Control Center admin API requires Bearer login; production enforces strong
   `SECRET_KEY`, admin password and licence-server admin password.
+
+
+---
+
+## 6. Verified on the real pair on 2026-12-25 (PROVE IT)
+
+Real U (Control Center + licence server) and real S (throwaway school `PI-TEST-2026-12-25`,
+code `PI-20261225`, separate compose project `zenova-pi-test`, ports 8081/8444). Every line
+below comes from the run recorded in `docs/PROVE_IT_REPORT.md` and
+`tmp/prove-it/2026-12-25/matrix/results-*.md`.
+
+**Holds**
+- Issue: `standard` plan licence created through the Control Center, key format `ZNV-M-…`.
+  Features `{id_card:false, import:true, nfc:false, qr:true}`.
+- Activate on a fresh school through the browser: real key accepted, wrong/other-school/tampered
+  key refused; admin created; "School Server Activated!"; heartbeat visible in the Control Center.
+- Heartbeat: school → `POST {CC}/api/v1/public/schools/heartbeat`; the Control Center stores
+  `customers.last_seen_at` + a `heartbeats` row; the school applies the `control` block.
+- Feature gate: NFC refused with 403 `"Your licence plan does not include nfc. Contact ZENOVA to
+  upgrade."`. After enabling NFC in the Control Center, the next heartbeat delivered
+  `restrict_nfc=false` and the NFC endpoint stopped answering 403. Turning NFC off again brought
+  the 403 back after the next heartbeat.
+- Suspend → heartbeat `control.suspend=true` + message `"License suspended — contact ZENOVA"`;
+  school `validate_license_at_startup` → `valid=false`, message `"License suspended — contact ZENOVA"`.
+  Resume → `valid=true`. Data kept (student count unchanged).
+- Renew → Control Center expiry `2028-06-30T23:59:59`; school `valid=true` again.
+- Expiry → after `valid_until` passed: heartbeat message `"License expired — contact ZENOVA"`,
+  school `valid=false`; renewing to a future date restored `valid=true`.
+- Revoke → `valid=false`, `"License revoked — contact ZENOVA"`; `/licenses/validate-public` for the
+  revoked key → `valid=false` `"License is deactivated"`; licence server `reactivate` refuses a
+  revoked key (`"License has been revoked and cannot be reactivated"`).
+- Wrong key → `"License key not found"`; other school's code → `"License does not belong to this
+  school"`; tampered key → `"License key not found"`; different machine fingerprint →
+  `"Hardware fingerprint mismatch"`.
+- School backend logs (41 710 bytes) did not contain the licence key or the admin password.
+
+**Corrections / findings from the run (NOT fixed in product code)**
+- **No general view-only lock.** Suspend / revoke / expiry only stops feature-gated endpoints
+  (`nfc`, `qr`, `import`, `id_card` — `require_licensed_feature`). After revoke, `POST /api/v1/students`
+  still returned **201** and created a student. The earlier wording "the school goes view-only" is
+  therefore too broad: only the gated features are locked. (The off-campus "view only mode" in
+  `get_current_user` is a separate, network-based rule.)
+- `GET /api/v1/licenses/status/current` returns the school's **raw licence key** in its `key`
+  field to any authenticated user, and it reports the local row (`status: active`, `is_expired:
+  false`) even after the authority revoked the licence — live validity comes from
+  `validate_license_at_startup` / heartbeat, not from this endpoint's status fields.
+- Control Center audit log detail for `school.create_with_license` contains the licence key
+  (`… license_key=ZNV-…`), visible through `GET /api/v1/licenses/audit`.
+- Control Center login is rate-limited per IP (observed `429 Rate limit exceeded. Try again in
+  300s.` after several role logins in a row).
+- Renewal updates the authority and Control Center; the school's local `licenses` row kept its
+  original `valid_until` (validity itself follows the authority).
+- `install.sh` writes `ssl/fullchain.pem` mode 600, so the non-root backend container cannot read
+  the appended ZENOVA root CA; the test stack needed `chmod 644` on `ssl/fullchain.pem`.
+- The school heartbeat also posts to a legacy `POST {CC}/api/v1/heartbeat` which answers 404
+  ("Circuit breaker 'heartbeat' call failed … 404") — log noise only; the real heartbeat works.
+
+**Not verified live**
+- Offline grace when the Control Center and licence server are unreachable: the code path exists
+  (`license_crypto.py`, `ENVIRONMENT_GRACE_DAYS`: bare metal `OFFLINE_GRACE_DAYS`, VM 30, Docker 15,
+  unknown 7 days) but was not exercised on a valid licence in this run (the throwaway licence was
+  revoked at the end of the matrix and revocation is permanent).
