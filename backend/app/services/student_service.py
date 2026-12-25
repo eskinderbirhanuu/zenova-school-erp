@@ -244,6 +244,7 @@ def bulk_create_students(
     registered_by: str | None = None,
     branch_id: str | None = None,
     create_qr: bool = True,
+    dry_run: bool = False,
 ) -> dict:
     """Bulk student import (Excel/CSV/JSON rows) with per-row isolation.
 
@@ -271,6 +272,7 @@ def bulk_create_students(
     from app.models.branch import Branch
 
     created = []
+    would_create = 0
     errors: list[str] = []
     error_details: list[dict] = []
     valid_columns = {
@@ -364,6 +366,13 @@ def bulk_create_students(
                 _fail(idx, f"student_id '{provided_id}' is already registered", data)
                 continue
 
+        if dry_run:
+            # Validation-only pass: every check above already ran; skip the
+            # savepoint insert/audit/QR entirely and report what WOULD happen.
+            seen_ids.add(provided_id)
+            would_create += 1
+            continue
+
         try:
             nested = db.begin_nested()
             with nested:
@@ -406,6 +415,15 @@ def bulk_create_students(
                 "last_name": clean.get("last_name"),
                 "error": str(exc)[:200],
             })
+
+    if dry_run:
+        return {
+            "created": [],
+            "errors": errors,
+            "error_details": error_details,
+            "dry_run": True,
+            "would_create": would_create,
+        }
 
     if created:
         db.commit()

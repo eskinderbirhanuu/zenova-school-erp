@@ -180,6 +180,26 @@ class TestNormalization:
         assert s.gender == "male"
 
 
+class TestDryRunImport:
+    def test_dry_run_creates_nothing(self, real_db):
+        rows = [_row(i) for i in range(1, 6)]
+        result = student_service.bulk_create_students(real_db, rows, id_school_id="sch-1", dry_run=True)
+        assert result["dry_run"] is True
+        assert result["would_create"] == 5
+        assert result["created"] == []
+        assert real_db.query(Student).count() == 0
+        assert real_db.query(AuditLog).count() == 0
+
+    def test_dry_run_reports_errors_but_imports_nothing(self, real_db):
+        student_service.bulk_create_students(real_db, [_row(1)], id_school_id="sch-1")
+        rows = [_row(2), {"first_name": "Bad", "last_name": "Row", "gender": "male", "grade_id": "nope"}]
+        result = student_service.bulk_create_students(real_db, rows, id_school_id="sch-1", dry_run=True)
+        assert result["would_create"] == 1
+        assert len(result["errors"]) == 1
+        assert "grade_id" in result["errors"][0]
+        assert real_db.query(Student).count() == 1  # only the earlier real import
+
+
 class TestExcelCellParsing:
     def test_float_phone_artifact_removed(self):
         assert _cell_to_str(251911000000.0) == "251911000000"

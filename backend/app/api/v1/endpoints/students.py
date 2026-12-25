@@ -288,6 +288,7 @@ def assign_student_nfc(
 @router.post("/students/bulk-import", status_code=status.HTTP_201_CREATED)
 def bulk_import_students(
     data: list[dict],
+    dry_run: bool = False,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
@@ -304,10 +305,22 @@ def bulk_import_students(
         id_school_id=forced_school_id,
         registered_by=current_user.id,
         branch_id=current_user.branch_id,
+        dry_run=dry_run,
     )
     created = result["created"]
     errors = result["errors"]
     failed = len(errors)
+    if result.get("dry_run"):
+        return {
+            "message": f"Validation complete: {result.get('would_create', 0)} row(s) would import, {failed} row(s) failed",
+            "count": 0,
+            "imported": 0,
+            "would_create": result.get("would_create", 0),
+            "failed": failed,
+            "errors": errors,
+            "error_details": result.get("error_details", []),
+            "dry_run": True,
+        }
     message = f"{len(created)} students imported"
     if errors:
         message += f", {failed} row(s) failed"
@@ -344,6 +357,7 @@ def students_import_template(
 @router.post("/students/import-excel", status_code=status.HTTP_201_CREATED)
 def import_students_excel(
     file: UploadFile = File(...),
+    dry_run: bool = False,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
@@ -359,10 +373,22 @@ def import_students_excel(
         id_school_id=forced_school_id,
         registered_by=current_user.id,
         branch_id=current_user.branch_id,
+        dry_run=dry_run,
     )
     created = result["created"]
     errors = result["errors"]
     failed = len(errors)
+    if result.get("dry_run"):
+        return {
+            "message": f"Validation complete: {result.get('would_create', 0)} row(s) would import, {failed} row(s) failed",
+            "count": 0,
+            "imported": 0,
+            "would_create": result.get("would_create", 0),
+            "failed": failed,
+            "errors": errors,
+            "error_details": result.get("error_details", []),
+            "dry_run": True,
+        }
     message = f"{len(created)} students imported"
     if errors:
         message += f", {failed} row(s) failed"
