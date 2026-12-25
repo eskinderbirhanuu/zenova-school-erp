@@ -26,10 +26,13 @@ def _safe_path(filename: str) -> str:
     return resolved
 
 
+# SECURITY (A-10): backup list, create and status were open to any logged-in user (a parent
+# or student could trigger a backup and list file names). They now need SETTINGS_MANAGE,
+# which ADMIN and SUPER_ADMIN hold, so the school admin backup card keeps working.
 @router.get("/backups")
 def list_backups(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.SETTINGS_MANAGE),
 ):
     return {"backups": backup_service.list_backups()}
 
@@ -37,7 +40,7 @@ def list_backups(
 @router.post("/backups")
 def create_backup(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.SETTINGS_MANAGE),
 ):
     try:
         entry = backup_service.create_backup()
@@ -49,7 +52,7 @@ def create_backup(
 @router.get("/backups/status")
 def backup_status_endpoint(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.SETTINGS_MANAGE),
 ):
     """Backup health for the admin page: healthy=False (red banner) when the newest
     backup is older than 24h or none exists."""

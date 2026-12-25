@@ -148,8 +148,17 @@ class TenantMiddleware(BaseHTTPMiddleware):
                             finally:
                                 db.close()
             except Exception:
-                # Don't fail the request if tenant context setup fails
-                pass
+                # SECURITY (A-13): fail closed. With no tenant context, require_school_access
+                # allows every school, so an authenticated request must not continue.
+                logger.exception("Tenant context setup failed; refusing the request")
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "detail": "Tenant context unavailable",
+                        "code": ErrorCode.SERVICE_UNAVAILABLE.value,
+                        "request_id": get_request_id(),
+                    },
+                )
         
         try:
             response = await call_next(request)
