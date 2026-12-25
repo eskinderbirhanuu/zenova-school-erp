@@ -21,8 +21,17 @@
 - **Fixed (A-21, owner-approved):** platform invoice webhook was blocked by CSRF (403), so school-to-platform payments never auto-marked paid. Exempted; the HMAC check still fails closed (`920af57`).
 - **Fixed (A-22, owner-approved):** refund request is scoped to the caller's school (`f2f8eb5`).
 - **Fixed (A-25, owner-approved):** refund journal posts to the payment's own accounts and creates them if missing. It no longer skips silently (`a502f61`).
-- **Open, needs approval (new):** A-23 platform fee billing rule (owner decision); A-24 control-center frontend has no lockfile.
-- **Open, needs approval:** 20 items (A-03 to A-20, A-23, A-24), including the emergency recovery token, cross-school password reset, and remaining dependency gaps (`control-center/frontend` `next` `^14.2.0` with no lockfile, `license-server` `python-jose` 3.5.0, `ecdsa`). Not committed. See the report.
+- **Fixed (A-03/A-04, owner-approved):** Chapa webhook verifies with the session's school key, and checks status, `tx_ref`, currency (ETB) and amount before a payment is recorded (`47364f9`, `2d0a526`).
+- **Fixed (A-05, critical, owner-approved):** emergency recovery tokens are single-use, capped at 1 h, bound to the target's school, and audit-logged. Breaking: tokens minted before this change are rejected, and the offline CLI needs the new format (`d725319`).
+- **Fixed (A-06, owner-approved):** recovery actions are limited to the actor's school (platform operators exempt), and the audit list is scoped (`d725319`).
+- **Fixed (A-08):** recovery endpoints are rate-limited, and the initiate response is the same for known and unknown identifiers (`d725319`).
+- **Fixed (A-09, A-14):** JWT decode errors on HS256 with a public key no longer return 500; installer key compared in constant time (`5eaa36b`).
+- **Fixed (A-10, owner-approved):** backup routes require `SETTINGS_MANAGE` (ADMIN and SUPER_ADMIN hold it). Role mapping to be confirmed (`52454db`).
+- **Fixed (A-13):** tenant context setup failure returns 503 instead of continuing without tenant context (`52454db`).
+- **Fixed (A-12, owner-approved, wire change):** heartbeat v3 is signed over timestamp, nonce and body, and unsigned heartbeats are refused. Upgrade school servers and the license authority together. The license-server receiver is still on the old HMAC (A-12b, open) (`fe27330`).
+- **Fixed (A-15, A-16, owner-approved):** API docs and schema are served only when `ENVIRONMENT` is explicitly a dev value, including the control center. Templates and compose default to production. Security headers apply to every response (`9e2ebd3`, `6312559`).
+- **Fixed (A-24, owner-approved):** control-center frontend has a committed lockfile, Next 16.5.3, and an explicit Tailwind config (`e5d3982`).
+- **Open, needs approval or decision:** A-05b (two-person approval for emergency tokens), A-06b (SUPER_ADMIN missing from `RECOVERY_HIERARCHY`), A-07 (maker-checker), A-11 (plaintext JSON backup fallback), A-12b (license-server heartbeat receiver), A-19, A-20 (confirm). Dependency residue with no published fix: `python-jose` 3.5.0 and `ecdsa` (license server), `pillow` 13.0.0. **Held for business or legal decision:** A-17, A-18, A-23. See the report, section 3.
 
 ### Telegram parent notifications (interim channel while SMS is deferred)
 - **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).

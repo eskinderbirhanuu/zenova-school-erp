@@ -7,7 +7,7 @@
 
 > **Security audit (line-by-line, attacker-minded):** see
 > [`docs/SECURITY_AUDIT_2026-12-25.md`](docs/SECURITY_AUDIT_2026-12-25.md) for the fixed
-> findings (F-01 to F-13, A-01, A-02, A-21, A-22, A-25) and the items waiting for owner approval (A-03 to A-20, A-23, A-24).
+> findings (F-01 to F-13, A-01 to A-06, A-08 to A-10, A-12 to A-16, A-21, A-22, A-24, A-25) and the open items waiting for an owner decision (A-05b, A-06b, A-07, A-11, A-12b, A-17 to A-20, A-23; A-17, A-18 and A-23 are held).
 
 **Status legend:** ✅ Fixed & tested · 🟡 Partially fixed (remaining work listed) · ⬜ Audited, queued
 

@@ -17,17 +17,24 @@ This audit complements, and does not replace, the existing reports:
 
 | Status | Count | Meaning |
 |---|---|---|
-| **Fixed & pushed** | 18 | Patched in place, one commit per fix, with regression tests. Includes A-01 and A-02, which the owner approved ("ESHI ketl") |
-| **Flagged — approval needed** | 20 | Auth, licensing, tenant-isolation, finance-control, access-control, or dependency changes. Documented with a proposed fix. **Not committed.** |
-| **Accepted / info** | 3 | Reviewed, low risk, no action now |
+| **Fixed & pushed** | 31 | Patched in place, one commit per fix, with regression tests. Includes the owner-approved auth, tenant, licensing, payment and config items. |
+| **Open — approval or decision needed** | 11 | Documented with a proposed fix. Not changed. Three are held for business decisions (A-17, A-18, A-23). See section 3. |
+| **Accepted / info** | 3 | Reviewed, low risk, no action now. See section 4. |
 
 ### Top priorities for the owner
 
-1. **A-01 Dependency CVEs: main backend and frontend FIXED** (`7a4a3bc`, `47ebe6a`, owner-approved). **Still open:** `control-center/frontend` (`next` `^14.2.0`, no lockfile), `license-server` (`python-jose` 3.5.0, no fix published), and `ecdsa` (no fix).
-2. **A-02 Chapa payment callbacks: FIXED** (`ee8acde`, owner-approved). The webhook now reaches the HMAC check.
-3. **A-21 Platform invoice webhook: FIXED** (`920af57`, owner-approved), same class as A-02.
-4. **A-05 Emergency recovery token** (critical, auth). Reusable, minted for any user, not audit-logged.
-5. **A-06 Cross-school password reset** (high, tenant isolation). An ADMIN of one school can reset a user of another school.
+1. **A-12b (licensing, open):** the license server's own heartbeat receiver still uses the old school_code-only HMAC. School heartbeats to the public license server are rejected today, before and after the A-12 change. Upgrade the license server and the school servers together.
+2. **Owner decisions still open:**
+   - A-10 role mapping: ADMIN and SUPER_ADMIN hold `SETTINGS_MANAGE`. Confirm.
+   - A-01 scope: the control-center backend pins were included under the A-01 approval. This was my reading of the approval. Confirm.
+   - A-05: two-person approval for emergency tokens (not implemented).
+   - A-06b: `RECOVERY_HIERARCHY` has no SUPER_ADMIN entry (not decided).
+   - A-07: maker-checker for payroll, purchases and refunds (not implemented).
+3. **Held for business or legal decisions:** A-17 (Telegram token storage), A-18 (release protection and licence text), A-23 (platform fee billing rule).
+4. **Operational changes that need coordination:**
+   - The emergency token format changed (A-05). Tokens minted before the change are rejected. The offline `zenova-reset-password` CLI is not in this repo and must be updated to the new format.
+   - The heartbeat wire format changed (A-12). Upgrade the school servers and the license authority together.
+   - Set `ENVIRONMENT=development` in a local `.env` to get `/docs` or to run the dev compose.
 
 ---
 
@@ -139,49 +146,123 @@ Each fix has a regression test in `backend/tests/test_security_audit_20261225.py
 - **What:** `_create_refund_journal_entry` found accounts with `ilike '%cash%'` and `'%receivable%'`, and returned `None` when they were missing. The refund was processed with no book entry. The `ilike` match could also hit an unrelated account such as "Petty Cash".
 - **Fix:** The refund uses the exact accounts the payment posts to (`Cash on Hand` 1001, `Student Fees Receivable` 1201), and creates them if they are missing, the same way the payment path does. Commit `a502f61`. Tests: `TestRefundJournalAccounts` (2).
 
+### A-03 — HIGH — Chapa webhook checked against the wrong school key (owner-approved, fixed)
+
+- **What:** The webhook checked the signature with the global Chapa key and did not pass a school. A school with its own Chapa key could never pass verification.
+- **Fix:** The handler looks up the `PaymentSession` by `tx_ref` first, then verifies the signature and the Chapa verify call with that session's school key. The global key is the fallback. An unknown `tx_ref` returns 400 after the signature check. Commit `2d0a526`.
+- **Also:** the amount check ran only when a session was found. It now always runs, with no skip path.
+- **Tests:** `test_chapa_school_key_routing.py` (5). Three of them fail on the pre-fix code (school-signed webhook refused, global-key signature accepted, unknown reference handled wrongly), and all five pass after the fix.
+
+### A-04 — HIGH — Chapa amount and currency never checked against what was charged (owner-approved, fixed)
+
+- **What:** Only `data.status` from the verify response was used. The recorded amount was the school's own number, whatever Chapa actually charged. The reference came from the webhook body.
+- **Fix:** Before a payment is recorded (parent webhook) or an invoice is marked paid (platform webhook), the verify response must show `status = success`, `tx_ref` equal to our reference, currency `ETB`, and amount equal to ours (2 decimal places). Any mismatch or missing field returns 400, and nothing is recorded. Commit `47364f9`.
+- **Also:** the webhook catch-all turned `HTTPException` into 500. It now re-raises it.
+- **Limit:** the field names come from Chapa's public docs. No live sandbox call was made.
+- **Tests:** `test_chapa_amount_verification.py` (16), including an endpoint test that a mismatched verify returns 400 and records nothing.
+
+### A-05 — CRITICAL — Emergency recovery token reusable, unaudited and unbound (owner-approved, fixed)
+
+- **What:** Any holder of `LICENSE_MANAGE` could mint a token for any user id. The token was valid for up to 24 h, could be used more than once, was not audit-logged, and was not bound to a school.
+- **Fix:** Generation is audit-logged (`emergency_token_generated`, with the jti and TTL). TTL is capped at 1 h. Each token has a jti. Apply writes an `emergency_token_consumed` marker before the reset, so a second apply is refused. The token is bound to the target's school, and apply is refused if the user has moved. The token format changed to five parts (`user.exp.jti.school.sig`). Commit `d725319`.
+- **Breaking:** tokens minted before this change are rejected. They are at most 1 h old. The offline CLI (`sudo zenova-reset-password`) is not in this repo and needs the new format.
+- **Not done:** two-person approval. It is a process decision for the owner.
+- **Tests:** `test_recovery_hardening_20261225.py` (17, shared with A-06 and A-08).
+
+### A-06 — HIGH — Cross-school password reset and audit exposure (owner-approved, fixed)
+
+- **What:** An ADMIN of school A could reset or approve recovery for a user of school B. `GET /auth/recovery/audit` listed every school's entries.
+- **Fix:** `admin_generate_temp_password`, `approve_recovery_request` and `issue_emergency_token` require the actor to be a platform operator or to belong to the target's school. The audit list is scoped to the actor's school for non-platform users. An actor with no school sees nothing. Commit `d725319`.
+- **Open:** `RECOVERY_HIERARCHY` has no SUPER_ADMIN entry, so a platform operator's role does not satisfy the role check for TEACHER targets. This is a usability limit, not a bypass. It needs an owner decision (A-06b).
+
+### A-08 — MEDIUM — Public recovery endpoints unthrottled; initiate revealed identity (owner-approved, fixed)
+
+- **What:** `codes/verify` allowed unlimited guessing. `initiate` revealed the user's full name and approver role for any known identifier, and it could create unlimited pending requests.
+- **Fix:** `AUTH_RATE_LIMIT` on `initiate`, `codes/verify`, `apply` and `emergency/apply`. `initiate` returns the same shape and message for known and unknown identifiers, and `target_user_name` is removed. Commit `d725319`.
+- **Tests:** `test_recovery_hardening_20261225.py` (17). The `test_password_recovery.py` assertion for unknown identifiers was updated to the uniform response.
+
+### A-09 — MEDIUM — JWT decode error on HS256 with a public key (owner-approved, fixed)
+
+- **What:** `decode_token` caught `JWTError` only. For an HS256 token checked against the public key, python-jose raised `JWKError`, which escaped as a 500. No bypass existed (a forged token was rejected in testing).
+- **Fix:** the RS256 branch accepts RS256 only. Errors are caught as `JOSEError`, the base class. Commit `5eaa36b`.
+- **Tests:** `test_jwt_hardening_20261225.py` (4).
+
+### A-10 — MEDIUM — Any logged-in user could start a backup and list backup files (owner-approved, fixed)
+
+- **What:** `GET /backups`, `POST /backups` and `GET /backups/status` accepted any authenticated user. A parent or student could start a backup (disk and CPU load) and list backup file names.
+- **Fix:** all three require `SETTINGS_MANAGE`. ADMIN and SUPER_ADMIN hold it, so the school admin backup card still works. Restore, download, delete and verify already required `LICENSE_MANAGE` and are unchanged. Commit `52454db`.
+- **Owner to confirm:** the role mapping. DIRECTOR and other roles do not get `SETTINGS_MANAGE`.
+- **Tests:** `test_tenant_backup_hardening_20261225.py` (8).
+
+### A-12 — HIGH — Heartbeat replay and unsigned heartbeats (owner-approved, fixed on the school side and in the authority receiver)
+
+- **What:** The legacy HMAC covered only `school_code`, so a captured heartbeat could be replayed. The v2 signature covered identity but not time or body. Unsigned heartbeats were accepted when `sync_secret` was unset.
+- **Fix:** signature v3 is HMAC-SHA256 over `school_code.server_id.license_key.timestamp.nonce.sha256(body)`, sent in `X-HMAC-Signature`, `X-Heartbeat-Timestamp` and `X-Heartbeat-Nonce`. Skew is 300 s. Nonces are kept for 600 s, in Redis when available. Unsigned heartbeats are refused even when no secret is set. Refused heartbeats are still recorded with status `rejected`. Legacy and v2 signatures are no longer accepted. Commit `fe27330`.
+- **Wire change:** upgrade the school servers and the license authority together. Until then, their heartbeats show as `rejected`.
+- **Not covered (A-12b):** `license-server/app/main.py` has its own receiver with the old school_code-only HMAC. It was not changed (see section 3).
+- **Tests:** `test_heartbeat_signing_20261225.py` (14), including a client-to-server interop test that feeds the real `send_heartbeat` output into the server verifier. Two older tests that sent unsigned heartbeats now sign them. `5eaa8b1` gives them a fresh nonce per run.
+
+### A-13 — HIGH — Tenant setup failures were silent (owner-approved, fixed)
+
+- **What:** `TenantMiddleware` swallowed every exception and continued with no tenant context. `require_school_access` allows requests with no context, so a failure was a silent tenant-isolation bypass for an authenticated request.
+- **Fix:** an error while setting up tenant context returns 503 and logs the exception. Unauthenticated requests are unchanged. Commit `52454db`.
+- **Tests:** `test_tenant_backup_hardening_20261225.py` (8).
+
+### A-14 — LOW–MEDIUM — Installer key compared non-constant-time (owner-approved, fixed)
+
+- **Fix:** `master_setup_key` is compared with `hmac.compare_digest`. Commit `5eaa36b`.
+
+### A-15 — MEDIUM — Development defaults turned on API docs and traces (owner-approved, fixed)
+
+- **What:** the compose default `ENVIRONMENT=development` enabled `/docs`, showed tracebacks and turned off `cookie_secure`. Unset `ENVIRONMENT` also counted as development. The control center's `/docs`, `/redoc` and `/openapi.json` were always on.
+- **Fix:**
+  - School backend (`9e2ebd3`): docs and schema are served only when `ENVIRONMENT` is set explicitly to a dev value. The config default no longer sets development.
+  - Follow-up (`6312559`): the control center uses the same gate. The school backend also gates `/openapi.json`, which had stayed available after `/docs` was hidden. Root and backend `.env.example`, `backend/docker-compose.yml` and `control-center/docker-compose.yml` now default to `production`.
+  - Production refuses to start with the template placeholder or `dev-secret-key` as `SECRET_KEY` (known-default check).
+- **Local impact:** developers set `ENVIRONMENT=development` in their `.env` to get docs, or to run the dev compose.
+- **Tests:** `test_headers_docs_20261225.py` (9) and `control-center/backend/tests/test_docs_gate_20261225.py` (5).
+
+### A-16 — MEDIUM — Security headers missing on most responses; CSP allowed unsafe-eval (owner-approved, fixed)
+
+- **Fix:** `SecurityHeadersMiddleware` applies to every response. `'unsafe-eval'` is allowed in the CSP only on the docs pages, and only outside production. Commit `9e2ebd3`.
+- **Tests:** `test_headers_docs_20261225.py` (9).
+
+### A-24 — LOW — Control-center frontend not reproducible; Next 14 range (owner-approved, fixed)
+
+- **Fix:** a `package-lock.json` is committed. `next` and `eslint-config-next` are pinned to 16.5.3, and React to 19.2.4. An explicit `postcss.config.js` is added, because Next 16 silently skips Tailwind without it. The Dockerfile uses `npm ci`. Commit `e5d3982`.
+- **Verified:** `tsc --noEmit` and `npm run build` pass. Smoke test returns 200. `npm audit --omit=dev` reports 0.
+- **Not verified:** the Docker image was not built (no Docker in the sandbox).
+
 ---
 
-## 3. Flagged findings — approval needed (NOT committed)
+## 3. Open findings — approval or decision needed (NOT changed)
 
-Under the standing rules, auth, licensing, tenant-isolation, access-control, finance-control and dependency changes need explicit approval. Each entry gives a proposed fix.
+Fixed items are in section 2. The items below are the ones still open. Each has a proposed fix.
 
-| ID | Sev | Area | Finding | Proposed fix |
+| ID | Sev | Area | Finding | Proposed fix / decision |
 |---|---|---|---|---|
-| **A-01** | CRITICAL | Dependencies | **FIXED — owner-approved ("ESHI ketl").** Main backend (`7a4a3bc`): fastapi 0.135.0, starlette 1.11.2, cryptography 51.0.1, python-multipart 0.0.37, pytest 9.0.3 (test-only, moved to the test requirements in place), pytest-asyncio 1.3.0. Frontend (`47ebe6a`): next and eslint-config-next 16.5.3, plus transitive fixes. `npm audit --omit=dev` went from 2 critical / 6 high / 3 moderate to **0**. Control-center backend (`6547bac`): the same pins, plus python-jose 3.4.0 and python-dotenv 1.2.2. **Still open:** `control-center/frontend` (`next` `^14.2.0`, no lockfile, `npm audit` needs one); `license-server/requirements.txt` (`>=` ranges, `python-jose` 3.5.0 PYSEC-2026-4298 with no fix, `ecdsa` no fix); `ecdsa` 0.19.2 in every service (no fix published); `pillow` 13.0.0 (no fix listed). | Done for the main backend and frontend. Remaining items need a separate owner decision. |
-| **A-02** | CRITICAL | Payments / CSRF | **FIXED — owner-approved ("ESHI ketl"), `ee8acde`.** `/api/v1/parent-payments/chapa/webhook` was blocked by CSRF (403 `AUTH_013`) before the HMAC check. It is now in `CSRF_EXEMPT_PATHS`, and the stale `/api/v1/chapa/webhook` entry was removed. The handler still verifies `X-Chapa-Signature` and returns 400 on a bad signature. Two regression tests failed before the fix and pass after it. | Done. |
-| **A-03** | HIGH | Payments | Webhook HMAC is checked with the **global** Chapa key. `parent_payments.py` passes no `school_id`, while initialisation uses the school's key. Schools with their own key can never pass verification. | Look up the `PaymentSession` by `tx_ref` first, take its `school_id`, then verify with that school's key. |
-| **A-04** | HIGH | Payments | The verify call's result is used only for `.success`. The verified **amount** is never compared with `session.amount`, and the reference comes from the webhook body, not the verify response. | Require `verify.amount == session.amount` and `verify.reference == body.reference`. Confirm the field names against a Chapa sandbox response first. |
-| **A-05** | CRITICAL | Auth / recovery | **Emergency token:** minted by any holder of `LICENSE_MANAGE` for **any** user id, valid up to 24 h, **reusable**, applied without a session, and **generation is not audit-logged**. Holder can reset any user's password on any school. | Audit-log generation. Make tokens single-use (store consumed `jti`). Cap TTL at 1 h. Bind to the requesting school. Require two-person approval. |
-| **A-06** | HIGH | Tenant isolation | `admin_generate_temp_password` and `approve_recovery_request` check **role** only, not school. An ADMIN of school A can reset a user of school B. `GET /auth/recovery/audit` (AUDIT_VIEW) lists all schools' entries. | Add `target.school_id == approver.school_id` unless the approver is platform SUPER_ADMIN. Scope the audit list by school. |
-| **A-07** | HIGH | Finance control | **No maker-checker.** Payroll (`approve_payroll`) and purchase requests (`approve_purchase_request`) can be approved by the same user who created them. | Reject when `approver_id == created_by`. Owner must decide, since single-admin schools would be blocked. | The refund approval endpoint has the same gap: the approver can be the requester (`approve_refund`).
-| **A-08** | MEDIUM | Auth | Public recovery endpoints (`initiate`, `codes/verify`, `apply`, `emergency/apply`) have **no rate limit**, so `codes/verify` allows unlimited guesses (login and refresh do). `initiate` reveals the full name and approver role for any known identifier, and it can create unlimited pending requests. | Add the existing `AUTH_RATE_LIMIT` dependency. Return a uniform response for unknown and known identifiers. |
-| **A-09** | MEDIUM | Auth | `decode_token` catches `JWTError` only. For an HS256 token checked against a public key, python-jose raises `JWKError`, which is not a subclass, so it escapes as a 500. **No bypass:** a forged HS256 token with the public PEM was rejected (tested). | Catch `JOSEError`, which is the base class. |
-| **A-10** | MEDIUM | Access control | `GET /backups`, `POST /backups` and `GET /backups/status` accept **any** authenticated user, so a parent or student can trigger a backup (disk and CPU load) and list backup filenames. The school admin backup card uses these routes, so gating them on `LICENSE_MANAGE` would remove a feature. | Gate `POST /backups` and the file list on a backup permission. Keep `status` for school admins. Owner decides the role mapping. |
-| **A-11** | MEDIUM | Backup at rest | The JSON fallback (used when `pg_dump` is absent) writes **plaintext** of every table, including password hashes and personal data. Only encryption protects it, and that is off by default. | Require encryption for the JSON format, or whenever `ENVIRONMENT=production`. |
-| **A-12** | HIGH | Licensing | Heartbeat legacy HMAC covers only `school_code` (replayable). Heartbeats are accepted **unsigned** when `sync_secret` is unset (`license_authority.py`). | Sign the full payload with timestamp and nonce. Reject unsigned heartbeats. Licensing change, so owner approval is required. |
-| **A-13** | HIGH | Licensing / tenant | `TenantMiddleware` swallows all exceptions and continues without tenant context. Tenant isolation is application-level only. | Fail closed for authenticated `/api` requests. |
-| **A-14** | LOW–MED | Auth | `installer.py` compares `master_setup_key` with `!=`, which is not constant-time. | `hmac.compare_digest`. |
-| **A-15** | MEDIUM | Config | docker-compose defaults `ENVIRONMENT=development`. That enables `/docs`, re-raises errors with traces, and turns off `cookie_secure`. | Default compose to `production`, or disable `/docs` when `ENVIRONMENT` is unset. |
-| **A-16** | MEDIUM | Headers | Security headers are set only on `/api/` and `/docs`. CSP allows `'unsafe-eval'` outside production. | Apply headers to every response. Remove `unsafe-eval` where Next does not need it. |
-| **A-17** | MEDIUM | Secrets | Telegram bot token is stored in **plaintext**. The webhook secret is derived from `SECRET_KEY`, so rotating the key breaks linking. | Encrypt at rest with a dedicated key. Use a separate webhook secret. |
-| **A-18** | MEDIUM | Release / source protection | `release/` ships Docker images whose source is readable `.py`. PyInstaller `--onefile` is decompilable and is not protection. `checksums.txt` is **unsigned**. The repo has **no LICENSE or proprietary notice**. | Sign checksums (cosign or minisign). Ship bytecode-only images. Owner supplies the proprietary licence text. |
-| **A-19** | LOW | Data exposure | Student-portal document list returns the internal server path (`file_url`) to students and parents. | Drop the path from the portal response (API shape change, so approval first). |
-| **A-20** | LOW | Uploads | Student uploads check extension only. Content-type comes from the client, and there is no magic-byte check. Files are not currently served, so the risk is limited. | Check magic bytes before accepting. |
+| **A-12b** | HIGH | Licensing | `license-server/app/main.py` (~lines 96–104) still verifies the old school_code-only HMAC. School heartbeats to the public license server are rejected today, before and after A-12. Predates this audit (`0102c2c`). | Port the v3 verifier (`app/core/heartbeat_auth.py`) to the license server. Deploy it together with the school servers. Licensing change, so owner approval is needed. |
+| **A-01 (residual)** | CRITICAL (open residual) | Dependencies | No fix is published for `python-jose` 3.5.0 in `license-server` (PYSEC-2026-4298), for `ecdsa` 0.19.2 in every service, or for `pillow` 13.0.0. The control-center backend has 2 pre-existing test failures that predate the upgrade. | Owner approved "no fix published, document." Revisit when upstream ships a fix, or replace the library in a separate approved change. |
+| **A-06b** | MEDIUM | Tenant / access | `RECOVERY_HIERARCHY` has no SUPER_ADMIN entry, so a platform operator's role does not satisfy the role check for TEACHER targets. | Owner decides: add a SUPER_ADMIN entry, or document that platform operators use another path. |
+| **A-05b** | MEDIUM | Auth | Emergency tokens still need only one person to mint and apply them. | Two-person approval (process decision for the owner). |
+| **A-07** | HIGH | Finance control | **No maker-checker.** Payroll (`approve_payroll`), purchase requests (`approve_purchase_request`) and refunds (`approve_refund`) can be approved by the same user who created them. | Reject when `approver_id == created_by`. Owner decides, since single-admin schools would be blocked. |
+| **A-11** | MEDIUM | Backup at rest | The JSON fallback (used when `pg_dump` is absent) writes plaintext of every table, including password hashes and personal data. Encryption is off by default (B-4). `backup_status` reports plaintext in production as unhealthy, but the file is still written. | Require encryption for the JSON format, or whenever `ENVIRONMENT=production`. |
+| **A-17** | MEDIUM | Secrets | **Held (owner decision).** Telegram bot token is stored in plaintext. The webhook secret is derived from `SECRET_KEY`, so rotating the key breaks linking. | Encrypt at rest with a dedicated key. Use a separate webhook secret. |
+| **A-18** | MEDIUM | Release / source protection | **Held (owner decision).** `release/` ships Docker images whose source is readable `.py`. PyInstaller `--onefile` is decompilable and is not protection. `checksums.txt` is unsigned. The repo has no LICENSE or proprietary notice. | Sign checksums (cosign or minisign). Ship bytecode-only images. Owner supplies the licence text. |
+| **A-19** | LOW | Data exposure | Student-portal document list returns the internal server path (`file_url`) to students and parents. | Drop the path from the portal response. This changes the API shape, so approval first. |
+| **A-20** | LOW | Uploads | Originally: student uploads checked the extension only, with no magic-byte check. F-11 (`e1e4972`) added the 10 MB cap and the magic-byte check to `upload_student_document`, so this is largely addressed. Files are not currently served. | Confirm that no other upload path skips the magic-byte check, then close. |
+| **A-23** | MEDIUM | Finance (business decision) | **Held (owner decision).** `run_daily_fee_calculation` charges the platform fee only on payments dated today. Back-dated Excel imports, and entries recorded after the 23:30 job, never get a fee. Refunded payments are still charged. | Owner decides the billing rule (catch-up, and whether refunds reverse the fee). Not changed, because it changes what schools are billed. |
 
-**Known and deferred (not new):** the parent SMS toggle sends nothing, because `_send_sms` is a stub. SMS is deferred by the owner. Telegram delivery is unverified live, because the sandbox cannot reach `api.telegram.org`.
-| **A-21** | HIGH | Payments / CSRF | FIXED — owner-approved, `920af57`. See section 2. | Done. |
-| **A-22** | MEDIUM | Tenant isolation | FIXED — owner-approved, `f2f8eb5`. See section 2. | Done. |
-| **A-23** | MEDIUM | Finance (business decision) | `run_daily_fee_calculation` charges the platform fee only on payments dated today. Back-dated Excel imports, and entries recorded after the 23:30 job, never get a fee. Refunded payments are still charged. | Owner decides the billing rule (catch-up, and whether refunds reverse the fee). Not changed, because it changes what schools are billed. |
-| **A-24** | LOW | Build reproducibility | `control-center/frontend/Dockerfile` runs `npm install --frozen-lockfile`, but the project has no lockfile, so the build is not reproducible. | Generate and commit a lockfile. This is a dependency decision, so it needs approval. |
-| **A-25** | LOW | Finance | FIXED — owner-approved, `a502f61`. See section 2. | Done. |
+**Known and deferred:** the parent SMS toggle sends nothing, because `_send_sms` is a stub. SMS is deferred by the owner. Telegram delivery is unverified live, because the sandbox cannot reach `api.telegram.org`.
 
 ---
 
 ## 4. Accepted / informational
 
-- **Chapa webhook replays:** a repeat callback for a completed payment raises `PaymentError`, which returns 500. No double-counting occurs, because the session lock and the reference check hold. It is noisy for the gateway's retries. Return 200 for an already-completed session (part of A-03 work).
+- **Chapa webhook replays:** a repeat callback for a completed payment raises `PaymentError`, which returns 500. No double-counting occurs, because the session lock and the reference check hold. It is noisy for the gateway's retries. Returning 200 for an already-completed session is **not done** (the A-03 and A-04 work did not change it). Low priority.
 - **SQL built from DB reflection** (`backup_service` table names): names come from the database's own catalog, not user input. Accepted. Quoting does not escape `"` inside names. Low.
 - **`verify_backup` on encrypted files** returns `ok: true` after the checksum passes, without decrypting. Accepted. Decrypt-verify is a future improvement.
+- **`approve_refund` / A-07:** the same maker-checker gap as payroll, listed in section 3.
 
 ---
 
@@ -191,7 +272,7 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 - **Payment idempotency:** `with_for_update` on the session and the payment reference; a repeat is rejected.
 - **Cookies:** `httponly`, `samesite=strict`, `secure` from config.
 - **Login and refresh:** rate-limited, fail closed. Refresh tokens rotate, carry `jti`, and are blacklisted on reuse.
-- **JWT key confusion:** tested. python-jose 3.3.0 rejects HS256 signed with a public PEM (`JWKError`). See A-09 for the 500 side effect.
+- **JWT key confusion:** tested. python-jose 3.3.0 rejects HS256 signed with a public PEM (`JWKError`). The 500 side effect was fixed in A-09 (`5eaa36b`).
 - **Secrets in the repo:** none. Only `*.example` templates are tracked. No private key in `license-server/`.
 - **Frontend:** the single `dangerouslySetInnerHTML` is a static theme bootstrap. No `eval`, `innerHTML` or `document.write`. No tokens in `localStorage`. No source maps shipped.
 - **Finance:** schemas use `Field(gt=0)`. `record_payment` has balance, idempotency and period-lock checks. Wallet changes lock the row.
@@ -203,14 +284,30 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 
 ## 6. Verification
 
-- **New tests:** `backend/tests/test_security_audit_20261225.py`, 32 tests, all passing. Plus this continuation: `test_excel_import_atomic.py` (8), `test_backup_plaintext_production.py` (4), `test_upload_signature.py` (28), `TestRefundControls` (3).
-- **Full backend suite (latest):** 784 passed, 2 failed. The 2 are the pre-existing `test_license.py::TestFingerprintBinding` failures.
-- **Full backend suite:** 733 passed, 2 failed on the old pins. On the upgraded pins (`7a4a3bc`): 735 passed, 2 failed. The 2 are the known, environment-dependent `test_license.py::TestFingerprintBinding` failures, which predate this audit.
-- **Control-center backend** (`6547bac`, fresh venv): 3 passed, 2 failed. The same 2 tests (`test_security_apu.py::test_admin_endpoints_work_with_token` and `::test_public_resolve_returns_branding`) also fail on the original pins, so they are pre-existing and not caused by the upgrade. Not fixed here.
-- **Demo data:** `backend/data/demo.db` checked after the run. 1 school, 24 students, 45 users, 1 licence. Unchanged.
-- **Live checks:** F-01 on a copy DB via `:8001`. A-02 on `:8000` before the fix: 403 `AUTH_013`. After the fix on the upgraded stack: the webhook returns past the CSRF layer. With `feature_chapa` off it returns 503 (fail closed). With it on, an unsigned POST returns 400 (test-verified).
-- **Not verified:** Docker image build (no Docker in sandbox). Real Chapa and Telegram traffic (no outbound access to those hosts). `control-center/frontend` audit (no lockfile).
-- **Reviewed in depth, no change (out of scope or approval needed):** `license_service`, `license_validator`, the license HMAC and sync path (licensing; review only). MFA enrolment and verification. Refresh-token rotation. Rate-limit coverage of recovery endpoints (auth). These stay open for the next pass.
+Counts below are from `pytest --collect-only` and from the final runs on the current tree (`6312559`).
+
+- **New audit tests (collected):** `test_security_audit_20261225.py` 34, `test_chapa_amount_verification.py` 16, `test_chapa_school_key_routing.py` 5, `test_recovery_hardening_20261225.py` 17, `test_headers_docs_20261225.py` 9, `test_jwt_hardening_20261225.py` 4, `test_heartbeat_signing_20261225.py` 14, `test_tenant_backup_hardening_20261225.py` 8, `test_upload_signature.py` 28, `test_excel_import_atomic.py` 8, `test_backup_plaintext_production.py` 4. Control center: `test_docs_gate_20261225.py` 5.
+- **Commit message count error:** the `d725319` message says "23 new" recovery tests. The file has 17. The commit is pushed, so it is not amended. Use 17.
+- **Full school backend suite (`6312559`):** 857 passed, 2 failed. The 2 are the pre-existing, environment-dependent `test_license.py::TestFingerprintBinding` tests. Not caused by this audit.
+- **Control center backend (`6312559`):** 8 passed, 2 failed. The 2 failures are the pre-existing `test_security_apu.py::test_admin_endpoints_work_with_token` and `::test_public_resolve_returns_branding`. They also fail on the original pins.
+- **Recovery and auth suites (`d725319` and later):** 115 passed across recovery, security-audit, auth, headers and JWT tests.
+- **Live `:8000`** (restarted on the final code; demo DB; `ENVIRONMENT` unset):
+  - `/docs`, `/redoc`, `/openapi.json`: 404.
+  - `/api/v1/health/live`: 200 with HSTS, `nosniff`, `X-Frame-Options: DENY` and CSP.
+  - `/api/v1/backups` and `/api/v1/backups/status`: 401 without auth.
+  - Unsigned heartbeat: `rejected`.
+  - Unsigned Chapa webhook: 503 (`feature_chapa` off, fails closed).
+  - Platform invoice webhook: 503 (CSRF layer passed, signature check fails closed).
+- **Demo data:** `backend/data/demo.db` checked after the runs. 1 school, 24 students, 45 users, 1 licence. Unchanged.
+- **Not verified:**
+  - Docker image builds (no Docker in the sandbox): F-08, F-09 and the A-24 image.
+  - Real Chapa and Telegram traffic. The sandbox cannot reach those hosts. A-03 and A-04 were checked against Chapa's public docs and mocked responses only.
+  - The license server accepting heartbeats (A-12b is not done).
+  - The refund race on PostgreSQL (R-2). SQLite ignores `FOR UPDATE`.
+  - The offline emergency CLI (not in this repo).
+  - A post-change `pip-audit` of the control-center backend.
+  - The control-center backend after the A-24 frontend change (only the frontend was rebuilt).
+  - HTTP JWT forgery against a running server (tested at unit level only).
 
 ---
 
@@ -237,5 +334,15 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 | `7a4a3bc` | A-01 main backend dependencies (owner-approved) |
 | `47ebe6a` | A-01 frontend dependencies (owner-approved) |
 | `6547bac` | A-01 control-center backend dependencies (same approval) |
+| `47364f9` | A-03 / A-04 Chapa amount, currency and tx_ref checks; A-21 amount check (owner-approved) |
+| `2d0a526` | A-03 Chapa webhook uses the session's school key; amount check always runs (owner-approved) |
+| `5eaa36b` | A-09 JWT decode errors; A-14 installer constant-time compare (owner-approved) |
+| `52454db` | A-10 backup route permissions; A-13 tenant setup fails closed (owner-approved) |
+| `fe27330` | A-12 heartbeat v3 (school side and authority receiver; A-12b open) (owner-approved) |
+| `d725319` | A-05 emergency token single-use, bound and audited; A-06 cross-school scope; A-08 rate limits (owner-approved) |
+| `9e2ebd3` | A-15 docs off unless ENVIRONMENT is explicit dev; A-16 headers on every response (owner-approved) |
+| `e5d3982` | A-24 control-center frontend lockfile, Next 16.5.3, Tailwind config (owner-approved) |
+| `5eaa8b1` | Test fix: heartbeat tests use a fresh nonce per run |
+| `6312559` | A-15 follow-up: control-center docs gate, `/openapi.json` gated, production defaults in templates and compose |
 
-Report and changelog: see the commit that adds this file.
+Report and changelog: updated in the commit that touches these files.
