@@ -98,12 +98,12 @@ export default function DirectorDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <StaggerItem><KPICard title="Students" value={studentsCount} icon={GraduationCap} iconColor="text-blue-400" /></StaggerItem>
-            <StaggerItem><KPICard title="Teachers" value={teachersCount} icon={Users} iconColor="text-green-400" /></StaggerItem>
-            <StaggerItem><KPICard title="Staff" value={staffCount} icon={Building2} iconColor="text-purple-400" /></StaggerItem>
+            <StaggerItem><KPICard title="Students" value={studentsCount} icon={GraduationCap} iconColor="text-blue-600 dark:text-blue-400" /></StaggerItem>
+            <StaggerItem><KPICard title="Teachers" value={teachersCount} icon={Users} iconColor="text-emerald-600 dark:text-emerald-400" /></StaggerItem>
+            <StaggerItem><KPICard title="Staff" value={staffCount} icon={Building2} iconColor="text-purple-600 dark:text-purple-400" /></StaggerItem>
             <StaggerItem><KPICard title="Total Revenue" value={totalRevenue} icon={DollarSign} accentColor="bg-emerald-500" /></StaggerItem>
-            <StaggerItem><KPICard title="Classes" value={classCount} icon={Activity} iconColor="text-orange-400" /></StaggerItem>
-            <StaggerItem><KPICard title="Subjects" value={subjectCount} icon={ScrollText} iconColor="text-cyan-400" /></StaggerItem>
+            <StaggerItem><KPICard title="Classes" value={classCount} icon={Activity} iconColor="text-orange-600 dark:text-orange-400" /></StaggerItem>
+            <StaggerItem><KPICard title="Subjects" value={subjectCount} icon={ScrollText} iconColor="text-cyan-600 dark:text-cyan-400" /></StaggerItem>
           </div>
         </StaggerContainer>,
         <div key="mid" className="grid gap-6 lg:grid-cols-7">

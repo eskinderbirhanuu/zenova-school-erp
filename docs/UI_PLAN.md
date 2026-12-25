@@ -28,14 +28,14 @@ Findings from reading the frontend this session:
 8. `tsc --noEmit` clean, `npm run build` green (230 pages), vitest 29/29.
 
 ## Next (in order, per the UI/UX prompt)
-1. **Screens by role** (keep every working button working): Login (school list + theme toggle +
-   reserved announcements strip) → Director (few KPIs → trends → approvals queue) → Finance
-   (balance cards, status chips, tabular figures, one primary action) → Parent (mobile-first, child
-   switcher, sticky Pay) → Teacher (today's classes, fast attendance, grade grid) → Registrar
-   (wizard, import error report, ID preview) → Student → Admin → Control Center.
-2. Component-library gaps: date picker (Gregorian + Ethiopian calendar where relevant), file
-   uploader with progress, unsaved-changes warning, `/design` dev-only gallery page.
-3. More presets (one token block each): Paper, Graphite, Carbon, Slate; Liquid/Smoked/Acrylic glass.
-4. WebGL/Three.js landing background → lite default behind `FEATURE_*`/prefers-reduced-motion.
-5. Playwright evidence matrix: role × page × theme × (1440/390) into `docs/ui/after/…`, axe per
+1. ~~Component-library gaps~~ → **done**: `/design` dev-only gallery page (buttons, chips, KPI,
+   forms with Ethiopic sample, empty/loading/skeleton, tabs) + theme picker on it.
+2. Registrar: registration wizard progress, import error report table, ID card preview polish.
+3. Director: approvals inbox on the dashboard; Finance: reconciliation view; Student: digital ID
+   card view.
+4. Optional glass presets Liquid/Smoked/Acrylic (one token block each) — demand-driven.
+5. WebGL note: the Three.js backgrounds (`components/3d/`) are currently **not mounted on any
+   page** (dormant export) — no lite-mode migration needed unless they get wired in later.
+6. Playwright evidence matrix: role × page × theme × (1440/390) into `docs/ui/after/…`, axe per
    theme, theme-persistence + default-theme regression (pixel compare) — run where a browser can.
+   Point it at `/design` first (fastest full-coverage check).

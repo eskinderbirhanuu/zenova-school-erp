@@ -48,6 +48,9 @@ function MiniSparkline({ data, positive }: { data: number[]; positive: boolean }
 
 export function KPICard({ title, value, icon: Icon, iconColor = "text-primary", description, trend, accentColor, sparklineData, previousValue }: KPICardProps) {
   const prefersReducedMotion = useReducedMotion()
+  // Dark-surface themes need lighter icon tones for AA contrast. Centralized here so every
+  // caller gets it without touching dozens of pages.
+  const resolvedIconColor = iconColor.replace(/text-(\w+)-600\b/, "text-$1-600 dark:text-$1-400")
 
   return (
     <motion.div
@@ -63,14 +66,14 @@ export function KPICard({ title, value, icon: Icon, iconColor = "text-primary", 
           <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{title}</CardTitle>
           <div className={cn(
             "rounded-xl p-2.5 transition-transform duration-200 group-hover:scale-110",
-            iconColor.startsWith("text-") ? iconColor.replace("text-", "bg-") + "/10" : "bg-primary/10"
+            resolvedIconColor.startsWith("text-") ? resolvedIconColor.split(" ")[0].replace("text-", "bg-") + "/10" : "bg-primary/10"
           )}>
-            <Icon className={cn("h-4 w-4", iconColor)} />
+            <Icon className={cn("h-4 w-4", resolvedIconColor)} />
           </div>
         </CardHeader>
 
         <CardContent className="relative">
-          <div className="text-3xl font-bold tracking-tight bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent">
+          <div className="text-3xl font-bold tracking-tight tabular-nums bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent">
             {value}
           </div>
           <div className="mt-1.5 flex items-center gap-2">
@@ -78,8 +81,8 @@ export function KPICard({ title, value, icon: Icon, iconColor = "text-primary", 
               <span className={cn(
                 "inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full",
                 trend.positive
-                  ? "bg-emerald-500/10 text-emerald-600"
-                  : "bg-red-500/10 text-red-600"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  : "bg-red-500/10 text-red-700 dark:text-red-400"
               )}>
                 <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d={trend.positive

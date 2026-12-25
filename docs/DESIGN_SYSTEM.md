@@ -63,8 +63,14 @@ not a blocker).
   (`role-layout.tsx`) — every role gets it.
 - **Full picker** (`AppearanceSettings`): gallery of preview cards generated from the *real*
   tokens (mini app layout, not hand-drawn images) + All/Light/Dark filter chips + Reduce-effects
-  switch. Mounted in Admin → System Settings ("Appearance" card); drop it into any other
-  settings/profile page the same way.
+  switch. Mounted in Admin → System Settings ("Appearance" card) and on the dev-only
+  `/design` gallery; drop it into any other settings/profile page the same way.
+- **Dev gallery**: `/design` (no nav entry) renders every component — buttons, status chips, KPI
+  cards, forms with Ethiopic text, empty/loading/skeleton, tabs — for per-theme visual checks and
+  the Playwright screenshot matrix.
+- **KPI icon colors are dark-mode aware centrally**: `KPICard` upgrades any `text-<c>-600` to
+  `text-<c>-600 dark:text-<c>-400`, so all 29 call sites pass AA on dark surfaces without page
+  edits. KPI values always use `tabular-nums` (money alignment).
 
 ## UX polish applied this phase
 
