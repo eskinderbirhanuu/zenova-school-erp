@@ -89,7 +89,7 @@ def parent_portal_dashboard(
     student_map = {s.id: s for s in students}
     link_map = {l.student_id: l for l in links}
 
-    class_ids = [s.class_id for s in students if s.class_id]
+    class_ids = [s.grade_id for s in students if s.grade_id]
     class_map = {}
     if class_ids:
         for c in db.query(ClassGrade).filter(ClassGrade.id.in_(class_ids)).all():
@@ -105,7 +105,7 @@ def parent_portal_dashboard(
         if not student:
             continue
         link = link_map.get(sid)
-        parent_class = class_map.get(student.class_id) if student.class_id else None
+        parent_class = class_map.get(student.grade_id) if student.grade_id else None
         a = att_by_student.get(sid, {})
         total = a.get("_total", 0)
         present = a.get("present", 0)
@@ -146,6 +146,7 @@ def parent_portal_teachers(
     from app.models.teacher_profile import TeacherProfile
     from app.models.teacher_grade_assignment import TeacherGradeAssignment
     from app.models.teacher_subject import TeacherSubject
+    from app.services.parent_service import get_parent_for_user
 
     parent = get_parent_for_user(db, current_user.id, current_user.school_id)
     if not parent:
@@ -161,7 +162,7 @@ def parent_portal_teachers(
         return {"teachers": []}
 
     students = db.query(Student).filter(Student.id.in_(student_ids)).all()
-    class_ids = list({s.class_id for s in students if s.class_id})
+    class_ids = list({s.grade_id for s in students if s.grade_id})
     if not class_ids:
         return {"teachers": []}
 
