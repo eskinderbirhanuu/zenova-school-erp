@@ -26,6 +26,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY --chown=zenova:zenova . .
 RUN chmod +x docker-entrypoint.sh
 
+# Runtime-writable state (identity file, backups) lives outside the copied tree.
+RUN mkdir -p /app/data/backups /app/app/data && chown -R zenova:zenova /app/data /app/app/data
+
 USER zenova
 
 EXPOSE 8000

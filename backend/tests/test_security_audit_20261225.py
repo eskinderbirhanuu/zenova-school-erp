@@ -258,3 +258,33 @@ class TestProductionRefusesDefaultDbPassword:
 
     def test_development_with_default_password_still_allowed(self):
         self._settings(environment="development", secret_key="x" * 48).validate()
+
+
+class TestImageExcludesPerInstallSecrets:
+    """F-08 (critical): backend/.dockerignore did not exclude app/data/ (holds
+    server_id.json with the install's sync_secret and identity) or data/ (demo DB,
+    plaintext backups). Those would be baked into every image built from a dev box."""
+
+    def _ignored(self):
+        from pathlib import Path
+        p = Path(__file__).resolve().parents[1] / ".dockerignore"
+        return {line.strip() for line in p.read_text().splitlines() if line.strip() and not line.startswith("#")}
+
+    @pytest.mark.parametrize("pattern", ["app/data/", "data/", "*.db", "tests/", ".env.*"])
+    def test_pattern_excluded(self, pattern):
+        assert pattern in self._ignored()
+
+    def test_dockerfile_prepares_writable_runtime_dirs(self):
+        from pathlib import Path
+        text = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text()
+        assert "/app/app/data" in text and "chown" in text
+
+
+@pytest.mark.parametrize("ctx", ["license-server", "control-center/backend", "control-center/frontend"])
+def test_other_build_contexts_exclude_env_and_keys(ctx):
+    """F-08 (preventive): every Docker build context must exclude env files and key material."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    text = (root / ctx / ".dockerignore").read_text()
+    for pattern in (".env", "*.pem", "*.key"):
+        assert pattern in text, f"{ctx}/.dockerignore missing {pattern}"

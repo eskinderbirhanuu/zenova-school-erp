@@ -1,6 +1,7 @@
 __pycache__
 *.pyc
 .env
+.env.*
 .git
 .gitignore
 *.md
@@ -8,3 +9,15 @@ Dockerfile
 .dockerignore
 venv
 .venv
+# SECURITY (F-08): never bake per-install state or data into an image.
+# app/data/server_id.json holds this install's sync_secret and identity; copying it
+# duplicates a licensed install. data/ holds databases and plaintext backups.
+app/data/
+data/
+*.db
+*.sqlite
+*.sqlite3
+tests/
+.pytest_cache/
+*.log
+uvicorn_err.txt
