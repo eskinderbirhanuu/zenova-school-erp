@@ -1,0 +1,35 @@
+# ZENOVA: re-probe the LAN DNS after the stack starts.
+#
+# Install together with zenova.service on the DNS host (the Control Center
+# server that runs the dnsmasq container):
+#
+#   sudo sed "s|__CC_LAN_IP__|192.168.1.240|" deploy/systemd/zenova-dns-refresh.service \
+#     | sudo tee /etc/systemd/system/zenova-dns-refresh.service >/dev/null
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now zenova-dns-refresh.service
+#
+# Why: at boot systemd-resolved starts BEFORE the docker stack, finds the
+# dnsmasq IP unreachable, and silently sticks to the upstream router for
+# *.zenova.test names — the server then cannot resolve its own web name
+# (verified live on U: `getent hosts www.control.zenova.test` empty until
+# resolved was restarted). This unit flushes the negative server state once
+# the stack is up. Harmless when dnsmasq already answers.
+#
+# The drop-in that routes *.zenova.test to dnsmasq (deploy/dnsmasq/README.md):
+#
+#   /etc/systemd/resolved.conf.d/zenova.conf
+#     [Resolve]
+#     DNS=__CC_LAN_IP__ 192.168.1.1
+#     Domains=~zenova.test
+[Unit]
+Description=Refresh systemd-resolved after the ZENOVA DNS starts
+After=zenova.service docker.service
+Wants=zenova.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/resolvectl flush-caches
+ExecStartPost=/bin/systemctl try-restart systemd-resolved
+
+[Install]
+WantedBy=multi-user.target
