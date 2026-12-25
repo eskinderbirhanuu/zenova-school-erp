@@ -12,6 +12,8 @@ from app.models.staff_card import StaffCard
 from app.models.parent_card import ParentCard
 from app.models.employee_card import EmployeeCard
 from app.models.student import Student
+from app.models.class_ import ClassGrade
+from app.models.section import Section
 from app.models.staff_profile import StaffProfile
 from app.models.parent import Parent
 from app.models.user import User
@@ -254,10 +256,19 @@ def _get_person_info(db: Session, card_type: str, reference_id: str, school_id: 
         if not s:
             return None
         school = db.query(School).filter(School.id == s.school_id).first()
+        # Print human-readable names, never raw ids. Scoped to the student's school.
+        grade = (
+            db.query(ClassGrade).filter(ClassGrade.id == s.grade_id, ClassGrade.school_id == s.school_id).first()
+            if s.grade_id else None
+        )
+        section = (
+            db.query(Section).filter(Section.id == s.section_id, Section.school_id == s.school_id).first()
+            if s.section_id else None
+        )
         return {
             "full_name": " ".join(filter(None, [s.first_name, s.middle_name, s.last_name])),
             "ref_id": s.student_id,
-            "person_id": f"Grade: {s.grade_id or '-'} / Section: {s.section_id or '-'}",
+            "person_id": f"Grade: {grade.name if grade else '-'} / Section: {section.name if section else '-'}",
             "school": school,
             "card_tier": card.card_tier,
             "audience": "student",
