@@ -230,7 +230,7 @@ def seed():
             db.add(parent)
             db.flush()
             link = ParentStudentLink(parent_id=parent.id, student_id=student.id,
-                                    relationship="Parent", is_primary=True)
+                                    relationship="Parent", is_primary=True, school_id=school_id)
             db.add(link)
 
         tuition = FeeType(id=str(uuid.uuid4()), name="Tuition Fee",

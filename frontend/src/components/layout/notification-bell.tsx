@@ -21,7 +21,11 @@ export function NotificationBell() {
     }
     fetch(`${API_BASE}/notifications?unread_only=true`, opts)
       .then((r) => r.json())
-      .then((data: unknown) => { if (Array.isArray(data)) setNotifications(data as any[]) })
+      .then((data: unknown) => {
+        // The API returns a paginated envelope: { items, total, page, ... }.
+        const items = Array.isArray(data) ? data : (data as { items?: unknown })?.items
+        if (Array.isArray(items)) setNotifications(items as any[])
+      })
       .catch(() => {})
   }, [API_BASE])
 
