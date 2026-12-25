@@ -311,3 +311,24 @@ class TestChapaWebhookNotBlockedByCsrf:
         # Must reach the handler (signature check -> 400), not the CSRF layer (403 AUTH_013).
         assert r.status_code != 403, r.text
         assert r.status_code == 400
+
+
+class TestPlatformInvoiceWebhookNotBlockedByCsrf:
+    """A-21 (high): /api/v1/platform/invoice/webhook was blocked by CSRF (403 AUTH_013)
+    before its HMAC check, the same as A-02. The handler verifies the signature itself."""
+
+    def test_platform_callback_path_is_exempt(self):
+        from app.core.constants import CSRF_EXEMPT_PATHS
+        assert "/api/v1/platform/invoice/webhook" in CSRF_EXEMPT_PATHS
+
+    def test_post_without_cookie_reaches_handler_and_fails_on_signature(self, monkeypatch):
+        from fastapi.testclient import TestClient
+        from app.main import app
+        from app.config import settings as cfg
+        monkeypatch.setattr(cfg, "feature_chapa", True)
+        client = TestClient(app, raise_server_exceptions=False)
+        r = client.post("/api/v1/platform/invoice/webhook",
+                        json={"tx_ref": "PINV-x", "status": "success"},
+                        headers={"X-Chapa-Signature": "deadbeef"})
+        assert r.status_code != 403, r.text
+        assert r.status_code == 400

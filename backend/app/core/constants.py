@@ -72,6 +72,9 @@ CSRF_EXEMPT_PATHS = frozenset({
     # SECURITY (A-02): the real Chapa callback route. Chapa sends no cookie or CSRF token;
     # parent_payments.chapa_webhook_handler verifies the X-Chapa-Signature HMAC itself.
     "/api/v1/parent-payments/chapa/webhook",
+    # SECURITY (A-21): school-to-platform invoice callback. Same class as A-02. Handler
+    # platform_commission.platform_invoice_webhook verifies X-Chapa-Signature itself.
+    "/api/v1/platform/invoice/webhook",
     "/api/v1/telebirr/notify",
     "/api/v1/setup/init",
     "/api/v1/setup/status",
