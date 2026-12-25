@@ -82,6 +82,16 @@ def admin_generate_temp_password(
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@router.get("/auth/recovery/codes", response_model=ListRecoveryCodesResponse)
+def list_codes(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List the current user's recovery codes (masked: prefix only, never the code)."""
+    entries = prs.list_recovery_codes(db, current_user)
+    return ListRecoveryCodesResponse(codes=entries)
+
+
 @router.post("/auth/recovery/codes/generate", response_model=GenerateRecoveryCodesResponse)
 def generate_recovery_codes(
     request: Request,

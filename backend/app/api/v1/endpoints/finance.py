@@ -422,7 +422,7 @@ def trial_balance(db: Session = Depends(get_db), current_user=Depends(get_curren
     return finance_service.trial_balance(db, current_user.school_id)
 
 
-@router.get("/reconciliation", dependencies=VIEW_FINANCE)
+@router.get("/finance/reconciliation", dependencies=VIEW_FINANCE)
 def get_reconciliation(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     """Fee reconciliation: invoices vs payments vs journal (read-only health check)."""
     return finance_service.get_reconciliation(db, current_user.school_id)

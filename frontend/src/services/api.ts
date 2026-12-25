@@ -450,8 +450,11 @@ export const setupService = {
   createAdmin: (data: Record<string, unknown>): ApiResponse<UserProfile> => api.post("/setup/admin", data),
   verifySuperAdminContact: (phone: string, email: string): ApiResponse<{ verified: boolean }> =>
     api.post("/auth/verify-super-admin-contact", { phone, email }),
-  resetPassword: (data: { employee_id: string; license_key: string; new_password: string }): ApiResponse<void> =>
-    api.post("/activate/reset-password", data),
+  // Recovery-code reset (license-key-only reset was REMOVED from the backend by design —
+  // see ResetPasswordRequest in schemas/license.py: license keys are widely shared, so
+  // key-only reset allowed full account takeover). Admin mints a code via /activate/recovery/issue.
+  resetPassword: (data: { employee_id: string; recovery_code: string; new_password: string }): ApiResponse<void> =>
+    api.post("/activate/recovery/reset", data),
   installerStatus: (): ApiResponse<{ server_identity_exists: boolean; setup_complete: boolean }> => api.get("/installer/status"),
   installerWhoami: (): ApiResponse<{ role: string; email: string }> => api.get("/installer/whoami"),
   installerInitSuperAdmin: (data: { email: string; password: string }): ApiResponse<{ success: boolean }> => api.post("/installer/initialize-super-admin", data),

@@ -17,6 +17,11 @@ from app.models.journal import JournalEntry, JournalLine
 from app.models.invoice import Invoice
 from app.models.payment import Payment
 from app.schemas.finance import PaymentCreate
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from app.api.v1.endpoints import finance as finance_router_module
+from app.database import get_db
+from app.api.v1.deps import get_current_user
 from app.services import finance_service
 
 
@@ -88,3 +93,23 @@ class TestReconciliation:
         result = finance_service.get_reconciliation(session, "sch-1")
         assert result["unallocated"] == 500.0
         assert result["invoice_status_counts"]["pending"] == 1
+
+
+class TestReconciliationRoute:
+    """HTTP-level contract: the frontend calls /finance/reconciliation — the route
+    must exist at exactly that path (a regression here silently 404s the UI page)."""
+
+    def test_route_is_at_finance_prefix(self):
+        from app.api.v1 import router as main_router
+        paths = [getattr(r, "path", "") for r in main_router.router.routes]
+        assert "/api/v1/finance/reconciliation" in paths, paths
+        assert "/api/v1/reconciliation" not in paths
+
+
+class TestRecoveryCodesRoute:
+    """GET /auth/recovery/codes must exist (the recovery-codes page lists masked codes)."""
+
+    def test_route_registered(self):
+        from app.api.v1 import router as main_router
+        paths = [getattr(r, "path", "") for r in main_router.router.routes]
+        assert "/api/v1/auth/recovery/codes" in paths
