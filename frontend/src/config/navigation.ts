@@ -47,6 +47,9 @@ export const SUPER_ADMIN_NAV: NavSection[] = [
     { href: "/super-admin/reports", label: "Reports", icon: FileText },
     { href: "/super-admin/audit", label: "Audit Center", icon: ClipboardList },
   ]},
+  { section: "Production", items: [
+    { href: "/super-admin/card-print", label: "Card Printing", icon: Printer },
+  ]},
   { section: "System", items: [
     { href: "/super-admin/settings", label: "Settings", icon: Settings },
   ]},
