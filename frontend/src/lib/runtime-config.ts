@@ -10,7 +10,9 @@ declare global {
   }
 }
 
-const DEFAULT_URL = "http://localhost:8000/api/v1"
+// Same-origin by default: browser code must never call localhost (the user's browser is not
+// the server). nginx (or the dev proxy) serves /api/v1 on the page origin.
+const DEFAULT_URL = "/api/v1"
 const DEFAULT_MODE = "school"
 
 function runtimeUrl(): string | undefined {

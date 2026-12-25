@@ -28,40 +28,37 @@ function statusVariant(s: string): "warning" | "success" | "destructive" | "neut
   return "neutral"
 }
 
+// Audience tier identity comes from design tokens (--tier-* in globals.css), not raw palette classes.
 const CARD_TYPE_DESIGNS = [
   {
     key: "student",
     label: "Student Card",
-    tagline: "Blue scholar tier — library, cafeteria, attendance",
-    badge: "info" as const,
-    cardClass: "bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900",
-    chipClass: "bg-white/20 text-white",
+    audience: "Student",
+    tagline: "Scholar tier — library, cafeteria, attendance",
+    tier: "--tier-student",
   },
   {
     key: "parent",
     label: "Parent Card",
-    tagline: "Emerald guardian tier — pickup authorization & wallet",
-    badge: "success" as const,
-    cardClass: "bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-900",
-    chipClass: "bg-white/20 text-white",
+    audience: "Parent",
+    tagline: "Guardian tier — pickup authorization & wallet",
+    tier: "--tier-parent",
   },
   {
     key: "staff",
     label: "Teacher / Staff Card",
-    tagline: "Premium amber tier — staff rooms & privileged access",
-    badge: "warning" as const,
-    cardClass: "bg-gradient-to-br from-amber-500 via-orange-600 to-rose-900",
-    chipClass: "bg-black/20 text-white",
+    audience: "Staff",
+    tagline: "Staff tier — staff rooms & privileged access",
+    tier: "--tier-staff",
   },
   {
     key: "employee",
     label: "ZENOVA Employee Card",
-    tagline: "Violet corporate tier — ZENOVA staff & corporate sites",
-    badge: "purple" as const,
-    cardClass: "bg-gradient-to-br from-violet-600 via-purple-700 to-slate-900",
-    chipClass: "bg-white/20 text-white",
+    audience: "Employee",
+    tagline: "Corporate tier — ZENOVA staff & corporate sites",
+    tier: "--tier-employee",
   },
-]
+] as const
 
 export default function SuperAdminCardPrint() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
@@ -150,17 +147,32 @@ export default function SuperAdminCardPrint() {
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {CARD_TYPE_DESIGNS.map((d) => (
-              <div key={d.key} className={`relative overflow-hidden rounded-xl p-4 text-white shadow-md ${d.cardClass}`}>
-                <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/10" aria-hidden="true" />
-                <div className="flex items-center justify-between">
-                  <TokenBadge variant={d.badge}>{d.key}</TokenBadge>
-                  <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest ${d.chipClass}`}>ZENOVA</span>
+              <div
+                key={d.key}
+                className="relative overflow-hidden rounded-2xl p-5 text-white ring-1 ring-inset ring-foreground/10 shadow-[0_20px_40px_-24px_hsl(0_0%_0%/0.8)]"
+                style={{
+                  background: `linear-gradient(155deg, hsl(var(${d.tier}) / 0.95) 0%, hsl(var(${d.tier}) / 0.72) 50%, hsl(var(${d.tier}) / 0.5) 100%)`,
+                }}
+              >
+                <div
+                  className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full ring-1 ring-inset ring-white/10"
+                  aria-hidden="true"
+                />
+                <div
+                  className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full ring-1 ring-inset ring-white/10"
+                  aria-hidden="true"
+                />
+                <div className="relative flex items-center justify-between">
+                  <span className="rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white ring-1 ring-inset ring-white/20">
+                    {d.audience}
+                  </span>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/90">ZENOVA</span>
                 </div>
-                <p className="mt-5 font-semibold">{d.label}</p>
-                <p className="mt-1 text-[11px] leading-snug opacity-80">{d.tagline}</p>
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="font-mono text-xs tracking-[0.25em] opacity-85">•••• 8207</span>
-                  <QrCode className="h-4 w-4 opacity-85" aria-hidden="true" />
+                <p className="relative mt-8 text-base font-semibold tracking-tight">{d.label}</p>
+                <p className="relative mt-1 text-[11px] leading-snug text-white/80">{d.tagline}</p>
+                <div className="relative mt-6 flex items-center justify-between border-t border-white/15 pt-3">
+                  <span className="font-mono text-xs tabular-nums tracking-[0.25em] text-white/90">•••• 8207</span>
+                  <QrCode className="h-4 w-4 text-white/85" aria-hidden="true" />
                 </div>
               </div>
             ))}
