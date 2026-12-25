@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast"
 import { Save, Bell, Lock, Calendar, Globe, Server, CheckCircle2, AlertCircle, Loader2, ArrowRight, Sparkles } from "lucide-react"
 import { PasskeyManager } from "@/components/auth/passkey-manager"
 import { AppearanceSettings } from "@/components/layout/appearance-settings"
+import { BackupCard } from "@/components/admin/backup-card"
 
 const sectionDefs = [
   { key: "academic", title: "Academic Settings", icon: Calendar, description: "Term dates, grading scale, and academic year configuration", fields: [
@@ -204,6 +205,9 @@ export default function AdminSettings() {
           )
         })}
       </div>
+
+      {/* Backup & Restore */}
+      <BackupCard />
 
       {/* Passkey Management */}
       <div className="mt-6">

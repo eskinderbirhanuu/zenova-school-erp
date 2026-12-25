@@ -66,3 +66,7 @@ tmp/
 license-server/*.db
 license-server/*.sqlite
 *.sqlite3
+
+# Local backups & runtime data (never commit)
+backend/app/data/
+backend/data/

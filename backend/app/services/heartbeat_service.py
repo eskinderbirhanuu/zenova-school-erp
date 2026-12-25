@@ -83,6 +83,14 @@ def send_heartbeat(db: Session) -> Dict:
         "license_key": identity.current_license_key or "",
     }
 
+    # Backup health rides along with every heartbeat (Control Center alerts on staleness).
+    try:
+        from app.services.backup_service import backup_status as _backup_status
+        payload["backup_status"] = _backup_status()
+    except Exception as exc:  # never fail a heartbeat because of backup bookkeeping
+        logger.warning("backup_status for heartbeat failed: %s", exc)
+        payload["backup_status"] = {"healthy": False, "reason": "status_error"}
+
     def _do_heartbeat():
         r = httpx.post(
             f"{LICENSE_SERVER_URL}/api/v1/heartbeat",

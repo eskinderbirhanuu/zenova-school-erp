@@ -239,3 +239,48 @@ backend/auth untouched except one small read-only student self-service endpoint.
 - Frontend: tsc clean; next build green (232 pages); vitest **29/29** (8 theme-engine tests).
 - Blocked: Playwright per-theme screenshot matrix + axe runs (no display in this sandbox); the
   `/design` page is the prepared target. Docs: DESIGN_SYSTEM.md, UI_PLAN.md, UNDERSTANDING.md.
+
+## Phase 5 — Backup & Restore round (2026-12-25)
+
+### What was broken (REALWORLD_ADDENDUM §F)
+1. **No restore function at all** — backups could be created/downloaded but never restored.
+2. **Placeholder dumps** — without `pg_dump` installed, the "backup" was a JSON file with
+   table names and **zero rows** (unrestorable fiction).
+3. **Credentials over plain HTTP** — cloud upload sent access/secret keys over `http://`.
+4. **No integrity check** — manifest had no checksum; a corrupted backup looked identical to a good one.
+
+### What was built
+- **Real JSON dump** (`zenova-json-backup` v1): every table, every row, columns+row counts,
+  ISO-encoded values; used whenever `pg_dump` is unavailable. Manifest entries now carry
+  `format` + `checksum_sha256`.
+- **`verify_backup(filename)`**: exists → checksum vs manifest → full test-restore into a
+  throwaway in-memory DB (real app schema) with per-table row counts. Reasons:
+  `file_missing|checksum_mismatch|unknown_json_format|empty_file|json_restore_failed`.
+- **`restore_backup(filename, confirm=True)`**: refuses without explicit confirm; takes a
+  **pre-restore safety snapshot** first; DELETE-first restore with row-level tolerance
+  (`loaded._skipped`); post-restore health check (core row counts + journal balance).
+  Encrypted `.age`/`.gpg` handled via `age`/`gpg` decryption; `.sql` via `psql` (PG-only).
+- **`backup_status()`**: healthy = newest backup ≤ 24 h; rides along in every heartbeat
+  payload (`backup_status`) so the Control Center can alert on staleness. Never fails a heartbeat.
+- **API**: `GET /backups/status`, `POST /backups/{filename}/verify`,
+  `POST /backups/{filename}/restore` (body `confirm`, `LICENSE_MANAGE` permission,
+  `BACKUP_VERIFIED`/`BACKUP_RESTORED` audit entries with who/when/snapshot).
+- **CLI**: `backend/scripts/restore_backup.py` (`--list`, `--verify`, `--yes` gate).
+- **HTTP guard**: cloud upload refuses credentials over `http://` unless
+  `backup_cloud_allow_http` is explicitly true.
+- **Frontend**: admin Settings → **Backup & Restore** card — health banner (red when
+  stale/none), backup list with Verify badge, Download, Restore with type-`RESTORE`
+  confirmation dialog; design tokens only, solid surfaces.
+- **Docs**: `docs/RECOVERY_RUNBOOK.md` (formats, health rules, DR checklist, offsite rules).
+
+### Two subtle bugs caught by tests before they shipped
+1. **Snapshot collision**: pre-restore snapshot in the same second overwrote the backup
+   being restored (timestamp granularity) → filenames now carry microseconds.
+2. **Verify restored into an empty schema** → every table was "missing in target" and the
+   test-restore silently loaded nothing → verify now creates the real app schema first.
+
+### Verification
+- Backend: **636 passed / 2 pre-existing** (new: 11 service tests in test_backup_restore.py,
+  5 endpoint tests in test_backup_endpoints.py — full create→verify→wipe→restore→health cycle).
+- Frontend: tsc clean; build green (232 pages); vitest 29/29.
+- `.gitignore`: `backend/app/data/` + `backend/data/` (backups never in git).

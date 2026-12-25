@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     backup_cloud_url: str = ""
     backup_cloud_access_key: str = ""
     backup_cloud_secret_key: str = ""
+    backup_cloud_allow_http: bool = False  # credentials over plain HTTP are refused unless this is set
 
     jwt_private_key: str = ""
     jwt_public_key: str = ""
