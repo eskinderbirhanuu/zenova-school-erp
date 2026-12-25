@@ -106,3 +106,23 @@ detection) → wipe → restore → health check, confirm-refusal, staleness sta
 HTTP-credential guard.
 `backend/tests/test_backup_endpoints.py` — the four API endpoints incl. the
 `confirm=false` 400 gate.
+
+## Update / Staging Discipline (roadmap U1)
+
+Before any release reaches schools, the change is proven in the test bed:
+
+1. **Test bed**: this repo's dev stack (backend + frontend preview) is the
+   staging environment. Every feature wave is verified against real data via
+   logged-in sessions (e.g. SUPER001 MFA flow, registrar flows) before push.
+2. **Backup first**: on a production box, run `POST /api/v1/backups` (or the
+   nightly 3AM job) and confirm `backup_status` is healthy BEFORE applying an
+   update. Restores are only validated through the confirm-gated endpoint.
+3. **Update sequence**: backup → stop service → apply code update → start →
+   `GET /api/v1/health` must be 200 and `GET /api/v1/backups/status` fresh
+   (≤24h) → heartbeat sends the new version to the Control Center on its next
+   renewal window (≤6h).
+4. **Rollback**: restore from the pre-update backup per the confirm-gated
+   restore flow; the license stays valid across rollbacks (CC outage never
+   locks a school — heartbeat is a renewal signal, not a kill switch).
+5. **Never** run schema-breaking changes; the project avoids Alembic — model
+   changes must be additive (new nullable columns/tables) and ship with tests.
