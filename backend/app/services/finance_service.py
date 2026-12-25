@@ -257,8 +257,15 @@ def _next_invoice_number(db: Session, school_id: str) -> str:
 
 
 def create_invoice(db: Session, school_id: str, data, user_id: str):
+    student = db.query(Student).filter(Student.id == data.student_id, Student.school_id == school_id).first()
+    if not student:
+        raise NotFoundException("Student not found")
+    if not data.lines:
+        raise BadRequestException("Invoice must have at least one line")
     total = Decimal("0.00")
     for line in data.lines:
+        if Decimal(str(line["amount"])) < 0:
+            raise BadRequestException("Invoice line amounts cannot be negative")
         total += Decimal(str(line["amount"]))
     invoice = Invoice(
         invoice_number=_next_invoice_number(db, school_id),
@@ -282,10 +289,6 @@ def create_invoice(db: Session, school_id: str, data, user_id: str):
     from app.services.communication_service import send_notification
     from app.models.parent_student_link import ParentStudentLink
     from app.models.parent import Parent
-    from app.models.student import Student
-    student = db.query(Student).filter(Student.id == data.student_id, Student.school_id == school_id).first()
-    if not student:
-        raise NotFoundException("Student not found")
     links = db.query(ParentStudentLink).filter(
         ParentStudentLink.student_id == data.student_id,
         ParentStudentLink.school_id == school_id,
@@ -296,7 +299,7 @@ def create_invoice(db: Session, school_id: str, data, user_id: str):
             send_notification(
                 db, parent.user_id,
                 f"Invoice {invoice.invoice_number}",
-                f"A new invoice of ${total} is due on {data.due_date}.",
+                f"A new invoice of ETB {total} is due on {data.due_date}.",
                 notification_type="invoice_created",
                 reference_type="invoice", reference_id=str(invoice.id),
                 school_id=school_id,
@@ -321,7 +324,7 @@ def get_invoice_aging(db: Session, school_id: str) -> dict:
     from sqlalchemy import text
 
     today = date.today()
-    q = db.query(Invoice).filter(Invoice.school_id == school_id, Invoice.status.in_(["pending", "partial"]))
+    q = db.query(Invoice).filter(Invoice.school_id == school_id, Invoice.status.in_(["pending", "partial", "overdue"]))
     buckets = {"current": 0, "1_30": 0, "31_60": 0, "61_90": 0, "90_plus": 0}
     total_overdue = 0
     for inv in q.all():
@@ -352,6 +355,8 @@ def _next_payment_number(db: Session, school_id: str) -> str:
 
 def record_payment(db: Session, school_id: str, data, user_id: str):
     _check_period(db, data.payment_date, school_id)
+    if Decimal(str(data.amount)) <= 0:
+        raise BadRequestException("Payment amount must be greater than zero")
     if data.idempotency_key:
         existing = db.query(Payment).filter(
             Payment.school_id == school_id,
@@ -359,6 +364,18 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
         ).first()
         if existing:
             return existing
+    # Validate the invoice BEFORE inserting anything so a rejected payment
+    # never leaves a pending row in the transaction.
+    inv = None
+    total_paid = None
+    if data.invoice_id:
+        inv = db.query(Invoice).filter(Invoice.id == data.invoice_id, Invoice.school_id == school_id).with_for_update().first()
+        if not inv:
+            raise NotFoundException("Invoice not found")
+        total_paid = Decimal(str(inv.paid_amount or 0)) + Decimal(str(data.amount))
+        remaining = Decimal(str(inv.total_amount)) - total_paid
+        if remaining < 0:
+            raise BadRequestException(f"Payment would exceed invoice balance (remaining: {remaining})")
     payment = Payment(
         payment_number=_next_payment_number(db, school_id),
         invoice_id=data.invoice_id, student_id=data.student_id,
@@ -368,17 +385,12 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
         school_id=school_id, received_by=user_id,
     )
     db.add(payment)
-    if data.invoice_id:
-        inv = db.query(Invoice).filter(Invoice.id == data.invoice_id, Invoice.school_id == school_id).with_for_update().first()
-        if inv:
-            total_paid = Decimal(str(inv.paid_amount)) + Decimal(str(data.amount))
-            if total_paid > inv.total_amount:
-                raise BadRequestException(f"Payment would exceed invoice balance ({inv.total_amount})")
-            inv.paid_amount = total_paid
-            if inv.paid_amount >= inv.total_amount:
-                inv.status = "paid"
-            elif inv.paid_amount > 0:
-                inv.status = "partial"
+    if inv is not None:
+        inv.paid_amount = total_paid
+        if inv.paid_amount >= inv.total_amount:
+            inv.status = "paid"
+        elif inv.paid_amount > 0:
+            inv.status = "partial"
     db.flush()
     je = _create_payment_journal_entry(db, school_id, payment, user_id)
     payment.journal_entry_id = je.id
@@ -476,14 +488,22 @@ def list_wallets(db: Session, school_id: str, student_id: str = None, page: int 
 def get_wallet(db: Session, student_id: str, school_id: str) -> Wallet:
     w = db.query(Wallet).filter(Wallet.student_id == student_id, Wallet.school_id == school_id).first()
     if not w:
-        w = Wallet(student_id=student_id, balance=Decimal("0.00"))
+        w = Wallet(student_id=student_id, school_id=school_id, balance=Decimal("0.00"))
         db.add(w)
         db.commit()
         db.refresh(w)
     return w
 
 
+VALID_WALLET_TX_TYPES = ("top_up", "payment", "withdrawal", "refund")
+
+
 def wallet_transaction(db: Session, student_id: str, school_id: str, data, user_id: str) -> WalletTransaction:
+    if data.transaction_type not in VALID_WALLET_TX_TYPES:
+        raise BadRequestException(f"Invalid transaction type: {data.transaction_type}. Must be one of {VALID_WALLET_TX_TYPES}")
+    if Decimal(str(data.amount)) <= 0:
+        raise BadRequestException("Wallet transaction amount must be greater than zero")
+    _check_period(db, datetime.now(timezone.utc).date(), school_id)
     # Concurrency safety: lock the wallet row for the duration of this transaction
     # so two concurrent payments cannot both read the same balance and overspend.
     w = db.query(Wallet).filter(
@@ -511,7 +531,6 @@ def wallet_transaction(db: Session, student_id: str, school_id: str, data, user_
     w.balance = new_bal
     db.add(wt)
     db.flush()
-    _check_period(db, datetime.now(timezone.utc).date(), school_id)
     je = _create_wallet_journal_entry(db, w, wt, user_id)
     wt.journal_entry_id = je.id
     log_audit(db, user_id, "WALLET_TRANSACTION", "wallet_transaction", wt.id,

@@ -1,5 +1,5 @@
 from decimal import Decimal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional
 from datetime import date, datetime
 
@@ -33,6 +33,7 @@ class AccountResponse(BaseModel):
 
 
 class JournalLineCreate(BaseModel):
+    # debit/credit validated in service (balanced entry) — see create_journal_entry
     account_id: str
     debit: Decimal = Decimal("0.00")
     credit: Decimal = Decimal("0.00")
@@ -92,7 +93,7 @@ class FeeTypeResponse(BaseModel):
 class FeeStructureCreate(BaseModel):
     fee_type_id: str
     class_id: Optional[str] = None
-    amount: Decimal
+    amount: Decimal = Field(gt=0)
     due_date: Optional[str] = None
 
 
@@ -109,7 +110,7 @@ class FeeStructureResponse(BaseModel):
 class FeeAssignmentCreate(BaseModel):
     student_id: str
     fee_structure_id: str
-    amount: Decimal
+    amount: Decimal = Field(gt=0)
     academic_year_id: str
     is_waived: bool = False
 
@@ -150,7 +151,7 @@ class InvoiceResponse(BaseModel):
 class PaymentCreate(BaseModel):
     invoice_id: Optional[str] = None
     student_id: Optional[str] = None
-    amount: Decimal
+    amount: Decimal = Field(gt=0)
     payment_method: str = Field(max_length=50)
     reference: Optional[str] = None
     payment_date: date
@@ -182,8 +183,16 @@ class WalletResponse(BaseModel):
 
 class WalletTransactionCreate(BaseModel):
     transaction_type: str = Field(max_length=20)
-    amount: Decimal
+    amount: Decimal = Field(gt=0)
     reference: Optional[str] = None
+
+    @field_validator("transaction_type")
+    @classmethod
+    def _validate_type(cls, v: str) -> str:
+        allowed = {"top_up", "payment", "withdrawal", "refund"}
+        if v not in allowed:
+            raise ValueError(f"transaction_type must be one of {sorted(allowed)}")
+        return v
 
 
 class WalletTransactionResponse(BaseModel):
@@ -201,7 +210,7 @@ class WalletTransactionResponse(BaseModel):
 class ScholarshipCreate(BaseModel):
     student_id: str
     scholarship_type: str = Field(max_length=20)
-    value: Decimal
+    value: Decimal = Field(gt=0)
     academic_year_id: str
 
 
@@ -288,7 +297,7 @@ class BudgetResponse(BaseModel):
 class BudgetItemCreate(BaseModel):
     account_id: str
     description: str = Field(max_length=500)
-    planned_amount: Decimal
+    planned_amount: Decimal = Field(gt=0)
 
 
 class BudgetItemResponse(BaseModel):

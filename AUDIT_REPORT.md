@@ -167,3 +167,36 @@ cd backend && python -m pytest tests/ -q          # 563 passed (2 pre-existing e
 cd backend && /tmp/zv/bin/python -m pytest tests/test_nfc_qr_flows.py tests/test_nfc_v2_service.py -q   # 43 passed
 cd backend && /tmp/zv/bin/python -m pytest tests/ -q                                                   # 585 passed, 2 pre-existing
 ```
+
+---
+
+## Phase 3 — Finance calculations deep audit (2026-12-25)
+
+**Scope:** `finance_service.py`, `parent_payment_service.py`, finance schemas, finance/parent-payments endpoints.
+
+### Critical bugs found & fixed
+| # | Bug | Impact | Fix |
+|---|---|---|---|
+| 1 | `parent_payment_service._create_payment_journal_entry` passed `reference=` to `JournalEntry` (column doesn't exist) **and** omitted `entry_number` (NOT NULL) | **Every Chapa webhook crashed** after inserting the payment → rollback → online payments never completed | Rewrote JE: `entry_number=_next_sequence_number(db,"JE",school)`, auto-create default Cash/Receivable accounts, balanced Dr Cash / Cr Receivable lines, link `payment.journal_entry_id` |
+| 2 | `process_chapa_payment` created payments for **any** validated status incl. `"failed"` | Money recorded for failed transactions (defense-in-depth; webhook handler already filtered `status=="success"`) | Non-success statuses → session marked `failed`, payload stored, `PaymentError` raised, no payment row |
+| 3 | `finance_service.get_wallet` created Wallet **without `school_id`** (NOT NULL column) | `GET /finance/wallet/{id}` → IntegrityError/500 for every new wallet | `school_id` included |
+| 4 | `record_payment` accepted **negative amounts** → reduced `invoice.paid_amount`; silently no-op'd on missing/other-school invoice while still booking the payment | Wrong balances + phantom journal | Schema `gt=0` + service guard; missing invoice → `404 NotFoundException` **before** any insert (reordered: validate → insert) |
+| 5 | `wallet_transaction`: negative amount on "payment" **increased** balance (`-(-x)`); `transaction_type` accepted anything; period-lock checked *after* mutation | Balance corruption vector | `gt=0` + `_validate_type` validator + service `VALID_WALLET_TX_TYPES` + `_check_period` moved **before** mutations |
+| 6 | Refunds unvalidated: `request_refund` accepted any amount (incl. > payment); `process_refund` could drive `invoice.paid_amount` **negative**; **no journal entry** for processed refunds | Books didn't reflect money returned; negative balances | Amount `>0` & `≤ payment.amount`; `paid_amount` floored at 0; new `_create_refund_journal_entry` (Dr Receivable / Cr Cash) |
+| 7 | `create_invoice` checked student existence **after commit** → invoice committed then 404 (dangling rows); empty/negative lines allowed; notification hardcoded `$` | Orphan invoices; wrong currency | Student validated **before** insert; `lines` non-empty + non-negative; `ETB` in notification text |
+| 8 | Invoice aging excluded `status="overdue"` invoices (parent portal marks them overdue) | Aging report blind to overdue bucket | Filter now `pending/partial/overdue` |
+| 9 | Schemas had no amount constraints (`PaymentCreate`, `WalletTransactionCreate`, `FeeStructureCreate`, `FeeAssignmentCreate`, `ScholarshipCreate.value`, `BudgetItemCreate.planned_amount`) | Zero/negative money accepted at API edge | `Field(gt=0)` on all six |
+
+### Left as-is (noted, non-blocking)
+- Payment `payment_number` sequence race → unique constraint catches it as 500 (rare, acceptable).
+- `trial_balance` includes original + reversal lines (nets correctly; totals inflated for reversed entries only).
+- `create_fee_structure` allows duplicate (fee_type, class) rows — UI-level concern.
+
+### Test evidence
+- NEW `tests/test_finance_flows.py` — 26 real-SQLite tests: full/partial payments + balanced JE, negative/zero/overpay/missing-invoice rejections, idempotency, wallet school_id + top-up JE + overspend guard, invoice validation-before-commit, aging overdue bucket, Chapa success/failed/auto-account JE, refund full flow with reversal JE + paid_amount floor.
+- Updated mocks in `test_finance_security.py`, `test_finance_service.py`, `test_parent_payment_service.py` for the new contract.
+- Full suite: **612 passed / 2 failed** (pre-existing env-dependent `TestFingerprintBinding` only).
+
+```bash
+cd backend && /tmp/zv/bin/python -m pytest tests/ -q   # 612 passed, 2 pre-existing
+```

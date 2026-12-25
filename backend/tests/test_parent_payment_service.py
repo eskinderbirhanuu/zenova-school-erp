@@ -228,7 +228,7 @@ class TestProcessChapaPayment:
         with patch("app.services.parent_payment_service._validate_chapa_response",
                    return_value=True):
             with pytest.raises(PaymentError, match="already processed"):
-                process_chapa_payment(db, "session-1", {"reference": "ref-1"})
+                process_chapa_payment(db, "session-1", {"reference": "ref-1", "status": "success"})
 
 
 class TestRequestRefund:
@@ -237,6 +237,7 @@ class TestRequestRefund:
         payment = MagicMock()
         payment.id = "pay-1"
         payment.school_id = "school-1"
+        payment.amount = Decimal("100")  # refund validation reads payment.amount
         db.query.return_value.filter.return_value.with_for_update.return_value.first.side_effect = [
             None,  # existing refund check — no existing refund
         ]
@@ -290,7 +291,9 @@ class TestProcessRefund:
             receipt,  # Receipt lookup
             invoice,  # Invoice lookup
         ]
-        result = process_refund(db, "refund-1", "user-1", "school-1")
+        with patch("app.services.parent_payment_service._create_refund_journal_entry",
+                   return_value=None):
+            result = process_refund(db, "refund-1", "user-1", "school-1")
         assert refund.status == "processed"
 
     def test_not_found_raises(self):

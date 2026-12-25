@@ -108,7 +108,8 @@ class TestFix4_ConcurrencyLock:
         db.query.return_value.filter.return_value.first.return_value = None
         mock_fu = MagicMock()
         db.query.return_value.filter.return_value.with_for_update.return_value = mock_fu
-        mock_fu.first.return_value = None
+        inv = _make_invoice(paid=Decimal("0"), total=Decimal("100"))
+        mock_fu.first.return_value = inv
         with patch("app.services.finance_service._create_payment_journal_entry") as mock_je:
             mock_je.return_value = MagicMock(id="je-2")
             from app.services.finance_service import record_payment
@@ -123,6 +124,26 @@ class TestFix4_ConcurrencyLock:
             from app.models.invoice import Invoice
             record_payment(db, "school-1", data, "user-1")
             db.query.return_value.filter.return_value.with_for_update.assert_called_once()
+
+    @patch("app.services.finance_service._next_payment_number", return_value="PAY-2026-00001")
+    def test_payment_missing_invoice_raises_404(self, mock_npn):
+        db = _make_db()
+        db.query.return_value.filter.return_value.first.return_value = None
+        mock_fu = MagicMock()
+        db.query.return_value.filter.return_value.with_for_update.return_value = mock_fu
+        mock_fu.first.return_value = None
+        from app.services.finance_service import record_payment
+        from app.core.exceptions import NotFoundException
+        data = MagicMock()
+        data.idempotency_key = None
+        data.payment_date = date(2026, 6, 25)
+        data.invoice_id = "inv-missing"
+        data.student_id = None
+        data.amount = 100
+        data.payment_method = "cash"
+        data.reference = None
+        with pytest.raises(NotFoundException):
+            record_payment(db, "school-1", data, "user-1")
 
 
 class TestFix6_OverPayment:
@@ -367,6 +388,7 @@ class TestFix9_RefundConcurrency:
         mock_payment = MagicMock()
         mock_payment.school_id = "school-1"
         mock_payment.invoice_id = "inv-1"
+        mock_payment.amount = Decimal("100.00")  # refund validation reads payment.amount
 
         # No existing refund found
         mock_wfu_refund = MagicMock()
@@ -391,6 +413,7 @@ class TestFix9_RefundConcurrency:
         db = _make_db()
         mock_payment = MagicMock()
         mock_payment.school_id = "school-1"
+        mock_payment.amount = Decimal("100.00")  # refund validation reads payment.amount
 
         existing_refund = MagicMock()
         existing_refund.status = "pending"

@@ -477,6 +477,8 @@ class TestWalletTransaction:
 
     def test_insufficient_balance_raises(self):
         db = MagicMock()
+        # no locked accounting period (period check now runs before the balance check)
+        db.query.return_value.filter.return_value.first.return_value = None
         wallet = MagicMock()
         wallet.balance = Decimal("10")
         db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = wallet
