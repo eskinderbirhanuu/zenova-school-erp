@@ -359,6 +359,31 @@ def process_chapa_payment(
     return payment
 
 
+def verify_chapa_against_session(session: PaymentSession, verified: Dict[str, Any]) -> None:
+    """SECURITY (A-03/A-04): the Chapa verify response must confirm the status, tx_ref,
+    currency and amount of OUR payment session. Before this check the webhook trusted
+    only data.status, and recorded session.amount, whatever Chapa actually charged.
+    Field names follow Chapa's verify response (data.status, data.tx_ref, data.currency,
+    data.amount). Fails closed: any mismatch or missing field raises PaymentError."""
+    top = verified or {}
+    data = top.get("data") or {}
+    if top.get("status") != "success" or data.get("status") != "success":
+        raise PaymentError("Chapa verification did not confirm success")
+    if data.get("tx_ref") != session.session_id:
+        raise PaymentError("Chapa verification tx_ref does not match the payment session")
+    currency = str(data.get("currency") or "").upper()
+    expected_currency = str(session.currency or "ETB").upper()
+    if currency != expected_currency:
+        raise PaymentError(f"Chapa charged in {currency or 'unknown'}, expected {expected_currency}")
+    try:
+        charged = Decimal(str(data.get("amount")))
+    except Exception:
+        raise PaymentError("Chapa verification has no usable amount")
+    expected = Decimal(str(session.amount)).quantize(Decimal("0.01"))
+    if not charged.is_finite() or charged.quantize(Decimal("0.01")) != expected:
+        raise PaymentError(f"Chapa charged {charged}, expected {expected}")
+
+
 def _validate_chapa_response(payload: Dict[str, Any]) -> bool:
     """Validate Chapa response has required fields and a known status (HMAC verified upstream)."""
     required = ["tx_ref", "status", "reference"]

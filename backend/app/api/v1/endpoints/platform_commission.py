@@ -20,6 +20,7 @@ from app.services.platform_commission_service import (
     get_school_dashboard,
     get_super_admin_dashboard,
     mark_invoice_paid,
+    verify_platform_invoice_payment,
     PlatformCommissionError,
     PLATFORM_FEE_PER_TRANSACTION,
 )
@@ -125,11 +126,20 @@ async def platform_invoice_webhook(
                 MonthlyPlatformInvoice.invoice_number == invoice_number,
             ).with_for_update().first()
             if inv and inv.status != "paid":
+                # SECURITY (A-03/A-04): confirm amount, currency and tx_ref with Chapa first.
+                verification = gateway.verify_transaction(tx_ref)
+                try:
+                    verify_platform_invoice_payment(inv, tx_ref, verification.raw)
+                except PlatformCommissionError as exc:
+                    logger.warning("Platform invoice verification mismatch for %s: %s", tx_ref, exc)
+                    raise HTTPException(status_code=400, detail="Chapa verification does not match the invoice")
                 mark_invoice_paid(db, inv.id, data.get("reference", ""), "system")
                 db.commit()
             return {"status": "success"}
 
         return {"status": "ignored"}
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Platform invoice webhook processing failed")
         raise HTTPException(status_code=500, detail="Webhook processing failed")

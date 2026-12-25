@@ -21,6 +21,7 @@ from app.models.receipt import Receipt
 from app.models.payment_session import PaymentSession
 from app.models.refund import Refund
 from app.services.parent_payment_service import (
+    verify_chapa_against_session,
     get_parent_dashboard,
     get_parent_children_invoices,
     create_payment_session,
@@ -190,6 +191,15 @@ async def chapa_webhook_handler(
             ps = db.query(PaymentSession).filter(PaymentSession.session_id == tx_ref).first()
             verification = gateway.verify_transaction(tx_ref)
             if verification.success:
+                # SECURITY (A-03/A-04): the amount and currency Chapa actually charged must
+                # match our session. A mismatch is refused, not recorded.
+                if ps is not None:
+                    try:
+                        verify_chapa_against_session(ps, verification.raw)
+                    except PaymentError as exc:
+                        logging.getLogger(__name__).warning(
+                            "Chapa verification mismatch for %s: %s", tx_ref, exc)
+                        raise HTTPException(status_code=400, detail="Chapa verification does not match the payment")
                 payment = process_chapa_payment(db, tx_ref, data)
 
                 background_tasks.add_task(
@@ -202,8 +212,9 @@ async def chapa_webhook_handler(
                 return {"status": "success", "payment_id": payment.id}
 
         return {"status": "ignored"}
+    except HTTPException:
+        raise
     except Exception:
-        import logging
         logger = logging.getLogger(__name__)
         logger.exception("Payment webhook processing failed")
         raise HTTPException(status_code=500, detail="Webhook processing failed")
