@@ -34,6 +34,10 @@ rewrites.
 | `dark` | dark | true dark surfaces, accent tuned |
 | `high-contrast` | light-based | max readability (bright classrooms, accessibility) |
 | `frosted` | glass | translucent chrome over a calm gradient; `--card` alpha tokens make surfaces translucent; data areas stay solid |
+| `paper` | light | warm off-white, low-glare reading |
+| `graphite` | dark | calm neutral dark for long sessions |
+| `carbon` | dark | deep neutral dark + confident accent (dashboards/CC) |
+| `slate` | light | cool blue-grey, solid professional |
 
 Dark variant of Frosted is handled by `.dark[data-theme="frosted"]`, reached by picking Frosted while
 the device is dark **and** theme = auto? No — Frosted is a standalone choice; its dark tokens apply
@@ -64,10 +68,22 @@ not a blocker).
 
 ## UX polish applied this phase
 
+- Login page: theme quick toggle (top-right) + reserved announcements strip markup (disabled by
+  default, per the brief).
+- Parent → Payment Center: theme-aware `StatusBadge` (was hard-coded light-only badge colors),
+  tabular money figures, **sticky mobile "Pay now" bar** showing the amount due (conversion-first
+  rule; hidden on desktop, hidden when nothing is due).
+- Teacher → grade entry: **Enter/↑/↓ keyboard navigation** across the score grid with
+  auto-select + `inputMode="decimal"` (fast mark entry on tablets).
+- Teacher → attendance marking: theme-aware status colors (AA in light **and** dark).
+- **ETB money fix**: 8 finance/cafeteria pages rendered `$` — now the shared `formatCurrency`
+  (Br, ETB default) + `tabular-nums` alignment.
 - Registrar NFC page: `PageHeader` + description, `StatusBadge` on card status, `EmptyState`
   (loading/empty variants) for Recent Assignments.
 - Registrar QR page: `PageHeader`, `EmptyState` before first generation.
-- Shared: theme toggle on every role shell.
+- Shared: theme toggle on every role shell and the login page.
+- Dark presets (`graphite`, `carbon`) also toggle the `.dark` class so legacy `dark:` utilities
+  stay consistent everywhere.
 
 ## How to add a theme (checklist)
 

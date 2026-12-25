@@ -16,10 +16,16 @@ Findings from reading the frontend this session:
 
 ## Done (this phase, additive only)
 1. Theme engine + registry + persistence + no-flash init script.
-2. Themes: Auto (default) / Light / Dark / High contrast / Frosted (+ Reduce-effects fallback).
-3. `ThemeToggle` on every role shell topbar; `AppearanceSettings` gallery in Admin → Settings.
+2. Themes: Auto (default) / Light / Dark / High contrast / Frosted / **Paper / Graphite / Carbon /
+   Slate** (+ Reduce-effects fallback); 8 vitest unit tests for the engine.
+3. `ThemeToggle` on every role shell topbar **and the login page**; reserved announcements strip on
+   login (disabled by default). `AppearanceSettings` gallery in Admin → Settings.
 4. Registrar NFC + QR pages polished with design-system components.
-5. `tsc --noEmit` clean, `npm run build` green.
+5. **ETB money fix**: 8 finance/cafeteria pages showed `$` — now shared `formatCurrency` (Br) +
+   `tabular-nums`.
+6. Parent Payment Center: theme-aware StatusBadge + sticky mobile "Pay now" bar (amount due).
+7. Teacher grade entry: Enter/↑/↓ keyboard navigation; attendance: theme-aware status colors.
+8. `tsc --noEmit` clean, `npm run build` green (230 pages), vitest 29/29.
 
 ## Next (in order, per the UI/UX prompt)
 1. **Screens by role** (keep every working button working): Login (school list + theme toggle +
