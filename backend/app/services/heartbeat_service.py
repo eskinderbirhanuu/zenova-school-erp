@@ -3,12 +3,15 @@ import json
 import hmac
 import hashlib
 import logging
+import secrets
+import time
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict
 from sqlalchemy.orm import Session
 import httpx
 from app.config import settings
 from app.core.constants import HEARTBEAT_INTERVAL_HOURS
+from app.core.heartbeat_auth import heartbeat_signature
 from app.core.redis_client import get_redis
 from app.models.school import School
 from app.models.server import ServerIdentity
@@ -19,18 +22,6 @@ logger = logging.getLogger(__name__)
 
 LICENSE_SERVER_URL = settings.license_server_url
 _heartbeat_breaker = CircuitBreaker("heartbeat", failure_threshold=3, recovery_timeout=120)
-
-
-def _generate_hmac(school_code: str, secret: str, server_id: str = "", license_key: str = "") -> str:
-    """HMAC-SHA256 over the heartbeat identity fields (not just school_code).
-
-    v2 format signs ``school_code.server_id.license_key`` so a captured
-    signature cannot be replayed for a different server or license. The org
-    side still accepts the legacy school_code-only signature for rolling
-    upgrades.
-    """
-    message = f"{school_code}.{server_id}.{license_key}"
-    return hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
 
 
 def apply_remote_control(data: Dict) -> None:
@@ -102,16 +93,22 @@ def send_heartbeat(db: Session) -> Dict:
         logger.warning("cpu_percent for heartbeat failed: %s", exc)
 
     def _do_heartbeat():
+        # SECURITY (A-12): sign the exact bytes sent, with a timestamp and a nonce.
+        body = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()
+        ts = str(int(time.time()))
+        nonce = secrets.token_urlsafe(24)
+        sig = heartbeat_signature(
+            sync_secret, school_code, identity.server_id,
+            identity.current_license_key or "", ts, nonce, body,
+        )
         r = httpx.post(
             f"{LICENSE_SERVER_URL}/api/v1/heartbeat",
-            json=payload,
+            content=body,
             headers={
                 "X-Server-ID": identity.server_id,
-                "X-HMAC-Signature": _generate_hmac(
-                    school_code, sync_secret,
-                    server_id=identity.server_id,
-                    license_key=identity.current_license_key or "",
-                ),
+                "X-HMAC-Signature": sig,
+                "X-Heartbeat-Timestamp": ts,
+                "X-Heartbeat-Nonce": nonce,
                 "Content-Type": "application/json",
             },
             timeout=15.0,

@@ -79,21 +79,35 @@ class TestLicenseAuthority:
         assert result.license_type == "main"
 
     def test_heartbeat_accepts_school_ping(self):
+        import time
         from app.api.v1.endpoints.license_authority import license_heartbeat
         from app.api.v1.endpoints.license_authority import HeartbeatPayload
+        from app.core.heartbeat_auth import heartbeat_signature
+        from app.config import settings as real_settings
 
-        db = MagicMock()
-        result = license_heartbeat(
-            HeartbeatPayload(
-                server_id="SRV-TEST-0001",
-                school_code="ETA82444",
-                server_role="MAIN_SCHOOL",
-                version="1.0.0",
-                license_key="ZNV-AAAA-1111-BBBB-2222",
-            ),
-            request=MagicMock(),
-            db=db,
+        # A-12: heartbeats must be signed (timestamp + nonce + body) to be accepted.
+        p = HeartbeatPayload(
+            server_id="SRV-TEST-0001",
+            school_code="ETA82444",
+            server_role="MAIN_SCHOOL",
+            version="1.0.0",
+            license_key="ZNV-AAAA-1111-BBBB-2222",
         )
+        body = p.model_dump_json().encode()
+        ts = str(int(time.time()))
+        nonce = "nonce-school-ping-01"
+        sig = heartbeat_signature("test-secret", p.school_code, p.server_id, p.license_key, ts, nonce, body)
+        db = MagicMock()
+        with patch.object(real_settings, "sync_secret", "test-secret"):
+            result = license_heartbeat(
+                p,
+                request=MagicMock(),
+                db=db,
+                x_hmac_signature=sig,
+                x_heartbeat_timestamp=ts,
+                x_heartbeat_nonce=nonce,
+                raw_body=body,
+            )
         assert result.status == "ok"
 
     def test_heartbeat_rejects_bad_hmac(self):
