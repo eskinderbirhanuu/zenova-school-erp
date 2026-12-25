@@ -78,7 +78,7 @@ export default function SuperAdminDeviceChanges() {
                       onClick={() => handleApprove(req.id)} disabled={approveMutation.isPending}>
                       <CheckCircle2 className="h-4 w-4 mr-1" /> Approve
                     </Button>
-                    <Button size="sm" variant="outline" className="text-red-600 border-red-300 hover:bg-red-50"
+                    <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10"
                       onClick={() => handleReject(req.id)} disabled={rejectMutation.isPending}>
                       <XCircle className="h-4 w-4 mr-1" /> Reject
                     </Button>
