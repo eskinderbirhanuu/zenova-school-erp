@@ -189,15 +189,15 @@ def notify_backup_status_change(db, school_code: str, healthy: bool) -> None:
             u.id for u in db.query(UserModel).filter(UserModel.is_active == True, UserModel.is_superuser == True).all()
         )
         from app.models.role import Role
-        cc_admin_ids = (
+        cc_staff_ids = (
             db.query(UserRole.user_id)
             .join(UserModel, UserModel.id == UserRole.user_id)
             .filter(UserModel.is_active == True)
             .join(Role, Role.id == UserRole.role_id)
-            .filter(Role.name == "ZENOVA_CORPORATE_ADMIN")
+            .filter(Role.name.in_(["ZENOVA_CORPORATE_ADMIN", "ZENOVA_SUPPORT"]))
             .all()
         )
-        recipients.update(r[0] for r in cc_admin_ids)
+        recipients.update(r[0] for r in cc_staff_ids)
         for uid in recipients:
             send_notification(
                 db, uid, title,

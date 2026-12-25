@@ -323,6 +323,7 @@ export const ZENOVA_CARD_OFFICER_NAV: NavSection[] = [
 export const ZENOVA_SUPPORT_NAV: NavSection[] = [
   { section: "Support", items: [
     { href: "/super-admin/support", label: "Support Center", icon: LifeBuoy },
+    { href: "/super-admin/fleet", label: "Fleet Health", icon: Radar },
   ]},
 ]
 

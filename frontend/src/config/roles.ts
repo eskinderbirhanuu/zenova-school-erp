@@ -37,7 +37,7 @@ export const ROLE_PREFIXES: Record<string, string[]> = {
   STUDENT: ["/student"],
   ZENOVA_CORPORATE_ADMIN: ["/super-admin/fleet", "/super-admin/revenue"],
   ZENOVA_CARD_OFFICER: ["/super-admin/card-print"],
-  ZENOVA_SUPPORT: ["/super-admin/support"],
+  ZENOVA_SUPPORT: ["/super-admin/support", "/super-admin/fleet"],
 }
 
 /** Priority order for dashboard selection when user has multiple roles */

@@ -14,7 +14,7 @@ exist under `(super-admin)`: card-print desk, Support Center, Fleet Health, Reve
 
 ### roles.ts (routing source of truth — mirrors proxy.ts + route-group-shell)
 - `ROLE_DASHBOARD`: CCOFF001 → `/super-admin/card-print`, CSUP001 → `/super-admin/support`, CADMIN001 → `/super-admin/fleet`.
-- `ROLE_PREFIXES` (URL access): card officer → `["/super-admin/card-print"]`, support → `["/super-admin/support"]`, corporate admin → `["/super-admin/fleet", "/super-admin/revenue"]`. Narrow on purpose.
+- `ROLE_PREFIXES` (URL access): card officer → `["/super-admin/card-print"]`, support → `["/super-admin/support", "/super-admin/fleet"]` (support holds `audit.view`), corporate admin → `["/super-admin/fleet", "/super-admin/revenue"]`. Narrow on purpose.
 - `ROUTE_GROUP_ACCESS["super-admin"].allowedRoles` += the three ZENOVA roles (proxy prefix check still constrains which pages).
 
 ### navigation.ts
