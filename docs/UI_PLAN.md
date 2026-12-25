@@ -31,8 +31,13 @@ Findings from reading the frontend this session:
 1. ~~Component-library gaps~~ → **done**: `/design` dev-only gallery page (buttons, chips, KPI,
    forms with Ethiopic sample, empty/loading/skeleton, tabs) + theme picker on it.
 2. Registrar: registration wizard progress, import error report table, ID card preview polish.
-3. Director: approvals inbox on the dashboard; Finance: reconciliation view; Student: digital ID
-   card view.
+3. ~~Director approvals inbox~~ → **done** (pending leave requests with inline approve/reject,
+   links to the full queue). ~~Student digital ID card~~ → **done**: new backend
+   `GET /students/me` + license-gated self-service `POST /students/me/qr` (reuse-first, tenant-
+   scoped, 5 real-SQLite router tests) and the student profile page rewritten onto real data —
+   the mock "John Doe" fallback is gone; profile now renders a CR80-style digital ID with the
+   student's QR uuid.
+4. Finance: reconciliation view.
 4. Optional glass presets Liquid/Smoked/Acrylic (one token block each) — demand-driven.
 5. WebGL note: the Three.js backgrounds (`components/3d/`) are currently **not mounted on any
    page** (dormant export) — no lite-mode migration needed unless they get wired in later.

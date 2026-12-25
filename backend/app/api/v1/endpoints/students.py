@@ -99,6 +99,52 @@ def list_students(
     )
 
 
+@router.get("/students/me")
+def get_my_student_profile(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The signed-in student's own profile + QR uuid (digital ID card).
+
+    Read-only self-service: returns ONLY the record linked to this account
+    (tenant-scoped), never another student's data. The QR uuid is included so
+    the student portal can render their digital ID without extra permissions.
+    """
+    student = db.query(Student).filter(
+        Student.user_id == current_user.id,
+        Student.school_id == current_user.school_id,
+    ).first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No student profile is linked to this account")
+    qr = qr_service.get_qr_by_reference(db, "student", student.id, current_user.school_id)
+    data = StudentResponse.model_validate(student).model_dump(mode="json")
+    data["qr_uuid"] = qr.uuid if qr else None
+    return data
+
+
+@router.post("/students/me/qr")
+def create_my_student_qr(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _licensed: None = Depends(require_licensed_feature("qr")),
+):
+    """Self-service digital ID: reuse the student's existing active QR, else create one.
+
+    License-gated like every other QR surface; scoped to the caller's own record.
+    """
+    student = db.query(Student).filter(
+        Student.user_id == current_user.id,
+        Student.school_id == current_user.school_id,
+    ).first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No student profile is linked to this account")
+    existing = qr_service.get_qr_by_reference(db, "student", student.id, current_user.school_id)
+    if existing and existing.is_active:
+        return {"uuid": existing.uuid, "reference_type": existing.reference_type, "reference_id": existing.reference_id, "reused": True}
+    qr = qr_service.generate_qr(db, "student", student.id, student.school_id, student.branch_id, user_id=current_user.id)
+    return {"uuid": qr.uuid, "reference_type": qr.reference_type, "reference_id": qr.reference_id, "reused": False}
+
+
 @router.get("/students/{student_id}", response_model=StudentResponse)
 def get_student(
     student_id: str,

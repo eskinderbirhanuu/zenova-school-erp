@@ -14,6 +14,7 @@ import { StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
 import { Button } from "@/components/ui/button"
 import DashboardShell from "@/components/dashboard/dashboard-shell"
 import QuickActionsWidget from "@/components/dashboard/widgets/quick-actions-widget"
+import { ApprovalsInbox } from "@/components/dashboard/approvals-inbox"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
 import AreaChartCard from "@/components/dashboard/area-chart-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
@@ -138,6 +139,9 @@ export default function DirectorDashboard() {
           </div>
         </div>,
         <div key="bottom" className="grid gap-6 lg:grid-cols-7">
+          <div className="lg:col-span-4">
+            <ApprovalsInbox />
+          </div>
           <div className="lg:col-span-3">
             <QuickActionsWidget widgetId="director-actions" links={directorQuickLinks} title="Management Tasks" description="Frequently used management tasks" icon={Award} />
           </div>
