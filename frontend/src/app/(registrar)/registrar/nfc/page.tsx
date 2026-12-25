@@ -7,6 +7,9 @@ import { Input } from "@/components/ui/input"
 import { nfcV2Service } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { CreditCard, CheckCircle, XCircle } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { EmptyState } from "@/components/ui/empty-state"
 
 interface RecentCard {
   card_type: string
@@ -66,7 +69,10 @@ export default function NFCPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">NFC Card Management</h1>
+      <PageHeader
+        title="NFC Card Management"
+        description="Assign NFC cards to students, validate them at the gate, and review recent assignments."
+      />
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><CreditCard className="h-5 w-5" /> Assign Card</CardTitle></CardHeader>
@@ -116,7 +122,13 @@ export default function NFCPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {recentAssignments.length > 0 ? (
+          {recentAssignments.length === 0 ? (
+            <EmptyState
+              variant={loadingRecent ? "loading" : "empty"}
+              title={loadingRecent ? "Loading recent assignments" : "No cards assigned yet"}
+              description={loadingRecent ? "Fetching the latest card assignments from the server…" : "Assign a card above — it will appear here after it is saved."}
+            />
+          ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
@@ -133,16 +145,12 @@ export default function NFCPage() {
                     <td className="py-3 capitalize">{a.card_type}</td>
                     <td className="py-3 font-mono text-xs">{a.reference_id}</td>
                     <td className="py-3 font-mono text-xs">{a.card_uid.slice(0, 16)}…</td>
-                    <td className="py-3 capitalize">{a.status}</td>
+                    <td className="py-3"><StatusBadge status={a.status} /></td>
                     <td className="py-3">{a.assigned_at ? new Date(a.assigned_at).toLocaleString() : "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          ) : (
-            <p className="py-4 text-center text-sm text-muted-foreground">
-              {loadingRecent ? "Loading…" : "No recent assignments — assign a card to see it here"}
-            </p>
           )}
         </CardContent>
       </Card>

@@ -568,7 +568,7 @@ export function useUpdateLicenseStatus() {
 // ─── QR / NFC ───────────────────────────────────────────
 
 export function useGenerateQr() {
-  return useApiMutation((data: { entity_type: string; entity_id: string }) => qrService.generate(data))
+  return useApiMutation((data: { reference_type: string; reference_id: string }) => qrService.generate(data))
 }
 
 export function useNfcAssignStudent() {

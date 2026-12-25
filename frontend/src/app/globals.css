@@ -30,9 +30,9 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Ethiopic', 'Abyssinica SIL', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Inter', 'Noto Sans Ethiopic', 'Abyssinica SIL', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ZENOVA Color System */
@@ -212,4 +212,144 @@ body {
 *::-webkit-scrollbar-thumb {
   background-color: hsl(var(--muted));
   border-radius: 3px;
+}
+
+/* ============================================================
+   ZENOVA theme engine — [data-theme] blocks.
+   Each theme is defined ONLY by tokens here. Adding a theme =
+   one block + one entry in src/lib/themes.ts. Never components.
+   Data surfaces stay solid; decoration lives in background/chrome.
+   ============================================================ */
+
+/* High contrast — maximum readability (light-based) */
+[data-theme="high-contrast"] {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 0%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 0%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 0%;
+  --primary: 200 100% 22%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 14% 92%;
+  --secondary-foreground: 0 0% 0%;
+  --muted: 210 14% 94%;
+  --muted-foreground: 210 10% 18%;
+  --accent: 210 14% 92%;
+  --accent-foreground: 0 0% 0%;
+  --destructive: 0 90% 34%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 210 10% 40%;
+  --input: 210 10% 40%;
+  --ring: 200 100% 22%;
+  --glass-bg: rgba(255, 255, 255, 1);
+  --glass-border: rgba(0, 0, 0, 0.45);
+}
+
+/* Frosted — translucent chrome over a calm gradient; data areas stay solid */
+[data-theme="frosted"] {
+  --background: 200 45% 92%;
+  --foreground: 210 40% 12%;
+  --card: 210 40% 100% / 0.62;
+  --card-foreground: 210 40% 12%;
+  --popover: 210 40% 100% / 0.88;
+  --popover-foreground: 210 40% 12%;
+  --primary: 200 98% 32%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 30% 88% / 0.7;
+  --secondary-foreground: 210 40% 12%;
+  --muted: 210 30% 90% / 0.6;
+  --muted-foreground: 213 20% 32%;
+  --accent: 210 35% 90% / 0.65;
+  --accent-foreground: 210 40% 12%;
+  --destructive: 0 84% 52%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 210 30% 100% / 0.45;
+  --input: 210 30% 100% / 0.55;
+  --ring: 200 98% 32%;
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-shadow: 0 8px 32px rgba(31, 58, 96, 0.10);
+  --glass-blur: 18px;
+}
+
+.dark[data-theme="frosted"] {
+  --background: 215 40% 6%;
+  --foreground: 0 0% 96%;
+  --card: 215 35% 14% / 0.55;
+  --card-foreground: 0 0% 96%;
+  --popover: 215 35% 12% / 0.9;
+  --popover-foreground: 0 0% 96%;
+  --secondary: 215 30% 20% / 0.7;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 215 30% 18% / 0.6;
+  --muted-foreground: 215 20% 68%;
+  --accent: 215 30% 20% / 0.65;
+  --accent-foreground: 0 0% 96%;
+  --destructive: 0 62% 34%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 215 30% 100% / 0.12;
+  --input: 215 30% 100% / 0.14;
+  --glass-bg: rgba(16, 25, 41, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* Frosted page background: calm, original gradient behind translucent chrome */
+[data-theme="frosted"] body {
+  background:
+    radial-gradient(1100px 700px at 85% -10%, hsl(190 90% 88% / 0.55), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, hsl(262 60% 90% / 0.4), transparent 55%),
+    hsl(var(--background));
+}
+
+.dark[data-theme="frosted"] body {
+  background:
+    radial-gradient(1100px 700px at 85% -10%, hsl(210 60% 24% / 0.5), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, hsl(262 40% 22% / 0.35), transparent 55%),
+    hsl(var(--background));
+}
+
+/* "Reduce effects" (manual + system): kill blur/translucency, solid surfaces */
+html.reduce-effects {
+  --card: 210 40% 100% !important;
+  --popover: 210 40% 100% !important;
+  --secondary: 210 20% 92% !important;
+  --muted: 210 20% 94% !important;
+  --accent: 210 20% 92% !important;
+  --border: 210 20% 88% !important;
+  --input: 210 20% 90% !important;
+  --glass-bg: rgba(255, 255, 255, 0.98) !important;
+  --glass-blur: 0px !important;
+}
+html.reduce-effects.dark {
+  --card: 210 40% 9% !important;
+  --popover: 210 40% 9% !important;
+  --secondary: 215 20% 22% !important;
+  --muted: 215 20% 15% !important;
+  --accent: 215 20% 15% !important;
+  --border: 210 25% 18% !important;
+  --input: 210 40% 18% !important;
+  --glass-bg: rgba(14, 25, 41, 0.98) !important;
+}
+html.reduce-effects[data-theme="frosted"] body,
+html.reduce-effects body {
+  background: hsl(var(--background)) !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html {
+    --card: 210 40% 100%;
+    --popover: 210 40% 100%;
+    --glass-bg: rgba(255, 255, 255, 0.98);
+    --glass-blur: 0px;
+  }
+  html.dark {
+    --card: 210 40% 9%;
+    --popover: 210 40% 9%;
+    --glass-bg: rgba(14, 25, 41, 0.98);
+  }
+  body {
+    background: hsl(var(--background)) !important;
+  }
 }

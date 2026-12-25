@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { qrService } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { QrCode, Download, Copy, Check } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { EmptyState } from "@/components/ui/empty-state"
 
 export default function QRPage() {
   const [studentIds, setStudentIds] = useState("")
@@ -54,7 +56,10 @@ export default function QRPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">QR Code Generation</h1>
+        <PageHeader
+          title="QR Code Generation"
+          description="Create student QR identity codes in batch — one per student, reused if one already exists."
+        />
         {qrCodes.length > 0 && (
           <Button variant="outline" onClick={downloadAll}><Download className="mr-2 h-4 w-4" />Download CSV</Button>
         )}
@@ -132,11 +137,10 @@ export default function QRPage() {
         </Card>
       )}
       {qrCodes.length === 0 && (
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Enter student IDs above and click Generate to create QR codes
-          </CardContent>
-        </Card>
+        <EmptyState
+          title="No QR codes yet"
+          description="Enter student IDs above (one per line, e.g. STU-2026-00001) and click Generate QR Codes."
+        />
       )}
     </div>
   )

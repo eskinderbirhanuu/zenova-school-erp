@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input"
 import api from "@/services/api"
 import { useInstallerWhoami, useSettings } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
-import { Save, Bell, Lock, Calendar, Globe, Server, CheckCircle2, AlertCircle, Loader2, ArrowRight } from "lucide-react"
+import { Save, Bell, Lock, Calendar, Globe, Server, CheckCircle2, AlertCircle, Loader2, ArrowRight, Sparkles } from "lucide-react"
 import { PasskeyManager } from "@/components/auth/passkey-manager"
+import { AppearanceSettings } from "@/components/layout/appearance-settings"
 
 const sectionDefs = [
   { key: "academic", title: "Academic Settings", icon: Calendar, description: "Term dates, grading scale, and academic year configuration", fields: [
@@ -109,6 +110,18 @@ export default function AdminSettings() {
           <Save className="h-4 w-4" /> {saving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5" /> Appearance
+          </CardTitle>
+          <CardDescription>Pick a theme for your account. Applies instantly, saved on this device.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AppearanceSettings />
+        </CardContent>
+      </Card>
 
       {isLocal && (
         <Card className="border-2 border-dashed border-blue-500/30 bg-blue-500/5">

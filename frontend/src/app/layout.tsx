@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import Script from "next/script"
 import { Providers } from "@/services/providers"
+import { ThemeProvider } from "@/services/theme-context"
 import { AuthProvider } from "@/services/auth-context"
 import { Toaster } from "@/components/layout/toaster"
 import { PWARegister } from "@/components/pwa/register-sw"
@@ -31,25 +32,43 @@ export const metadata: Metadata = {
   },
 }
 
+const themeInitScript = `
+(function(){
+  try {
+    var t = localStorage.getItem("zenova-theme") || "auto";
+    if (["auto","light","dark","high-contrast","frosted"].indexOf(t) === -1) t = "auto";
+    var dark = t === "dark" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", t);
+    document.documentElement.classList.toggle("dark", dark === true);
+    if (localStorage.getItem("zenova-reduce-effects") === "1") {
+      document.documentElement.classList.add("reduce-effects");
+    }
+  } catch (e) {}
+})();
+`
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <Script
           src="/runtime-config.js"
           strategy="beforeInteractive"
           id="runtime-config"
         />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} id="zenova-theme-init" />
       </head>
       <body>
-        <Providers>
-          <AuthProvider>
-            {children}
-            <Toaster />
-            <PWARegister />
-            <PWAInstallPrompt />
-          </AuthProvider>
-        </Providers>
+        <ThemeProvider>
+          <Providers>
+            <AuthProvider>
+              {children}
+              <Toaster />
+              <PWARegister />
+              <PWAInstallPrompt />
+            </AuthProvider>
+          </Providers>
+        </ThemeProvider>
       </body>
     </html>
   )

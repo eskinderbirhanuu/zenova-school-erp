@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/services/auth-context"
 import { NotificationBell } from "@/components/layout/notification-bell"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { LogOut, ChevronRight, Menu, X, ChevronDown, Search, type LucideIcon } from "lucide-react"
@@ -343,6 +344,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
               <span className="hidden sm:inline">Sign Out</span>
             </Button>
             <NotificationBell />
+            <ThemeToggle />
           </div>
         </header>
         <main

@@ -1,0 +1,101 @@
+/**
+ * ZENOVA theme engine — registry + persistence + application.
+ *
+ * Rules (docs/DESIGN_SYSTEM.md):
+ * - The default is `auto`: plain Light/Dark that follows the device. No glass, no gradients.
+ * - Each theme is defined ONLY by tokens (globals.css `[data-theme="…"]` blocks). Adding a theme
+ *   means adding one CSS block + one entry in THEMES below — never component changes.
+ * - Data surfaces (tables, forms, money) stay solid in every theme; glass affects chrome only.
+ * - Applied to `data-theme` on <html> before first paint by the inline script in app/layout.tsx.
+ */
+
+export type ThemeId =
+  | "auto"        // follows the device (default) — plain light/dark
+  | "light"
+  | "dark"
+  | "high-contrast"
+  | "frosted"
+
+export interface ThemeMeta {
+  id: ThemeId
+  label: string
+  description: string
+  /** true when the theme forces dark surfaces regardless of the device */
+  dark: boolean
+  /** decorative/translucent — honors "Reduce effects" */
+  glass: boolean
+}
+
+export const THEMES: ThemeMeta[] = [
+  { id: "auto", label: "Auto", description: "Follows your device (light or dark)", dark: false, glass: false },
+  { id: "light", label: "Light", description: "Clean, high-clarity default", dark: false, glass: false },
+  { id: "dark", label: "Dark", description: "True dark surfaces, low glare", dark: true, glass: false },
+  { id: "high-contrast", label: "High contrast", description: "Maximum readability — bright classrooms, accessibility", dark: false, glass: false },
+  { id: "frosted", label: "Frosted", description: "Soft translucent chrome over a calm gradient; data areas stay solid", dark: false, glass: true },
+]
+
+export const DEFAULT_THEME: ThemeId = "auto"
+
+const STORAGE_KEY = "zenova-theme"
+const REDUCE_KEY = "zenova-reduce-effects"
+
+export function isThemeId(value: string | null | undefined): value is ThemeId {
+  return !!value && THEMES.some((t) => t.id === value)
+}
+
+/** Read the saved theme; falls back to the default when storage is blocked or invalid. */
+export function readStoredTheme(): ThemeId {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return isThemeId(raw) ? raw : DEFAULT_THEME
+  } catch {
+    return DEFAULT_THEME
+  }
+}
+
+export function writeStoredTheme(theme: ThemeId): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, theme)
+  } catch { /* storage blocked — session-only choice */ }
+}
+
+export function readReduceEffects(): boolean {
+  try {
+    return localStorage.getItem(REDUCE_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+export function writeReduceEffects(on: boolean): void {
+  try {
+    localStorage.setItem(REDUCE_KEY, on ? "1" : "0")
+  } catch { /* ignore */ }
+}
+
+export function prefersDark(): boolean {
+  return typeof window !== "undefined" && !!window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)").matches
+    : false
+}
+
+/**
+ * Apply a theme to the document. Kept framework-free so the no-flash inline
+ * script in app/layout.tsx shares the exact same logic shape.
+ */
+export function applyTheme(theme: ThemeId): void {
+  if (typeof document === "undefined") return
+  const root = document.documentElement
+  const resolved = theme === "auto" ? (prefersDark() ? "dark" : "light") : theme
+  root.setAttribute("data-theme", theme)
+  // The existing Tailwind variant keys dark mode off the `.dark` class — keep it in sync.
+  // high-contrast is light-based by design (it defines its own tokens; a dark variant can be
+  // added later as another theme entry).
+  if (resolved === "dark") {
+    root.classList.add("dark")
+  } else {
+    root.classList.remove("dark")
+  }
+}
+
+export { STORAGE_KEY, REDUCE_KEY }
