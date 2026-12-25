@@ -317,3 +317,31 @@ backend/auth untouched except one small read-only student self-service endpoint.
 ### Verification
 - Backend: **646 passed / 2 pre-existing** (TestFingerprintBinding, env-dependent).
 - No frontend changes this phase.
+
+## Phase 7 — Live preview integration round (2026-12-25)
+
+Running the full stack in the sandbox preview (Next.js :3000 → proxy → FastAPI :8000,
+SQLite demo DB, fakeredis, mock Control Center on :8100) surfaced three integration
+bugs the earlier lax static cross-check had missed:
+
+1. **GET /finance/reconciliation 404** — route lived at `/reconciliation` (finance.py
+   router has no prefix) while the frontend/docs call `/finance/reconciliation`.
+   Route moved to the contracted path; HTTP-level route test added.
+2. **/activate/reset-password dead flow** — page POSTed a path that doesn't exist, and
+   its license-key-only contract was deliberately removed from the backend (account-
+   takeover vector). Frontend migrated to the recovery-code flow
+   (`POST /activate/recovery/reset`), page asks for the admin-issued Recovery Code.
+   Security design preserved, page revived.
+3. **GET /auth/recovery/codes missing** — page listed codes but no endpoint existed;
+   added on top of the existing `list_recovery_codes()` service (masked prefixes only).
+
+Verification (through the preview): login/session cookies, MFA bootstrap + TOTP login
+flow (FINANCE role requires MFA — works end to end), `/auth/me`, `/finance/reconciliation`
+(full contract), `/auth/recovery/codes`, `/students/me`, dashboard/overview, settings.
+License cloud-verified via mock CC → NFC/QR/import/ID-card features unrestricted.
+
+### Demo environment (sandbox only, not repo config)
+SQLite demo DB (`backend/data/demo.db`, gitignored): 117 tables, super admin + demo
+license + ZENOVA Demo Academy (8 grades/16 sections/12 subjects/8 teachers/24 students
++24 parents/5 staff). fakeredis on :6379; mock license server on :8100. Backend: 648
+passed / 2 pre-existing; tsc clean; vitest 29/29.
