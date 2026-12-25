@@ -219,3 +219,20 @@ class TestBackupFailsLoudly:
         assert bs._pg_dump_url("postgresql://dbuser:s3cret@db.local:6543/zenova") == "postgresql://dbuser@db.local:6543/zenova"
         assert "None" not in bs._pg_dump_url("postgresql://u:p@h/d")
         assert "s3cret" not in bs._pg_dump_url("postgresql://dbuser:s3cret@db.local/zenova")
+
+
+class TestRestoreIdentifierAllowlist:
+    """F-06 (medium): restore used backup-file column names as SQL identifiers."""
+
+    def test_injected_column_name_is_not_executed(self):
+        from sqlalchemy import create_engine
+        from app.services.backup_service import _restore_json_into_engine
+        eng = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(eng)
+        payload = {"tables": {"schools": {
+            "columns": ['id", "name" FROM sqlite_master; --'],
+            "row_count": 1, "rows": [{'id", "name" FROM sqlite_master; --': "x"}],
+        }}}
+        out = _restore_json_into_engine(payload, eng)
+        assert "schools" in out.get("_skipped", {})
+        eng.dispose()

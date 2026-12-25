@@ -369,7 +369,8 @@ def _restore_json_into_engine(payload: dict, engine) -> dict:
     per-table loaded row counts plus a "_skipped" map for tolerated row errors.
     """
     from sqlalchemy import inspect as sql_inspect, text
-    target_tables = set(sql_inspect(engine).get_table_names())
+    insp = sql_inspect(engine)
+    target_tables = set(insp.get_table_names())
     loaded: dict = {}
     skipped: dict = {}
     with engine.begin() as conn:
@@ -379,6 +380,12 @@ def _restore_json_into_engine(payload: dict, engine) -> dict:
             rows = table["rows"]
             if table_name not in target_tables:
                 skipped[table_name] = f"table missing in target schema ({len(rows)} rows not restored)"
+                continue
+            # SECURITY (F-06): column names come from the backup file and are used as SQL
+            # identifiers. Only columns that exist in the target table are accepted.
+            target_cols = {c["name"] for c in insp.get_columns(table_name)}
+            if not all(isinstance(c, str) and c in target_cols for c in cols):
+                skipped[table_name] = "backup columns do not match target schema; table not restored"
                 continue
             # clear existing content so the restore is faithful
             conn.exec_driver_sql(f'DELETE FROM "{table_name}"')
