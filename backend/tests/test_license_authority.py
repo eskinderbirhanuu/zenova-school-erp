@@ -95,7 +95,8 @@ class TestLicenseAuthority:
         )
         body = p.model_dump_json().encode()
         ts = str(int(time.time()))
-        nonce = "nonce-school-ping-01"
+        import secrets as _s
+        nonce = "n-" + _s.token_urlsafe(12)  # fresh per run: nonces are stored in Redis
         sig = heartbeat_signature("test-secret", p.school_code, p.server_id, p.license_key, ts, nonce, body)
         db = MagicMock()
         with patch.object(real_settings, "sync_secret", "test-secret"):

@@ -57,19 +57,20 @@ class TestHeartbeatTelemetry:
         )
         class _Req:
             client = None
-        import time
+        import time, secrets as _s
         from app.core.heartbeat_auth import heartbeat_signature
         from app.config import settings as real_settings
+        NONCE = "n-" + _s.token_urlsafe(12)  # fresh per run: nonces are stored in Redis
         body = payload.model_dump_json().encode()
         ts = str(int(time.time()))
         sig = heartbeat_signature("test-secret", payload.school_code, payload.server_id,
-                                  payload.license_key, ts, "nonce-fleet-metrics-01", body)
+                                  payload.license_key, ts, NONCE, body)
         from unittest.mock import patch as _patch
         with _patch.object(real_settings, "sync_secret", "test-secret"):
             resp = license_heartbeat(
                 payload=payload, request=_Req(), x_server_id="srv-1",
                 x_hmac_signature=sig, db=db, x_heartbeat_timestamp=ts,
-                x_heartbeat_nonce="nonce-fleet-metrics-01", raw_body=body,
+                x_heartbeat_nonce=NONCE, raw_body=body,
             )
         assert resp.status == "ok"
         rows = db.query(SchoolHeartbeatMetrics).all()
