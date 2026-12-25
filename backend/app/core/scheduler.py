@@ -75,7 +75,7 @@ def _cleanup_stale_sessions():
     logger.info("Stale payment session cleanup started")
     try:
         from app.database import SessionLocal
-        from datetime import timedelta
+        from datetime import datetime, timedelta, timezone
         from app.models.payment_session import PaymentSession
         db = SessionLocal()
         try:
