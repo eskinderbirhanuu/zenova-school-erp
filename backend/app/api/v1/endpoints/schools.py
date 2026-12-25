@@ -207,6 +207,25 @@ def list_schools(
     return {"schools": result, "total": total}
 
 
+@router.get("/schools/lookup")
+def lookup_schools(
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.CARD_PRINT),
+):
+    """Lightweight id/name/code list for the CC card-print desk school column.
+
+    Deliberately narrow (no branch/license data) and gated to the card-print
+    permission, so CC print officers don't need the superuser-only /schools.
+    """
+    rows = (
+        db.query(School.id, School.name, School.code)
+        .filter(School.deleted_at.is_(None))
+        .order_by(School.name)
+        .all()
+    )
+    return [{"id": r[0], "name": r[1], "code": r[2]} for r in rows]
+
+
 @router.get("/schools/{school_id}")
 def get_school(
     school_id: str,

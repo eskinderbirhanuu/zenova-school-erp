@@ -741,6 +741,10 @@ export function useCorporateDashboard() {
   return useApiQuery<Record<string, unknown>>(["corporate", "dashboard"], () => corporateService.dashboard())
 }
 
+export function useSchoolLookup() {
+  return useApiQuery<{ id: string; name: string; code: string }[]>(["schools", "lookup"], () => api.get("/schools/lookup"))
+}
+
 export function usePlatformFleetHealth() {
   return useApiQuery(["platform", "fleet-health"], () => platformService.fleetHealth())
 }

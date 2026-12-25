@@ -6,7 +6,7 @@ import { KPICard } from "@/components/ui/kpi-card"
 import { TokenBadge } from "@/components/ui/token-badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { useNfcPrintRequests, useNfcProcessPrintRequest, useSchoolList } from "@/hooks/queries"
+import { useNfcPrintRequests, useNfcProcessPrintRequest, useSchoolLookup } from "@/hooks/queries"
 import { nfcV2Service } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { Printer, Clock, CheckCircle2, XCircle, Download, QrCode, PrinterCheck } from "lucide-react"
@@ -67,8 +67,7 @@ export default function SuperAdminCardPrint() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const { data: rawRequests, isLoading } = useNfcPrintRequests(statusFilter)
   const processMutation = useNfcProcessPrintRequest()
-  const { data: schoolsData } = useSchoolList({ limit: 200 } as any)
-  const schools = ((schoolsData as any)?.schools ?? schoolsData ?? []) as any[]
+  const { data: schools = [] } = useSchoolLookup()
   const schoolName = (id: string | null | undefined) =>
     (id && schools.find((s: any) => s.id === id)?.name) || "—"
 
