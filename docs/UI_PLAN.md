@@ -56,3 +56,10 @@ Findings from reading the frontend this session:
   aggregation (totals, 12-month revenue/school-growth trends, heartbeat staleness alerts,
   real audit activity table, fee pipeline card). Backend get_super_admin_dashboard extended.
 - Full audit table: docs/UI_AUDIT.md. Build 234 pages; 238/238 API calls resolve.
+
+## Docs round (2026-12-25)
+- docs/DESIGN_PRINCIPLES.md (10 non-negotiable rules) + docs/UI_QA_REPORT.md
+  (gate table: tsc/vitest/build/pytest/API-coverage/nav-integrity all green;
+  Playwright matrix root-caused as CDN network-block, run instructions included).
+- Playwright "no display" note corrected: headless needs no display; the real
+  blocker is the sandbox network allowlist (no browser CDN, no system browser).
