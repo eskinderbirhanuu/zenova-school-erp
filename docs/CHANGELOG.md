@@ -2,6 +2,16 @@
 
 ## [Unreleased] - 2026-12-25
 
+### Security audit 2026-12-25 (see docs/SECURITY_AUDIT_2026-12-25.md)
+- **Fixed (critical):** pending password-recovery requests could reset any account, including SUPER_ADMIN (`ccb3de9`).
+- **Fixed (critical):** Excel payment import bypassed idempotency, period lock, and invoice checks; re-upload doubled money (`67e2a68`).
+- **Fixed (high):** zero or negative parent payment sessions rejected (`67e2a68`).
+- **Fixed (high):** backup failures (encryption downgrade to plaintext, cloud upload errors) are now reported immediately via `backup_status` (`6c2094f`).
+- **Fixed:** pg_dump URL no longer produces `host:None`; restore validates column names (`6c2094f`, `4dab502`).
+- **Fixed (high):** production refuses to start with the built-in default DB password (`7e224e4`).
+- **Fixed (critical, licensing):** Docker images exclude per-install identity and secrets (`0acf592`).
+- **Open, needs approval:** 20 items, including critical dependency CVEs (`next` 16.2.9, `cryptography`, `starlette`), the Chapa webhook CSRF block (verified live), and the emergency recovery token. Not committed. See the report.
+
 ### Telegram parent notifications (interim channel while SMS is deferred)
 - **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).
 - **One-click deep-link linking**: parent presses Connect Telegram, Telegram Start sends a one-time 15-minute token, webhook links the chat. No passwords in chat; `/link <id> <password>` removed.
