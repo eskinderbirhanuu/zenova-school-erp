@@ -86,10 +86,20 @@ def send_heartbeat(db: Session) -> Dict:
     # Backup health rides along with every heartbeat (Control Center alerts on staleness).
     try:
         from app.services.backup_service import backup_status as _backup_status
-        payload["backup_status"] = _backup_status()
+        bs = _backup_status()
+        payload["backup_status"] = bs
+        payload["backup_healthy"] = bool(bs.get("healthy"))
     except Exception as exc:  # never fail a heartbeat because of backup bookkeeping
         logger.warning("backup_status for heartbeat failed: %s", exc)
         payload["backup_status"] = {"healthy": False, "reason": "status_error"}
+        payload["backup_healthy"] = False
+
+    # CPU load snapshot (non-blocking sample) for the CC fleet monitor.
+    try:
+        import psutil
+        payload["cpu_percent"] = round(float(psutil.cpu_percent(interval=None)), 1)
+    except Exception as exc:
+        logger.warning("cpu_percent for heartbeat failed: %s", exc)
 
     def _do_heartbeat():
         r = httpx.post(

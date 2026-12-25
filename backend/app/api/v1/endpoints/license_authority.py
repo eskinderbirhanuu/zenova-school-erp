@@ -58,6 +58,10 @@ class HeartbeatPayload(BaseModel):
     version: str = "0"
     timestamp: str | None = None
     license_key: str = ""
+    # Optional telemetry (newer school servers) — fleet monitor surfaces them;
+    # older servers omit them and the CC shows "no telemetry" instead of guessing.
+    cpu_percent: float | None = None
+    backup_healthy: bool | None = None
 
 
 class ControlDirective(BaseModel):
@@ -190,7 +194,7 @@ def license_heartbeat(
     client_ip = request.client.host if request.client else None
 
     try:
-        db.add(SchoolHeartbeat(
+        hb = SchoolHeartbeat(
             server_id=payload.server_id,
             school_code=payload.school_code or payload.server_id,
             server_role=payload.server_role,
@@ -199,7 +203,17 @@ def license_heartbeat(
             ip_address=client_ip,
             status=status,
             received_at=datetime.now(timezone.utc),
-        ))
+        )
+        db.add(hb)
+        db.flush()
+        if payload.cpu_percent is not None or payload.backup_healthy is not None:
+            from app.models.heartbeat import SchoolHeartbeatMetrics
+            db.add(SchoolHeartbeatMetrics(
+                heartbeat_id=hb.id,
+                school_code=hb.school_code,
+                cpu_percent=payload.cpu_percent,
+                backup_healthy=payload.backup_healthy,
+            ))
         db.commit()
     except Exception:
         db.rollback()

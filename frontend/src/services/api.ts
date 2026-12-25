@@ -504,7 +504,7 @@ export const platformService = {
   dailyReport: (date?: string): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/daily", { params: { date_str: date } }),
   monthlyReport: (month?: number, year?: number): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/monthly", { params: { month, year } }),
   schoolReport: (): ApiResponse<Record<string, unknown>[]> => api.get("/platform/reports/schools"),
-  fleetHealth: (): ApiResponse<{ generated_at: string; summary: { total_schools: number; online: number; offline_over_24h: number; security_events_24h: number }; schools: { id: string; name: string; code: string; is_active: boolean; online: boolean; last_seen: string | null; offline_for_hours: number | null; last_version: string | null; license_status: string | null; license_valid_until: string | null; active_users: number; security_events_24h: number }[] }> => api.get("/platform/fleet-health"),
+  fleetHealth: (): ApiResponse<{ generated_at: string; summary: { total_schools: number; online: number; offline_over_24h: number; security_events_24h: number }; schools: { id: string; name: string; code: string; is_active: boolean; online: boolean; last_seen: string | null; offline_for_hours: number | null; last_version: string | null; license_status: string | null; license_valid_until: string | null; active_users: number; security_events_24h: number; cpu_percent: number | null; backup_healthy: boolean | null }[]; backup_unhealthy: number }> => api.get("/platform/fleet-health"),
 }
 
 export const announcementService = {

@@ -491,6 +491,50 @@ def request_card_print(
     return req
 
 
+def _notify_school_of_print_status(db: Session, req: CardPrintRequest, old_status: str) -> None:
+    """Tell the requesting school that ZENOVA processed their card print request."""
+    if req.status == old_status:
+        return
+    titles = {
+        "approved": "Card print approved — PDF ready at ZENOVA",
+        "printed": "Card printed by ZENOVA",
+        "rejected": "Card print request rejected",
+    }
+    if req.status not in titles:
+        return
+    title = titles[req.status]
+    message = (
+        f"Your {req.card_type} card print request ({str(req.id)[:8]}…) is now '{req.status}'."
+        + (" The card PDF has been produced by the ZENOVA print desk." if req.status in ("approved", "printed") else " Contact ZENOVA support for details.")
+    )
+    try:
+        from app.services.communication_service import send_notification
+        targets = []
+        if req.requested_by:
+            targets.append(req.requested_by)
+        if req.school_id:
+            # school staff holding CARD_PRINT permission also see it
+            from app.core.permissions import ROLE_PERMISSIONS, Permission
+            from app.models.user import User as UserModel
+            holder_ids = {
+                u.id for u in db.query(UserModel).filter(
+                    UserModel.school_id == req.school_id, UserModel.is_active == True,
+                ).all()
+                if any(
+                    Permission.CARD_PRINT in ROLE_PERMISSIONS.get(role, [])
+                    for role in u.get_role_names()
+                )
+            }
+            targets.extend(holder_ids - set(targets))
+        for uid in targets[:10]:
+            send_notification(db, uid, title, message, notification_type="card_print",
+                              reference_type="card_print_request", reference_id=req.id,
+                              school_id=req.school_id)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).warning("print-status notification failed", exc_info=True)
+
+
 def process_print_request(
     db: Session,
     request_id: str,
@@ -509,6 +553,7 @@ def process_print_request(
         req.printed_by = user_id
     elif action == "reject":
         req.status = "rejected"
+    _notify_school_of_print_status(db, req, old_status)
     log_audit(
         db=db, user_id=user_id or "system",
         table_name="card_print_requests", record_id=req.id,

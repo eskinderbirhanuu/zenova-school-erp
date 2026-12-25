@@ -206,7 +206,7 @@ def platform_fleet_health(
     """
     from datetime import timedelta, datetime, timezone
     from sqlalchemy import or_
-    from app.models.heartbeat import SchoolHeartbeat
+    from app.models.heartbeat import SchoolHeartbeat, SchoolHeartbeatMetrics
     from app.models.audit_log import AuditLog
     from app.models.license import License
     from app.models.user import User as UserModel
@@ -224,6 +224,20 @@ def platform_fleet_health(
     ):
         if hb.school_code not in latest_hb:
             latest_hb[hb.school_code] = hb
+
+    # Latest CPU/backup telemetry per school (from the newest heartbeat that carried it)
+    latest_metrics = {}
+    hb_ids = [hb.id for hb in latest_hb.values()]
+    for m in (
+        db.query(SchoolHeartbeatMetrics)
+        .filter(SchoolHeartbeatMetrics.school_code.in_(list(latest_hb.keys())))
+        .order_by(SchoolHeartbeatMetrics.received_at.desc())
+        .limit(200)
+        .all()
+        if latest_hb else []
+    ):
+        if m.school_code not in latest_metrics:
+            latest_metrics[m.school_code] = m
 
     user_counts = dict(
         db.query(UserModel.school_id, func.count(UserModel.id))
@@ -275,6 +289,8 @@ def platform_fleet_health(
             "license_valid_until": lic.valid_until.isoformat() if lic and lic.valid_until else None,
             "active_users": user_counts.get(s.id, 0),
             "security_events_24h": sec_counts.get(s.id, 0),
+            "cpu_percent": latest_metrics[s.code].cpu_percent if s.code in latest_metrics else None,
+            "backup_healthy": latest_metrics[s.code].backup_healthy if s.code in latest_metrics else None,
         })
 
     return {
@@ -284,6 +300,7 @@ def platform_fleet_health(
             "online": sum(1 for r in rows if r["online"]),
             "offline_over_24h": sum(1 for r in rows if r["offline_for_hours"] is None or r["offline_for_hours"] > 24),
             "security_events_24h": sum(r["security_events_24h"] for r in rows),
+            "backup_unhealthy": sum(1 for r in rows if r["backup_healthy"] is False),
         },
         "schools": rows,
     }

@@ -78,7 +78,7 @@ export default function SuperAdminFleet() {
           </CardTitle>
           <CardDescription>
             Online = heartbeat within 2 reporting intervals. Security events = failed logins / MFA failures in the last 24h.
-            CPU &amp; per-school backup telemetry appear here once the heartbeat schema carries them — never simulated.
+            CPU and Backup come from the school's heartbeat telemetry — a dash means that server has not reported yet, never simulated.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -95,6 +95,8 @@ export default function SuperAdminFleet() {
                   <th className="px-4 py-3 font-medium">Last Seen</th>
                   <th className="px-4 py-3 font-medium">Version</th>
                   <th className="px-4 py-3 font-medium">License</th>
+                  <th className="px-4 py-3 text-right font-medium">CPU</th>
+                  <th className="px-4 py-3 font-medium">Backup</th>
                   <th className="px-4 py-3 text-right font-medium">Active Users</th>
                   <th className="px-4 py-3 text-right font-medium">Security 24h</th>
                 </tr>
@@ -127,6 +129,24 @@ export default function SuperAdminFleet() {
                           </TokenBadge>
                         ) : (
                           <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {s.cpu_percent != null ? (
+                          <TokenBadge variant={s.cpu_percent >= 80 ? "destructive" : s.cpu_percent >= 60 ? "warning" : "success"}>
+                            {s.cpu_percent}%
+                          </TokenBadge>
+                        ) : (
+                          <span className="text-muted-foreground" title="This school's server has not reported CPU telemetry yet">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {s.backup_healthy == null ? (
+                          <span className="text-muted-foreground" title="No backup telemetry received yet">—</span>
+                        ) : s.backup_healthy ? (
+                          <TokenBadge variant="success">Healthy</TokenBadge>
+                        ) : (
+                          <TokenBadge variant="destructive">Stale/Failed</TokenBadge>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{s.active_users}</td>
