@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import relationship
 
@@ -44,7 +44,7 @@ class License(Base):
     valid_until = Column(DateTime, nullable=True)
     max_users = Column(Integer, nullable=True)
     machine_fingerprint = Column(String(128), nullable=True, index=True, comment="SHA-256 machine fingerprint for hardware binding")
-    hardware_id = Column(String(255), nullable=True, comment="Base64 encoded hardware identifiers")
+    hardware_id = Column(Text, nullable=True, comment="Base64 encoded hardware identifiers")
     offline_grace_start = Column(DateTime, nullable=True, comment="When offline period started (45-day grace)")
     last_online_validation = Column(DateTime, nullable=True, comment="Last successful online license check")
     device_change_reason = Column(String(255), nullable=True, comment="Why review mode was triggered (3-5 or 6-8 component change)")

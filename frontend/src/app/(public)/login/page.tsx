@@ -170,7 +170,7 @@ function LoginForm() {
         {/* Login Card */}
         <Card className="border border-border bg-card shadow-lg">
           <CardContent className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} method="post" className="space-y-5">
               {/* Mode Toggle — radiogroup semantics (audit M6) */}
               <div role="radiogroup" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted">
                 <button

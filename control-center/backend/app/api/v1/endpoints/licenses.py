@@ -339,10 +339,13 @@ def _validate_local_license(req: LicenseValidateRequest, db: Session, record: bo
         return LicenseValidateResponse(valid=False, message="School is deactivated")
 
     if not lic.is_active:
+        # Say what the row actually is: a suspended licence reads as "deactivated"
+        # in a support call and hides whether it was suspended or revoked.
+        state = (lic.status.value or "").lower() if lic.status else ""
         return LicenseValidateResponse(
             valid=False,
-            message="License is deactivated",
-            status=lic.status.value,
+            message=f"License is {state}" if state else "License is deactivated",
+            status=state,
         )
 
     now = datetime.now(timezone.utc)

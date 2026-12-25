@@ -1,9 +1,22 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)
+
+if engine.dialect.name == "postgresql":
+    # The licence columns are `timestamp without time zone` but the code writes
+    # aware UTC datetimes (e.g. `2027-12-31T00:00:00Z`). PostgreSQL converts an
+    # aware value to the session's local zone on the way into a naive column, so
+    # on a UTC+3 host a licence that should expire at 00:00 UTC was stored (and
+    # read back as UTC) at 03:00 — expiring three hours early/late. Pin every
+    # connection to UTC so naive == UTC.
+    @event.listens_for(engine, "connect")
+    def _pin_session_utc(dbapi_connection, connection_record):
+        with dbapi_connection.cursor() as cur:
+            cur.execute("SET TIME ZONE 'UTC'")
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 class Base(DeclarativeBase):

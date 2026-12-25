@@ -226,6 +226,57 @@ def test_license_revoked_rejected(client, admin_token, setup_db):
     assert "revok" in val_res.json()["message"].lower() or "deactivat" in val_res.json()["message"].lower()
 
 
+def test_suspended_and_revoked_messages_name_the_actual_state(client, admin_token, setup_db):
+    """A suspended licence must not be reported as a plain 'deactivated' (audit F5)."""
+    auth_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    school_res = client.post(
+        "/api/v1/customers",
+        headers=auth_headers,
+        json={
+            "name": "State Message School",
+            "domain": "state-message.zenova.et",
+            "email": "state@zenova.et",
+            "school_code": "MSG-001",
+        },
+    )
+    assert school_res.status_code == 200
+    school_id = school_res.json()["id"]
+
+    future_date = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
+    license_res = client.post(
+        "/api/v1/licenses",
+        headers=auth_headers,
+        json={
+            "customer_id": school_id,
+            "license_type": "main",
+            "plan": "enterprise",
+            "seats": 100,
+            "expires_at": future_date,
+            "notes": "state message",
+        },
+    )
+    assert license_res.status_code == 201
+    license_id = license_res.json()["id"]
+    license_key = license_res.json()["license_key"]
+
+    for state in ("suspended", "revoked"):
+        assert client.patch(
+            f"/api/v1/licenses/{license_id}", headers=auth_headers, json={"status": state}
+        ).status_code == 200
+        body = client.post(
+            "/api/v1/licenses/validate-public",
+            json={
+                "license_key": license_key,
+                "school_id": str(school_id),
+                "domain": "state-message.zenova.et",
+            },
+        ).json()
+        assert body["valid"] is False
+        assert state in body["message"].lower()
+        assert body["status"] == state
+
+
 def test_license_invalid_format_rejected(client, setup_db):
     """Test that invalid license key formats are rejected."""
     val_res = client.post(
