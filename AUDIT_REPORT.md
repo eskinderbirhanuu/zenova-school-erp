@@ -200,3 +200,42 @@ cd backend && /tmp/zv/bin/python -m pytest tests/ -q                            
 ```bash
 cd backend && /tmp/zv/bin/python -m pytest tests/ -q   # 612 passed, 2 pre-existing
 ```
+
+---
+
+## Phase 4 — UI/UX: theme engine + role polish (2026-12-25)
+
+**Goal (from the user's ZENOVA_UIUX_THEMES_PROMPT):** professional, calm, token-first themes with
+Auto as the default; every page usable at 390px and AA-contrast in every theme. Additive only —
+backend/auth untouched except one small read-only student self-service endpoint.
+
+### Delivered (commits cbd2a84 → ba48e25)
+- **Theme engine**: `lib/themes.ts` registry + `ThemeProvider` + no-flash inline script
+  (data-theme + .dark before first paint; localStorage-only — no migration).
+- **9 themes as pure token blocks**: Auto (default), Light, Dark, High contrast, Frosted (glass),
+  Paper, Graphite (dark), Carbon (dark), Slate. Reduce-effects + prefers-reduced-transparency
+  fallbacks; dark presets toggle .dark for legacy dark: utilities.
+- **Surfaces**: ThemeToggle on every role shell + login; AppearanceSettings gallery (token-generated
+  previews) in Admin → Settings and on the dev-only `/design` gallery page (not in nav).
+- **ETB money fix**: 8 finance/cafeteria pages rendered `$` → shared `formatCurrency` (Br) +
+  tabular-nums.
+- **Role polish**: login theme toggle + reserved announcements strip; parent payments sticky mobile
+  "Pay now" bar + theme-aware StatusBadge; teacher grade-entry Enter/↑/↓ keyboard nav; attendance
+  theme-aware status colors; director KPI icons fixed centrally in KPICard (dark: variants, all 29
+  call sites); registrar NFC/QR pages on PageHeader/StatusBadge/EmptyState.
+- **Student digital ID**: new `GET /students/me` + license-gated self-service `POST /students/me/qr`
+  (reuse-first, tenant-scoped; route declared before /{student_id}); profile page rewritten on real
+  data — mock John Doe fallback removed; CR80-style digital ID with QR.
+- **Director approvals inbox**: pending leave requests widget with inline approve/reject.
+- **Finance reconciliation**: read-only `GET /finance/reconciliation` (billed vs allocated vs
+  collected vs journal cash; mismatch codes with exact differences) + `/finance/reconciliation`
+  page + nav entry.
+- **Registrar import**: "Download failed rows" CSV (UTF-8 BOM, quoted) + theme-aware results.
+- **WebGL/3d note**: Three.js backgrounds are not mounted anywhere (dormant) — no lite-mode work
+  needed; recorded in UI_PLAN.md.
+
+### Verification
+- Backend: **620 passed / 2 pre-existing** (new: 5 router tests for /students/me, 3 reconciliation).
+- Frontend: tsc clean; next build green (232 pages); vitest **29/29** (8 theme-engine tests).
+- Blocked: Playwright per-theme screenshot matrix + axe runs (no display in this sandbox); the
+  `/design` page is the prepared target. Docs: DESIGN_SYSTEM.md, UI_PLAN.md, UNDERSTANDING.md.
