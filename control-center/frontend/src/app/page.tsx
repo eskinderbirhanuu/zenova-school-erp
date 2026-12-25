@@ -1,5 +1,6 @@
 "use client"
 
+import { maskLicenseKey } from "../lib/mask";
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import {
@@ -216,7 +217,7 @@ function DashboardContent() {
                 {expiringSoon.slice(0, 5).map(l => (
                   <li key={l.id}>
                     <Link href={`/licenses/${l.id}`} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">
-                      <span className="truncate font-mono text-xs text-slate-700 dark:text-slate-300">{l.license_key}</span>
+                      <span className="truncate font-mono text-xs text-slate-700 dark:text-slate-300">{maskLicenseKey(l.license_key)}</span>
                       <span className="ml-2 shrink-0 text-caption text-warning-700 dark:text-warning-400">
                         {new Date(l.expires_at).toLocaleDateString()}
                       </span>

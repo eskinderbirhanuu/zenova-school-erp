@@ -1,5 +1,6 @@
 "use client"
 
+import { maskLicenseKey } from "../../../lib/mask";
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -137,7 +138,7 @@ function LicenseDetailContent() {
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="break-all text-h3 font-mono">{license.license_key}</h1>
+            <h1 className="break-all text-h3 font-mono">{maskLicenseKey(license.license_key)}</h1>
             <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">
               <span className="capitalize">{license.license_type}</span> · <span className="capitalize">{license.plan}</span> · {license.seats} seats
             </p>

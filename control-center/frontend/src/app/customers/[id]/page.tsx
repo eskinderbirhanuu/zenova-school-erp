@@ -1,5 +1,6 @@
 "use client"
 
+import { maskLicenseKey } from "../../../lib/mask";
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -146,7 +147,7 @@ function SchoolDetailContent() {
                   <li key={l.id} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
                     <div className="flex items-center justify-between gap-2">
                       <Link href={`/licenses/${l.id}`} className="break-all font-mono text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400">
-                        {l.license_key}
+                        {maskLicenseKey(l.license_key)}
                       </Link>
                       <LicenseBadge status={l.effective_status || l.status} />
                     </div>

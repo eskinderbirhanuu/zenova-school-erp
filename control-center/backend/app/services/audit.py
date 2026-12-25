@@ -1,5 +1,6 @@
 """Control Center audit logging — records sensitive administrative actions."""
 import logging
+import re
 from typing import Optional
 
 from sqlalchemy.orm import Session
@@ -7,6 +8,16 @@ from sqlalchemy.orm import Session
 from app.models.audit_log import AuditLog
 
 logger = logging.getLogger("zenova.cc.audit")
+
+# Any licence key that reaches an audit detail is masked before it is stored or
+# shown. Old rows written before this fix are redacted on read as well.
+_LICENCE_KEY_RE = re.compile(r"ZNV-[A-Za-z0-9-]{4,}")
+
+
+def redact_license_keys(text: str | None) -> str:
+    if not text:
+        return ""
+    return _LICENCE_KEY_RE.sub("ZNV-…REDACTED", text)
 
 
 def record_audit(
@@ -26,7 +37,7 @@ def record_audit(
             action=action,
             entity_type=entity_type,
             entity_id=str(entity_id),
-            detail=detail,
+            detail=redact_license_keys(detail),
             ip=ip,
         ))
     except Exception:

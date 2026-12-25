@@ -10,10 +10,11 @@ from app.api.v1.endpoints.auth import verify_token
 from app.database import get_db
 from app.models.license import License, LicenseType, LicenseStatus
 from app.models.customer import Customer
-from app.services.audit import record_audit
+from app.services.audit import record_audit, redact_license_keys
 from app.services import license_features
 from app.schemas.license import (
     LicenseCreate,
+    LicenseMaskedResponse,
     LicenseResponse,
     LicenseListResponse,
     LicenseValidateRequest,
@@ -95,7 +96,10 @@ def list_licenses(
         query = query.filter(License.customer_id == customer_id)
     total = query.count()
     licenses = query.order_by(License.created_at.desc()).offset(skip).limit(limit).all()
-    return LicenseListResponse(items=licenses, total=total)
+    return LicenseListResponse(
+        items=[LicenseMaskedResponse.model_validate(l) for l in licenses],
+        total=total,
+    )
 
 
 @router.get("/audit")
@@ -115,7 +119,7 @@ def license_audit(
                 "action": e.action,
                 "entity_type": e.entity_type,
                 "entity_id": e.entity_id,
-                "detail": e.detail,
+                "detail": redact_license_keys(e.detail),
                 "ip": e.ip,
                 "created_at": e.created_at.isoformat() if e.created_at else None,
             }
@@ -216,7 +220,7 @@ def generate_license_key_endpoint(
     return lic
 
 
-@router.get("/{license_id}", response_model=LicenseResponse)
+@router.get("/{license_id}", response_model=LicenseMaskedResponse)
 def get_license(
     license_id: int,
     db: Session = Depends(get_db),
@@ -225,10 +229,10 @@ def get_license(
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
-    return lic
+    return LicenseMaskedResponse.model_validate(lic)
 
 
-@router.patch("/{license_id}", response_model=LicenseResponse)
+@router.patch("/{license_id}", response_model=LicenseMaskedResponse)
 def update_license(
     license_id: int,
     data: LicenseUpdate,
@@ -274,7 +278,7 @@ def update_license(
                 + ("" if (not terms_changed or synced) else " (license server propagation FAILED)")),
     )
     db.commit()
-    return lic
+    return LicenseMaskedResponse.model_validate(lic)
 
 
 @router.post("/validate", response_model=LicenseValidateResponse)
@@ -387,7 +391,7 @@ def _validate_local_license(req: LicenseValidateRequest, db: Session, record: bo
     )
 
 
-@router.post("/{license_id}/activate", response_model=LicenseResponse)
+@router.post("/{license_id}/activate", response_model=LicenseMaskedResponse)
 def activate_license(
     license_id: int,
     db: Session = Depends(get_db),
@@ -412,10 +416,10 @@ def activate_license(
                  detail=(f"status {previous_status} -> active"
                          + ("" if synced else " (license server propagation FAILED)")))
     db.commit()
-    return lic
+    return LicenseMaskedResponse.model_validate(lic)
 
 
-@router.post("/{license_id}/suspend", response_model=LicenseResponse)
+@router.post("/{license_id}/suspend", response_model=LicenseMaskedResponse)
 def suspend_license(
     license_id: int,
     db: Session = Depends(get_db),
@@ -437,10 +441,10 @@ def suspend_license(
                  detail=(f"status {previous_status} -> suspended"
                          + ("" if synced else " (license server propagation FAILED)")))
     db.commit()
-    return lic
+    return LicenseMaskedResponse.model_validate(lic)
 
 
-@router.post("/{license_id}/revoke", response_model=LicenseResponse)
+@router.post("/{license_id}/revoke", response_model=LicenseMaskedResponse)
 def revoke_license(
     license_id: int,
     db: Session = Depends(get_db),
@@ -463,10 +467,10 @@ def revoke_license(
                  detail=(f"status {previous_status} -> revoked"
                          + ("" if synced else " (license server propagation FAILED)")))
     db.commit()
-    return lic
+    return LicenseMaskedResponse.model_validate(lic)
 
 
-@router.post("/{license_id}/renew", response_model=LicenseResponse)
+@router.post("/{license_id}/renew", response_model=LicenseMaskedResponse)
 def renew_license(
     license_id: int,
     data: LicenseUpdate,
@@ -496,7 +500,7 @@ def renew_license(
                  detail=(f"expires_at={lic.expires_at.isoformat()} (was {previous_status})"
                          + ("" if synced else " (license server propagation FAILED)")))
     db.commit()
-    return lic
+    return LicenseMaskedResponse.model_validate(lic)
 
 
 @router.post("/{license_id}/deactivate")

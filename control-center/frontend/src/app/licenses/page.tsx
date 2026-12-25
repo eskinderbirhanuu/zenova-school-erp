@@ -1,5 +1,6 @@
 "use client"
 
+import { maskLicenseKey } from "../../lib/mask";
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { Key, Plus } from "lucide-react"
@@ -130,7 +131,7 @@ function LicensesContent() {
       key: "license_key", header: "License Key", sortable: true,
       render: (row) => (
         <Link href={`/licenses/${row.id}`} className="font-mono text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400">
-          {row.license_key}
+          {maskLicenseKey(row.license_key)}
         </Link>
       ),
     },

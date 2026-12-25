@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, ConfigDict, field_validator, model_valida
 from enum import Enum
 
 from app.services import license_features, license_status
+from app.services.license_keys import mask_license_key
 
 
 class LicenseType(str, Enum):
@@ -80,8 +81,21 @@ class LicenseResponse(BaseModel):
         return self
 
 
+class LicenseMaskedResponse(LicenseResponse):
+    """Read model for lists, details and lifecycle replies.
+
+    The raw key is only returned by the issue endpoints; everywhere else it is
+    masked (P1 finding, PROVE IT: list/detail/dashboard showed full keys).
+    """
+
+    @field_validator("license_key", mode="after")
+    @classmethod
+    def _mask_key(cls, value: str) -> str:
+        return mask_license_key(value)
+
+
 class LicenseListResponse(BaseModel):
-    items: list[LicenseResponse]
+    items: list[LicenseMaskedResponse]
     total: int
 
 

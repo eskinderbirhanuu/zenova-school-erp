@@ -16,6 +16,7 @@ from app.schemas.customer import (
 )
 from app.services.license_server_service import generate_license_on_server
 from app.services.audit import record_audit
+from app.services.license_keys import mask_license_key
 from app.services import license_features, license_status
 import asyncio
 
@@ -137,7 +138,7 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
     db.refresh(school)
     db.refresh(lic)
     record_audit(db, "school.create_with_license", "school", school.id,
-                 detail=f"name={school.name} license_key={lic.license_key} type={lic.license_type.value}")
+                 detail=f"name={school.name} type={lic.license_type.value}")
     record_audit(db, "license.issue", "license", lic.id,
                  detail=f"customer_id={school.id} type={lic.license_type.value} (issued via license server)")
     db.commit()
@@ -147,7 +148,7 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
         license_key=lic.license_key,
         license={
             "id": lic.id,
-            "license_key": lic.license_key,
+            "license_key": mask_license_key(lic.license_key),
             "license_type": lic.license_type.value,
             "status": lic.status.value,
             "plan": lic.plan,
