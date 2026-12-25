@@ -56,10 +56,14 @@ def generate_secure_license_key() -> str:
 
 
 def verify_license_key_format(license_key: str) -> bool:
-    """Verify license key format."""
+    """Verify license key format.
+    
+    Format: ZNV-{24 base58 chars}-{4 char hex checksum}
+    Base58 excludes look-alike characters (0, O, I, l) but includes
+    lowercase letters, so the charset check must be case-sensitive.
+    """
     import re
-    # Format: ZNV-{24 chars}-{4 char checksum}
-    pattern = r"^ZNV-[A-Z0-9]{24}-[A-F0-9]{4}$"
+    pattern = r"^ZNV-[1-9A-HJ-NP-Za-km-z]{24}-[A-F0-9]{4}$"
     return bool(re.match(pattern, license_key))
 
 
@@ -116,16 +120,6 @@ def generate_license_key_endpoint(data: LicenseKeyGenerateRequest, db: Session =
     return lic
 
 
-@router.get("", response_model=LicenseListResponse)
-def list_licenses(customer_id: int | None = None, skip: int = 0, limit: int = 50, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
-    query = db.query(License)
-    if customer_id:
-        query = query.filter(License.customer_id == customer_id)
-    total = query.count()
-    licenses = query.order_by(License.created_at.desc()).offset(skip).limit(limit).all()
-    return LicenseListResponse(items=licenses, total=total)
-
-
 @router.get("/{license_id}", response_model=LicenseResponse)
 def get_license(license_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
     lic = db.query(License).filter(License.id == license_id).first()
@@ -164,8 +158,12 @@ def validate_license(req: LicenseValidateRequest, db: Session = Depends(get_db),
     if not lic:
         return LicenseValidateResponse(valid=False, message="License key not found")
     
-    if lic.customer_id != int(req.school_id):
-        return LicenseValidateResponse(valid=False, message="License does not belong to this school")
+    # school_id may be a numeric customer id or a school code string — only
+    # compare ownership when it parses as an int (codes are resolved by CC).
+    school_id_str = str(req.school_id or "").strip()
+    if school_id_str and school_id_str.isdigit():
+        if lic.customer_id != int(school_id_str):
+            return LicenseValidateResponse(valid=False, message="License does not belong to this school")
     
     if not lic.is_active:
         return LicenseValidateResponse(valid=False, message="License is deactivated", status=lic.status.value)
@@ -261,8 +259,12 @@ def validate_license_public(req: LicenseValidateRequest, db: Session = Depends(g
     if not lic:
         return LicenseValidateResponse(valid=False, message="License key not found")
     
-    if lic.customer_id != int(req.school_id):
-        return LicenseValidateResponse(valid=False, message="License does not belong to this school")
+    # school_id may be a numeric customer id or a school code string — only
+    # compare ownership when it parses as an int (codes are resolved by CC).
+    school_id_str = str(req.school_id or "").strip()
+    if school_id_str and school_id_str.isdigit():
+        if lic.customer_id != int(school_id_str):
+            return LicenseValidateResponse(valid=False, message="License does not belong to this school")
     
     if not lic.is_active:
         return LicenseValidateResponse(valid=False, message="License is deactivated", status=lic.status.value)

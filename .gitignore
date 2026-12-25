@@ -61,3 +61,8 @@ graphify-out/cache/
 *.vdi
 temp/
 tmp/
+
+# Local dev databases (never commit)
+license-server/*.db
+license-server/*.sqlite
+*.sqlite3

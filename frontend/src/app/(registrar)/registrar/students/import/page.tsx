@@ -70,29 +70,19 @@ export default function StudentImportPage() {
   }
 
   const downloadTemplate = () => {
-    if (importMode === "excel") {
-      api.get("/students/export-excel", { responseType: "blob" }).then((res: any) => {
-        const url = URL.createObjectURL(new Blob([res.data]))
-        const a = document.createElement("a"); a.href = url; a.download = "student_template.xlsx"; a.click()
-        URL.revokeObjectURL(url)
-      }).catch(() => {
-        const header = templateFields.join(",")
-        const sample = "John,Abebe,Doe,Male,2010-01-15,Ethiopian,O+,Addis Ababa,+251911000000,natural,\"Asthma, allergic to penicillin\""
-        const csv = [header, sample].join("\n")
-        const blob = new Blob([csv], { type: "text/csv" })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement("a"); a.href = url; a.download = "student_import_template.csv"; a.click()
-        URL.revokeObjectURL(url)
-      })
-      return
-    }
-    const header = templateFields.join(",")
-    const sample = "John,Abebe,Doe,Male,2010-01-15,Ethiopian,O+,Addis Ababa,+251911000000,natural,\"Asthma, allergic to penicillin\""
-    const csv = [header, sample].join("\n")
-    const blob = new Blob([csv], { type: "text/csv" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a"); a.href = url; a.download = "student_import_template.csv"; a.click()
-    URL.revokeObjectURL(url)
+    api.get("/students/import-template", { responseType: "blob" }).then((res: any) => {
+      const url = URL.createObjectURL(new Blob([res.data]))
+      const a = document.createElement("a"); a.href = url; a.download = "student_import_template.xlsx"; a.click()
+      URL.revokeObjectURL(url)
+    }).catch(() => {
+      const header = templateFields.join(",")
+      const sample = "John,Abebe,Doe,Male,2010-01-15,Ethiopian,O+,Addis Ababa,+251911000000,natural,\"Asthma, allergic to penicillin\""
+      const csv = [header, sample].join("\n")
+      const blob = new Blob([csv], { type: "text/csv" })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a"); a.href = url; a.download = "student_import_template.csv"; a.click()
+      URL.revokeObjectURL(url)
+    })
   }
 
   const doImport = async () => {
@@ -107,8 +97,8 @@ export default function StudentImportPage() {
         const res = await api.post("/students/import-excel", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         })
-        setResult({ success: true, message: res.data.message || "Import successful", count: res.data.count })
-        toast({ title: "Excel import successful" })
+        setResult({ success: true, message: res.data.message || "Import successful", count: res.data.count, imported: res.data.imported, failed: res.data.failed, errors: res.data.errors || [], errorDetails: res.data.error_details || [] })
+        toast({ title: res.data.failed ? `Imported ${res.data.imported}, failed ${res.data.failed}` : "Excel import successful", variant: res.data.failed ? "destructive" : "default" })
       } catch (err: any) {
         setResult({ success: false, message: err.response?.data?.detail || "Import failed" })
         toast({ title: "Import failed", variant: "destructive" })
@@ -131,8 +121,8 @@ export default function StudentImportPage() {
       })
       try {
         const res = await api.post("/students/bulk-import", rows)
-        setResult({ success: true, message: res.data.message || `${rows.length} imported`, count: res.data.count || rows.length })
-        toast({ title: "Import successful" })
+        setResult({ success: true, message: res.data.message || `${rows.length} imported`, count: res.data.count || rows.length, imported: res.data.imported, failed: res.data.failed, errors: res.data.errors || [], errorDetails: res.data.error_details || [] })
+        toast({ title: res.data.failed ? `Imported ${res.data.imported}, failed ${res.data.failed}` : "Import successful", variant: res.data.failed ? "destructive" : "default" })
       } catch (err: any) {
         setResult({ success: false, message: err.response?.data?.detail || "Import failed" })
         toast({ title: "Import failed", variant: "destructive" })
@@ -192,9 +182,48 @@ export default function StudentImportPage() {
             </div>
           )}
           {result && (
-            <div className={`flex items-center gap-2 rounded-lg border p-4 ${result.success ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}>
-              {result.success ? <CheckCircle className="h-5 w-5 text-green-600" /> : <AlertCircle className="h-5 w-5 text-red-600" />}
-              <span className="text-sm">{result.success ? result.message : result.message}</span>
+            <div className="space-y-3">
+              <div className={`flex items-center gap-2 rounded-lg border p-4 ${result.success ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}>
+                {result.success ? <CheckCircle className="h-5 w-5 text-green-600" /> : <AlertCircle className="h-5 w-5 text-red-600" />}
+                <span className="text-sm">{result.success ? result.message : result.message}</span>
+              </div>
+              {result.success && (result.failed > 0 || result.imported > 0) && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+                    <p className="text-xs text-muted-foreground">Imported</p>
+                    <p className="text-2xl font-semibold text-green-700">{result.imported ?? result.count ?? 0}</p>
+                  </div>
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                    <p className="text-xs text-muted-foreground">Failed</p>
+                    <p className="text-2xl font-semibold text-red-700">{result.failed ?? 0}</p>
+                  </div>
+                </div>
+              )}
+              {result.errors?.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium mb-2">Row-level errors:</p>
+                  <div className="max-h-64 overflow-y-auto rounded-lg border">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="bg-muted/50 text-left text-muted-foreground">
+                          <th className="p-2 font-medium text-xs">Row</th>
+                          <th className="p-2 font-medium text-xs">Student</th>
+                          <th className="p-2 font-medium text-xs">Problem</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(result.errorDetails?.length ? result.errorDetails : result.errors.map((e: string, i: number) => ({ row: i + 1, error: e }))).map((d: any, i: number) => (
+                          <tr key={i} className="border-t last:border-0">
+                            <td className="p-2 text-xs font-medium">{d.row ?? i + 1}</td>
+                            <td className="p-2 text-xs">{[d.first_name, d.last_name].filter(Boolean).join(" ") || d.student_id || "—"}</td>
+                            <td className="p-2 text-xs text-red-700">{d.error}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </div>
           )}
           {!preview.length && !result && (

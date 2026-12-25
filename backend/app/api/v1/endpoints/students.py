@@ -200,26 +200,53 @@ def bulk_import_students(
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
 ):
-    from app.services import id_service
     # Tenant scoping: non-superusers import into their own school only; a body
     # school_id is forced to the caller's tenant to prevent cross-tenant creation.
     forced_school_id = current_user.school_id
     for d in data:
         if current_user.is_superuser and d.get("school_id"):
             forced_school_id = d["school_id"]
-        if not d.get("student_id"):
-            d["student_id"] = id_service.generate_id(db, "student", forced_school_id)
         d["school_id"] = forced_school_id
-        d.setdefault("registered_by", current_user.id)
-    result = student_service.bulk_create_students(db, data)
+    result = student_service.bulk_create_students(
+        db, data,
+        id_school_id=forced_school_id,
+        registered_by=current_user.id,
+        branch_id=current_user.branch_id,
+    )
     created = result["created"]
     errors = result["errors"]
+    failed = len(errors)
     message = f"{len(created)} students imported"
     if errors:
-        message += f". {len(errors)} row(s) skipped: {errors[0]}"
+        message += f", {failed} row(s) failed"
+        message += f": {errors[0]}"
         if len(errors) > 1:
             message += f" (+{len(errors) - 1} more)"
-    return {"message": message, "count": len(created), "errors": errors}
+    return {
+        "message": message,
+        "count": len(created),
+        "imported": len(created),
+        "failed": failed,
+        "errors": errors,
+        "error_details": result.get("error_details", []),
+    }
+
+
+@router.get("/students/import-template")
+def students_import_template(
+    current_user: User = require_permission(Permission.STUDENT_CREATE),
+):
+    """Downloadable Excel template for bulk student import (headers + sample rows)."""
+    headers = ["first_name", "middle_name", "last_name", "gender", "date_of_birth",
+               "grade_id", "section_id", "academic_year_id", "nationality", "blood_group",
+               "address", "stream", "emergency_contact", "medical_notes", "admission_date"]
+    rows = [
+        ["Abebe", "Kebede", "Tadesse", "male", "2012-05-15", "", "", "",
+         "Ethiopian", "O+", "Addis Ababa", "natural", "+251911000000", "", ""],
+        ["Sara", "", "Girma", "female", "2013-01-20", "", "", "",
+         "Ethiopian", "A+", "Adama", "social", "+251922000000", "", ""],
+    ]
+    return excel_response(headers, rows, "student_import_template.xlsx")
 
 
 @router.post("/students/import-excel", status_code=status.HTTP_201_CREATED)
@@ -229,25 +256,35 @@ def import_students_excel(
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
 ):
-    from app.services import id_service
     data = parse_excel(file)
     forced_school_id = current_user.school_id
     for d in data:
         if current_user.is_superuser and d.get("school_id"):
             forced_school_id = d["school_id"]
-        if not d.get("student_id"):
-            d["student_id"] = id_service.generate_id(db, "student", forced_school_id)
         d["school_id"] = forced_school_id
-        d.setdefault("registered_by", current_user.id)
-    result = student_service.bulk_create_students(db, data)
+    result = student_service.bulk_create_students(
+        db, data,
+        id_school_id=forced_school_id,
+        registered_by=current_user.id,
+        branch_id=current_user.branch_id,
+    )
     created = result["created"]
     errors = result["errors"]
+    failed = len(errors)
     message = f"{len(created)} students imported"
     if errors:
-        message += f". {len(errors)} row(s) skipped: {errors[0]}"
+        message += f", {failed} row(s) failed"
+        message += f": {errors[0]}"
         if len(errors) > 1:
             message += f" (+{len(errors) - 1} more)"
-    return {"message": message, "count": len(created), "errors": errors}
+    return {
+        "message": message,
+        "count": len(created),
+        "imported": len(created),
+        "failed": failed,
+        "errors": errors,
+        "error_details": result.get("error_details", []),
+    }
 
 
 @router.get("/students/export-excel")

@@ -1,0 +1,135 @@
+# ZENOVA — Full Audit Report
+
+> **Scope:** End-to-end audit per the agreed plan (Claude session, 2026-12-25):
+> priority order — (1) Registrar bulk import, (2) License enforcement, (3) security
+> of license artifacts, then remaining roles. This report is updated as each area
+> is audited and fixed.
+
+**Status legend:** ✅ Fixed & tested · 🟡 Partially fixed (remaining work listed) · ⬜ Audited, queued
+
+---
+
+## Session 1 — 2026-12-25
+
+### 1. Registrar bulk student import ✅
+
+**Reported bug:** importing a file registers only ONE student at a time.
+
+**Root cause (reproduced on a real DB, not just hypothesized):**
+`student_service.bulk_create_students()` added every student to the session and
+made ONE `db.commit()` at the end. Any single bad row (duplicate `student_id`,
+FK typo, etc.) raised `IntegrityError` at commit → HTTP 500 → **every row was
+lost**. Registrars then fell back to one-by-one registration, which matches the
+reported symptom. Secondary issues: Excel numeric cells became `"251911000000.0"`,
+datetime cells broke date parsing, Windows `\r` polluted values, and IDs were
+generated in the endpoint *outside* the row transaction (a row failure wiped
+earlier sequence reservations).
+
+**Fixes:**
+- `backend/app/services/student_service.py` — `bulk_create_students()` rewritten:
+  - per-row SAVEPOINT (`db.begin_nested()`) → one failing row rolls back alone;
+    all other rows survive and are committed once at the end
+  - row validation: required fields, gender normalization (Male/F/MALE → male),
+    date parsing, duplicate `student_id` inside the file, `student_id` already
+    registered in the school, FK existence scoped to the tenant
+    (grade_id / section_id / academic_year_id / branch_id)
+  - sequence IDs generated inside the savepoint; every imported student gets a
+    `STUDENT_CREATED` audit row (registration rule) and a QR code; sync enqueue
+    per student (unchanged)
+  - response now includes `imported`, `failed`, `errors` (strings, back-compat)
+    and structured `error_details` [{row, student_id, first_name, last_name, error}]
+- `backend/app/utils/excel.py` — `parse_excel()`:
+  - CSV support (`.csv`, UTF-8 BOM, sniffed delimiters `;`/`,`/tab)
+  - type-aware cells: floats → clean ints (`251911000000`), datetime cells → ISO
+    date, `\r\n` and whitespace stripped — no more "gender is required" false
+    failures from Excel
+- `backend/app/api/v1/endpoints/students.py`:
+  - `POST /students/bulk-import` and `POST /students/import-excel` now thin
+    wrappers over the service (ID generation inside the transaction)
+  - **NEW** `GET /students/import-template` — proper Excel template
+    (the old page downloaded the full student *export* as "template")
+- `frontend/src/app/(registrar)/registrar/students/import/page.tsx`:
+  - template button now downloads the real import template
+  - result panel shows Imported / Failed counters and a row-level error table
+- **Tests:** `backend/tests/test_student_import.py` — 19 tests on a real
+  in-memory SQLite DB: 20-row clean import with sequential IDs, one-bad-row
+  isolation, in-file duplicates, already-registered detection, invalid FK
+  isolation, gender/date/whitespace normalization, Excel cell artifacts, CSV
+  `\r\n`/BOM/semicolon parsing. Existing `test_student_service.py` updated for
+  the new lookups (mock `.first()` chains). **Suite: 563 passed** (2 pre-existing
+  host-dependent failures in `test_license.py::TestFingerprintBinding`, see §3).
+
+### 2. License enforcement ✅ (critical path)
+
+**Bug 1 — Control Center rejected every key it generated (CRITICAL, verified):**
+`generate_secure_license_key()` emits Base58 (contains lowercase letters), but
+`verify_license_key_format()` required `[A-Z0-9]{24}`. Reproduced: **0/2000**
+generated keys passed the check → every `/validate-public` call returned
+"Invalid license key format" (HTTP 200, so the installer did not even fall back
+to local validation) → **activation against a real Control Center always failed**.
+- Fixed regex to the exact Base58 charset `[1-9A-HJ-NP-Za-km-z]` → **2000/2000** pass.
+- Also fixed: duplicate `@router.get("")` route definition (second silently
+  shadowed the first); `int(req.school_id)` crash when a school *code* string was
+  sent (now ownership is compared only for numeric ids).
+
+**Bug 2 — license-server silently bound fingerprints (CRITICAL):**
+`license-server verify_license()` stored the request fingerprint when none was
+bound — anyone who obtained a key could claim hardware binding and lock out the
+real school. Binding now happens only via the authenticated `/activate` endpoint.
+
+**Bug 3 — heartbeat authentication hardened:**
+- School side no longer falls back to the well-known `"dev-heartbeat-secret"`;
+  without `SYNC_SECRET` the heartbeat fails loud instead of leaking an
+  unsigned channel.
+- v2 HMAC signs `school_code.server_id.license_key` (replay-safe); the org
+  accepts v2 + legacy school_code-only signatures during rolling upgrades.
+- Org rejects unsigned heartbeats when a secret is configured (previously
+  accepted with a warning).
+
+**Test status:** `test_license_authority.py` (incl. heartbeat accept/reject)
+and `test_license.py` pass except the 2 pre-existing host-dependent tests below.
+
+### 3. Security of license artifacts ✅
+
+Checked per the Claude session warning:
+
+| Artifact | Tracked in git? | Verdict |
+|---|---|---|
+| `backend/app/licensing/private_key.py` | yes | **Safe** — it is a *loader* (env `LICENSE_PRIVATE_KEY` → gitignored `backend/keys/license_private.pem`); no key material embedded |
+| `backend/app/licensing/embedded_key.h` / `public_key.py` | yes | **Safe** — RSA **public** key only |
+| `backend/keys/` | no (gitignored) | ✅ correct |
+| `k8s/secret.yaml` | yes | Safe — `stringData` intentionally omitted, imperative creation documented |
+| `license-server/zenova_cloud.db` | **was tracked** | **Removed from tracking** + `.gitignore` rule added (`license-server/*.db`). Contents inspected: only local test rows ("Test School", trial keys, bcrypt hashes) — no production data. **Note:** the file remains in git history; purge with `git filter-repo` if history rewriting is desired. |
+
+⚠️ **Action for the owner:** the public key embedded in the app is paired with a
+private key only you hold. If `license_private.pem` was EVER committed or shared,
+rotate the keypair (`backend/app/licensing/public_key.py` + `LICENSE_PRIVATE_KEY`).
+
+### 4. Pre-existing known failures (not introduced here)
+
+- `tests/test_license.py::TestFingerprintBinding::test_bind_license_to_hardware_stores_both_fields`
+  and `::test_hardware_id_contains_all_8_components` fail on a clean checkout —
+  they assert against the *host machine's* fingerprint values and are
+  environment-dependent. Should be refactored to inject components.
+
+### 5. Queued next (per plan, in order)
+
+- ⬜ **Frontend build/type-check** — `node_modules` not installed in this sandbox;
+  run `npm ci && npx tsc --noEmit && npm run build` and fix any issues (changed
+  file: registrar import page only).
+- ⬜ NFC assign/validate/print flows end-to-end (backend passes; need device-level test)
+- ⬜ QR generation/scan end-to-end + print layouts (CR80 card size check)
+- ⬜ Finance calculations deep audit (receipts, partial payments, export/print)
+- ⬜ Per-role page audit: admin, student, teacher, director, finance, parent,
+  super-admin/control-center/corporate
+- ⬜ Unify `require_role` vs `PermissionChecker`; Alembic-only migrations (long-standing debt)
+- ⬜ Backend HTTPException-in-services refactor (10+ services)
+
+---
+
+### Verification commands
+
+```bash
+cd backend && python -m pytest tests/ -q          # 563 passed (2 pre-existing env failures)
+# frontend: npm ci && npx tsc --noEmit && npm run build
+```

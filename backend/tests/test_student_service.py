@@ -2,6 +2,7 @@
 from unittest.mock import MagicMock, patch, ANY
 from datetime import date, datetime, timezone
 import pytest
+from app.models.student import Student
 from app.services import student_service
 
 
@@ -269,42 +270,49 @@ class TestTransferStudent:
 
 
 class TestBulkCreateStudents:
-    def test_bulk_create(self):
+    def _mock_db(self):
+        # bulk_create_students now runs dup/FK lookups (single and chained
+        # .filter() calls): every .first() must return None on the mock.
         db = MagicMock()
+        db.query.return_value.filter.return_value.first.return_value = None
+        db.query.return_value.filter.return_value.filter.return_value.first.return_value = None
+        return db
+
+    def test_bulk_create(self):
+        db = self._mock_db()
         students_data = [{"student_id": "STU-01", "first_name": "A", "last_name": "B", "gender": "male"},
                          {"student_id": "STU-02", "first_name": "C", "last_name": "D", "gender": "female"}]
         with patch("app.services.student_service.enqueue_sync"):
             result = student_service.bulk_create_students(db, students_data)
             assert len(result["created"]) == 2
             assert len(result["errors"]) == 0
-            assert db.add.call_count == 2
+            assert all(isinstance(s, Student) for s in result["created"])
             assert db.commit.called
 
     def test_bulk_create_enqueues_sync_per_student(self):
-        db = MagicMock()
+        db = self._mock_db()
         students_data = [{"student_id": "STU-01", "first_name": "A", "last_name": "B", "gender": "male", "school_id": "school-1"}]
         with patch("app.services.student_service.enqueue_sync") as mock_sync:
             student_service.bulk_create_students(db, students_data)
             assert mock_sync.called
 
     def test_bulk_create_empty_list(self):
-        db = MagicMock()
+        db = self._mock_db()
         result = student_service.bulk_create_students(db, [])
         assert result["created"] == []
         assert result["errors"] == []
 
     def test_bulk_create_defaults_admission_date(self):
-        db = MagicMock()
+        db = self._mock_db()
         students_data = [{"student_id": "STU-01", "first_name": "A", "last_name": "B",
                           "gender": "male", "date_of_birth": "2010-01-15"}]
         with patch("app.services.student_service.enqueue_sync"):
             result = student_service.bulk_create_students(db, students_data)
             assert len(result["created"]) == 1
-            added = db.add.call_args[0][0]
-            assert added.admission_date is not None
+            assert result["created"][0].admission_date is not None
 
     def test_bulk_create_skips_invalid_rows_with_error(self):
-        db = MagicMock()
+        db = self._mock_db()
         students_data = [
             {"student_id": "STU-01", "first_name": "A", "last_name": "B", "gender": "male"},
             {"student_id": "STU-02", "first_name": "C", "last_name": "", "gender": "male"},
@@ -320,7 +328,7 @@ class TestBulkCreateStudents:
             assert "Row 4" in result["errors"][-1]
 
     def test_bulk_create_ignores_unknown_columns(self):
-        db = MagicMock()
+        db = self._mock_db()
         students_data = [{"student_id": "STU-01", "first_name": "A", "last_name": "B",
                           "gender": "male", "totally_unknown_col": "x"}]
         with patch("app.services.student_service.enqueue_sync"):

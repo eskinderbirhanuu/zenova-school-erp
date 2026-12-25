@@ -21,8 +21,16 @@ LICENSE_SERVER_URL = settings.license_server_url
 _heartbeat_breaker = CircuitBreaker("heartbeat", failure_threshold=3, recovery_timeout=120)
 
 
-def _generate_hmac(school_code: str, secret: str) -> str:
-    return hmac.new(secret.encode(), school_code.encode(), hashlib.sha256).hexdigest()
+def _generate_hmac(school_code: str, secret: str, server_id: str = "", license_key: str = "") -> str:
+    """HMAC-SHA256 over the heartbeat identity fields (not just school_code).
+
+    v2 format signs ``school_code.server_id.license_key`` so a captured
+    signature cannot be replayed for a different server or license. The org
+    side still accepts the legacy school_code-only signature for rolling
+    upgrades.
+    """
+    message = f"{school_code}.{server_id}.{license_key}"
+    return hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
 
 
 def apply_remote_control(data: Dict) -> None:
@@ -61,7 +69,10 @@ def send_heartbeat(db: Session) -> Dict:
         return {"status": "error", "message": "Server not initialized"}
 
     school_code = identity.school_code or identity.server_id
-    sync_secret = settings.sync_secret or "dev-heartbeat-secret"
+    sync_secret = settings.sync_secret
+    if not sync_secret:
+        logger.error("SYNC_SECRET is not configured — heartbeat cannot be authenticated")
+        return {"status": "error", "message": "SYNC_SECRET is not configured"}
 
     payload = {
         "server_id": identity.server_id,
@@ -78,7 +89,11 @@ def send_heartbeat(db: Session) -> Dict:
             json=payload,
             headers={
                 "X-Server-ID": identity.server_id,
-                "X-HMAC-Signature": _generate_hmac(school_code, sync_secret),
+                "X-HMAC-Signature": _generate_hmac(
+                    school_code, sync_secret,
+                    server_id=identity.server_id,
+                    license_key=identity.current_license_key or "",
+                ),
                 "Content-Type": "application/json",
             },
             timeout=15.0,

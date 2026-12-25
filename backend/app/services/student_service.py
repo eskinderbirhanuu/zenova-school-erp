@@ -236,10 +236,43 @@ def transfer_student(db: Session, student_id: str, grade_id: str, section_id: st
     return student
 
 
-def bulk_create_students(db: Session, students_data: list[dict]) -> dict:
+def bulk_create_students(
+    db: Session,
+    students_data: list[dict],
+    *,
+    id_school_id: str | None = None,
+    registered_by: str | None = None,
+    branch_id: str | None = None,
+    create_qr: bool = True,
+) -> dict:
+    """Bulk student import (Excel/CSV/JSON rows) with per-row isolation.
+
+    Fixes the old all-or-nothing behavior where one bad row crashed the single
+    final ``db.commit()`` (IntegrityError → HTTP 500 → every row lost), forcing
+    registrars to register one student at a time.
+
+    Per row this function:
+      1. normalizes values (strips whitespace/\\r\\n, lowercases gender, fixes
+         Excel float artifacts like ``251911000000.0``), converts dates;
+      2. validates required fields, duplicate ``student_id`` within the file,
+         ``student_id`` already registered in the school, and that provided
+         ``grade_id`` / ``section_id`` / ``academic_year_id`` / ``branch_id``
+         exist in the caller's school;
+      3. inserts inside a SAVEPOINT (``db.begin_nested()``) so a failing row is
+         rolled back alone while good rows survive; missing ``student_id``s are
+         generated from the sequence inside the same savepoint;
+      4. writes a STUDENT_CREATED audit entry (and optionally a QR code) per
+         imported student, matching the single-registration workflow.
+    """
     from datetime import date as _date
+    from app.models.class_ import ClassGrade
+    from app.models.section import Section
+    from app.models.academic_year import AcademicYear
+    from app.models.branch import Branch
+
     created = []
-    errors = []
+    errors: list[str] = []
+    error_details: list[dict] = []
     valid_columns = {
         "student_id", "first_name", "middle_name", "last_name", "gender",
         "date_of_birth", "grade_id", "section_id", "academic_year_id",
@@ -247,45 +280,151 @@ def bulk_create_students(db: Session, students_data: list[dict]) -> dict:
         "photo_url", "emergency_contact", "admission_date", "status",
         "school_id", "branch_id", "registered_by", "user_id",
     }
+    gender_aliases = {"m": "male", "male": "male", "f": "female", "female": "female"}
+
+    def _fail(idx: int, msg: str, data: dict | None = None):
+        errors.append(f"Row {idx}: {msg}")
+        error_details.append({
+            "row": idx,
+            "student_id": (data or {}).get("student_id"),
+            "first_name": (data or {}).get("first_name"),
+            "last_name": (data or {}).get("last_name"),
+            "error": msg,
+        })
+
+    seen_ids: set[str] = set()
+
     for idx, data in enumerate(students_data, start=1):
         clean = {}
         for k, v in data.items():
-            if k in valid_columns and v is not None and str(v).strip() != "":
+            if k in valid_columns and v is not None:
+                if isinstance(v, str):
+                    v = v.replace("\r", " ").replace("\n", " ").strip()
                 clean[k] = v
         if not clean.get("first_name") or not clean.get("last_name"):
-            errors.append(f"Row {idx}: first_name and last_name are required")
+            _fail(idx, "first_name and last_name are required", data)
             continue
         if not clean.get("gender"):
-            errors.append(f"Row {idx}: gender is required")
+            _fail(idx, "gender is required", data)
             continue
+        gender_norm = gender_aliases.get(str(clean["gender"]).strip().lower())
+        if gender_norm:
+            clean["gender"] = gender_norm
+
+        # Scope every imported student to the caller's school unless the row
+        # (super-admin import) explicitly carries another one.
+        if id_school_id and not clean.get("school_id"):
+            clean["school_id"] = id_school_id
+
+        date_error = None
         for date_field in ("date_of_birth", "admission_date"):
             if clean.get(date_field):
                 try:
                     clean[date_field] = _date.fromisoformat(str(clean[date_field])[:10])
                 except ValueError:
-                    errors.append(f"Row {idx}: {date_field} must be YYYY-MM-DD")
+                    date_error = f"{date_field} must be YYYY-MM-DD"
                     break
-        else:
-            clean.setdefault("admission_date", _date.today())
-        if errors and errors[-1].startswith(f"Row {idx}"):
+        if date_error:
+            _fail(idx, date_error, data)
             continue
+        clean.setdefault("admission_date", _date.today())
+
+        # Provided FKs must exist and belong to the importing school.
+        school_of_row = clean.get("school_id") or id_school_id
+        fk_checks = (
+            ("grade_id", ClassGrade),
+            ("section_id", Section),
+            ("academic_year_id", AcademicYear),
+            ("branch_id", Branch),
+        )
+        fk_error = None
+        for field, model in fk_checks:
+            value = clean.get(field)
+            if not value:
+                continue
+            q = db.query(model).filter(model.id == value)
+            if school_of_row and hasattr(model, "school_id"):
+                q = q.filter(model.school_id == school_of_row)
+            if q.first() is None:
+                fk_error = f"{field} '{value}' not found in this school"
+                break
+        if fk_error:
+            _fail(idx, fk_error, data)
+            continue
+
+        provided_id = clean.get("student_id")
+        if provided_id:
+            if provided_id in seen_ids:
+                _fail(idx, f"duplicate student_id '{provided_id}' inside the file", data)
+                continue
+            dup_q = db.query(Student).filter(Student.student_id == provided_id)
+            if school_of_row:
+                dup_q = dup_q.filter(Student.school_id == school_of_row)
+            if dup_q.first() is not None:
+                _fail(idx, f"student_id '{provided_id}' is already registered", data)
+                continue
+
         try:
-            student = Student(**clean)
-            db.add(student)
+            nested = db.begin_nested()
+            with nested:
+                if not provided_id:
+                    if not id_school_id:
+                        raise ValueError("student_id is required (cannot auto-generate)")
+                    from app.services.id_service import generate_id
+                    clean["student_id"] = generate_id(db, "student", id_school_id)
+                if registered_by:
+                    clean.setdefault("registered_by", registered_by)
+                if branch_id:
+                    clean.setdefault("branch_id", branch_id)
+                student = Student(**clean)
+                db.add(student)
+                db.flush()
+                log_audit(
+                    db=db,
+                    user_id=clean.get("registered_by") or registered_by or "system",
+                    action="STUDENT_CREATED",
+                    table_name="students",
+                    record_id=student.id,
+                    new_data={
+                        "student_id": student.student_id,
+                        "first_name": student.first_name,
+                        "last_name": student.last_name,
+                        "source": "bulk_import",
+                    },
+                    school_id=clean.get("school_id") or id_school_id,
+                )
+            seen_ids.add(student.student_id)
             created.append(student)
         except Exception as exc:
-            db.rollback()
-            errors.append(f"Row {idx}: {str(exc)}")
+            # The savepoint context manager already rolled back this row alone;
+            # rows imported before it remain pending in the transaction.
+            errors.append(f"Row {idx}: {str(exc)[:200]}")
+            error_details.append({
+                "row": idx,
+                "student_id": clean.get("student_id"),
+                "first_name": clean.get("first_name"),
+                "last_name": clean.get("last_name"),
+                "error": str(exc)[:200],
+            })
+
     if created:
         db.commit()
         for s in created:
             db.refresh(s)
             school_id = getattr(s, "school_id", None)
-            branch_id = getattr(s, "branch_id", None)
+            branch = getattr(s, "branch_id", None)
             enqueue_sync(db, "students", s.id, "CREATE",
                          {"student_id": s.student_id, "first_name": s.first_name, "last_name": s.last_name},
-                         school_id, branch_id)
-    return {"created": created, "errors": errors}
+                         school_id, branch)
+            if create_qr:
+                try:
+                    from app.services.qr_service import generate_qr
+                    generate_qr(db, "student", s.id, school_id, branch, user_id=registered_by)
+                    db.commit()
+                except Exception:
+                    db.rollback()
+
+    return {"created": created, "errors": errors, "error_details": error_details}
 
 
 def promote_student(db: Session, student_id: str, to_grade_id: str, academic_year_id: str, school_id: str = None, user_id: str = None, include_deleted: bool = False) -> Student | None:

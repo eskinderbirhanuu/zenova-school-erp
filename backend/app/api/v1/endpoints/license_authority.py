@@ -152,16 +152,37 @@ def license_heartbeat(
 
     Persists the heartbeat and returns control directives so org license actions
     are applied by the school promptly (≤1 heartbeat interval).
+
+    Signature acceptance (when SYNC_SECRET is configured):
+      - v2: HMAC-SHA256 of ``school_code.server_id.license_key`` (preferred)
+      - legacy: HMAC-SHA256 of ``school_code`` (accepted for rolling upgrades)
+    Missing or invalid signatures are rejected; when no secret is configured
+    (dev only) heartbeats are accepted with a warning.
     """
     secret = settings.sync_secret or ""
     status = "ok"
-    if secret and x_hmac_signature:
-        expected = hmac.new(
-            secret.encode(), payload.school_code.encode(), hashlib.sha256
-        ).hexdigest()
-        if not hmac.compare_digest(expected, x_hmac_signature):
-            logger.warning("Heartbeat rejected: bad HMAC from %s", x_server_id or payload.server_id)
+    if secret:
+        if not x_hmac_signature:
+            logger.warning("Heartbeat rejected: missing HMAC from %s", x_server_id or payload.server_id)
             status = "rejected"
+        else:
+            expected_v2 = hmac.new(
+                secret.encode(),
+                f"{payload.school_code}.{payload.server_id}.{payload.license_key}".encode(),
+                hashlib.sha256,
+            ).hexdigest()
+            expected_legacy = hmac.new(
+                secret.encode(), payload.school_code.encode(), hashlib.sha256
+            ).hexdigest()
+            if not hmac.compare_digest(expected_v2, x_hmac_signature) and not hmac.compare_digest(
+                expected_legacy, x_hmac_signature
+            ):
+                logger.warning(
+                    "Heartbeat rejected: bad HMAC from %s (school=%s)", x_server_id or payload.server_id, payload.school_code
+                )
+                status = "rejected"
+    elif x_hmac_signature:
+        logger.warning("Heartbeat HMAC provided but no sync_secret configured on this server")
 
     if x_hmac_signature and not secret:
         logger.warning("Heartbeat HMAC provided but no sync_secret configured on this server")
