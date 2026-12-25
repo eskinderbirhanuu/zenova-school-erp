@@ -288,3 +288,26 @@ def test_other_build_contexts_exclude_env_and_keys(ctx):
     text = (root / ctx / ".dockerignore").read_text()
     for pattern in (".env", "*.pem", "*.key"):
         assert pattern in text, f"{ctx}/.dockerignore missing {pattern}"
+
+
+class TestChapaWebhookNotBlockedByCsrf:
+    """A-02 (critical): the real Chapa callback path was not CSRF-exempt, so every
+    server-to-server callback got 403 before its HMAC check. The handler verifies the
+    signature itself, so exempting the path is safe."""
+
+    def test_real_callback_path_is_exempt(self):
+        from app.core.constants import CSRF_EXEMPT_PATHS
+        assert "/api/v1/parent-payments/chapa/webhook" in CSRF_EXEMPT_PATHS
+
+    def test_post_without_cookie_reaches_handler_and_fails_on_signature(self, monkeypatch):
+        from fastapi.testclient import TestClient
+        from app.main import app
+        from app.config import settings as cfg
+        monkeypatch.setattr(cfg, "feature_chapa", True)
+        client = TestClient(app, raise_server_exceptions=False)
+        r = client.post("/api/v1/parent-payments/chapa/webhook",
+                        json={"tx_ref": "ZPS-x", "status": "success"},
+                        headers={"X-Chapa-Signature": "deadbeef"})
+        # Must reach the handler (signature check -> 400), not the CSRF layer (403 AUTH_013).
+        assert r.status_code != 403, r.text
+        assert r.status_code == 400
