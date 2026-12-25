@@ -48,6 +48,18 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  // Dev/preview proxy: public/runtime-config.js defaults to a RELATIVE /api/v1,
+  // which production nginx proxies to the backend. In sandboxes/dev machines with
+  // no nginx, set ZENOVA_DEV_PROXY=1 (and optionally ZENOVA_BACKEND_URL) to have
+  // Next.js proxy /api/v1/* to the backend directly. Off by default.
+  async rewrites() {
+    if (process.env.ZENOVA_DEV_PROXY !== "1") return []
+    const backend = process.env.ZENOVA_BACKEND_URL || "http://127.0.0.1:8000"
+    return [
+      { source: "/api/v1", destination: `${backend}/api/v1` },
+      { source: "/api/v1/:path*", destination: `${backend}/api/v1/:path*` },
+    ]
+  },
 };
 
 export default nextConfig;

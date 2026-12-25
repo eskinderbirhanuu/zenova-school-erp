@@ -29,13 +29,24 @@ def _filter_soft_deleted(query: Query) -> Query:
     query._offset_clause = offset
     return query
 
-engine = create_engine(
-    settings.database_url,
-    pool_pre_ping=True,
-    pool_recycle=1800,
-    pool_size=settings.db_pool_size,
-    max_overflow=settings.db_max_overflow,
-)
+# PostgreSQL: production pool settings (unchanged).
+# SQLite (local dev / demo): cross-thread connections (FastAPI threadpool) and
+# no pool sizing — SQLite has no connection pool to size.
+if settings.database_url.startswith("sqlite"):
+    from sqlalchemy.pool import NullPool
+    engine = create_engine(
+        settings.database_url,
+        connect_args={"check_same_thread": False},
+        poolclass=NullPool,
+    )
+else:
+    engine = create_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+    )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

@@ -585,7 +585,10 @@ def validate_license_at_startup(db: Session) -> dict:
         }
 
     # Check expiry
-    if license_record.valid_until and license_record.valid_until < datetime.now(timezone.utc):
+    valid_until = license_record.valid_until
+    if valid_until is not None and valid_until.tzinfo is None:
+        valid_until = valid_until.replace(tzinfo=timezone.utc)  # DB may return naive UTC
+    if valid_until and valid_until < datetime.now(timezone.utc):
         license_record.status = LicenseStatus.EXPIRED
         db.commit()
         return {
