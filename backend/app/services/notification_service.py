@@ -8,8 +8,30 @@ from app.models.user import User
 from app.services.communication_service import send_notification as send_inapp
 from app.services.email_service import send_absence_notification_email
 from app.services.telegram_bot_service import send_telegram_message
+import asyncio
 import logging
 logger = logging.getLogger(__name__)
+
+
+def _deliver_telegram(bot_token: str, chat_id: str, text: str) -> None:
+    """Send a Telegram message from sync attendance code, never raising.
+
+    Attendance endpoints are sync and run in a worker thread with no asyncio
+    loop, so the old create_task-only path silently dropped every message.
+    With a running loop we schedule the send; without one we run it to
+    completion. A Telegram outage is logged and must not fail attendance.
+    """
+    try:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if loop is not None:
+            loop.create_task(send_telegram_message(bot_token, chat_id, text))
+        else:
+            asyncio.run(send_telegram_message(bot_token, chat_id, text))
+    except Exception:
+        logger.warning("Telegram absence notification failed", exc_info=True)
 
 
 def notify_parents_of_absence(
@@ -96,25 +118,11 @@ def notify_parents_of_absence(
             )
 
         if pref and pref.telegram_on and pref.telegram_chat_id and bot:
-            try:
-                import asyncio
-                try:
-                    loop = asyncio.get_running_loop()
-                except RuntimeError:
-                    try:
-                        loop = asyncio.get_event_loop()
-                    except RuntimeError:
-                        loop = None
-                if loop is None:
-                    logger.debug("No event loop — skipping telegram message for student")
-                else:
-                    loop.create_task(send_telegram_message(
-                        bot.bot_token,
-                        pref.telegram_chat_id,
-                        f"Absence Notification\n\n"
-                        f"{student.first_name} {student.last_name} ({class_name})\n"
-                        f"was marked absent on {date}.\n\n"
-                        f"Please contact the school if you have any questions.",
-                    ))
-            except Exception:
-                logger.warning("Telegram notification failed for student", exc_info=True)
+            _deliver_telegram(
+                bot.bot_token,
+                pref.telegram_chat_id,
+                f"Absence Notification\n\n"
+                f"{student.first_name} {student.last_name} ({class_name})\n"
+                f"was marked absent on {date}.\n\n"
+                f"Please contact the school if you have any questions.",
+            )

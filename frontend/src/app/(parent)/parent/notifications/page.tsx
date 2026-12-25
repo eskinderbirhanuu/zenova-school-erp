@@ -167,8 +167,8 @@ export default function ParentNotifications() {
             </table>
           </div>
           <p className="text-xs text-muted-foreground mt-4">
-            In-app notifications are always enabled. Telegram requires linking your account via the school bot first.
-            SMS requires a valid phone number on your profile.
+            In-app notifications are always on. Telegram works after you link your account to the school bot (steps below).
+            Email works when you turn it on. SMS is coming soon and does not send messages yet.
           </p>
         </CardContent>
       </Card>
@@ -180,7 +180,7 @@ export default function ParentNotifications() {
           </div>
           <div className="flex-1">
             <CardTitle className="text-lg">Link Telegram</CardTitle>
-            <CardDescription>To receive Telegram notifications, link your account via the school bot</CardDescription>
+            <CardDescription>Link your Telegram once, then turn on Telegram alerts above</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
@@ -190,6 +190,10 @@ export default function ParentNotifications() {
             <li>Format: <code className="bg-muted px-1 rounded text-xs">/link STUDENT123 yourpassword</code></li>
             <li>Once linked, come back here and enable Telegram toggles</li>
           </ol>
+          <div className="rounded-md border border-border bg-muted/40 p-3 text-xs space-y-1">
+            <p className="font-medium text-foreground">Keep your password private</p>
+            <p>Only send your password to your school&apos;s official bot. Never share it with other people or bots. If you think it was shared, ask the school to reset your parent portal password.</p>
+          </div>
         </CardContent>
       </Card>
     </div>
