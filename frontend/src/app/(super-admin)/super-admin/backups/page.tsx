@@ -7,7 +7,9 @@ import { useApiQuery, useApiMutation } from "@/hooks/use-api"
 import api from "@/services/api"
 import { useToast } from "@/hooks/use-toast"
 import { getApiUrl } from "@/lib/runtime-config"
-import { Loader2, HardDrive, Download, Trash2 } from "lucide-react"
+import { Loader2, HardDrive, Download, Trash2, Database } from "lucide-react"
+import { KPICard } from "@/components/ui/kpi-card"
+import { timeAgo } from "@/lib/time-ago"
 
 export default function SuperAdminBackups() {
   const { toast } = useToast()
@@ -46,6 +48,12 @@ export default function SuperAdminBackups() {
           </Button>
         }
       />
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <KPICard title="Total Backups" value={backups.length} icon={HardDrive} />
+        <KPICard title="Latest Backup" value={timeAgo(backups[0]?.created_at)} icon={Download} iconColor="text-emerald-600" />
+        <KPICard title="Latest Size" value={backups[0]?.size_display || "—"} icon={Database} />
+      </div>
 
       <Card>
         <CardHeader>

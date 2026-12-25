@@ -57,7 +57,7 @@ export default function NewLicense() {
         <PageHeader title="Generate License" />
         <Card>
           <CardContent className="flex flex-col items-center py-12">
-            <div className="rounded-full bg-green-100 p-3 mb-4"><CheckCircle className="h-8 w-8 text-green-600" /></div>
+            <div className="rounded-full bg-emerald-500/10 p-3 mb-4"><CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></div>
             <h2 className="text-xl font-bold mb-2">License Generated Successfully</h2>
             <p className="text-muted-foreground mb-2">License key for {schools.find((s: any) => s.id === schoolId)?.name || schoolId}</p>
             <p className="font-mono text-lg font-bold tracking-wider mb-6">{licenseKey}</p>
@@ -86,7 +86,7 @@ export default function NewLicense() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label>License Type <span className="text-red-500">*</span></Label>
+                <Label>License Type <span className="text-destructive" aria-hidden="true">*</span></Label>
                 <div className="flex gap-2">
                   {["Main", "Branch"].map((t: any) => (
                     <Button key={t} type="button" variant={licenseType === t ? "default" : "outline"} onClick={() => setLicenseType(t)} className="flex-1">{t}</Button>
@@ -94,7 +94,7 @@ export default function NewLicense() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="school">School <span className="text-red-500">*</span></Label>
+                <Label htmlFor="school">School <span className="text-destructive" aria-hidden="true">*</span></Label>
                 <select
                   id="school"
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
@@ -111,7 +111,7 @@ export default function NewLicense() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="validUntil">Valid Until <span className="text-red-500">*</span></Label>
+                <Label htmlFor="validUntil">Valid Until <span className="text-destructive" aria-hidden="true">*</span></Label>
                 <Input id="validUntil" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} required />
               </div>
               <div className="space-y-2">

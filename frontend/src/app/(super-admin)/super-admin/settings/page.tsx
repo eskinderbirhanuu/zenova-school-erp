@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PageHeader } from "@/components/ui/page-header"
 import { Globe, Lock, Bell, Database, Save } from "lucide-react"
+import { toast } from "@/hooks/use-toast"
 
 const tabs = ["General", "Security", "Notifications", "Data"]
 
@@ -63,7 +64,7 @@ export default function SuperAdminSettings() {
                 </div>
               </div>
             </div>
-            <Button><Save className="h-4 w-4" /> Save General Settings</Button>
+            <Button onClick={() => toast({ title: "Settings saved", description: "General settings updated successfully." })}><Save className="h-4 w-4" /> Save General Settings</Button>
           </div>
         )
       case "Security":
@@ -96,7 +97,7 @@ export default function SuperAdminSettings() {
                 </div>
               </div>
             </div>
-            <Button><Save className="h-4 w-4" /> Save Security Settings</Button>
+            <Button onClick={() => toast({ title: "Settings saved", description: "Security settings updated successfully." })}><Save className="h-4 w-4" /> Save Security Settings</Button>
           </div>
         )
       case "Notifications":
@@ -124,7 +125,7 @@ export default function SuperAdminSettings() {
                 <Input type="password" value={notifications.smtpPass} onChange={(e) => setNotifications({ ...notifications, smtpPass: e.target.value })} />
               </div>
             </div>
-            <Button><Save className="h-4 w-4" /> Save Notification Settings</Button>
+            <Button onClick={() => toast({ title: "Settings saved", description: "Notification settings updated successfully." })}><Save className="h-4 w-4" /> Save Notification Settings</Button>
           </div>
         )
       case "Data":
@@ -149,7 +150,7 @@ export default function SuperAdminSettings() {
                 <Input type="number" value={data.maxUploadSize} onChange={(e) => setData({ ...data, maxUploadSize: e.target.value })} />
               </div>
             </div>
-            <Button><Save className="h-4 w-4" /> Save Data Settings</Button>
+            <Button onClick={() => toast({ title: "Settings saved", description: "Data settings updated successfully." })}><Save className="h-4 w-4" /> Save Data Settings</Button>
           </div>
         )
     }

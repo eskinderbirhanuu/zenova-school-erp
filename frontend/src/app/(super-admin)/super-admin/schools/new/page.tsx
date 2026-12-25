@@ -57,7 +57,7 @@ export default function NewSchool() {
         <PageHeader title="New School" />
         <Card>
           <CardContent className="flex flex-col items-center py-12">
-            <div className="rounded-full bg-green-100 p-3 mb-4"><CheckCircle className="h-8 w-8 text-green-600" /></div>
+            <div className="rounded-full bg-emerald-500/10 p-3 mb-4"><CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></div>
             <h2 className="text-xl font-bold mb-2">School Created Successfully</h2>
             <p className="text-muted-foreground mb-6 text-center max-w-md">{name} has been registered with license key {licenseKey}</p>
             <div className="flex gap-3">
@@ -85,11 +85,11 @@ export default function NewSchool() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="name">School Name <span className="text-red-500">*</span></Label>
+                <Label htmlFor="name">School Name <span className="text-destructive" aria-hidden="true">*</span></Label>
                 <Input id="name" placeholder="e.g. Springfield Elementary" value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="code">School Code <span className="text-red-500">*</span></Label>
+                <Label htmlFor="code">School Code <span className="text-destructive" aria-hidden="true">*</span></Label>
                 <Input id="code" placeholder="e.g. SPR001" value={code} onChange={(e) => setCode(e.target.value)} required />
               </div>
               <div className="space-y-2 md:col-span-2">
