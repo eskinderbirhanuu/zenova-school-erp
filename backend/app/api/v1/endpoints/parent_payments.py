@@ -350,7 +350,7 @@ def process_refund_endpoint(
             "processed_at": refund.processed_at.isoformat() if refund.processed_at else None,
         }
     except PaymentError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 def _send_payment_notification(payment_id: str, student_id: str, amount: Decimal):

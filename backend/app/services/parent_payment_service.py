@@ -505,6 +505,18 @@ def request_refund(
     if existing:
         raise PaymentError("Refund already requested for this payment")
 
+    # SECURITY (R-1): cap refunds cumulatively. Processed refunds count too. Before this,
+    # once a refund was processed the same payment could be refunded again, without limit.
+    prior = db.query(Refund.amount).filter(
+        Refund.payment_id == payment_id,
+        Refund.status.in_(['pending', 'approved', 'processed']),
+    ).all()
+    already = sum((Decimal(str(row[0])) for row in prior), Decimal("0"))
+    if already + amt > Decimal(str(payment.amount)):
+        raise PaymentError(
+            f"Refund would exceed payment amount ({payment.amount}); already refunded or pending: {already}"
+        )
+
     refund = Refund(
         id=str(uuid.uuid4()),
         refund_number=_next_sequence_number(db, "RFD", payment.school_id),
@@ -514,7 +526,7 @@ def request_refund(
         student_id=payment.student_id,
         parent_id=payment.parent_id,
         school_id=payment.school_id,
-        amount=amount,
+        amount=amt,
         reason=reason,
         refund_method="original",
         status="pending",
@@ -535,6 +547,8 @@ def approve_refund(db: Session, refund_id: str, approved_by: str, school_id: str
     ).first()
     if not refund:
         raise PaymentError("Refund not found")
+    # Row lock + re-read: the status check and the update must be atomic (see process_refund).
+    db.refresh(refund, with_for_update=True)
     if refund.status != "pending":
         raise PaymentError(f"Refund is already {refund.status}")
 
@@ -555,6 +569,10 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
     ).first()
     if not refund:
         raise PaymentError("Refund not found")
+    # SECURITY (R-2): lock and re-read the row before checking status. Without this, two
+    # concurrent calls both saw "approved" and both decremented the invoice and posted the
+    # reversal journal entry.
+    db.refresh(refund, with_for_update=True)
     if refund.status != "approved":
         raise PaymentError("Refund must be approved before processing")
 

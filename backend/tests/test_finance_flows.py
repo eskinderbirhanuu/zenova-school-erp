@@ -369,3 +369,54 @@ class TestRefunds:
         parent_payment_service.process_refund(db, refund.id, "usr-2", "sch-1")
         db.refresh(inv)
         assert inv.paid_amount == Decimal("0.00")  # floored, never negative
+
+
+class TestRefundControls:
+    """R-1 cumulative refund cap, R-2 process_refund is single-shot, endpoint 400 not 500."""
+
+    def _payment(self, db, student, amount="100.00"):
+        p = Payment(
+            payment_number=f"PAY-{uuid_mod.uuid4().hex[:8]}",
+            invoice_id=None, student_id=student.id, parent_id="par-1",
+            amount=Decimal(amount), payment_method="chapa",
+            payment_date=date.today(), school_id="sch-1", received_by="usr-1",
+        )
+        db.add(p)
+        db.commit()
+        return p
+
+    def _full_refund(self, db, p, amount):
+        r = parent_payment_service.request_refund(db, p.id, Decimal(amount), "r", "usr-1", "sch-1")
+        parent_payment_service.approve_refund(db, r.id, "usr-2", "sch-1")
+        return parent_payment_service.process_refund(db, r.id, "usr-2", "sch-1")
+
+    def test_processed_refund_cannot_be_repeated_past_payment_amount(self, db):
+        st = _student(db, 40)
+        p = self._payment(db, st, amount="100.00")
+        self._full_refund(db, p, "100.00")
+        with pytest.raises(PaymentError, match="would exceed payment amount"):
+            parent_payment_service.request_refund(db, p.id, Decimal("1.00"), "again", "usr-1", "sch-1")
+
+    def test_partial_refunds_are_capped_by_running_total(self, db):
+        st = _student(db, 41)
+        p = self._payment(db, st, amount="100.00")
+        self._full_refund(db, p, "60.00")
+        with pytest.raises(PaymentError, match="would exceed payment amount"):
+            parent_payment_service.request_refund(db, p.id, Decimal("50.00"), "x", "usr-1", "sch-1")
+        ok = parent_payment_service.request_refund(db, p.id, Decimal("40.00"), "y", "usr-1", "sch-1")
+        assert ok.status == "pending"
+
+    def test_process_only_once(self, db):
+        st = _student(db, 42)
+        inv = _invoice(db, st, total="100.00", paid="100.00", status="paid")
+        _cash_accounts(db)
+        p = self._payment(db, st, amount="100.00")
+        p.invoice_id = inv.id
+        db.commit()
+        r = parent_payment_service.request_refund(db, p.id, Decimal("30.00"), "x", "usr-1", "sch-1")
+        parent_payment_service.approve_refund(db, r.id, "usr-2", "sch-1")
+        parent_payment_service.process_refund(db, r.id, "usr-2", "sch-1")
+        with pytest.raises(PaymentError, match="must be approved"):
+            parent_payment_service.process_refund(db, r.id, "usr-2", "sch-1")
+        db.refresh(inv)
+        assert inv.paid_amount == Decimal("70.00")  # reduced once, not twice
