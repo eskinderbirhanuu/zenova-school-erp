@@ -18,8 +18,11 @@
 - **Fixed (F-12):** `docker compose` requires `DB_PASSWORD` and no longer falls back to `zenova_pass`. Operators must set it in `.env` (`f0cdade`).
 - **Fixed (F-13):** production backups without encryption report `unhealthy` (`plaintext_backup_in_production`) and warn at startup (`8678e3c`).
 - **Fixed (F-09):** license-server and control-center images run as non-root (`583008f`). Not built here (no Docker).
-- **Open, needs approval (new):** A-21 platform invoice webhook CSRF block (verified live, same class as A-02); A-22 refund endpoint not school-scoped; A-23 platform fee billing rule (owner decision); A-24 control-center frontend has no lockfile; A-25 refund journal skipped silently when accounts are missing.
-- **Open, needs approval:** 23 items (18 earlier, plus A-21 to A-25), including the emergency recovery token, cross-school password reset, and remaining dependency gaps (`control-center/frontend` `next` `^14.2.0` with no lockfile, `license-server` `python-jose` 3.5.0, `ecdsa`). Not committed. See the report.
+- **Fixed (A-21, owner-approved):** platform invoice webhook was blocked by CSRF (403), so school-to-platform payments never auto-marked paid. Exempted; the HMAC check still fails closed (`920af57`).
+- **Fixed (A-22, owner-approved):** refund request is scoped to the caller's school (`f2f8eb5`).
+- **Fixed (A-25, owner-approved):** refund journal posts to the payment's own accounts and creates them if missing. It no longer skips silently (`a502f61`).
+- **Open, needs approval (new):** A-23 platform fee billing rule (owner decision); A-24 control-center frontend has no lockfile.
+- **Open, needs approval:** 20 items (A-03 to A-20, A-23, A-24), including the emergency recovery token, cross-school password reset, and remaining dependency gaps (`control-center/frontend` `next` `^14.2.0` with no lockfile, `license-server` `python-jose` 3.5.0, `ecdsa`). Not committed. See the report.
 
 ### Telegram parent notifications (interim channel while SMS is deferred)
 - **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).

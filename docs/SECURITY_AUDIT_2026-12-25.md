@@ -17,15 +17,15 @@ This audit complements, and does not replace, the existing reports:
 
 | Status | Count | Meaning |
 |---|---|---|
-| **Fixed & pushed** | 15 | Patched in place, one commit per fix, with regression tests. Includes A-01 and A-02, which the owner approved ("ESHI ketl") |
-| **Flagged — approval needed** | 23 | Auth, licensing, tenant-isolation, finance-control, access-control, or dependency changes. Documented with a proposed fix. **Not committed.** |
+| **Fixed & pushed** | 18 | Patched in place, one commit per fix, with regression tests. Includes A-01 and A-02, which the owner approved ("ESHI ketl") |
+| **Flagged — approval needed** | 20 | Auth, licensing, tenant-isolation, finance-control, access-control, or dependency changes. Documented with a proposed fix. **Not committed.** |
 | **Accepted / info** | 3 | Reviewed, low risk, no action now |
 
 ### Top priorities for the owner
 
 1. **A-01 Dependency CVEs: main backend and frontend FIXED** (`7a4a3bc`, `47ebe6a`, owner-approved). **Still open:** `control-center/frontend` (`next` `^14.2.0`, no lockfile), `license-server` (`python-jose` 3.5.0, no fix published), and `ecdsa` (no fix).
 2. **A-02 Chapa payment callbacks: FIXED** (`ee8acde`, owner-approved). The webhook now reaches the HMAC check.
-3. **A-21 Platform invoice webhook blocked by CSRF** (high, verified live: 403 `AUTH_013`). Same class as A-02, so it is auth-adjacent and needs approval.
+3. **A-21 Platform invoice webhook: FIXED** (`920af57`, owner-approved), same class as A-02.
 4. **A-05 Emergency recovery token** (critical, auth). Reusable, minted for any user, not audit-logged.
 5. **A-06 Cross-school password reset** (high, tenant isolation). An ADMIN of one school can reset a user of another school.
 
@@ -123,6 +123,22 @@ Each fix has a regression test in `backend/tests/test_security_audit_20261225.py
 - **Reviewed, no change:** the f-strings in `backup_service` build SQL only from table and column names read from the live database and checked against it. The filename path is guarded by `_safe_path` in the endpoints (regex and `realpath` containment).
 - **Tests:** `backend/tests/test_backup_plaintext_production.py` (4). Commit `8678e3c`.
 
+### A-21 — HIGH — Platform invoice webhook blocked by CSRF (owner-approved, fixed)
+
+- **What:** `POST /api/v1/platform/invoice/webhook` returned 403 `AUTH_013` before its HMAC check, the same class as A-02. School-to-platform invoice payments were never marked paid automatically. Verified live on `:8000`.
+- **Fix:** The path is in `CSRF_EXEMPT_PATHS`. The handler still verifies `X-Chapa-Signature` and fails closed (400). Commit `920af57`. Tests: `TestPlatformInvoiceWebhookNotBlockedByCsrf` (2).
+- **Still open:** the platform webhook also marks the invoice paid without comparing the amount. That is part of A-03/A-04.
+
+### A-22 — MEDIUM — Refund request was not scoped to the caller's school (owner-approved, fixed)
+
+- **What:** `request_refund_endpoint` looked up the payment by id only, and did not pass `school_id` to `request_refund`. The parent-link check limited this in practice, but the lookup was not tenant-scoped.
+- **Fix:** The payment lookup filters on `current_user.school_id`, and the caller's school is passed to `request_refund`. Commit `f2f8eb5`. Tests: `TestRefundTenantScope` (2).
+
+### A-25 — LOW/MEDIUM — Refund journal skipped silently; wrong account match (owner-approved, fixed)
+
+- **What:** `_create_refund_journal_entry` found accounts with `ilike '%cash%'` and `'%receivable%'`, and returned `None` when they were missing. The refund was processed with no book entry. The `ilike` match could also hit an unrelated account such as "Petty Cash".
+- **Fix:** The refund uses the exact accounts the payment posts to (`Cash on Hand` 1001, `Student Fees Receivable` 1201), and creates them if they are missing, the same way the payment path does. Commit `a502f61`. Tests: `TestRefundJournalAccounts` (2).
+
 ---
 
 ## 3. Flagged findings — approval needed (NOT committed)
@@ -153,11 +169,11 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 | **A-20** | LOW | Uploads | Student uploads check extension only. Content-type comes from the client, and there is no magic-byte check. Files are not currently served, so the risk is limited. | Check magic bytes before accepting. |
 
 **Known and deferred (not new):** the parent SMS toggle sends nothing, because `_send_sms` is a stub. SMS is deferred by the owner. Telegram delivery is unverified live, because the sandbox cannot reach `api.telegram.org`.
-| **A-21** | HIGH | Payments / CSRF | **Platform invoice webhook is blocked by CSRF (verified live).** `POST /api/v1/platform/invoice/webhook` returns **403 `AUTH_013`** before the HMAC check, the same as A-02. School-to-platform invoice payments are therefore never marked paid automatically. The handler also marks the invoice paid without comparing the amount with `total_amount` (the A-03/A-04 gap). | Add the path to `CSRF_EXEMPT_PATHS`. The handler already verifies `X-Chapa-Signature`. This is auth-adjacent, so it needs approval, like A-02. |
-| **A-22** | MEDIUM | Tenant isolation | The refund request endpoint (`request_refund_endpoint`) does not pass `school_id` to `request_refund`, and the payment lookup is not school-scoped. The parent-link check limits this in practice. | Pass `current_user.school_id` and filter `Payment` by school. Tenant-isolation change, so it needs approval. |
+| **A-21** | HIGH | Payments / CSRF | FIXED — owner-approved, `920af57`. See section 2. | Done. |
+| **A-22** | MEDIUM | Tenant isolation | FIXED — owner-approved, `f2f8eb5`. See section 2. | Done. |
 | **A-23** | MEDIUM | Finance (business decision) | `run_daily_fee_calculation` charges the platform fee only on payments dated today. Back-dated Excel imports, and entries recorded after the 23:30 job, never get a fee. Refunded payments are still charged. | Owner decides the billing rule (catch-up, and whether refunds reverse the fee). Not changed, because it changes what schools are billed. |
 | **A-24** | LOW | Build reproducibility | `control-center/frontend/Dockerfile` runs `npm install --frozen-lockfile`, but the project has no lockfile, so the build is not reproducible. | Generate and commit a lockfile. This is a dependency decision, so it needs approval. |
-| **A-25** | LOW | Finance | `_create_refund_journal_entry` returns silently when the Cash or Receivable account is missing. The refund is processed with no book entry. | Raise, or create the accounts as the payment path does. Not changed, because it is a finance-control decision. |
+| **A-25** | LOW | Finance | FIXED — owner-approved, `a502f61`. See section 2. | Done. |
 
 ---
 
@@ -188,7 +204,7 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 ## 6. Verification
 
 - **New tests:** `backend/tests/test_security_audit_20261225.py`, 32 tests, all passing. Plus this continuation: `test_excel_import_atomic.py` (8), `test_backup_plaintext_production.py` (4), `test_upload_signature.py` (28), `TestRefundControls` (3).
-- **Full backend suite (latest):** 778 passed, 2 failed. The 2 are the pre-existing `test_license.py::TestFingerprintBinding` failures.
+- **Full backend suite (latest):** 784 passed, 2 failed. The 2 are the pre-existing `test_license.py::TestFingerprintBinding` failures.
 - **Full backend suite:** 733 passed, 2 failed on the old pins. On the upgraded pins (`7a4a3bc`): 735 passed, 2 failed. The 2 are the known, environment-dependent `test_license.py::TestFingerprintBinding` failures, which predate this audit.
 - **Control-center backend** (`6547bac`, fresh venv): 3 passed, 2 failed. The same 2 tests (`test_security_apu.py::test_admin_endpoints_work_with_token` and `::test_public_resolve_returns_branding`) also fail on the original pins, so they are pre-existing and not caused by the upgrade. Not fixed here.
 - **Demo data:** `backend/data/demo.db` checked after the run. 1 school, 24 students, 45 users, 1 licence. Unchanged.
@@ -215,6 +231,9 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 | `bd3b208` | F-10 refund cap and single-shot processing |
 | `e1e4972` | F-11 upload read cap and signature check |
 | `f0cdade` | F-12 compose requires DB_PASSWORD |
+| `920af57` | A-21 platform invoice webhook CSRF exemption (owner-approved) |
+| `f2f8eb5` | A-22 refund request tenant scope (owner-approved) |
+| `a502f61` | A-25 refund journal accounts, never silent (owner-approved) |
 | `7a4a3bc` | A-01 main backend dependencies (owner-approved) |
 | `47ebe6a` | A-01 frontend dependencies (owner-approved) |
 | `6547bac` | A-01 control-center backend dependencies (same approval) |
