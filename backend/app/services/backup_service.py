@@ -520,6 +520,14 @@ def _post_restore_health_check(engine) -> dict:
         return {"ok": False, "detail": str(exc)[:300]}
 
 
+def _plaintext_in_production() -> bool:
+    """True when production backups would be written unencrypted."""
+    from app.config import settings
+    if not settings.is_production:
+        return False
+    return not (settings.backup_encrypt_enabled and settings.backup_encryption_key)
+
+
 def backup_status() -> dict:
     """Status for the admin UI and the heartbeat: last success, count, staleness.
 
@@ -543,6 +551,11 @@ def backup_status() -> dict:
         reason = "cloud_upload_failed"
     elif age_hours > 24:
         reason = "stale_over_24h"
+    elif _plaintext_in_production():
+        # SECURITY (B-4): production backups must be encrypted. Not a startup refusal
+        # (that would stop installs with no key); it is an unhealthy status that the
+        # admin page and the fleet heartbeat both see.
+        reason = "plaintext_backup_in_production"
     else:
         reason = None
     return {

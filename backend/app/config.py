@@ -106,6 +106,15 @@ class Settings(BaseSettings):
                 raise ValueError("SECRET_KEY must be at least 32 characters")
             if self.cookie_secure is False:
                 self.cookie_secure = True
+            # SECURITY (B-4): plaintext backups in production are reported as unhealthy by
+            # backup_status(). Warn here so the operator sees it at startup as well.
+            if not (self.backup_encrypt_enabled and self.backup_encryption_key):
+                import warnings
+                warnings.warn(
+                    "BACKUP_ENCRYPT_ENABLED with BACKUP_ENCRYPTION_KEY is not set: production "
+                    "backups will be plaintext and backup_status reports them unhealthy.",
+                    RuntimeWarning,
+                )
             # SECURITY (F-07): production must not run on the built-in default DB password.
             if "zenova_pass" in self.database_url:
                 raise ValueError(
