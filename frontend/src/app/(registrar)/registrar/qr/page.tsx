@@ -10,6 +10,7 @@ import { QrCode, Download, Copy, Check } from "lucide-react"
 export default function QRPage() {
   const [studentIds, setStudentIds] = useState("")
   const [qrCodes, setQrCodes] = useState<any[]>([])
+  const [summary, setSummary] = useState<{ generated: number; reused: number; failed: number } | null>(null)
   const [generating, setGenerating] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
@@ -18,11 +19,18 @@ export default function QRPage() {
     if (ids.length === 0) { toast({ title: "Enter at least one student ID", variant: "destructive" }); return }
     setGenerating(true)
     try {
-      const res = await qrService.generate({ student_ids: ids } as any)
-      const data = Array.isArray(res.data) ? res.data : (res.data as any)?.codes || []
+      const res = await qrService.generateBatch({ student_ids: ids })
+      const data = res.data?.results || []
       setQrCodes(data)
-      toast({ title: `Generated ${data.length} QR code(s)` })
-    } catch { toast({ title: "Generation failed", variant: "destructive" }) }
+      setSummary({ generated: res.data.generated, reused: res.data.reused, failed: res.data.failed })
+      if (res.data.failed > 0) {
+        toast({ title: `${res.data.generated + res.data.reused} QR code(s) ready, ${res.data.failed} failed`, variant: "destructive" })
+      } else {
+        toast({ title: `${res.data.generated} generated, ${res.data.reused} reused` })
+      }
+    } catch (err: any) {
+      toast({ title: "Generation failed", description: err.response?.data?.detail || "Check student IDs", variant: "destructive" })
+    }
     setGenerating(false)
   }
 
@@ -67,25 +75,54 @@ export default function QRPage() {
       </Card>
       {qrCodes.length > 0 && (
         <Card>
-          <CardHeader><CardTitle>Generated QR Codes ({qrCodes.length})</CardTitle></CardHeader>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>QR Codes ({qrCodes.length})</CardTitle>
+              {summary && (
+                <p className="text-sm text-muted-foreground">
+                  <span className="text-green-700 font-medium">{summary.generated} generated</span>
+                  {" · "}
+                  <span className="text-blue-700 font-medium">{summary.reused} reused</span>
+                  {summary.failed > 0 && (
+                    <>
+                      {" · "}
+                      <span className="text-red-700 font-medium">{summary.failed} failed</span>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+          </CardHeader>
           <CardContent>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
                   <th className="pb-3 font-medium">Student</th>
                   <th className="pb-3 font-medium">UUID</th>
+                  <th className="pb-3 font-medium">Status</th>
                   <th className="pb-3 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {qrCodes.map((q: any, i: number) => (
-                  <tr key={q.uuid || i} className="border-b last:border-0">
-                    <td className="py-3">{q.student_id || q.student_name || `#${i + 1}`}</td>
-                    <td className="py-3 font-mono text-xs">{q.uuid}</td>
+                  <tr key={q.uuid || `row-${i}`} className="border-b last:border-0">
+                    <td className="py-3">{q.student_id || `#${i + 1}`}</td>
+                    <td className="py-3 font-mono text-xs">{q.uuid || "—"}</td>
                     <td className="py-3">
-                      <Button variant="ghost" size="sm" onClick={() => copyUuid(q.uuid)}>
-                        {copiedId === q.uuid ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
-                      </Button>
+                      {q.error ? (
+                        <span className="text-xs text-red-700">{q.error}</span>
+                      ) : q.reused ? (
+                        <span className="text-xs text-blue-700">Existing QR reused</span>
+                      ) : (
+                        <span className="text-xs text-green-700">New</span>
+                      )}
+                    </td>
+                    <td className="py-3">
+                      {q.uuid && (
+                        <Button variant="ghost" size="sm" onClick={() => copyUuid(q.uuid)}>
+                          {copiedId === q.uuid ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}

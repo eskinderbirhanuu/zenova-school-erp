@@ -1,12 +1,22 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { nfcV2Service } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { CreditCard, CheckCircle, XCircle } from "lucide-react"
+
+interface RecentCard {
+  card_type: string
+  card_id: string
+  reference_id: string
+  card_uid: string
+  card_tier: string
+  status: string
+  assigned_at: string | null
+}
 
 export default function NFCPage() {
   const [studentId, setStudentId] = useState("")
@@ -15,7 +25,18 @@ export default function NFCPage() {
   const [validateUid, setValidateUid] = useState("")
   const [validationResult, setValidationResult] = useState<any>(null)
   const [validating, setValidating] = useState(false)
-  const [recentAssignments, setRecentAssignments] = useState<any[]>([])
+  const [recentAssignments, setRecentAssignments] = useState<RecentCard[]>([])
+  const [loadingRecent, setLoadingRecent] = useState(true)
+
+  const loadRecent = useCallback(async () => {
+    try {
+      const res = await nfcV2Service.listRecentCards(10)
+      setRecentAssignments(res.data)
+    } catch { /* permission or network — panel shows empty state */ }
+    setLoadingRecent(false)
+  }, [])
+
+  useEffect(() => { loadRecent() }, [loadRecent])
 
   const doAssign = async () => {
     if (!studentId || !cardUid) { toast({ title: "Fill in student ID and card UID", variant: "destructive" }); return }
@@ -23,8 +44,8 @@ export default function NFCPage() {
     try {
       await nfcV2Service.assignStudent({ student_id: studentId, card_uid: cardUid })
       toast({ title: "NFC card assigned" })
-      setRecentAssignments(prev => [{ student_id: studentId, card_uid: cardUid, assigned_at: new Date().toISOString() }, ...prev].slice(0, 10))
       setStudentId(""); setCardUid("")
+      loadRecent()
     } catch (err: any) {
       toast({ title: "Assignment failed", description: err.response?.data?.detail || "Check card UID", variant: "destructive" })
     }
@@ -86,29 +107,42 @@ export default function NFCPage() {
         </Card>
       </div>
       <Card>
-        <CardHeader><CardTitle>Recent Assignments</CardTitle></CardHeader>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Recent Assignments</CardTitle>
+            <Button variant="outline" size="sm" onClick={loadRecent} disabled={loadingRecent}>
+              {loadingRecent ? "Loading..." : "Refresh"}
+            </Button>
+          </div>
+        </CardHeader>
         <CardContent>
           {recentAssignments.length > 0 ? (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="pb-3 font-medium">Student ID</th>
-                  <th className="pb-3 font-medium">Card UID</th>
+                  <th className="pb-3 font-medium">Type</th>
+                  <th className="pb-3 font-medium">Reference</th>
+                  <th className="pb-3 font-medium">Card UID (hashed)</th>
+                  <th className="pb-3 font-medium">Status</th>
                   <th className="pb-3 font-medium">Assigned At</th>
                 </tr>
               </thead>
               <tbody>
-                {recentAssignments.map((a, i) => (
-                  <tr key={i} className="border-b last:border-0">
-                    <td className="py-3">{a.student_id}</td>
-                    <td className="py-3 font-mono text-xs">{a.card_uid}</td>
-                    <td className="py-3">{new Date(a.assigned_at).toLocaleString()}</td>
+                {recentAssignments.map((a) => (
+                  <tr key={`${a.card_type}-${a.card_id}`} className="border-b last:border-0">
+                    <td className="py-3 capitalize">{a.card_type}</td>
+                    <td className="py-3 font-mono text-xs">{a.reference_id}</td>
+                    <td className="py-3 font-mono text-xs">{a.card_uid.slice(0, 16)}…</td>
+                    <td className="py-3 capitalize">{a.status}</td>
+                    <td className="py-3">{a.assigned_at ? new Date(a.assigned_at).toLocaleString() : "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <p className="py-4 text-center text-sm text-muted-foreground">No recent assignments</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              {loadingRecent ? "Loading…" : "No recent assignments — assign a card to see it here"}
+            </p>
           )}
         </CardContent>
       </Card>

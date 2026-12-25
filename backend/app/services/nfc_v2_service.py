@@ -24,6 +24,36 @@ logger = logging.getLogger(__name__)
 _ALL_CARD_MODELS = [StudentCard, StaffCard, ParentCard, EmployeeCard]
 
 
+def _resolve_student(db: Session, value: str) -> Student | None:
+    """Resolve a student by UUID or by human-readable student_id (STU-2026-00001)."""
+    s = db.query(Student).filter(Student.id == value).first()
+    if not s:
+        s = db.query(Student).filter(Student.student_id == value).first()
+    return s
+
+
+def _resolve_staff_profile(db: Session, value: str) -> StaffProfile | None:
+    """Resolve a staff profile by UUID or by staff_id (STF-2026-0001)."""
+    sp = db.query(StaffProfile).filter(StaffProfile.id == value).first()
+    if not sp:
+        sp = db.query(StaffProfile).filter(StaffProfile.staff_id == value).first()
+    return sp
+
+
+def _resolve_parent(db: Session, value: str) -> Parent | None:
+    p = db.query(Parent).filter(Parent.id == value).first()
+    if not p:
+        p = db.query(Parent).filter(Parent.parent_id == value).first()
+    return p
+
+
+def _resolve_employee(db: Session, value: str) -> CorporateEmployee | None:
+    ce = db.query(CorporateEmployee).filter(CorporateEmployee.id == value).first()
+    if not ce:
+        ce = db.query(CorporateEmployee).filter(CorporateEmployee.employee_id == value).first()
+    return ce
+
+
 def _ensure_unique_card_uid(db: Session, uid_hash: str) -> None:
     for model in _ALL_CARD_MODELS:
         if db.query(model).filter(model.card_uid == uid_hash).first():
@@ -37,20 +67,24 @@ def assign_student_card(
     assigned_by: str | None = None,
     card_tier: str = "standard",
 ) -> StudentCard:
+    student = _resolve_student(db, student_id)
+    if not student:
+        raise ConflictException(f"Student '{student_id}' not found", code=ErrorCode.CONFLICT_GENERIC)
+    student_uuid = student.id
     uid_hash = hash_card_uid(card_uid)
     existing = db.query(StudentCard).filter(StudentCard.card_uid == uid_hash).first()
     if existing:
         raise ConflictException("NFC card UID already assigned to a student", code=ErrorCode.CONFLICT_GENERIC)
     _ensure_unique_card_uid(db, uid_hash)
-    _school_id = db.query(Student.school_id).filter(Student.id == student_id).scalar()
-    card = StudentCard(student_id=student_id, school_id=_school_id, card_uid=uid_hash, card_tier=card_tier)
+    _school_id = student.school_id
+    card = StudentCard(student_id=student_uuid, school_id=_school_id, card_uid=uid_hash, card_tier=card_tier)
     db.add(card)
     db.flush()
     log_audit(
         db=db, user_id=assigned_by or "system",
         table_name="student_cards", record_id=card.id,
         action="NFC_STUDENT_CARD_ASSIGNED",
-        new_data={"student_id": student_id, "card_uid": card_uid},
+        new_data={"student_id": student.student_id, "card_uid": card_uid},
         school_id=_school_id,
     )
     db.commit()
@@ -65,13 +99,17 @@ def assign_staff_card(
     assigned_by: str | None = None,
     card_tier: str = "standard",
 ) -> StaffCard:
+    profile = _resolve_staff_profile(db, staff_profile_id)
+    if not profile:
+        raise ConflictException(f"Staff profile '{staff_profile_id}' not found", code=ErrorCode.CONFLICT_GENERIC)
+    profile_uuid = profile.id
     uid_hash = hash_card_uid(card_uid)
     existing = db.query(StaffCard).filter(StaffCard.card_uid == uid_hash).first()
     if existing:
         raise ConflictException("NFC card UID already assigned to a staff member", code=ErrorCode.CONFLICT_GENERIC)
     _ensure_unique_card_uid(db, uid_hash)
-    _school_id = db.query(StaffProfile.school_id).filter(StaffProfile.id == staff_profile_id).scalar()
-    card = StaffCard(staff_profile_id=staff_profile_id, school_id=_school_id, card_uid=uid_hash, card_tier=card_tier)
+    _school_id = profile.school_id
+    card = StaffCard(staff_profile_id=profile_uuid, school_id=_school_id, card_uid=uid_hash, card_tier=card_tier)
     db.add(card)
     db.flush()
     log_audit(
@@ -93,13 +131,17 @@ def assign_parent_card(
     assigned_by: str | None = None,
     card_tier: str = "standard",
 ) -> ParentCard:
+    parent = _resolve_parent(db, parent_id)
+    if not parent:
+        raise ConflictException(f"Parent '{parent_id}' not found", code=ErrorCode.CONFLICT_GENERIC)
+    parent_uuid = parent.id
     uid_hash = hash_card_uid(card_uid)
     existing = db.query(ParentCard).filter(ParentCard.card_uid == uid_hash).first()
     if existing:
         raise ConflictException("NFC card UID already assigned to a parent", code=ErrorCode.CONFLICT_GENERIC)
     _ensure_unique_card_uid(db, uid_hash)
-    _school_id = db.query(Parent.school_id).filter(Parent.id == parent_id).scalar()
-    card = ParentCard(parent_id=parent_id, school_id=_school_id, card_uid=uid_hash, card_tier=card_tier)
+    _school_id = parent.school_id
+    card = ParentCard(parent_id=parent_uuid, school_id=_school_id, card_uid=uid_hash, card_tier=card_tier)
     db.add(card)
     db.flush()
     log_audit(
@@ -121,12 +163,16 @@ def assign_employee_card(
     assigned_by: str | None = None,
     card_tier: str = "standard",
 ) -> EmployeeCard:
+    employee = _resolve_employee(db, employee_id)
+    if not employee:
+        raise ConflictException(f"Employee '{employee_id}' not found", code=ErrorCode.CONFLICT_GENERIC)
+    employee_uuid = employee.id
     uid_hash = hash_card_uid(card_uid)
     existing = db.query(EmployeeCard).filter(EmployeeCard.card_uid == uid_hash).first()
     if existing:
         raise ConflictException("NFC card UID already assigned to a corporate employee", code=ErrorCode.CONFLICT_GENERIC)
     _ensure_unique_card_uid(db, uid_hash)
-    card = EmployeeCard(employee_id=employee_id, card_uid=uid_hash, card_tier=card_tier)
+    card = EmployeeCard(employee_id=employee_uuid, card_uid=uid_hash, card_tier=card_tier)
     db.add(card)
     db.flush()
     log_audit(
@@ -168,8 +214,17 @@ def scan_nfc(
             card = c
             break
 
-    if not card or card.status != "active":
+    if not card:
+        # Unified scan fallback: the presented code may be a QR-code UUID
+        # (from the QR identity system) rather than an NFC card UID.
+        from app.models.qr_code import QRCode
+        qr = db.query(QRCode).filter(QRCode.uuid == card_uid, QRCode.is_active == True).first()  # noqa: E712
+        if qr is not None:
+            return _scan_via_qr(db, qr, scan_type, reader_location)
         return {"success": False, "card_uid": uid_hash, "reference_type": "", "reference_id": "", "person_name": None, "photo_url": None, "message": "Card not found or inactive"}
+
+    if card.status != "active":
+        return {"success": False, "card_uid": uid_hash, "reference_type": ref_type or "", "reference_id": ref_id or "", "person_name": None, "photo_url": None, "message": "Card not found or inactive"}
 
     if card.expiry_date and card.expiry_date < datetime.now(timezone.utc):
         return {"success": False, "card_uid": uid_hash, "reference_type": ref_type, "reference_id": ref_id, "person_name": None, "photo_url": None, "message": "Card has expired"}
@@ -231,6 +286,92 @@ def scan_nfc(
             "scanned_at": str(scan.scanned_at),
         },
     }
+
+
+def _scan_via_qr(db: Session, qr, scan_type: str, reader_location: str | None) -> dict:
+    """Resolve a scanned QR-code UUID to a person and log the scan.
+
+    Mirrors the NFC scan response shape so one reader flow handles both
+    physical card UIDs and printed QR identity codes.
+    """
+    from app.models.qr_code import QRCode as _QRCode
+    ref_type = qr.reference_type
+    ref_id = qr.reference_id
+    person_name = None
+    photo_url = None
+
+    if ref_type == "student":
+        s = db.query(Student).filter(Student.id == ref_id).first()
+        if s:
+            person_name = " ".join(filter(None, [s.first_name, s.middle_name, s.last_name]))
+            photo_url = s.photo_url
+    elif ref_type == "parent":
+        p = db.query(Parent).filter(Parent.id == ref_id).first()
+        if p:
+            person_name = p.full_name
+            photo_url = p.photo_url
+
+    scan = NfcScanLog(
+        card_uid=qr.uuid,
+        reference_type=ref_type,
+        reference_id=ref_id,
+        scan_type=scan_type,
+        reader_location=reader_location,
+    )
+    db.add(scan)
+    db.commit()
+    db.refresh(scan)
+
+    return {
+        "success": True,
+        "card_uid": qr.uuid,
+        "reference_type": ref_type,
+        "reference_id": ref_id,
+        "person_name": person_name,
+        "photo_url": photo_url,
+        "message": f"{scan_type} scan successful (QR)",
+        "_broadcast": {
+            "event": "nfc_scan",
+            "card_uid": qr.uuid,
+            "reference_type": ref_type,
+            "reference_id": ref_id,
+            "scan_type": scan_type,
+            "reader_location": reader_location,
+            "person_name": person_name,
+            "scanned_at": str(scan.scanned_at),
+        },
+    }
+
+
+def list_recent_cards(db: Session, school_id: str | None = None, limit: int = 10) -> list[dict]:
+    """Latest assigned NFC cards across the four card tables (school-scoped).
+
+    Backs the registrar NFC page's "Recent Assignments" panel with real data
+    instead of client-side-only state that resets on reload.
+    """
+    results: list[dict] = []
+    specs = (
+        (StudentCard, "student", "student_id"),
+        (StaffCard, "staff", "staff_profile_id"),
+        (ParentCard, "parent", "parent_id"),
+        (EmployeeCard, "employee", "employee_id"),
+    )
+    for model, ctype, fk in specs:
+        q = db.query(model)
+        if school_id and hasattr(model, "school_id"):
+            q = q.filter(model.school_id == school_id)
+        for c in q.order_by(model.created_at.desc()).limit(limit).all():
+            results.append({
+                "card_type": ctype,
+                "card_id": c.id,
+                "reference_id": getattr(c, fk, None),
+                "card_uid": c.card_uid,
+                "card_tier": c.card_tier,
+                "status": c.status,
+                "assigned_at": c.created_at,
+            })
+    results.sort(key=lambda r: r["assigned_at"] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+    return results[:limit]
 
 
 def get_student_by_card(db: Session, card_uid: str, school_id: str | None = None) -> Student | None:
@@ -395,17 +536,21 @@ def bulk_assign_cards(
     success_count = 0
     errors = []
     for i, item in enumerate(items):
-        fn = assign_map.get(item.get("card_type", ""))
+        # Accept both canonical and alias keys (entity_type/entity_id) so the
+        # service stays usable regardless of where normalisation happened.
+        card_type = item.get("card_type") or item.get("entity_type") or ""
+        reference_id = item.get("reference_id") or item.get("entity_id") or ""
+        fn = assign_map.get(card_type)
         if not fn:
-            errors.append({"row": i, "reason": "Invalid card_type"})
+            errors.append({"row": i, "reference_id": reference_id, "reason": "Invalid card_type"})
             continue
         try:
-            fn(db, item["reference_id"], item["card_uid"], assigned_by, item.get("card_tier", "standard"))
+            fn(db, reference_id, item["card_uid"], assigned_by, item.get("card_tier", "standard"))
             success_count += 1
         except ConflictException as e:
-            errors.append({"row": i, "reason": str(e)})
+            errors.append({"row": i, "reference_id": reference_id, "reason": str(e)})
         except Exception as e:
-            errors.append({"row": i, "reason": str(e)})
+            errors.append({"row": i, "reference_id": reference_id, "reason": str(e)})
     return {"success_count": success_count, "failure_count": len(errors), "errors": errors}
 
 

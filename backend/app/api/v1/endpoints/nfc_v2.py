@@ -280,6 +280,32 @@ def get_card_qr_code(
     )
 
 
+@router.get("/nfc/cards/recent")
+def list_recent_cards(
+    limit: int = 10,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Latest assigned NFC cards for the caller's school (all card types)."""
+    cards = nfc_v2_service.list_recent_cards(
+        db,
+        None if current_user.is_superuser else current_user.school_id,
+        min(max(limit, 1), 50),
+    )
+    return [
+        {
+            "card_type": c["card_type"],
+            "card_id": c["card_id"],
+            "reference_id": c["reference_id"],
+            "card_uid": c["card_uid"],
+            "card_tier": c["card_tier"],
+            "status": c["status"],
+            "assigned_at": c["assigned_at"].isoformat() if c["assigned_at"] else None,
+        }
+        for c in cards
+    ]
+
+
 @router.get("/nfc/scan-logs", response_model=list[NfcScanLogResponse])
 def list_nfc_scan_logs(
     db: Session = Depends(get_db),

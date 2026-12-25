@@ -327,18 +327,22 @@ export const inventoryService = {
 }
 
 export const qrService = {
-  generate: (data: { entity_type: string; entity_id: string }): ApiResponse<{ uuid: string }> => api.post("/qr/generate", data),
-  validate: (uuid: string): ApiResponse<{ entity_type: string; entity_id: string }> => api.get(`/qr/${uuid}`),
+  generate: (data: { reference_type: string; reference_id: string; school_id?: string; branch_id?: string }): ApiResponse<{ uuid: string }> => api.post("/qr/generate", data),
+  generateBatch: (data: { student_ids: string[] }): ApiResponse<{ results: { student_id: string; reference_id: string | null; uuid: string | null; error?: string; reused?: boolean }[]; generated: number; reused: number; failed: number; total: number }> => api.post("/qr/generate-batch", data),
+  validate: (uuid: string): ApiResponse<{ valid: boolean; reference_type: string; reference_id: string; message: string }> => api.get(`/qr/${uuid}`),
 }
 
 export const nfcV2Service = {
-  assignStudent: (data: { card_uid: string; student_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/student/assign", data),
-  assignStaff: (data: { card_uid: string; staff_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/staff/assign", data),
-  assignParent: (data: { card_uid: string; parent_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/parent/assign", data),
-  assignEmployee: (data: { card_uid: string; employee_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/employee/assign", data),
-  scan: (data: { card_uid: string }): ApiResponse<{ entity_type: string; entity_id: string }> => api.post("/nfc/scan", data),
-  bulkAssign: (items: { card_uid: string; entity_type: string; entity_id: string }[]): ApiResponse<NfcAssignment[]> => api.post("/nfc/bulk-assign", items),
-  publicLookup: (cardUid: string): ApiResponse<{ name: string; type: string }> => api.get(`/nfc/public/lookup`, { params: { card_uid: cardUid } }),
+  assignStudent: (data: { card_uid: string; student_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/student/assign", { card_uid: data.card_uid, reference_id: data.student_id }),
+  assignStaff: (data: { card_uid: string; staff_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/staff/assign", { card_uid: data.card_uid, reference_id: data.staff_id }),
+  assignParent: (data: { card_uid: string; parent_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/parent/assign", { card_uid: data.card_uid, reference_id: data.parent_id }),
+  assignEmployee: (data: { card_uid: string; employee_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/employee/assign", { card_uid: data.card_uid, reference_id: data.employee_id }),
+  scan: (data: { card_uid: string; scan_type?: string; reader_location?: string }): ApiResponse<{ success: boolean; card_uid: string; reference_type: string; reference_id: string; person_name: string | null; photo_url: string | null; message: string }> => api.post("/nfc/scan", data),
+  bulkAssign: (items: { card_uid: string; entity_type: string; entity_id: string }[]): ApiResponse<{ success_count: number; failure_count: number; errors: Record<string, unknown>[] }> =>
+    api.post("/nfc/bulk-assign", items.map(i => ({ card_type: i.entity_type, reference_id: i.entity_id, card_uid: i.card_uid }))),
+  listRecentCards: (limit?: number): ApiResponse<{ card_type: string; card_id: string; reference_id: string; card_uid: string; card_tier: string; status: string; assigned_at: string | null }[]> =>
+    api.get("/nfc/cards/recent", { params: limit ? { limit } : {} }),
+  publicLookup: (cardUid: string): ApiResponse<{ card_uid: string; message: string }> => api.get(`/nfc/public/lookup`, { params: { card_uid: cardUid } }),
   downloadCardPdf: (cardType: string, referenceId: string): ApiResponse<Blob> =>
     api.get(`/nfc/print-card/${cardType}/${referenceId}`, { responseType: "blob" }),
   getStudentByCard: (cardUid: string): ApiResponse<Student> => api.get(`/nfc/student/by-card/${cardUid}`),

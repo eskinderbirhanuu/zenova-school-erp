@@ -133,3 +133,37 @@ rotate the keypair (`backend/app/licensing/public_key.py` + `LICENSE_PRIVATE_KEY
 cd backend && python -m pytest tests/ -q          # 563 passed (2 pre-existing env failures)
 # frontend: npm ci && npx tsc --noEmit && npm run build
 ```
+
+---
+
+## Phase 2 — NFC + QR end-to-end (2026-12-25)
+
+**Goal:** registrar/corporate NFC assign/validate and QR generate/scan buttons must work against the backend; human-readable IDs (STU-2026-00001) accepted everywhere; unified scan handles NFC UIDs *and* QR UUIDs; recent-assignments shows persisted data.
+
+### Contract mismatches found (all fixed)
+| Where | Was | Now |
+|---|---|---|
+| Frontend → `POST /nfc/v2/*` | sent `{card_uid, student_id}` → 422 on **every** assign | alias `model_validator` in `NfcAssignRequest` accepts `student_id/staff_id/staff_profile_id/parent_id/employee_id/entity_id` → `reference_id` |
+| Frontend bulk assign | sent `entity_type/entity_id` rows | `BulkAssignItem` alias validator **and** `bulk_assign_cards` normalizes alias keys (defense-in-depth); errors include `reference_id` |
+| `assign_*` services | stored caller-supplied ref directly → FK integrity errors on typos; accepted UUIDs only | resolve via `_resolve_student/_staff_profile/_parent/_employee` (UUID **or** human ID, school-agnostic by design of callers) → `409 Conflict "Student 'X' not found"` |
+| `qrService.generate` | sent `{entity_type, entity_id}` vs backend `reference_type/reference_id` | alias validator on `QRGenerateRequest`; new `QRBatchGenerateRequest {student_ids[]}` |
+| Registrar QR page | batch generate **impossible** (no endpoint) | `POST /qr/generate-batch` (school-scoped, reuses existing active QR, per-item errors, cap 200) → `{results, generated, reused, failed, total}` |
+| Corporate qr-scan | called NFC scan with a QR payload → QR UUIDs unresolvable as card UIDs | `scan_nfc` falls back to `QRCode.uuid` lookup → `_scan_via_qr` (logs `NfcScanLog`, "(QR)" in message) |
+| Recent assignments | client-only state, empty after reload | `GET /nfc/cards/recent?limit=` (school-scoped, 1–50) reading real card rows |
+| Scan revocation check | status check was shadowed by my QR-fallback edit (regression caught by new test) | restored explicit `card.status != "active"` → "Card not found or inactive" |
+
+**Regression caught by tests:** the QR-fallback edit originally dropped the inactive/revoked-card guard; `test_scan_inactive_card_fails` exposed it — fixed in `scan_nfc`.
+
+### Test evidence
+- NEW `backend/tests/test_nfc_qr_flows.py` — 22 tests, real in-memory SQLite: schema aliases, assign by human/UUID ID, unknown-target 409, cross-table UID uniqueness, audit row, bulk alias shape + partial failure + `reference_id` in errors, unified scan (card UID / QR UUID / unknown / **revoked**), batch QR (resolve / reuse / school-scope / unknown ID), recent-cards scoping. **22/22 pass.**
+- `tests/test_nfc_v2_service.py` updated to model-aware mocks (resolver contract). 21/21 pass.
+- Full backend suite: **585 passed / 2 failed** — only the pre-existing env-dependent `TestFingerprintBinding` (see Phase 1).
+
+### Notes
+- DB stores `uid_hash = sha256(f"{raw_uid}:{settings.secret_key}")`; UI shows 16-char truncated hash on purpose.
+- Card PDF already CR80 (85×54 mm) front+back — verified, no change needed.
+
+```bash
+cd backend && /tmp/zv/bin/python -m pytest tests/test_nfc_qr_flows.py tests/test_nfc_v2_service.py -q   # 43 passed
+cd backend && /tmp/zv/bin/python -m pytest tests/ -q                                                   # 585 passed, 2 pre-existing
+```
