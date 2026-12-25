@@ -17,16 +17,17 @@ This audit complements, and does not replace, the existing reports:
 
 | Status | Count | Meaning |
 |---|---|---|
-| **Fixed & pushed** | 10 | Patched in place, one commit per fix, with regression tests. Includes A-01 and A-02, which the owner approved ("ESHI ketl") |
-| **Flagged — approval needed** | 18 | Auth, licensing, tenant-isolation, finance-control, access-control, or dependency changes. Documented with a proposed fix. **Not committed.** |
+| **Fixed & pushed** | 15 | Patched in place, one commit per fix, with regression tests. Includes A-01 and A-02, which the owner approved ("ESHI ketl") |
+| **Flagged — approval needed** | 23 | Auth, licensing, tenant-isolation, finance-control, access-control, or dependency changes. Documented with a proposed fix. **Not committed.** |
 | **Accepted / info** | 3 | Reviewed, low risk, no action now |
 
 ### Top priorities for the owner
 
 1. **A-01 Dependency CVEs: main backend and frontend FIXED** (`7a4a3bc`, `47ebe6a`, owner-approved). **Still open:** `control-center/frontend` (`next` `^14.2.0`, no lockfile), `license-server` (`python-jose` 3.5.0, no fix published), and `ecdsa` (no fix).
 2. **A-02 Chapa payment callbacks: FIXED** (`ee8acde`, owner-approved). The webhook now reaches the HMAC check.
-3. **A-05 Emergency recovery token** (critical, auth). Reusable, minted for any user, not audit-logged.
-4. **A-06 Cross-school password reset** (high, tenant isolation). An ADMIN of one school can reset a user of another school.
+3. **A-21 Platform invoice webhook blocked by CSRF** (high, verified live: 403 `AUTH_013`). Same class as A-02, so it is auth-adjacent and needs approval.
+4. **A-05 Emergency recovery token** (critical, auth). Reusable, minted for any user, not audit-logged.
+5. **A-06 Cross-school password reset** (high, tenant isolation). An ADMIN of one school can reset a user of another school.
 
 ---
 
@@ -49,6 +50,8 @@ Each fix has a regression test in `backend/tests/test_security_audit_20261225.py
 - **Commit:** `67e2a68` (2026-12-25). Tests: `TestParentPaymentAmountBounds`.
 
 ### F-03 — CRITICAL — Excel payment import bypassed every payment control
+
+- **Gaps (a), (b), (c) fixed in `85c8863`:** (a) the whole file is now one transaction, so a mid-file 400 rolls back every row. Before, each row committed. (b) Rows whose idempotency key already exists are reported as `skipped_duplicates`, not as imported. (c) `invoice_id` must belong to the school, and to the row's student when the row names one. Tests: `backend/tests/test_excel_import_atomic.py` (8, real SQLite). The response keeps `count` (newly imported) and adds `imported` and `skipped_duplicates`.
 - **Where:** `finance.py` → `POST /payments/import-excel`.
 - **What:** Rows were written directly as `Payment` objects. There was no amount check, no idempotency (re-uploading the same file doubled the money), no invoice balance check, no period lock, no journal entry, and no check that the student belonged to the school.
 - **Fix:** `finance_service.plan_excel_payment_rows` validates the whole sheet first: amount > 0, reference required, ISO date. Any bad row rejects the whole file. Each row then goes through `record_payment`, with the key `xlsx:<school>:<reference>`, so the period lock, invoice balance, journal entry and idempotency all apply. Students are checked against the school.
@@ -86,6 +89,40 @@ Each fix has a regression test in `backend/tests/test_security_audit_20261225.py
 - **Commit:** `0acf592` (2026-12-25). Tests: the `Image` and context guards.
 - **Not verified:** Docker is not installed in this sandbox, so the image build itself was not run. The owner should run `docker build ./backend` once and check the file list.
 
+### F-09 — MEDIUM — Containers ran as root (license server, control center)
+
+- **What:** `license-server/Dockerfile` had no `USER` and used `chmod 777` on its data directory. The control-center backend installed into `/root/.local` and ran as root. The control-center frontend ran as root.
+- **Fix:** Each image now runs as a dedicated `zenova` user. Only the data, updates, or `.next/cache` directory is writable. The control-center backend venv moved from `/root/.local` to `/opt/venv`, because a non-root user cannot read `/root`.
+- **Detection:** not a runtime signal. The image user is visible with `docker inspect`.
+- **Operational note:** an existing root-owned named volume keeps root ownership, so it needs a one-time `chown`. Key files mounted at `/app/keys` must be readable by `zenova`.
+- **Not verified:** Docker is not installed in the sandbox, so the images were not built or run. Commit `583008f`.
+
+### F-10 — HIGH — Refunds could exceed the payment, and processing was not single-shot
+
+- **What:** (1) `request_refund` blocked a second refund only while one was `pending` or `approved`. Once a refund was `processed`, the same payment could be refunded again without limit. (2) `approve_refund` and `process_refund` read the status without a lock. Two concurrent process calls could both decrement the invoice and post the reversal journal entry.
+- **Fix:** (1) The refund total now sums `pending`, `approved` and `processed` refunds for the payment, and rejects a request that would exceed `payment.amount`. (2) Both functions lock and re-read the refund row (`refresh(..., with_for_update=True)`) before checking status. The `process_refund` endpoint returns 400, not 500, for \"must be approved\".
+- **Tests:** `TestRefundControls` in `backend/tests/test_finance_flows.py` (3). The race in (2) can only be shown on PostgreSQL. SQLite ignores `FOR UPDATE`, so the test covers the single-shot behaviour only. Commit `bd3b208`.
+
+### F-11 — MEDIUM — Student document upload: unbounded read and type spoofing
+
+- **What:** (1) `file.file.read()` had no limit, so the whole upload was loaded into memory before the 10 MB check. (2) The type was checked only by extension and the client-supplied MIME type, so an HTML or executable file named `.pdf` was accepted.
+- **Fix:** (1) The read is capped at 10 MB + 1 byte. (2) The first bytes must match the claimed type (PDF, JPEG, PNG, GIF, WEBP, OLE2 for doc/xls, OOXML zip for docx/xlsx, no NUL bytes for csv/txt). Otherwise the upload is rejected with 400 before anything is written. Helper: `backend/app/utils/file_signature.py`.
+- **Tests:** `backend/tests/test_upload_signature.py` (28), including endpoint-level checks that nothing is written on rejection and that the read size is capped. Commit `e1e4972`.
+
+### F-12 — HIGH — docker compose fell back to the known database password
+
+- **What:** `docker-compose.yml` and `backend/docker-compose.yml` used `${DB_PASSWORD:-zenova_pass}`, so the database could start on a publicly known password. The F-07 runtime check covers only `ENVIRONMENT=production`.
+- **Fix:** `${DB_PASSWORD:?...}` makes compose fail when the variable is unset or empty. The README quick start and `docs/DEPLOY.md` now set `DB_PASSWORD`.
+- **Behaviour change:** `docker compose up` needs `DB_PASSWORD` in `.env`. This is intended.
+- **Not verified:** Docker is not installed, so compose was not run. Both files parse as YAML. Commit `f0cdade`.
+
+### F-13 — MEDIUM — Production backups were plaintext by default (B-4)
+
+- **What:** `backup_encrypt_enabled` defaults to `False` and the key to `""`, so backups were written unencrypted unless an operator changed both settings. Nothing reported it.
+- **Fix:** Not a startup refusal, because that would stop installs that have no key yet. Instead, in production without encryption configured, `backup_status()` returns `healthy: false` with reason `plaintext_backup_in_production`. The admin page and the fleet heartbeat both receive it. `config.validate()` also emits a `RuntimeWarning` at startup. Development is unchanged.
+- **Reviewed, no change:** the f-strings in `backup_service` build SQL only from table and column names read from the live database and checked against it. The filename path is guarded by `_safe_path` in the endpoints (regex and `realpath` containment).
+- **Tests:** `backend/tests/test_backup_plaintext_production.py` (4). Commit `8678e3c`.
+
 ---
 
 ## 3. Flagged findings — approval needed (NOT committed)
@@ -100,7 +137,7 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 | **A-04** | HIGH | Payments | The verify call's result is used only for `.success`. The verified **amount** is never compared with `session.amount`, and the reference comes from the webhook body, not the verify response. | Require `verify.amount == session.amount` and `verify.reference == body.reference`. Confirm the field names against a Chapa sandbox response first. |
 | **A-05** | CRITICAL | Auth / recovery | **Emergency token:** minted by any holder of `LICENSE_MANAGE` for **any** user id, valid up to 24 h, **reusable**, applied without a session, and **generation is not audit-logged**. Holder can reset any user's password on any school. | Audit-log generation. Make tokens single-use (store consumed `jti`). Cap TTL at 1 h. Bind to the requesting school. Require two-person approval. |
 | **A-06** | HIGH | Tenant isolation | `admin_generate_temp_password` and `approve_recovery_request` check **role** only, not school. An ADMIN of school A can reset a user of school B. `GET /auth/recovery/audit` (AUDIT_VIEW) lists all schools' entries. | Add `target.school_id == approver.school_id` unless the approver is platform SUPER_ADMIN. Scope the audit list by school. |
-| **A-07** | HIGH | Finance control | **No maker-checker.** Payroll (`approve_payroll`) and purchase requests (`approve_purchase_request`) can be approved by the same user who created them. | Reject when `approver_id == created_by`. Owner must decide, since single-admin schools would be blocked. |
+| **A-07** | HIGH | Finance control | **No maker-checker.** Payroll (`approve_payroll`) and purchase requests (`approve_purchase_request`) can be approved by the same user who created them. | Reject when `approver_id == created_by`. Owner must decide, since single-admin schools would be blocked. | The refund approval endpoint has the same gap: the approver can be the requester (`approve_refund`).
 | **A-08** | MEDIUM | Auth | Public recovery endpoints (`initiate`, `codes/verify`, `apply`, `emergency/apply`) have **no rate limit**, so `codes/verify` allows unlimited guesses (login and refresh do). `initiate` reveals the full name and approver role for any known identifier, and it can create unlimited pending requests. | Add the existing `AUTH_RATE_LIMIT` dependency. Return a uniform response for unknown and known identifiers. |
 | **A-09** | MEDIUM | Auth | `decode_token` catches `JWTError` only. For an HS256 token checked against a public key, python-jose raises `JWKError`, which is not a subclass, so it escapes as a 500. **No bypass:** a forged HS256 token with the public PEM was rejected (tested). | Catch `JOSEError`, which is the base class. |
 | **A-10** | MEDIUM | Access control | `GET /backups`, `POST /backups` and `GET /backups/status` accept **any** authenticated user, so a parent or student can trigger a backup (disk and CPU load) and list backup filenames. The school admin backup card uses these routes, so gating them on `LICENSE_MANAGE` would remove a feature. | Gate `POST /backups` and the file list on a backup permission. Keep `status` for school admins. Owner decides the role mapping. |
@@ -116,6 +153,11 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 | **A-20** | LOW | Uploads | Student uploads check extension only. Content-type comes from the client, and there is no magic-byte check. Files are not currently served, so the risk is limited. | Check magic bytes before accepting. |
 
 **Known and deferred (not new):** the parent SMS toggle sends nothing, because `_send_sms` is a stub. SMS is deferred by the owner. Telegram delivery is unverified live, because the sandbox cannot reach `api.telegram.org`.
+| **A-21** | HIGH | Payments / CSRF | **Platform invoice webhook is blocked by CSRF (verified live).** `POST /api/v1/platform/invoice/webhook` returns **403 `AUTH_013`** before the HMAC check, the same as A-02. School-to-platform invoice payments are therefore never marked paid automatically. The handler also marks the invoice paid without comparing the amount with `total_amount` (the A-03/A-04 gap). | Add the path to `CSRF_EXEMPT_PATHS`. The handler already verifies `X-Chapa-Signature`. This is auth-adjacent, so it needs approval, like A-02. |
+| **A-22** | MEDIUM | Tenant isolation | The refund request endpoint (`request_refund_endpoint`) does not pass `school_id` to `request_refund`, and the payment lookup is not school-scoped. The parent-link check limits this in practice. | Pass `current_user.school_id` and filter `Payment` by school. Tenant-isolation change, so it needs approval. |
+| **A-23** | MEDIUM | Finance (business decision) | `run_daily_fee_calculation` charges the platform fee only on payments dated today. Back-dated Excel imports, and entries recorded after the 23:30 job, never get a fee. Refunded payments are still charged. | Owner decides the billing rule (catch-up, and whether refunds reverse the fee). Not changed, because it changes what schools are billed. |
+| **A-24** | LOW | Build reproducibility | `control-center/frontend/Dockerfile` runs `npm install --frozen-lockfile`, but the project has no lockfile, so the build is not reproducible. | Generate and commit a lockfile. This is a dependency decision, so it needs approval. |
+| **A-25** | LOW | Finance | `_create_refund_journal_entry` returns silently when the Cash or Receivable account is missing. The refund is processed with no book entry. | Raise, or create the accounts as the payment path does. Not changed, because it is a finance-control decision. |
 
 ---
 
@@ -145,12 +187,14 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 
 ## 6. Verification
 
-- **New tests:** `backend/tests/test_security_audit_20261225.py`, 30 tests, all passing.
+- **New tests:** `backend/tests/test_security_audit_20261225.py`, 32 tests, all passing. Plus this continuation: `test_excel_import_atomic.py` (8), `test_backup_plaintext_production.py` (4), `test_upload_signature.py` (28), `TestRefundControls` (3).
+- **Full backend suite (latest):** 778 passed, 2 failed. The 2 are the pre-existing `test_license.py::TestFingerprintBinding` failures.
 - **Full backend suite:** 733 passed, 2 failed on the old pins. On the upgraded pins (`7a4a3bc`): 735 passed, 2 failed. The 2 are the known, environment-dependent `test_license.py::TestFingerprintBinding` failures, which predate this audit.
 - **Control-center backend** (`6547bac`, fresh venv): 3 passed, 2 failed. The same 2 tests (`test_security_apu.py::test_admin_endpoints_work_with_token` and `::test_public_resolve_returns_branding`) also fail on the original pins, so they are pre-existing and not caused by the upgrade. Not fixed here.
 - **Demo data:** `backend/data/demo.db` checked after the run. 1 school, 24 students, 45 users, 1 licence. Unchanged.
 - **Live checks:** F-01 on a copy DB via `:8001`. A-02 on `:8000` before the fix: 403 `AUTH_013`. After the fix on the upgraded stack: the webhook returns past the CSRF layer. With `feature_chapa` off it returns 503 (fail closed). With it on, an unsigned POST returns 400 (test-verified).
 - **Not verified:** Docker image build (no Docker in sandbox). Real Chapa and Telegram traffic (no outbound access to those hosts). `control-center/frontend` audit (no lockfile).
+- **Reviewed in depth, no change (out of scope or approval needed):** `license_service`, `license_validator`, the license HMAC and sync path (licensing; review only). MFA enrolment and verification. Refresh-token rotation. Rate-limit coverage of recovery endpoints (auth). These stay open for the next pass.
 
 ---
 
@@ -165,6 +209,12 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 | `7e224e4` | F-07 production default DB password |
 | `0acf592` | F-08 images exclude per-install secrets |
 | `ee8acde` | A-02 Chapa webhook CSRF exemption (owner-approved) |
+| `85c8863` | F-03 (a)(b)(c) atomic Excel import, duplicates, invoice-student match |
+| `8678e3c` | F-13 (B-4) plaintext production backups unhealthy |
+| `583008f` | F-09 non-root containers |
+| `bd3b208` | F-10 refund cap and single-shot processing |
+| `e1e4972` | F-11 upload read cap and signature check |
+| `f0cdade` | F-12 compose requires DB_PASSWORD |
 | `7a4a3bc` | A-01 main backend dependencies (owner-approved) |
 | `47ebe6a` | A-01 frontend dependencies (owner-approved) |
 | `6547bac` | A-01 control-center backend dependencies (same approval) |

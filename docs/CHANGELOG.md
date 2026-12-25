@@ -12,7 +12,14 @@
 - **Fixed (critical, licensing):** Docker images exclude per-install identity and secrets (`0acf592`).
 - **Fixed (critical, owner-approved "ESHI ketl"):** Chapa payment callbacks were blocked by CSRF (403 `AUTH_013`) before the HMAC check. The real path is now exempt; the stale path was removed. The signature check still fails closed (`ee8acde`).
 - **Fixed (critical, owner-approved):** dependency CVEs in the main backend (`fastapi` 0.135.0, `starlette` 1.11.2, `cryptography` 51.0.1, `python-multipart` 0.0.37, `pytest` 9.0.3, `pytest-asyncio` 1.3.0) and frontend (`next` and `eslint-config-next` 16.5.3, plus transitive fixes; `npm audit --omit=dev` is now 0). Control-center backend pinned to the same fixes (`7a4a3bc`, `47ebe6a`, `6547bac`).
-- **Open, needs approval:** 18 items, including the emergency recovery token, cross-school password reset, and remaining dependency gaps (`control-center/frontend` `next` `^14.2.0` with no lockfile, `license-server` `python-jose` 3.5.0, `ecdsa`). Not committed. See the report.
+- **Fixed (F-03):** Excel payment import is one transaction. A mid-file failure rolls back every row. Re-uploads are reported as skipped, not imported. Invoice must match the row's student (`85c8863`).
+- **Fixed (F-10):** refunds are capped by the running total (processed refunds count) and processing is single-shot with a row lock (`bd3b208`).
+- **Fixed (F-11):** student document upload caps the read at 10 MB and rejects files whose content does not match the type (`e1e4972`).
+- **Fixed (F-12):** `docker compose` requires `DB_PASSWORD` and no longer falls back to `zenova_pass`. Operators must set it in `.env` (`f0cdade`).
+- **Fixed (F-13):** production backups without encryption report `unhealthy` (`plaintext_backup_in_production`) and warn at startup (`8678e3c`).
+- **Fixed (F-09):** license-server and control-center images run as non-root (`583008f`). Not built here (no Docker).
+- **Open, needs approval (new):** A-21 platform invoice webhook CSRF block (verified live, same class as A-02); A-22 refund endpoint not school-scoped; A-23 platform fee billing rule (owner decision); A-24 control-center frontend has no lockfile; A-25 refund journal skipped silently when accounts are missing.
+- **Open, needs approval:** 23 items (18 earlier, plus A-21 to A-25), including the emergency recovery token, cross-school password reset, and remaining dependency gaps (`control-center/frontend` `next` `^14.2.0` with no lockfile, `license-server` `python-jose` 3.5.0, `ecdsa`). Not committed. See the report.
 
 ### Telegram parent notifications (interim channel while SMS is deferred)
 - **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).

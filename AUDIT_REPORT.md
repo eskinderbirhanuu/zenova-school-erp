@@ -5,6 +5,10 @@
 > of license artifacts, then remaining roles. This report is updated as each area
 > is audited and fixed.
 
+> **Security audit (line-by-line, attacker-minded):** see
+> [`docs/SECURITY_AUDIT_2026-12-25.md`](docs/SECURITY_AUDIT_2026-12-25.md) for the fixed
+> findings (F-01 to F-13, A-01, A-02) and the items waiting for owner approval (A-03 to A-25).
+
 **Status legend:** ✅ Fixed & tested · 🟡 Partially fixed (remaining work listed) · ⬜ Audited, queued
 
 ---
