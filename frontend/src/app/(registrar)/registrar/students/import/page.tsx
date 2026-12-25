@@ -183,25 +183,47 @@ export default function StudentImportPage() {
           )}
           {result && (
             <div className="space-y-3">
-              <div className={`flex items-center gap-2 rounded-lg border p-4 ${result.success ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}>
-                {result.success ? <CheckCircle className="h-5 w-5 text-green-600" /> : <AlertCircle className="h-5 w-5 text-red-600" />}
-                <span className="text-sm">{result.success ? result.message : result.message}</span>
+              <div className={`flex items-center gap-2 rounded-lg border p-4 ${result.success ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800" : "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800"}`}>
+                {result.success ? <CheckCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />}
+                <span className="text-sm">{result.message}</span>
               </div>
               {result.success && (result.failed > 0 || result.imported > 0) && (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950/40">
                     <p className="text-xs text-muted-foreground">Imported</p>
-                    <p className="text-2xl font-semibold text-green-700">{result.imported ?? result.count ?? 0}</p>
+                    <p className="text-2xl font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">{result.imported ?? result.count ?? 0}</p>
                   </div>
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-950/40">
                     <p className="text-xs text-muted-foreground">Failed</p>
-                    <p className="text-2xl font-semibold text-red-700">{result.failed ?? 0}</p>
+                    <p className="text-2xl font-semibold text-red-700 dark:text-red-400 tabular-nums">{result.failed ?? 0}</p>
                   </div>
                 </div>
               )}
               {result.errors?.length > 0 && (
                 <div>
-                  <p className="text-sm font-medium mb-2">Row-level errors:</p>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm font-medium">Row-level errors:</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const details = result.errorDetails?.length
+                          ? result.errorDetails
+                          : result.errors.map((e: string, i: number) => ({ row: i + 1, error: e }))
+                        const header = "row,student_id,first_name,last_name,error"
+                        const lines = details.map((d: any) => [
+                          d.row ?? "", d.student_id ?? "", d.first_name ?? "", d.last_name ?? "",
+                          String(d.error ?? "").replace(/"/g, '""'),
+                        ].map(v => /[",\n]/.test(String(v)) ? `"${v}"` : v).join(","))
+                        const blob = new Blob(["\ufeff" + header + "\n" + lines.join("\n")], { type: "text/csv;charset=utf-8" })
+                        const url = URL.createObjectURL(blob)
+                        const a = document.createElement("a"); a.href = url; a.download = "failed_rows.csv"; a.click()
+                        URL.revokeObjectURL(url)
+                      }}
+                    >
+                      <Download className="mr-2 h-4 w-4" /> Download failed rows
+                    </Button>
+                  </div>
                   <div className="max-h-64 overflow-y-auto rounded-lg border">
                     <table className="w-full text-sm">
                       <thead>

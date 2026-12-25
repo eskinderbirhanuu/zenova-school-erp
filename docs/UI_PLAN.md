@@ -37,7 +37,11 @@ Findings from reading the frontend this session:
    scoped, 5 real-SQLite router tests) and the student profile page rewritten onto real data —
    the mock "John Doe" fallback is gone; profile now renders a CR80-style digital ID with the
    student's QR uuid.
-4. Finance: reconciliation view.
+4. ~~Finance: reconciliation view~~ → **done**: read-only `GET /finance/reconciliation`
+   (invoices vs payments vs journal, mismatch codes with exact differences, 3 real-SQLite tests)
+   + `/finance/reconciliation` page (Billing / Payments / Journal-integrity cards, StatusBadge,
+   nav entry under Accounting). Registrar import: "Download failed rows" CSV (BOM for Excel,
+   proper quoting) + theme-aware result cards.
 4. Optional glass presets Liquid/Smoked/Acrylic (one token block each) — demand-driven.
 5. WebGL note: the Three.js backgrounds (`components/3d/`) are currently **not mounted on any
    page** (dormant export) — no lite-mode migration needed unless they get wired in later.

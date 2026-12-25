@@ -4,7 +4,7 @@ import {
   UserCheck, DollarSign, Package, UserCircle, BookOpen, Coffee,
   Upload, ArrowUp, ArrowRightLeft, QrCode, CreditCard,
   Calendar, ClipboardCheck, FileSpreadsheet, Award,
-  MessageSquare, User, Receipt, Wallet, Notebook,
+  MessageSquare, User, Receipt, Wallet, Notebook, Scale,
   TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive,
   Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
   Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
@@ -154,6 +154,7 @@ export const FINANCE_NAV: NavSection[] = [
   { section: "Accounting", items: [
     { href: "/finance/ledger", label: "Ledger", icon: BookOpen },
     { href: "/finance/journal", label: "Journal", icon: Notebook },
+    { href: "/finance/reconciliation", label: "Reconciliation", icon: Scale },
     { href: "/finance/expenses", label: "Expenses", icon: TrendingDown },
   ]},
   { section: "HR Finance", items: [

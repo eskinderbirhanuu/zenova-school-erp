@@ -782,6 +782,80 @@ def get_purchase_orders(db: Session, school_id: str, include_deleted: bool = Fal
     return q.order_by(PurchaseOrder.created_at.desc()).offset(skip).limit(limit).all()
 
 
+def get_reconciliation(db: Session, school_id: str) -> dict:
+    """Fee-billing reconciliation: invoices vs payments vs journal entries.
+
+    A clean ledger satisfies:
+      sum(invoice.paid_amount)          == sum(payment.amount for payments with invoice_id)
+      journal cash debit                == sum(payment.amount)
+    Mismatches are surfaced with amounts so finance can drill down — this view never
+    mutates anything.
+    """
+    from decimal import Decimal as D
+
+    invoices = db.query(Invoice).filter(Invoice.school_id == school_id, Invoice.deleted_at.is_(None)).all()
+    payments = db.query(Payment).filter(Payment.school_id == school_id, Payment.deleted_at.is_(None)).all()
+
+    billed = sum((D(str(i.total_amount)) for i in invoices), D("0"))
+    allocated = sum((D(str(i.paid_amount or 0)) for i in invoices), D("0"))
+    collected_with_invoice = sum((D(str(p.amount)) for p in payments if p.invoice_id), D("0"))
+    collected_total = sum((D(str(p.amount)) for p in payments), D("0"))
+
+    status_counts = {"draft": 0, "pending": 0, "partial": 0, "paid": 0, "overdue": 0}
+    for i in invoices:
+        if i.status in status_counts:
+            status_counts[i.status] += 1
+
+    # cash booked in the journal for payments (Dr side of "Cash on Hand"-style accounts)
+    cash_lines = db.query(JournalLine).join(JournalEntry).filter(
+        JournalEntry.school_id == school_id,
+        JournalLine.debit > 0,
+        JournalLine.description.like("PAY-%"),
+    ).all()
+    cash_booked = sum((D(str(l.debit)) for l in cash_lines), D("0"))
+
+    # journal balance check (all lines)
+    all_lines = db.query(JournalLine).join(JournalEntry).filter(
+        JournalEntry.school_id == school_id,
+    ).all()
+    total_debit = sum((D(str(l.debit or 0)) for l in all_lines), D("0"))
+    total_credit = sum((D(str(l.credit or 0)) for l in all_lines), D("0"))
+
+    issues = []
+    if allocated != collected_with_invoice:
+        issues.append({
+            "code": "invoice_payment_mismatch",
+            "detail": f"Sum of invoice paid_amount ({allocated}) does not equal payments linked to invoices ({collected_with_invoice})",
+            "difference": float(abs(allocated - collected_with_invoice)),
+        })
+    if collected_with_invoice != cash_booked:
+        issues.append({
+            "code": "journal_payment_mismatch",
+            "detail": f"Payments with an invoice ({collected_with_invoice}) do not match cash booked in the journal ({cash_booked})",
+            "difference": float(abs(collected_with_invoice - cash_booked)),
+        })
+    if total_debit != total_credit:
+        issues.append({
+            "code": "journal_unbalanced",
+            "detail": f"Journal debits ({total_debit}) and credits ({total_credit}) differ",
+            "difference": float(abs(total_debit - total_credit)),
+        })
+
+    return {
+        "billed": float(billed),
+        "allocated": float(allocated),
+        "collected_total": float(collected_total),
+        "collected_with_invoice": float(collected_with_invoice),
+        "collected_without_invoice": float(collected_total - collected_with_invoice),
+        "cash_booked": float(cash_booked),
+        "journal": {"total_debit": float(total_debit), "total_credit": float(total_credit), "balanced": total_debit == total_credit},
+        "invoice_status_counts": status_counts,
+        "unallocated": float(billed - allocated),
+        "issues": issues,
+        "is_reconciled": len(issues) == 0,
+    }
+
+
 def trial_balance(db: Session, school_id: str):
     accounts = db.query(Account).filter(Account.school_id == school_id, Account.is_active == True).all()
     account_ids = [a.id for a in accounts]
