@@ -611,21 +611,27 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
     return refund
 
 
+def _get_or_create_asset_account(db: Session, school_id: str, name: str, number: str) -> Account:
+    acct = db.query(Account).filter(
+        Account.school_id == school_id, Account.name == name, Account.is_active == True  # noqa: E712
+    ).first()
+    if acct is None:
+        acct = Account(account_number=number, name=name, account_type="asset",
+                       normal_side="debit", school_id=school_id, is_active=True)
+        db.add(acct)
+        db.flush()
+    return acct
+
+
 def _create_refund_journal_entry(db: Session, refund: Refund, school_id: str):
     """Journal entry for a processed refund (Dr Receivable / Cr Cash) so the
     books reflect the money returned."""
-    cash_account = db.query(Account).filter(
-        Account.school_id == school_id,
-        Account.account_type == "asset",
-        Account.name.ilike("%cash%")
-    ).first()
-    receivable_account = db.query(Account).filter(
-        Account.school_id == school_id,
-        Account.account_type == "asset",
-        Account.name.ilike("%receivable%")
-    ).first()
-    if not cash_account or not receivable_account:
-        return None
+    # SECURITY (A-25): reverse the SAME accounts the payment posted to (exact names, as in
+    # finance_service._create_payment_journal_entry), and create them if missing. The old
+    # ilike '%cash%' lookup could hit an unrelated account (e.g. "Petty Cash"), and a missing
+    # account returned None, so the refund was processed with no book entry at all.
+    cash_account = _get_or_create_asset_account(db, school_id, "Cash on Hand", "1001")
+    receivable_account = _get_or_create_asset_account(db, school_id, "Student Fees Receivable", "1201")
     entry = JournalEntry(
         id=str(uuid.uuid4()),
         entry_number=_next_sequence_number(db, "JE", school_id),

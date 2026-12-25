@@ -457,3 +457,48 @@ class TestRefundTenantScope:
         ep.request_refund_endpoint(ep.RefundRequestInput(payment_id="pay-1", amount=Decimal("10"), reason="x"),
                                    db=db, current_user=user)
         assert captured["school_id"] == "sch-1"
+
+
+class TestRefundJournalAccounts:
+    """A-25: the refund reverses the payment's own accounts and never posts silently nothing."""
+
+    def _payment(self, db, student, amount="100.00"):
+        p = Payment(
+            payment_number=f"PAY-{uuid_mod.uuid4().hex[:8]}", invoice_id=None,
+            student_id=student.id, parent_id="par-1", amount=Decimal(amount),
+            payment_method="chapa", payment_date=date.today(), school_id="sch-1",
+            received_by="usr-1",
+        )
+        db.add(p)
+        db.commit()
+        return p
+
+    def test_missing_accounts_are_created_and_refund_still_posts(self, db):
+        st = _student(db, 60)
+        p = self._payment(db, st)
+        r = parent_payment_service.request_refund(db, p.id, Decimal("25.00"), "x", "usr-1", "sch-1")
+        parent_payment_service.approve_refund(db, r.id, "usr-2", "sch-1")
+        parent_payment_service.process_refund(db, r.id, "usr-2", "sch-1")
+        names = {a.name for a in db.query(Account).filter(Account.school_id == "sch-1").all()}
+        assert {"Cash on Hand", "Student Fees Receivable"} <= names
+        entries = db.query(JournalEntry).filter(
+            JournalEntry.description.like(f"Refund {r.refund_number}%")).all()
+        assert len(entries) == 1
+
+    def test_does_not_post_to_unrelated_cash_account(self, db):
+        st = _student(db, 61)
+        db.add(Account(account_number="1099", name="Petty Cash", account_type="asset",
+                       normal_side="debit", school_id="sch-1", is_active=True))
+        _cash_accounts(db)  # the real "Cash on Hand" and "Student Fees Receivable"
+        db.commit()
+        p = self._payment(db, st)
+        r = parent_payment_service.request_refund(db, p.id, Decimal("25.00"), "x", "usr-1", "sch-1")
+        parent_payment_service.approve_refund(db, r.id, "usr-2", "sch-1")
+        parent_payment_service.process_refund(db, r.id, "usr-2", "sch-1")
+        entry = db.query(JournalEntry).filter(
+            JournalEntry.description.like(f"Refund {r.refund_number}%")).one()
+        cash = db.query(Account).filter(Account.name == "Cash on Hand", Account.school_id == "sch-1").one()
+        petty = db.query(Account).filter(Account.name == "Petty Cash").one()
+        lines = db.query(JournalLine).filter(JournalLine.journal_entry_id == entry.id).all()
+        assert any(l.account_id == cash.id and l.credit == Decimal("25.00") for l in lines)
+        assert not any(l.account_id == petty.id for l in lines)
