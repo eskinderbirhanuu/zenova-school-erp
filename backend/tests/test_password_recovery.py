@@ -48,7 +48,11 @@ class TestInitiateRecovery:
 
         result = initiate_recovery_request(db=db, identifier="unknown@test.com")
 
-        assert result["request_id"] is None
+        # SECURITY (A-08): unknown identifiers get a random id that matches no row,
+        # so the response shape does not reveal whether the account exists.
+        assert result["request_id"]
+        assert result["requires_approval"] is True
+        assert "target_user_name" not in result
 
 
 class TestAdminGenerateTempPassword:

@@ -77,7 +77,7 @@ class ApplyRecoveryResponse(BaseModel):
 
 class GenerateEmergencyTokenRequest(BaseModel):
     target_user_id: str
-    ttl_seconds: int = Field(default=3600, ge=300, le=86400)
+    ttl_seconds: int = Field(default=3600, ge=300, le=3600)  # SECURITY (A-05): max 1 h
 
 
 class GenerateEmergencyTokenResponse(BaseModel):

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.api.v1.deps import get_current_user, get_client_ip, get_user_agent
 from app.core.permissions import Permission, require_permission
+from app.core.rate_limit import AUTH_RATE_LIMIT
 from app.models.user import User
 from app.schemas.password_recovery import (
     InitiateOfflineRecoveryRequest,
@@ -43,6 +44,7 @@ def initiate_offline_recovery(
     data: InitiateOfflineRecoveryRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08)
 ):
     """Initiate an offline-safe password recovery by email or employee_id."""
     ip = get_client_ip(request)
@@ -133,6 +135,7 @@ def verify_recovery_code(
     data: VerifyRecoveryCodeRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08): stops unlimited code guessing
 ):
     """Verify and consume a recovery code."""
     ip = get_client_ip(request)
@@ -173,6 +176,7 @@ def apply_recovery(
     data: ApplyRecoveryRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08)
 ):
     """Complete a recovery by setting a new password."""
     ip = get_client_ip(request)
@@ -197,10 +201,22 @@ def generate_emergency_token(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Generate an emergency recovery token (requires LICENSE_MANAGE)."""
+    """Generate an emergency recovery token (requires LICENSE_MANAGE).
 
-    token = prs.generate_emergency_token(data.target_user_id, ttl_seconds=data.ttl_seconds)
-    expires_at = datetime.now(timezone.utc) + timedelta(seconds=data.ttl_seconds)
+    SECURITY (A-05/A-06): scoped to the target's school for non-platform operators,
+    audit-logged, TTL capped at 1 hour, and single-use.
+    """
+    ip = get_client_ip(request)
+    ua = get_user_agent(request)
+    try:
+        token, expires_at = prs.issue_emergency_token(
+            db, data.target_user_id, current_user,
+            ttl_seconds=data.ttl_seconds, ip_address=ip, user_agent=ua,
+        )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
     return GenerateEmergencyTokenResponse(
         token=token,
@@ -213,6 +229,7 @@ def emergency_apply(
     data: EmergencyApplyRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08)
 ):
     """Apply an emergency recovery using an offline token (sudo zenova-reset-password)."""
     ip = get_client_ip(request)
@@ -240,5 +257,7 @@ def list_audit(
     current_user: User = require_permission(Permission.AUDIT_VIEW),
 ):
     """List password recovery audit log (requires AUDIT_VIEW)."""
-    result = prs.list_audit_log(db, target_user_id=target_user_id, action=action, limit=limit, offset=offset)
+    result = prs.list_audit_log(
+        db, target_user_id=target_user_id, action=action, limit=limit, offset=offset, actor=current_user,
+    )
     return result
