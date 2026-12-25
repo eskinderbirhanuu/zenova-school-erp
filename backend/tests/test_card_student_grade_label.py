@@ -68,8 +68,8 @@ def _pdf_text(pdf_bytes: bytes) -> str:
 def test_student_card_shows_class_and_section_names(db):
     pdf = generate_card_pdf(db, "student", "stu-g", school_id="sch-g")
     text = _pdf_text(pdf)
-    assert "Grade 4" in text
-    assert "Section: A" in text or "Section A" in text
+    # Label fits the card line (person_id is clipped at 30 chars): "<grade> / <section>".
+    assert "Grade 4 / A" in text
 
 
 def test_student_card_never_prints_raw_database_ids(db):

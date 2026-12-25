@@ -268,7 +268,7 @@ def _get_person_info(db: Session, card_type: str, reference_id: str, school_id: 
         return {
             "full_name": " ".join(filter(None, [s.first_name, s.middle_name, s.last_name])),
             "ref_id": s.student_id,
-            "person_id": f"Grade: {grade.name if grade else '-'} / Section: {section.name if section else '-'}",
+            "person_id": f"{grade.name if grade else '-'} / {section.name if section else '-'}",
             "school": school,
             "card_tier": card.card_tier,
             "audience": "student",
