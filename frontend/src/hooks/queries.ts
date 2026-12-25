@@ -769,6 +769,17 @@ export function useTelegramStatus() {
   return useApiQuery<{ connected: boolean; bot_name?: string }>(["telegram", "status"], () => telegramService.status())
 }
 
+export function useTelegramLinkStatus() {
+  return useApiQuery<{ linked: boolean; telegram_on: boolean; bot_available: boolean; bot_username: string | null }>(
+    ["telegram", "link-status"],
+    () => telegramService.linkStatus(),
+  )
+}
+
+export function useCreateTelegramLinkToken() {
+  return useApiMutation<void, { url: string }>(() => telegramService.linkToken())
+}
+
 export function useNfcScan() {
   return useApiMutation((data: { card_uid: string }) => nfcV2Service.scan(data))
 }

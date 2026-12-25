@@ -482,7 +482,10 @@ export const schoolService = {
 export const telegramService = {
   status: (): ApiResponse<{ connected: boolean; bot_name?: string }> => api.get("/telegram/bot/status"),
   connect: (data: { bot_token: string }): ApiResponse<{ connected: boolean }> => api.post("/telegram/bot/connect", data),
-  disconnect: (): ApiResponse<{ connected: boolean }> => api.post("/telegram/bot/disconnect"),
+  disconnect: (): ApiResponse<{ connected: boolean }> => api.delete("/telegram/bot/disconnect"),
+  linkToken: (): ApiResponse<{ url: string }> => api.post("/telegram/link-token"),
+  linkStatus: (): ApiResponse<{ linked: boolean; telegram_on: boolean; bot_available: boolean; bot_username: string | null }> =>
+    api.get("/telegram/link-status"),
 }
 
 export const notificationService = {

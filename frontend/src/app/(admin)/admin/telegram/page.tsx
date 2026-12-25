@@ -122,9 +122,8 @@ export default function AdminTelegram() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Share this bot with parents. They open it in Telegram, press Start, and send{" "}
-              <code className="bg-muted px-1 rounded">/link &lt;student_id&gt; &lt;password&gt;</code> using their
-              parent portal login. Remind them to use only this official school bot.
+              Parents link themselves from the parent portal (Connect Telegram button). They never type a password
+              into Telegram. Nothing else is needed from you.
             </p>
             <div className="pt-4">
               <Button variant="destructive" onClick={handleDisconnect} disabled={disconnecting}>
@@ -183,8 +182,7 @@ export default function AdminTelegram() {
           </div>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
-          <p>Once the bot is connected, each parent links their own Telegram account once by sending this to the bot:</p>
-          <p className="bg-muted p-2 rounded font-mono text-xs">/link &lt;StudentID&gt; &lt;ParentPassword&gt;</p>
+          <p>Once the bot is connected, each parent links their Telegram account once from the parent portal. The parent presses Connect Telegram, Telegram opens, and they press Start. The account is linked automatically.</p>
           <p>When a student is marked absent, every linked parent gets:</p>
           <ol className="list-decimal list-inside space-y-1">
             <li>An in-app notification (always)</li>

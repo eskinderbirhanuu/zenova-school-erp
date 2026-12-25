@@ -1,75 +1,85 @@
-# Telegram Notifications — current state, setup, and known issues
+# Telegram Notifications — how it works, setup, and status
 
-Status date: 2026-12-25. Telegram is the chosen parent-notification channel for now.
-SMS is planned for a later release (about 1–2 years out) and is not implemented.
+Status date: 2026-12-25. Telegram is the parent-notification channel for now. SMS is planned for a later release and is not implemented (`_send_sms` only logs).
 
-## 1. What a school gets
+Design details and the threat model are in `docs/TELEGRAM_DEEP_LINK_LINKING.md`.
+
+## 1. Pieces
 
 | Piece | Where | Purpose |
 |---|---|---|
-| Bot connection | `POST/GET/DELETE /api/v1/telegram/bot/*` | Each school connects its **own** BotFather bot (token stored per school). |
-| Admin page | `frontend/src/app/(admin)/admin/telegram/page.tsx` | Connect/disconnect the bot, see status, plain-language setup and "what parents receive". |
-| Parent link | Bot command `/link <student_id> <password>` | Parent links their Telegram chat to their parent account. |
-| Parent preferences | `frontend/src/app/(parent)/parent/notifications/page.tsx` | Parent turns Telegram alerts on/off per event type. |
-| Absence alert | `backend/app/services/notification_service.py` → `notify_parents_of_absence` | Sends the message when attendance marks a student absent. |
+| Bot connection | `POST /api/v1/telegram/bot/connect`, `DELETE /api/v1/telegram/bot/disconnect` (school admins only) | School pastes its BotFather token. The system validates it and registers the webhook. |
+| Bot status | `GET /api/v1/telegram/bot/status` | Username and name only. The token is never returned. |
+| Parent link | `POST /api/v1/telegram/link-token`, `GET /api/v1/telegram/link-status` | Parent presses **Connect Telegram**. |
+| Webhook | `POST /api/v1/telegram/webhook/{school_id}` | Receives `/start <token>` from Telegram, redeems the token, stores the chat. |
+| Parent page | `frontend/src/app/(parent)/parent/notifications/page.tsx` | Connect button, link status, per-event toggles. |
+| Admin page | `frontend/src/app/(admin)/admin/telegram/page.tsx` | Connect or disconnect the bot, setup guide. |
+| Absence alert | `backend/app/services/notification_service.py` → `notify_parents_of_absence` | Sends the alert when attendance marks a student absent. |
 
-## 2. How it works end to end
+## 2. Setup for a school (admin)
 
-1. The school creates a bot in Telegram with **@BotFather** (`/newbot`) and pastes the token on the admin Telegram page.
-2. The backend calls Telegram `getMe` (checks the token) and `setWebhook` (points Telegram at `<server>/api/v1/telegram/webhook/<school_id>`).
-3. A parent opens the bot, presses Start, and sends `/link <student_id> <parent password>`.
-4. The backend checks the parent login (`authenticate_student_parent`) and stores the parent's Telegram chat id in `notification_preferences`.
-5. When attendance marks a student absent, every linked parent gets:
-   - an in-app notification (always),
-   - a Telegram message if they linked and turned Telegram on,
-   - an email if they turned email on.
+1. In Telegram, open **@BotFather**, send `/newbot`, and copy the token.
+2. Open **Admin → Telegram**, paste the token, press **Connect**. The system checks the token and registers the webhook. Nothing else is needed.
 
-Telegram failures are logged and never block attendance.
+Requirements: the school server must be reachable from the internet over **HTTPS** (set `TELEGRAM_WEBHOOK_BASE_URL`). Telegram cannot deliver updates to a LAN-only server.
 
-## 3. Requirements for a school
+## 3. Linking a parent (one click, no password)
 
-- A BotFather bot token.
-- The school server must be reachable from the internet over **HTTPS**. Telegram delivers updates to the webhook URL, so a LAN-only server cannot receive `/link` or send through the bot.
-- Configure the public base URL with `TELEGRAM_WEBHOOK_BASE_URL` (see `backend/app/config.py`). If it is empty, the code falls back to `http://localhost:8000`, which Telegram cannot reach.
+1. The parent logs into the parent portal and presses **Connect Telegram**.
+2. The portal calls `link-token`. The server creates a random single-use token, valid for 15 minutes, bound to that parent's account and school. It returns `https://t.me/<school_bot>?start=<token>`.
+3. Telegram opens the school bot. The parent presses **Start**.
+4. Telegram sends `/start <token>` to the webhook. The server checks the secret header, takes the token (deleting it so it cannot be reused), confirms it belongs to this school, and stores the chat id with `telegram_on = true`. The bot replies "Connected".
+5. From then on the bot only **sends** alerts for that parent's linked children.
 
-## 4. Fixed in this change
+Sending `/link <id> <password>` in chat is no longer accepted; the bot replies with instructions to use the portal button.
 
-**Absence alerts were never sent from the attendance path.** Attendance endpoints are sync `def` handlers. FastAPI runs them in a worker thread with no asyncio loop, so the notifier's `create_task` branch was skipped and the Telegram message was dropped silently (debug log only).
+## 4. Absence alerts
 
-Fix: `_deliver_telegram()` in `notification_service.py`. It schedules the send if a loop is running, otherwise runs it with `asyncio.run`. Failures are logged as warnings and never raised.
+When a student is marked absent, each linked parent gets:
+- an in-app notification (always),
+- a Telegram message (if linked and Telegram is on),
+- an email (if email is on).
 
-Regression tests: `backend/tests/test_telegram_absence_delivery.py` (4 tests): alert sent from a worker thread; not sent when the parent did not link; not sent when the school has no bot; a Telegram failure does not break attendance.
+A Telegram outage or a failed reply is logged and never stops attendance or fails the webhook.
 
-Copy changes (presentation only, no features or buttons removed):
-- Admin Telegram page: clearer summary, "Before you start" requirements (token, public HTTPS), a "what happens when a student is absent" section, note that SMS is not yet available.
-- Parent notifications page: the link steps, a "Keep your password private" warning, and a "SMS is coming soon" note. The SMS toggle is kept but does nothing yet.
+## 5. Security controls
 
-## 5. Known issues (NOT fixed here — need a decision)
+| Control | Implementation |
+|---|---|
+| Webhook authenticity | `setWebhook(secret_token=S)`. Telegram echoes `S` in `X-Telegram-Bot-Api-Secret-Token`. Verified with `hmac.compare_digest`. `S = HMAC-SHA256(SECRET_KEY, "tg-webhook:<school_id>:<bot_token>")`, so nothing extra is stored. |
+| CSRF on webhook | The webhook path is in `CSRF_EXEMPT_PREFIXES`, like the Chapa and Telebirr callbacks. Telegram does not send a CSRF token; the secret header is the auth. Every other Telegram route still requires CSRF. |
+| Who connects the bot | `SETTINGS_MANAGE` gate on connect and disconnect. Verified: the control-center card officer gets 403. |
+| Link token | `secrets.token_urlsafe(24)`, one-time (read and delete in one Redis MULTI), TTL 15 minutes, stored under `tg_link:<token>`. |
+| Tenant isolation | A token redeemed through another school's webhook is rejected and still consumed. |
+| Parent only | Link tokens are issued only to a logged-in user with a `Parent` row in the school. |
+| No passwords in chat | The `/link <id> <password>` path is removed. |
 
-These touch authentication or the parent login flow, so they were **not** changed without approval.
+## 6. Fixed in this work
 
-1. **The webhook never accepts real Telegram updates (blocks `/link`).**
-   `backend/app/api/v1/endpoints/telegram.py` expects an `X-Telegram-Bot-Sig` header computed as an HMAC of the payload with the bot token. Telegram does not send that header. Telegram's supported mechanism is `setWebhook(secret_token=...)`, which Telegram echoes back in the `X-Telegram-Bot-Api-Secret-Token` header. Result: every real update gets `401` and `/link` never completes. This was found by code review; live Telegram was not testable here because `api.telegram.org` is not in the sandbox network allowlist.
-   Proposed fix: send a per-school `secret_token` in `setWebhook`, store it with the bot, and verify `X-Telegram-Bot-Api-Secret-Token` with `hmac.compare_digest`.
+1. **Absence alerts were silently dropped.** The attendance endpoints run in a worker thread with no asyncio loop, so the notifier's `create_task` branch was skipped. Fixed with `_deliver_telegram()` (`asyncio.run` when no loop is running). Tests: `test_telegram_absence_delivery.py`.
+2. **Webhook rejected every real Telegram update.** It checked an `X-Telegram-Bot-Sig` HMAC that Telegram never sends. Replaced with the secret-token check.
+3. **Webhook was blocked by CSRF.** Telegram POSTs without a CSRF token, so the middleware returned 403 before the handler ran. Added the narrow webhook prefix to the existing exemption list.
+4. **Could not reconnect after disconnect.** `connect_bot` looked at any existing row, including inactive ones, and `school_id` is unique. An inactive row is now reused.
+5. **A failed Telegram reply turned into a webhook error.** Telegram would retry the same update. The reply is now best-effort.
+6. **Bot connect and disconnect had no permission gate.** Now `SETTINGS_MANAGE`.
+7. **Frontend `telegramService.disconnect` used POST**, while the backend route is DELETE. Corrected (the admin page already used DELETE directly).
 
-2. **Any logged-in user can connect or disconnect the school's bot.**
-   The module defines `ADMIN = [require_permission(Permission.SETTINGS_MANAGE, Permission.AUDIT_VIEW)]`, but the connect/status/disconnect endpoints never use it (they only call `get_current_user`). Proposed fix: add `dependencies=ADMIN` to those routes.
+## 7. Verification
 
-3. **Parents type their portal password into a Telegram chat.** The chat history and Telegram's servers see it. The copy now warns about this. A safer design is a one-time link code generated in the parent portal, which the parent then sends to the bot.
+- Unit tests: `backend/tests/test_telegram_deep_link.py` (14) and `test_telegram_absence_delivery.py` (4). Telegram HTTP calls are mocked, and Redis is fakeredis.
+- Full backend suite: 697 passed. Two pre-existing fingerprint tests fail on this sandbox, unrelated to this work.
+- Frontend: `./node_modules/.bin/tsc --noEmit` exits 0.
+- Live HTTP check on a copy of the demo DB (main `demo.db` untouched), with a bot row added:
+  - webhook without header → 401; wrong header → 401; correct header → 200
+  - parent login → link-token → URL with token
+  - webhook `/start <token>` → parent's chat stored (`telegram_on=1`, chat id set); link-status → linked
+  - same token again → chat unchanged; `/link <password>` → chat unchanged
+  - card officer (no school) → connect and disconnect 403
+- Not verified live: real Telegram delivery. `api.telegram.org` is not reachable from the sandbox.
 
-4. **Bot token is stored in plain text** in `school_telegram_bots.bot_token`, and the connect response schema does not return it. Encryption at rest would be a further hardening step.
+## 8. Still open
 
-5. **Telegram cannot be tested end to end in this sandbox** (no access to `api.telegram.org`). The delivery path is covered by unit tests with a mocked Telegram call.
-
-## 6. Verification
-
-- `pytest backend/tests/test_telegram_absence_delivery.py` → 4 passed (the first run before the fix showed 0 messages sent from a worker thread).
-- `./node_modules/.bin/tsc --noEmit` → exit 0.
-- Full backend suite: see the commit message and session log.
-
-## 7. Next steps (suggested)
-
-1. Approve the webhook secret-token fix (issue 1) and the admin gate (issue 2). Both are small and high priority.
-2. Decide on the link flow (issue 3): keep password-in-chat with the warning, or add the one-time code.
-3. Add a stats card on the admin page (linked parents / Telegram-enabled parents). This needs an admin-gated read endpoint, so it waits on item 2.
-4. SMS later: `backend/app/core/notifications.py::_send_sms` is still a log-only stub.
+- **Passwords and tokens at rest:** `school_telegram_bots.bot_token` is stored in plain text. Encrypting it is the next hardening step.
+- **Parent UI in Amharic:** the Telegram pages are in English, like the rest of the app.
+- **Admin stats card** (linked parents / Telegram-enabled): needs an admin-gated read endpoint. Not built yet.
+- **SMS:** `backend/app/core/notifications.py::_send_sms` is still a log-only stub, and the SMS toggles do nothing. The UI says "coming soon".

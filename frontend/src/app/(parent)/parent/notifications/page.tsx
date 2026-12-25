@@ -5,8 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { toast } from "@/hooks/use-toast"
-import { Bell, BellOff, Mail, MessageSquare, Smartphone, Loader2, Save } from "lucide-react"
-import { useNotificationPreferences, useUpdateNotificationPreferences } from "@/hooks/queries"
+import { Bell, BellOff, Mail, MessageSquare, Smartphone, Loader2, Save, CheckCircle2 } from "lucide-react"
+import {
+  useNotificationPreferences,
+  useUpdateNotificationPreferences,
+  useTelegramLinkStatus,
+  useCreateTelegramLinkToken,
+} from "@/hooks/queries"
 
 interface NotificationPrefs {
   email_on_absence: boolean
@@ -55,7 +60,22 @@ const EVENTS: { key: string; label: string }[] = [
 export default function ParentNotifications() {
   const { data: prefsData, isLoading } = useNotificationPreferences()
   const updatePrefs = useUpdateNotificationPreferences()
+  const { data: linkStatus, isLoading: linkLoading } = useTelegramLinkStatus()
+  const createLinkToken = useCreateTelegramLinkToken()
   const [saving, setSaving] = useState(false)
+
+  const handleConnectTelegram = async () => {
+    try {
+      const { url } = await createLinkToken.mutateAsync()
+      window.open(url, "_blank", "noopener,noreferrer")
+    } catch (err: any) {
+      toast({
+        title: "Could not start Telegram linking",
+        description: err?.response?.data?.detail || err.message,
+        variant: "destructive",
+      })
+    }
+  }
   const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_PREFS)
 
   useEffect(() => {
@@ -179,21 +199,42 @@ export default function ParentNotifications() {
             <MessageSquare className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1">
-            <CardTitle className="text-lg">Link Telegram</CardTitle>
-            <CardDescription>Link your Telegram once, then turn on Telegram alerts above</CardDescription>
+            <CardTitle className="text-lg">Connect Telegram</CardTitle>
+            <CardDescription>Connect once and attendance alerts for your children arrive in Telegram</CardDescription>
           </div>
+          {linkStatus?.linked ? (
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-green-500" />
+              <span className="text-sm text-green-600 font-medium">Connected</span>
+            </div>
+          ) : null}
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2">
-          <ol className="list-decimal list-inside space-y-1">
-            <li>Open Telegram and search for your school&apos;s bot</li>
-            <li>Send <code className="bg-muted px-1 rounded text-xs">/link</code> followed by your student ID and parent portal password</li>
-            <li>Format: <code className="bg-muted px-1 rounded text-xs">/link STUDENT123 yourpassword</code></li>
-            <li>Once linked, come back here and enable Telegram toggles</li>
-          </ol>
-          <div className="rounded-md border border-border bg-muted/40 p-3 text-xs space-y-1">
-            <p className="font-medium text-foreground">Keep your password private</p>
-            <p>Only send your password to your school&apos;s official bot. Never share it with other people or bots. If you think it was shared, ask the school to reset your parent portal password.</p>
+        <CardContent className="space-y-4 text-sm text-muted-foreground">
+          {!linkLoading && linkStatus && !linkStatus.bot_available ? (
+            <p>Your school has not set up its Telegram bot yet. Please check back later or ask the school office.</p>
+          ) : (
+            <ol className="list-decimal list-inside space-y-1">
+              <li>Press <strong>Connect Telegram</strong> below</li>
+              <li>Telegram opens with your school&apos;s bot. Press <strong>Start</strong></li>
+              <li>Done. Your account is linked automatically. No password is needed</li>
+            </ol>
+          )}
+          <div>
+            <Button
+              onClick={handleConnectTelegram}
+              disabled={createLinkToken.isPending || linkLoading || !linkStatus?.bot_available}
+            >
+              {createLinkToken.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <MessageSquare className="h-4 w-4 mr-2" />
+              )}
+              {linkStatus?.linked ? "Reconnect Telegram" : "Connect Telegram"}
+            </Button>
           </div>
+          <p className="text-xs">
+            The link works only for your own children and expires after 15 minutes. Do not share the Telegram link with anyone.
+          </p>
         </CardContent>
       </Card>
     </div>
