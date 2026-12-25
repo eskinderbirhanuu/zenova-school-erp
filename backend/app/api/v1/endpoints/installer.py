@@ -306,7 +306,12 @@ def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = 
     sid = server_identity.generate_server_id()
     identity = ServerIdentity(
         server_id=sid,
-        fingerprint_sha256=data.fingerprint,
+        # Server-computed identity (G-2): the installer UI used to send
+        # "installer-<Date.now()>" as its fingerprint, so the DB stored a
+        # client-side timestamp placeholder instead of a hardware identity.
+        # The client value is kept in the schema for API compatibility but is
+        # never trusted here.
+        fingerprint_sha256=server_identity.generate_fingerprint(),
         server_role=ServerRole.SUPER_ADMIN,
         is_trusted=True,
     )
@@ -379,7 +384,9 @@ def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_d
     identity = ServerIdentity(
         server_id=sid,
         school_id=school.id,
-        fingerprint_sha256=data.fingerprint,
+        # G-2: server-computed identity, not the client placeholder (see the
+        # SUPER_ADMIN site above); matches the /data/server_id.json value.
+        fingerprint_sha256=server_identity.generate_fingerprint(),
         server_role=ServerRole.MAIN_SCHOOL,
         is_trusted=True,
     )
@@ -479,7 +486,8 @@ def installer_init_branch(data: InitializeBranchRequest, db: Session = Depends(g
         school_id=school.id,
         branch_id=branch.id,
         parent_server_id=parent.server_id if parent else None,
-        fingerprint_sha256=data.fingerprint,
+        # G-2: server-computed identity, not the client placeholder.
+        fingerprint_sha256=server_identity.generate_fingerprint(),
         server_role=ServerRole.BRANCH,
         vps_url=data.vps_url or None,
     )
