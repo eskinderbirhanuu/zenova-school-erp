@@ -226,18 +226,6 @@ def has_permission(user: User, permission: str) -> bool:
     return permission in user_perms
 
 
-def has_any_role(user: User, *role_names: str) -> bool:
-    """Check if user has any of the given roles."""
-    user_roles = set(user.get_role_names())
-    return bool(user_roles & set(role_names))
-
-
-def has_all_roles(user: User, *role_names: str) -> bool:
-    """Check if user has all of the given roles."""
-    user_roles = set(user.get_role_names())
-    return set(role_names).issubset(user_roles)
-
-
 def require_permission(*permissions: str):
     """Require the current user to have at least one of the given permissions.
 
@@ -251,15 +239,6 @@ def require_permission(*permissions: str):
             if has_permission(current_user, perm):
                 return current_user
         raise ForbiddenException(f"Missing one of: {', '.join(permissions)}")
-    return Depends(_check)
-
-
-def require_role(*role_names: str):
-    """Require the current user to have at least one of the given roles."""
-    def _check(current_user: User = Depends(get_current_user)):
-        if has_any_role(current_user, *role_names):
-            return current_user
-        raise ForbiddenException(f"Requires one of roles: {', '.join(role_names)}")
     return Depends(_check)
 
 

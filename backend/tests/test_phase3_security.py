@@ -18,6 +18,7 @@ from app.core.pagination import paginate
 def _make_user(is_superuser=False, school_id="school-1", permissions=frozenset()):
     user = MagicMock()
     user.is_superuser = is_superuser
+    user.is_view_only = False  # MagicMock would otherwise be truthy → view-only bypass
     user.school_id = school_id
     user.id = "user-1"
     return user
@@ -99,10 +100,13 @@ class TestReportCardAccess:
 
     def test_generate_blocked_for_parent(self):
         user = _make_user()
-        db = MagicMock()
-        with patch("app.api.v1.endpoints.report_cards.has_permission", return_value=False):
-            with pytest.raises(HTTPException) as exc:
-                generate_report_card(student_id="student-1", semester_id="sem-1", db=db, current_user=user)
+        # The 403 gate is now the unified require_permission dependency (debt round);
+        # verify its check raises ForbiddenException for a user without students.view.
+        from app.core.exceptions import ForbiddenException
+        from app.core.permissions import require_permission, Permission
+        check = require_permission(Permission.STUDENT_VIEW).dependency
+        with pytest.raises(ForbiddenException) as exc:
+            check(current_user=user)
         assert exc.value.status_code == 403
 
     def test_generate_allowed_for_staff(self):

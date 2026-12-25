@@ -34,6 +34,7 @@ from app.services.parent_payment_service import (
 from app.core.payment_gateway import PaymentGatewayFactory, ChapaPaymentGateway
 from app.services.receipt_service import generate_receipt_pdf
 from app.core.audit import log_audit
+from app.core.permissions import require_permission, Permission
 from app.config import settings
 
 router = APIRouter(tags=["parent-payments"])
@@ -320,12 +321,9 @@ def request_refund_endpoint(
 def approve_refund_endpoint(
     refund_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.FINANCE_ENTRY),
 ):
-    """Approve a refund request (Admin only)."""
-    from app.core.permissions import has_permission, Permission
-    if not has_permission(current_user, Permission.FINANCE_ENTRY):
-        raise HTTPException(status_code=403, detail="Finance permission required")
+    """Approve a refund request (requires FINANCE_ENTRY)."""
     try:
         refund = approve_refund(db, refund_id, current_user.id, current_user.school_id)
         return {
@@ -341,12 +339,9 @@ def approve_refund_endpoint(
 def process_refund_endpoint(
     refund_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.FINANCE_ENTRY),
 ):
-    """Process an approved refund (Finance only)."""
-    from app.core.permissions import has_permission, Permission
-    if not has_permission(current_user, Permission.FINANCE_ENTRY):
-        raise HTTPException(status_code=403, detail="Finance permission required")
+    """Process an approved refund (requires FINANCE_ENTRY)."""
     try:
         refund = process_refund(db, refund_id, current_user.id, current_user.school_id)
         return {

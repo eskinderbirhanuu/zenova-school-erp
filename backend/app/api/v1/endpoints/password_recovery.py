@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.api.v1.deps import get_current_user, get_client_ip, get_user_agent
-from app.core.permissions import Permission, has_permission
+from app.core.permissions import Permission, require_permission
 from app.models.user import User
 from app.schemas.password_recovery import (
     InitiateOfflineRecoveryRequest,
@@ -185,11 +185,9 @@ def generate_emergency_token(
     data: GenerateEmergencyTokenRequest,
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Generate an emergency recovery token (requires SUPER_ADMIN or SCHOOL_OWNER)."""
-    if not current_user.is_superuser and not has_permission(current_user, Permission.LICENSE_MANAGE):
-        raise HTTPException(status_code=403, detail="Only Super Admin can generate emergency tokens")
+    """Generate an emergency recovery token (requires LICENSE_MANAGE)."""
 
     token = prs.generate_emergency_token(data.target_user_id, ttl_seconds=data.ttl_seconds)
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=data.ttl_seconds)
@@ -229,10 +227,8 @@ def list_audit(
     limit: int = 50,
     offset: int = 0,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.AUDIT_VIEW),
 ):
-    """List password recovery audit log (requires audit or admin permission)."""
-    if not current_user.is_superuser and not has_permission(current_user, Permission.AUDIT_VIEW):
-        raise HTTPException(status_code=403, detail="Audit view permission required")
+    """List password recovery audit log (requires AUDIT_VIEW)."""
     result = prs.list_audit_log(db, target_user_id=target_user_id, action=action, limit=limit, offset=offset)
     return result

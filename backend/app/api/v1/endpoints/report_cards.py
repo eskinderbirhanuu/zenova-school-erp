@@ -11,7 +11,7 @@ from app.models.class_ import ClassGrade
 from app.models.academic_year import Semester
 from app.schemas.report_card import ReportCardResponse, ReportCardDetail
 from app.utils.grading import compute_grade, compute_subject_grades
-from app.core.permissions import has_permission, Permission
+from app.core.permissions import has_permission, require_permission, Permission
 from datetime import datetime
 import uuid
 
@@ -112,12 +112,11 @@ def generate_report_card(
     student_id: str,
     semester_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.STUDENT_VIEW),
 ):
     # Gap P1: report-card generation is a staff write action. Any authenticated
-    # user (PARENT/STUDENT etc.) must not be able to mint cards.
-    if not (current_user.is_superuser or has_permission(current_user, Permission.STUDENT_VIEW)):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed to generate report cards")
+    # user (PARENT/STUDENT etc.) must not be able to mint cards — enforced by the
+    # require_permission dependency above (unified gate pattern).
 
     student = db.query(Student).filter(
         Student.id == student_id,

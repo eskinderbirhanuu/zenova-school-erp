@@ -284,3 +284,36 @@ backend/auth untouched except one small read-only student self-service endpoint.
   5 endpoint tests in test_backup_endpoints.py — full create→verify→wipe→restore→health cycle).
 - Frontend: tsc clean; build green (232 pages); vitest 29/29.
 - `.gitignore`: `backend/app/data/` + `backend/data/` (backups never in git).
+
+## Phase 6 — Debt round (2026-12-25)
+
+### Scope re-survey (much was already clean)
+- **HTTPException-in-services**: **0 occurrences** — the services layer already raises domain
+  exceptions (`BadRequestException`, `NotFoundException`, `PaymentError`, ValueError/RuntimeError).
+- **Alembic-only migrations**: **43 revisions**, single base/head, no `create_all` in runtime
+  code (the only hit is the backup verifier's throwaway in-memory DB, which is correct usage).
+- **require_role**: defined but used **nowhere** — dead parallel auth API.
+
+### What changed
+1. **Unified authorization gates** — 5 inline `if not has_permission(...)` 403 blocks converted
+   to the canonical `require_permission(...)` dependency pattern (behavior-identical: the
+   superuser short-circuit inside `has_permission` makes `not is_superuser and not has_permission`
+   ≡ `require_permission`):
+   - `parent_payments.py` — refund approve + process (FINANCE_ENTRY)
+   - `password_recovery.py` — emergency token (LICENSE_MANAGE) + audit list (AUDIT_VIEW)
+   - `report_cards.py` — card generation (STUDENT_VIEW); the positive conditional branch stays
+2. **Dead helpers removed**: `require_role`, `has_any_role`, `has_all_roles` from
+   `app/core/permissions.py` (zero call sites in app/ and tests).
+3. **Debt-regression guards** (`tests/test_auth_patterns.py`, 5 tests):
+   - no inline `if not has_permission(` gates in endpoints (locked)
+   - dead role helpers stay removed (locked)
+   - services never import fastapi (locked)
+   - Alembic chain: exactly one base, one head, no dangling down_revisions (locked)
+   - no `create_all` outside the backup verifier (locked)
+4. **Test fix**: `test_phase3_security.py` fixture user now sets `is_view_only = False`
+   (MagicMock attribute was truthy → accidental view-only bypass in the test); the
+   blocked-for-parent test now exercises the unified `require_permission` check directly.
+
+### Verification
+- Backend: **646 passed / 2 pre-existing** (TestFingerprintBinding, env-dependent).
+- No frontend changes this phase.
