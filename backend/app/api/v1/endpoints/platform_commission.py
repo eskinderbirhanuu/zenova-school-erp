@@ -193,6 +193,102 @@ def monthly_revenue_report(
     }
 
 
+@router.get("/platform/fleet-health")
+def platform_fleet_health(
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.AUDIT_VIEW),
+):
+    """ZENOVA staff fleet monitor — real per-school telemetry only.
+
+    Online/last-seen/version come from received heartbeats; user counts and
+    24h security events from the platform DB. CPU/backup-per-school telemetry
+    is intentionally absent until the heartbeat schema carries it (never faked).
+    """
+    from datetime import timedelta, datetime, timezone
+    from sqlalchemy import or_
+    from app.models.heartbeat import SchoolHeartbeat
+    from app.models.audit_log import AuditLog
+    from app.models.license import License
+    from app.models.user import User as UserModel
+
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(hours=24)
+
+    schools = db.query(School).order_by(School.name).all()
+    latest_hb = {}
+    for hb in (
+        db.query(SchoolHeartbeat)
+        .filter(SchoolHeartbeat.received_at >= now - timedelta(days=30))
+        .order_by(SchoolHeartbeat.received_at.desc())
+        .all()
+    ):
+        if hb.school_code not in latest_hb:
+            latest_hb[hb.school_code] = hb
+
+    user_counts = dict(
+        db.query(UserModel.school_id, func.count(UserModel.id))
+        .filter(UserModel.school_id.isnot(None), UserModel.is_active == True)
+        .group_by(UserModel.school_id)
+        .all()
+    )
+
+    sec_counts = dict(
+        db.query(AuditLog.school_id, func.count(AuditLog.id))
+        .filter(
+            AuditLog.school_id.isnot(None),
+            AuditLog.created_at >= since,
+            or_(AuditLog.action.ilike("%FAILED%"), AuditLog.action.ilike("%SECURITY%")),
+        )
+        .group_by(AuditLog.school_id)
+        .all()
+    )
+
+    license_by_school = {}
+    for lic in db.query(License).order_by(License.valid_until.desc()).all():
+        if lic.school_id and lic.school_id not in license_by_school:
+            license_by_school[lic.school_id] = lic
+
+    rows = []
+    for s in schools:
+        hb = latest_hb.get(s.code)
+        offline_for = None
+        last_seen = None
+        version = None
+        online = False
+        if hb and hb.received_at:
+            received = hb.received_at if hb.received_at.tzinfo else hb.received_at.replace(tzinfo=timezone.utc)
+            offline_for = int((now - received).total_seconds() / 3600)
+            last_seen = hb.received_at.isoformat()
+            version = hb.version
+            online = offline_for <= 2
+        lic = license_by_school.get(s.id)
+        rows.append({
+            "id": s.id,
+            "name": s.name,
+            "code": s.code,
+            "is_active": s.is_active,
+            "online": online,
+            "last_seen": last_seen,
+            "offline_for_hours": offline_for,
+            "last_version": version,
+            "license_status": lic.status if lic else None,
+            "license_valid_until": lic.valid_until.isoformat() if lic and lic.valid_until else None,
+            "active_users": user_counts.get(s.id, 0),
+            "security_events_24h": sec_counts.get(s.id, 0),
+        })
+
+    return {
+        "generated_at": now.isoformat(),
+        "summary": {
+            "total_schools": len(rows),
+            "online": sum(1 for r in rows if r["online"]),
+            "offline_over_24h": sum(1 for r in rows if r["offline_for_hours"] is None or r["offline_for_hours"] > 24),
+            "security_events_24h": sum(r["security_events_24h"] for r in rows),
+        },
+        "schools": rows,
+    }
+
+
 @router.get("/platform/reports/schools")
 def school_revenue_report(
     db: Session = Depends(get_db),

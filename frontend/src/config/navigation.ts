@@ -1,15 +1,4 @@
-import {
-  LayoutDashboard, Users, Building2, GitBranch, Key, Shield,
-  FileText, ClipboardList, Settings, UserCog, GraduationCap,
-  UserCheck, DollarSign, Package, UserCircle, BookOpen, Coffee,
-  Upload, ArrowUp, ArrowRightLeft, QrCode, CreditCard,
-  Calendar, ClipboardCheck, FileSpreadsheet, Award,
-  MessageSquare, User, Receipt, Wallet, Notebook, Scale,
-  TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive,
-  Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
-  Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
-  Building, type LucideIcon,
-} from "lucide-react"
+import {LayoutDashboard, Users, Building2, GitBranch, Key, Shield, FileText, ClipboardList, Settings, UserCog, GraduationCap, UserCheck, DollarSign, Package, UserCircle, BookOpen, Coffee, Upload, ArrowUp, ArrowRightLeft, QrCode, CreditCard, Calendar, ClipboardCheck, FileSpreadsheet, Award, MessageSquare, User, Receipt, Wallet, Notebook, Scale, TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor, Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio, Building, type LucideIcon, Radar} from "lucide-react"
 
 import { ROLE_DASHBOARD, ROLE_PREFIXES } from "@/config/roles"
 export { ROLE_DASHBOARD, ROLE_PREFIXES }
@@ -27,28 +16,34 @@ export interface NavSection {
 
 export const SUPER_ADMIN_NAV: NavSection[] = [
   { section: "Main", items: [{ href: "/super-admin/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
-  { section: "Schools", items: [
+  { section: "Operations", items: [
     { href: "/super-admin/schools", label: "All Schools", icon: Building2 },
     { href: "/super-admin/schools/new", label: "New School", icon: Plus },
+    { href: "/super-admin/fleet", label: "Fleet Health", icon: Radar },
   ]},
   { section: "Licensing", items: [
     { href: "/super-admin/licenses", label: "License Keys", icon: Key },
     { href: "/super-admin/licenses/new", label: "Generate License", icon: Plus },
     { href: "/super-admin/device-changes", label: "Device Changes", icon: Monitor },
   ]},
+  { section: "Production", items: [
+    { href: "/super-admin/card-print", label: "Card Printing", icon: Printer },
+  ]},
+  { section: "Finance", items: [
+    { href: "/super-admin/revenue", label: "Financial Control", icon: DollarSign },
+  ]},
   { section: "Users", items: [
     { href: "/super-admin/admins", label: "School Admins", icon: Shield },
     { href: "/super-admin/users", label: "Internal Staff", icon: Users },
   ]},
-  { section: "Monitoring", items: [
-    { href: "/super-admin/monitoring", label: "System Health", icon: Activity },
-    { href: "/super-admin/revenue", label: "Financial Control", icon: DollarSign },
+  { section: "Engagement", items: [
     { href: "/super-admin/support", label: "Support Center", icon: MessageSquare },
+  ]},
+  { section: "Developer Tools", items: [
+    { href: "/super-admin/monitoring", label: "System Health", icon: Activity },
+    { href: "/super-admin/backups", label: "Backup Manager", icon: HardDrive },
     { href: "/super-admin/reports", label: "Reports", icon: FileText },
     { href: "/super-admin/audit", label: "Audit Center", icon: ClipboardList },
-  ]},
-  { section: "Production", items: [
-    { href: "/super-admin/card-print", label: "Card Printing", icon: Printer },
   ]},
   { section: "System", items: [
     { href: "/super-admin/settings", label: "Settings", icon: Settings },

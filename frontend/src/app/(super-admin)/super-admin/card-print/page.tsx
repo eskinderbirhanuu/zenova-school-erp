@@ -28,6 +28,41 @@ function statusVariant(s: string): "warning" | "success" | "destructive" | "neut
   return "neutral"
 }
 
+const CARD_TYPE_DESIGNS = [
+  {
+    key: "student",
+    label: "Student Card",
+    tagline: "Blue scholar tier — library, cafeteria, attendance",
+    badge: "info" as const,
+    cardClass: "bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-900",
+    chipClass: "bg-white/20 text-white",
+  },
+  {
+    key: "parent",
+    label: "Parent Card",
+    tagline: "Emerald guardian tier — pickup authorization & wallet",
+    badge: "success" as const,
+    cardClass: "bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-900",
+    chipClass: "bg-white/20 text-white",
+  },
+  {
+    key: "staff",
+    label: "Teacher / Staff Card",
+    tagline: "Premium amber tier — staff rooms & privileged access",
+    badge: "warning" as const,
+    cardClass: "bg-gradient-to-br from-amber-500 via-orange-600 to-rose-900",
+    chipClass: "bg-black/20 text-white",
+  },
+  {
+    key: "employee",
+    label: "ZENOVA Employee Card",
+    tagline: "Violet corporate tier — ZENOVA staff & corporate sites",
+    badge: "purple" as const,
+    cardClass: "bg-gradient-to-br from-violet-600 via-purple-700 to-slate-900",
+    chipClass: "bg-white/20 text-white",
+  },
+]
+
 export default function SuperAdminCardPrint() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const { data: rawRequests, isLoading } = useNfcPrintRequests(statusFilter)
@@ -96,6 +131,34 @@ export default function SuperAdminCardPrint() {
           </Button>
         ))}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Card Designs by Audience</CardTitle>
+          <CardDescription>
+            Every printed card follows its tier design — schools may override colors per school via card design settings; PDFs are produced here only.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {CARD_TYPE_DESIGNS.map((d) => (
+              <div key={d.key} className={`relative overflow-hidden rounded-xl p-4 text-white shadow-md ${d.cardClass}`}>
+                <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/10" aria-hidden="true" />
+                <div className="flex items-center justify-between">
+                  <TokenBadge variant={d.badge}>{d.key}</TokenBadge>
+                  <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest ${d.chipClass}`}>ZENOVA</span>
+                </div>
+                <p className="mt-5 font-semibold">{d.label}</p>
+                <p className="mt-1 text-[11px] leading-snug opacity-80">{d.tagline}</p>
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="font-mono text-xs tracking-[0.25em] opacity-85">•••• 8207</span>
+                  <QrCode className="h-4 w-4 opacity-85" aria-hidden="true" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

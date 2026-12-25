@@ -11,6 +11,7 @@ from app.schemas.nfc_v2 import (
 )
 from app.services import nfc_v2_service
 from app.api.v1.deps import get_current_user, require_licensed_feature, rate_limit as _rate_limit
+from app.core.auth_deps import require_control_center_staff
 from app.core.permissions import require_permission, Permission
 from app.models.user import User
 
@@ -249,7 +250,7 @@ def download_card_pdf(
     card_type: str,
     reference_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_control_center_staff()),
 ):
     from app.services.card_pdf_service import generate_card_pdf
     pdf_bytes = generate_card_pdf(db, card_type, reference_id, current_user.school_id)
