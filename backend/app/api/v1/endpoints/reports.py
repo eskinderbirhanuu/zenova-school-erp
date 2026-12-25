@@ -79,7 +79,7 @@ REPORT_DEFINITIONS = {
 def _global_usage_report(db: Session, school_id: str | None) -> dict:
     return {
         "total_users": db.query(User).count(),
-        "total_schools": db.query(func.distinct(User.school_id)).scalar() or 0,
+        "total_schools": db.query(func.count(func.distinct(User.school_id))).scalar() or 0,
         "total_students": db.query(Student).count(),
     }
 

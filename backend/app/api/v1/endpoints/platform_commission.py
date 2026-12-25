@@ -168,7 +168,7 @@ def monthly_revenue_report(
     current_user: User = Depends(get_current_user),
 ):
     """Monthly platform revenue report."""
-    from datetime import datetime
+    from datetime import datetime, timezone
     now = datetime.now(timezone.utc)
     m = month or now.month
     y = year or now.year
@@ -199,7 +199,7 @@ def school_revenue_report(
     current_user: User = Depends(get_current_user),
 ):
     """Per-school revenue breakdown."""
-    from datetime import datetime
+    from datetime import datetime, timezone
     now = datetime.now(timezone.utc)
 
     schools = db.query(School).filter(School.is_active == True).all()

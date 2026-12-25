@@ -12,7 +12,8 @@ export default function SuperAdminAudit() {
   const [search, setSearch] = useState("")
   const { data, isLoading } = useAuditLogs({ search: search || undefined, limit: 200 })
 
-  const logs = ((data as any)?.logs || []) as any[]
+  // useAuditLogs unwraps the paginated envelope — data may be the raw array or {logs}.
+  const logs = (Array.isArray(data) ? data : (data as any)?.logs || []) as any[]
   const todayCount = logs.filter((l) => {
     if (!l.created_at) return false
     return new Date(l.created_at).toDateString() === new Date().toDateString()
