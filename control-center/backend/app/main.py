@@ -17,11 +17,18 @@ async def lifespan(app: FastAPI):
     yield
     logger.info("Shutting down ZENOVA Control Center")
 
+# SECURITY (A-15): same rule as the school backend. Docs and the raw schema are served
+# only when ENVIRONMENT is set explicitly to a development value. Unset means off.
+_DOCS_ENABLED = settings.docs_enabled
+
 app = FastAPI(
     title="ZENOVA Control Center",
     version="1.0.0",
     description="Private admin panel for managing ZENOVA School ERP customers",
     lifespan=lifespan,
+    docs_url="/docs" if _DOCS_ENABLED else None,
+    redoc_url="/redoc" if _DOCS_ENABLED else None,
+    openapi_url="/openapi.json" if _DOCS_ENABLED else None,
 )
 
 app.add_middleware(

@@ -24,7 +24,8 @@ services:
     environment:
       DATABASE_URL: "postgresql://zenova_cc:${CC_DB_PASSWORD:-zenova_cc}@db:5432/zenova_control"
       SECRET_KEY: "${CC_SECRET_KEY:?Set CC_SECRET_KEY}"
-      ENVIRONMENT: "${ENVIRONMENT:-development}"
+      # SECURITY (A-15): unset means production. Set ENVIRONMENT=development in .env for local work.
+      ENVIRONMENT: "${ENVIRONMENT:-production}"
       SUPER_ADMIN_EMAIL: "${CC_ADMIN_EMAIL:-admin@zenova.app}"
       SUPER_ADMIN_PASSWORD: "${CC_ADMIN_PASSWORD:?Set CC_ADMIN_PASSWORD}"
     depends_on:

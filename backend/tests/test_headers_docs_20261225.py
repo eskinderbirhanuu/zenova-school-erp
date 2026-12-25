@@ -53,7 +53,8 @@ class TestDocsDefault:
         env = {k: v for k, v in os.environ.items() if k != "ENVIRONMENT"}
         if env_value is not None:
             env["ENVIRONMENT"] = env_value
-        code = "from app.main import app; print('DOCS=' + str(app.docs_url))"
+        code = ("from app.main import app; print('DOCS=' + str(app.docs_url));"
+                " print('OPENAPI=' + str(app.openapi_url))")
         out = subprocess.run(
             [sys.executable, "-c", code], cwd=BACKEND, env=env,
             capture_output=True, text=True, timeout=120,
@@ -61,3 +62,6 @@ class TestDocsDefault:
         assert out.returncode == 0, out.stderr[-800:]
         docs_url = [l for l in out.stdout.splitlines() if l.startswith("DOCS=")][-1]
         assert (docs_url == "DOCS=/docs") is expect_docs, docs_url
+        # A-15 follow-up: the raw schema must follow the same rule as the docs UI.
+        openapi_url = [l for l in out.stdout.splitlines() if l.startswith("OPENAPI=")][-1]
+        assert (openapi_url == "OPENAPI=/openapi.json") is expect_docs, openapi_url

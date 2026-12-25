@@ -33,6 +33,8 @@ app = FastAPI(
     version="1.0.0",
     docs_url="/docs" if _DOCS_ENABLED else None,
     redoc_url="/redoc" if _DOCS_ENABLED else None,
+    # SECURITY (A-15): hiding /docs alone still left the full schema at /openapi.json.
+    openapi_url="/openapi.json" if _DOCS_ENABLED else None,
 )
 
 ALLOWED_ORIGINS = [
