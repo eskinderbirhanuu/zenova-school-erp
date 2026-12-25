@@ -483,9 +483,13 @@ def apply_recovery_password(
     if not valid:
         raise ValueError(msg)
 
+    # SECURITY (F-01): only an APPROVED request with a recorded approver may set a password.
+    # 'pending' requests are created by the unauthenticated initiate endpoint, which returns the
+    # request id to the caller; accepting them let anyone take over any account.
     req = db.query(PasswordResetRequest).filter(
         PasswordResetRequest.id == request_id,
-        PasswordResetRequest.status.in_(["approved", "pending"]),
+        PasswordResetRequest.status == "approved",
+        PasswordResetRequest.approved_by.isnot(None),
         PasswordResetRequest.deleted_at.is_(None),
     ).first()
     if not req:
