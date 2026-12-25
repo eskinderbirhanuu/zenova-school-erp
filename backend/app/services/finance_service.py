@@ -353,7 +353,9 @@ def _next_payment_number(db: Session, school_id: str) -> str:
     return _next_sequence_number(db, "PAY", school_id)
 
 
-def record_payment(db: Session, school_id: str, data, user_id: str):
+def record_payment(db: Session, school_id: str, data, user_id: str, defer_commit: bool = False):
+    """Record one payment. With defer_commit=True the caller owns the transaction
+    (bulk import): rows are flushed, not committed, and no sync entry is queued."""
     _check_period(db, data.payment_date, school_id)
     if Decimal(str(data.amount)) <= 0:
         raise BadRequestException("Payment amount must be greater than zero")
@@ -396,6 +398,8 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
     payment.journal_entry_id = je.id
     log_audit(db, user_id, "PAYMENT_RECEIVED", "payment", payment.id,
               f"Payment {payment.payment_number}: {data.amount} via {data.payment_method}", school_id=school_id)
+    if defer_commit:
+        return payment
     db.commit()
     db.refresh(payment)
     enqueue_sync(db, "payments", payment.id, "CREATE",
@@ -921,3 +925,53 @@ def plan_excel_payment_rows(rows: list[dict], school_id: str):
         ))
     return planned
 
+
+def import_excel_payments(db: Session, school_id: str, rows: list[dict], user_id: str) -> dict:
+    """Atomic bulk import of a payment sheet (F-03 gaps a, b, c).
+
+    (a) One transaction for the whole file: any failure rolls back every row,
+        so a 400 never leaves earlier rows committed.
+    (b) A row whose idempotency key already exists is skipped and reported as
+        skipped_duplicates. It is not counted as imported.
+    (c) invoice_id must belong to this school. If the row also names a student,
+        the invoice must belong to that student too. If the row has no student,
+        it takes the invoice's student.
+    """
+    planned = plan_excel_payment_rows(rows, school_id)
+    imported = 0
+    skipped = 0
+    try:
+        for row_no, pc in enumerate(planned, start=2):  # same order as plan_excel_payment_rows
+            already = db.query(Payment.id).filter(
+                Payment.school_id == school_id,
+                Payment.idempotency_key == pc.idempotency_key,
+            ).first()
+            if already:
+                skipped += 1
+                continue
+            if pc.student_id and not db.query(Student.id).filter(
+                Student.id == pc.student_id, Student.school_id == school_id,
+            ).first():
+                raise BadRequestException(f"Row {row_no}: student not found in this school")
+            if pc.invoice_id:
+                inv = db.query(Invoice.student_id).filter(
+                    Invoice.id == pc.invoice_id, Invoice.school_id == school_id,
+                ).first()
+                if not inv:
+                    raise BadRequestException(f"Row {row_no}: invoice not found in this school")
+                inv_student = inv[0]
+                if pc.student_id and inv_student and inv_student != pc.student_id:
+                    raise BadRequestException(f"Row {row_no}: invoice belongs to a different student")
+                if not pc.student_id and inv_student:
+                    pc = pc.model_copy(update={"student_id": inv_student})
+            payment = record_payment(db, school_id, pc, user_id, defer_commit=True)
+            enqueue_sync(db, "payments", payment.id, "CREATE",
+                         {"payment_number": payment.payment_number, "amount": str(payment.amount),
+                          "method": payment.payment_method, "school_id": school_id},
+                         school_id, commit=False)
+            imported += 1
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return {"imported": imported, "skipped_duplicates": skipped}

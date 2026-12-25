@@ -434,21 +434,15 @@ def import_payments_excel(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    # SECURITY (F-03): validate the whole sheet first, then route each row through
-    # record_payment so period lock, idempotency, invoice balance, school scoping
-    # and the journal entry all apply. Re-uploading the same file is a no-op.
+    # SECURITY (F-03): validate every row, then write the whole file in ONE transaction.
+    # Each row still goes through record_payment (period lock, invoice balance, school
+    # scope, journal entry). Re-uploading is a no-op for rows already recorded.
     data = parse_excel(file)
-    planned = finance_service.plan_excel_payment_rows(data, current_user.school_id)
-    created = []
-    for pc in planned:
-        if pc.student_id:
-            from app.models.student import Student
-            if not db.query(Student.id).filter(
-                Student.id == pc.student_id, Student.school_id == current_user.school_id,
-            ).first():
-                raise HTTPException(status_code=400, detail=f"Student {pc.student_id} not found in this school")
-        created.append(finance_service.record_payment(db, current_user.school_id, pc, current_user.id))
-    return {"message": f"{len(created)} payments imported", "count": len(created)}
+    result = finance_service.import_excel_payments(db, current_user.school_id, data, current_user.id)
+    msg = f"{result['imported']} payments imported"
+    if result["skipped_duplicates"]:
+        msg += f", {result['skipped_duplicates']} already recorded (skipped)"
+    return {"message": msg, "count": result["imported"], **result}
 
 
 @router.get("/payments/export-excel", dependencies=VIEW_FINANCE)
