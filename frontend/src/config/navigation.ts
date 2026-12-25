@@ -94,6 +94,7 @@ export const DIRECTOR_NAV: NavSection[] = [
     { href: "/director/registrars/new", label: "New Registrar", icon: UserCheck },
   ]},
   { section: "Oversight", items: [
+    { href: "/director/messages", label: "Communication", icon: MessageSquare },
     { href: "/director/finance", label: "Finance", icon: DollarSign },
     { href: "/director/inventory", label: "Inventory", icon: Package },
     { href: "/director/hr", label: "HR", icon: UserCircle },

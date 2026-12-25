@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { useNfcPrintRequests, useNfcProcessPrintRequest, useSchoolList } from "@/hooks/queries"
 import { nfcV2Service } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
-import { Printer, Clock, CheckCircle2, XCircle, Download, QrCode } from "lucide-react"
+import { Printer, Clock, CheckCircle2, XCircle, Download, QrCode, PrinterCheck } from "lucide-react"
 import { timeAgo } from "@/lib/time-ago"
 
 const CARD_TYPES = ["student", "staff", "parent", "employee"] as const
@@ -89,6 +89,15 @@ export default function SuperAdminCardPrint() {
           ? "The card PDF is now ready to download and print."
           : "The print request was rejected.",
       })
+    } catch (err: any) {
+      toast({ title: "Error", description: err.response?.data?.detail || err.message, variant: "destructive" })
+    }
+  }
+
+  const processLifecycle = async (requestId: string, action: "print") => {
+    try {
+      await processMutation.mutateAsync({ requestId, action })
+      toast({ title: "Marked as printed", description: "The request moved to the printed archive." })
     } catch (err: any) {
       toast({ title: "Error", description: err.response?.data?.detail || err.message, variant: "destructive" })
     }
@@ -223,6 +232,17 @@ export default function SuperAdminCardPrint() {
                             <Button size="sm" variant="outline" onClick={() => downloadPdf(r.card_type, r.reference_id)}>
                               <Download className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Card PDF
                             </Button>
+                            {r.status === "approved" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                title="Mark as physically printed"
+                                onClick={() => processLifecycle(r.id, "print")}
+                                disabled={processMutation.isPending}
+                              >
+                                <PrinterCheck className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Mark printed
+                              </Button>
+                            )}
                             <Button size="sm" variant="ghost" title="Card QR preview" onClick={() => window.open(`/api/v1/nfc/card-qr/${encodeURIComponent(r.reference_id)}`, "_blank")}>
                               <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
