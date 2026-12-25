@@ -17,5 +17,10 @@ ENV HOSTNAME=0.0.0.0
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
+# SECURITY (F-09): run as a non-root user. The app code stays root-owned (read-only to it);
+# only the Next.js cache directory is writable.
+RUN addgroup -S zenova && adduser -S -G zenova zenova \
+    && mkdir -p /app/.next/cache && chown zenova:zenova /app/.next /app/.next/cache
+USER zenova
 EXPOSE 3001
 CMD ["node", "server.js"]
