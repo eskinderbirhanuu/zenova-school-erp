@@ -85,13 +85,13 @@ export default function QRPage() {
               <CardTitle>QR Codes ({qrCodes.length})</CardTitle>
               {summary && (
                 <p className="text-sm text-muted-foreground">
-                  <span className="text-green-700 font-medium">{summary.generated} generated</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">{summary.generated} generated</span>
                   {" · "}
-                  <span className="text-blue-700 font-medium">{summary.reused} reused</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-medium">{summary.reused} reused</span>
                   {summary.failed > 0 && (
                     <>
                       {" · "}
-                      <span className="text-red-700 font-medium">{summary.failed} failed</span>
+                      <span className="text-red-600 dark:text-red-400 font-medium">{summary.failed} failed</span>
                     </>
                   )}
                 </p>

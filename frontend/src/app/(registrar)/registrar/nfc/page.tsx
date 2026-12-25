@@ -103,9 +103,9 @@ export default function NFCPage() {
             {validationResult && (
               <div className={`flex items-center gap-2 rounded-lg border p-3 text-sm ${validationResult.valid !== false ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}>
                 {validationResult.valid !== false ? (
-                  <><CheckCircle className="h-4 w-4 text-green-600" /><span>Valid — assigned to {validationResult.student_name || validationResult.student_id}</span></>
+                  <><CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /><span>Valid — assigned to {validationResult.student_name || validationResult.student_id}</span></>
                 ) : (
-                  <><XCircle className="h-4 w-4 text-red-600" /><span>{validationResult.error || "Invalid card"}</span></>
+                  <><XCircle className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" /><span>{validationResult.error || "Invalid card"}</span></>
                 )}
               </div>
             )}
