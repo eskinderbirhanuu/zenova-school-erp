@@ -94,7 +94,7 @@ Models: `Announcement`, `Event`, `Message`, `NotificationPreference`
 ### Integration Status
 - Email: toggle exists, no backend wiring
 - SMS: toggle exists, no backend wiring
-- Telegram: not wired
+- Telegram: wired for parent alerts (one-click deep link, no passwords). Live delivery not yet verified; SMS deferred 1–2 months.
 - WebSocket notifications: not implemented (30s polling used)
 
 ## Analytics & Reports

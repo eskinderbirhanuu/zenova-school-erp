@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased] - 2026-12-25
+
+### Telegram parent notifications (interim channel while SMS is deferred)
+- **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).
+- **One-click deep-link linking**: parent presses Connect Telegram, Telegram Start sends a one-time 15-minute token, webhook links the chat. No passwords in chat; `/link <id> <password>` removed.
+- **Webhook auth (awaiting owner approval)**: `X-Telegram-Bot-Api-Secret-Token` (HMAC-derived), replacing the unused signature header. Webhook path added to CSRF exemptions.
+- **Admin gate (awaiting owner approval)**: connect and disconnect require `SETTINGS_MANAGE`.
+- Tests: `test_telegram_deep_link.py` (16), `test_telegram_absence_delivery.py` (4).
+
+### Limits
+- Real Telegram delivery and `setWebhook` not verified live (sandbox cannot reach `api.telegram.org`).
+- Bot token stored in plain text (encryption is the next step). SMS still a log-only stub.
+
 ## [1.0.0-backup-encryption-and-status] - 2026-12-12
 
 ### Backups are now encrypted by default, and the key makes itself
@@ -351,6 +364,7 @@ This round built `zenova/backend:latest` and `zenova/frontend:latest` from the c
 - **New guard**: `scripts/audit-fe-api-wiring.py` diffs every frontend API call site (257) against the real 422-route table; `backend/tests/test_frontend_api_wiring.py` fails CI on any drift and self-tests that it can detect a bogus path.
 - **Tests**: `backend/tests/test_payment_session_status.py` (7) + `test_frontend_api_wiring.py` (2) + `frontend/src/test/PaymentResult.test.tsx` (12). Full suites: **633 backend**, **132 frontend**. Verified live in a browser against the dev stack (all four outcomes incl. the two mismatch cases) plus real HTTP checks of the endpoint.
 - **New seed**: `scripts/seed-payment-sessions.py` (idempotent) creates the pending / paid / failed sessions for the E2E parent so the result pages are demoable and testable.
+e4e122 (docs+copy: correct Telegram status; admin failure copy)
 
 ## [1.0.0-two-ip] - 2026-08-24
 

@@ -1,6 +1,6 @@
 # Telegram Notifications — how it works, setup, and status
 
-Status date: 2026-12-25. Telegram is the parent-notification channel for now. SMS is planned for a later release and is not implemented (`_send_sms` only logs).
+Status date: 2026-12-25. Telegram is the parent-notification channel for now. SMS is deferred by about 1–2 months and is not implemented (`_send_sms` only logs).
 
 Design details and the threat model are in `docs/TELEGRAM_DEEP_LINK_LINKING.md`.
 
@@ -44,6 +44,8 @@ A Telegram outage or a failed reply is logged and never stops attendance or fail
 
 ## 5. Security controls
 
+The CSRF exemption, the secret-token header, the `SETTINGS_MANAGE` gate, and the removed `/link` path are **pending the owner's approval**; they can be reverted in a new commit.
+
 | Control | Implementation |
 |---|---|
 | Webhook authenticity | `setWebhook(secret_token=S)`. Telegram echoes `S` in `X-Telegram-Bot-Api-Secret-Token`. Verified with `hmac.compare_digest`. `S = HMAC-SHA256(SECRET_KEY, "tg-webhook:<school_id>:<bot_token>")`, so nothing extra is stored. |
@@ -66,8 +68,9 @@ A Telegram outage or a failed reply is logged and never stops attendance or fail
 
 ## 7. Verification
 
-- Unit tests: `backend/tests/test_telegram_deep_link.py` (14) and `test_telegram_absence_delivery.py` (4). Telegram HTTP calls are mocked, and Redis is fakeredis.
-- Full backend suite: 697 passed. Two pre-existing fingerprint tests fail on this sandbox, unrelated to this work.
+- Unit tests: `backend/tests/test_telegram_deep_link.py` (16) and `test_telegram_absence_delivery.py` (4). Telegram HTTP calls are mocked, and Redis is fakeredis.
+- Full backend suite at `de1a255`: 699 passed, 2 failed. Both failures are pre-existing fingerprint tests in `test_license.py`, unrelated to this work. After the card-PDF grade fix (`72b3f7e`): 701 passed, same 2 failures.
+- Failed Telegram sends are written to the server log (`logger.warning`). They are not shown to the school administrator in the UI.
 - Frontend: `./node_modules/.bin/tsc --noEmit` exits 0.
 - Live HTTP check on a copy of the demo DB (main `demo.db` untouched), with a bot row added:
   - webhook without header → 401; wrong header → 401; correct header → 200
@@ -82,4 +85,4 @@ A Telegram outage or a failed reply is logged and never stops attendance or fail
 - **Passwords and tokens at rest:** `school_telegram_bots.bot_token` is stored in plain text. Encrypting it is the next hardening step.
 - **Parent UI in Amharic:** the Telegram pages are in English, like the rest of the app.
 - **Admin stats card** (linked parents / Telegram-enabled): needs an admin-gated read endpoint. Not built yet.
-- **SMS:** `backend/app/core/notifications.py::_send_sms` is still a log-only stub, and the SMS toggles do nothing. The UI says "coming soon".
+- **SMS:** `backend/app/core/notifications.py::_send_sms` is still a log-only stub, and the SMS toggles do nothing. SMS is deferred 1–2 months; the UI says it does not send yet.
