@@ -2,13 +2,13 @@
 
 import { KPICard } from "@/components/ui/kpi-card"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { PageHeader } from "@/components/ui/page-header"
 import { formatCurrency } from "@/lib/currency"
-import { useState } from "react"
-import { usePlatformAdminDashboard } from "@/hooks/queries"
+import { usePlatformAdminDashboard, useAuditLogs } from "@/hooks/queries"
 import {
-  Building2, Users, Key, Activity, Cloud, DollarSign,
-  Plus, Cpu, Zap, HardDrive, ArrowUp
+  Building2, Users, Key, Activity, DollarSign,
+  Plus, Zap, Clock, CheckCircle2
 } from "lucide-react"
 import Link from "next/link"
 
@@ -18,86 +18,54 @@ import BarChartCard from "@/components/dashboard/bar-chart-card"
 import AreaChartCard from "@/components/dashboard/area-chart-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
 import MetricBadgesRow from "@/components/dashboard/metric-badges-row"
-import HealthRadarCard from "@/components/dashboard/health-radar-card"
 import AlertCenterCard from "@/components/dashboard/alert-center-card"
 import ActivityTableCard from "@/components/dashboard/activity-table-card"
-
-const monthlySchools = [
-  { month: "Jan", schools: 4 },
-  { month: "Feb", schools: 7 },
-  { month: "Mar", schools: 5 },
-  { month: "Apr", schools: 12 },
-  { month: "May", schools: 9 },
-  { month: "Jun", schools: 15 },
-  { month: "Jul", schools: 11 },
-  { month: "Aug", schools: 8 },
-  { month: "Sep", schools: 14 },
-  { month: "Oct", schools: 18 },
-  { month: "Nov", schools: 6 },
-  { month: "Dec", schools: 10 },
-]
-
-const revenueTrendMock = [
-  { month: "Jan", revenue: 12000 },
-  { month: "Feb", revenue: 18000 },
-  { month: "Mar", revenue: 15000 },
-  { month: "Apr", revenue: 22000 },
-  { month: "May", revenue: 19000 },
-  { month: "Jun", revenue: 28000 },
-  { month: "Jul", revenue: 24000 },
-  { month: "Aug", revenue: 21000 },
-  { month: "Sep", revenue: 30000 },
-  { month: "Oct", revenue: 35000 },
-  { month: "Nov", revenue: 26000 },
-  { month: "Dec", revenue: 42000 },
-]
-
-const systemServices = [
-  { service: "API Server", status: "operational" as const, latency: "45ms" },
-  { service: "Database", status: "operational" as const, latency: "12ms" },
-  { service: "Email Service", status: "degraded" as const, latency: "890ms" },
-  { service: "Storage", status: "operational" as const, latency: "23ms" },
-  { service: "Auth Service", status: "operational" as const, latency: "67ms" },
-  { service: "Backup", status: "operational" as const, latency: "—" },
-]
-
-const serviceAlerts = [
-  { message: "3 schools approaching license renewal", severity: "warning" as const, time: "2h ago" },
-  { message: "Database backup completed", severity: "success" as const, time: "4h ago" },
-  { message: "Email queue backing up — 1,200 pending", severity: "destructive" as const, time: "30m ago" },
-  { message: "New school registration pending approval", severity: "info" as const, time: "1h ago" },
-]
-
-const metricBadges = [
-  { label: "Active Users Today", value: "1,847", icon: Cpu },
-  { label: "API Calls Today", value: "284K", icon: Zap },
-  { label: "Storage Used", value: "2.4 GB", icon: HardDrive },
-  { label: "Uptime", value: "99.98%", icon: ArrowUp, color: "bg-emerald-500/10" },
-]
-
-const activityColumns = [
-  { key: "action", label: "Action" },
-  { key: "table_name", label: "Table" },
-  { key: "created_at", label: "Time" },
-  { key: "user_id", label: "User" },
-]
 
 const formatNumber = (n: number) =>
   new Intl.NumberFormat("en-US").format(n)
 
 export default function SuperAdminDashboard() {
   const { data: dashboard, isLoading } = usePlatformAdminDashboard()
-  const [activity] = useState<any[]>([])
+  const { data: rawLogs } = useAuditLogs({ limit: 8 })
+  const d = (dashboard || {}) as Record<string, any>
+  const totals = (d.totals || {}) as Record<string, number>
+
+  const schoolsGrowth = ((d.schools_growth || []) as any[])
+  const revenueTrend = ((d.revenue_trend || []) as any[])
+  const revenueSpark = revenueTrend.map((r) => r.revenue)
+  const schoolsSpark = schoolsGrowth.map((r) => r.schools)
+
+  // Real heartbeat staleness alerts — no synthetic alerts.
+  const alerts = ((d.heartbeat_alerts || []) as any[]).map((a) => ({
+    message: a.message as string,
+    severity: (a.severity === "critical" ? "destructive" : "warning") as "destructive" | "warning",
+    time: "heartbeat",
+  }))
+
+  const feeTotal = Number(d.total_revenue ?? 0) || 0
+  const feeRows = [
+    { label: "Paid", amount: Number(d.paid_fees ?? 0), icon: CheckCircle2, tone: "text-green-600 dark:text-green-400" },
+    { label: "Invoiced", amount: Number(d.invoiced_fees ?? 0), icon: Clock, tone: "text-blue-600 dark:text-blue-400" },
+    { label: "Pending", amount: Number(d.pending_fees ?? 0), icon: Zap, tone: "text-amber-600 dark:text-amber-400" },
+  ]
+
+  // Real platform audit trail (audit-logs endpoint; superuser sees all logs).
+  const activity = (((rawLogs as any)?.logs) || (rawLogs as any) || []) as any[]
+  const activityRows = activity.map((l: any) => ({
+    id: l.id,
+    action: l.action,
+    table_name: l.resource,
+    created_at: l.created_at,
+    user_id: l.user,
+  }))
 
   const stats = {
-    schools: (dashboard as any)?.school_rankings?.length ? formatNumber((dashboard as any).school_rankings.length) : "—",
-    licenses: "—",
-    revenue: (dashboard as any)?.total_revenue ? formatCurrency((dashboard as any).total_revenue) : "—",
-    uptime: "—",
-    activeUsers: "—",
-    alerts: "—",
-    apiLatency: "—",
-    dbSize: "—",
+    schools: totals.schools_total != null ? formatNumber(totals.schools_total) : "—",
+    schoolsActive: totals.schools_active != null ? formatNumber(totals.schools_active) : "—",
+    licenses: totals.licenses_total != null ? formatNumber(totals.licenses_total) : "—",
+    licensesActive: totals.licenses_active != null ? formatNumber(totals.licenses_active) : "—",
+    revenue: d.total_revenue != null ? formatCurrency(d.total_revenue) : "—",
+    users: totals.users_total != null ? formatNumber(totals.users_total) : "—",
   }
 
   return (
@@ -124,20 +92,25 @@ export default function SuperAdminDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <StaggerItem><KPICard title="Total Schools" value={stats.schools} icon={Building2} trend={{ value: "+6 this month", positive: true }} sparklineData={[4, 7, 5, 12, 9, 15, 11, 8, 14, 18, 6, 10]} /></StaggerItem>
-            <StaggerItem><KPICard title="Active Schools" value={42} icon={Activity} trend={{ value: "+2.4%", positive: true }} sparklineData={[30, 32, 33, 35, 36, 38, 39, 40, 41, 42]} /></StaggerItem>
-            <StaggerItem><KPICard title="Total Licenses" value={stats.licenses} icon={Key} trend={{ value: "+12", positive: true }} sparklineData={[50, 55, 60, 64, 68, 72, 78, 82, 86, 90]} /></StaggerItem>
-            <StaggerItem><KPICard title="Total Users" value={stats.activeUsers} icon={Users} trend={{ value: "+342", positive: true }} sparklineData={[800, 920, 1050, 1100, 1200, 1340, 1420, 1500, 1620, 1780]} /></StaggerItem>
-            <StaggerItem><KPICard title="System Health" value={stats.uptime} icon={Cloud} trend={{ value: "+0.2%", positive: true }} sparklineData={[99.1, 99.3, 99.2, 99.5, 99.4, 99.6, 99.7, 99.8, 99.8, 99.9]} /></StaggerItem>
-            <StaggerItem><KPICard title="Revenue MTD" value={stats.revenue} icon={DollarSign} trend={{ value: "+18%", positive: true }} accentColor="bg-emerald-500" sparklineData={[12, 18, 15, 22, 19, 28, 24, 21, 30, 35, 26, 42]} /></StaggerItem>
+            <StaggerItem><KPICard title="Total Schools" value={stats.schools} icon={Building2} sparklineData={schoolsSpark.length ? schoolsSpark : undefined} /></StaggerItem>
+            <StaggerItem><KPICard title="Active Schools" value={stats.schoolsActive} icon={Activity} /></StaggerItem>
+            <StaggerItem><KPICard title="Licenses" value={stats.licenses} icon={Key} description={stats.licensesActive !== "—" ? `${stats.licensesActive} active` : undefined} /></StaggerItem>
+            <StaggerItem><KPICard title="Platform Users" value={stats.users} icon={Users} /></StaggerItem>
+            <StaggerItem><KPICard title="Revenue MTD" value={stats.revenue} icon={DollarSign} sparklineData={revenueSpark.length ? revenueSpark : undefined} /></StaggerItem>
+            <StaggerItem><KPICard title="Transactions MTD" value={d.total_transactions != null ? formatNumber(d.total_transactions) : "—"} icon={Zap} /></StaggerItem>
           </div>
         </StaggerContainer>,
-        <MetricBadgesRow key="badges" metrics={metricBadges} />,
+        <MetricBadgesRow key="badges" metrics={[
+          { label: "Paid Fees", value: formatCurrency(d.paid_fees ?? 0), icon: CheckCircle2 },
+          { label: "Invoiced Fees", value: formatCurrency(d.invoiced_fees ?? 0), icon: Clock },
+          { label: "Pending Fees", value: formatCurrency(d.pending_fees ?? 0), icon: Zap },
+          { label: "Fee Pipeline Total", value: formatCurrency(feeTotal), icon: DollarSign },
+        ]} />,
         <ChartsGrid key="charts">
           <BarChartCard
             title="School Growth"
-            description="Registered schools per month"
-            data={monthlySchools}
+            description="Registered schools per month (last 12 months)"
+            data={schoolsGrowth}
             xKey="month"
             dataKey="schools"
             name="Schools"
@@ -147,8 +120,8 @@ export default function SuperAdminDashboard() {
           />
           <AreaChartCard
             title="Revenue Trend"
-            description="Monthly revenue over the year"
-            data={revenueTrendMock}
+            description="Paid platform fees per month (last 12 months)"
+            data={revenueTrend}
             xKey="month"
             series={[{ dataKey: "revenue", name: "Revenue", color: "hsl(var(--primary))" }]}
             delay={0.3}
@@ -157,24 +130,59 @@ export default function SuperAdminDashboard() {
         </ChartsGrid>,
         <div className="grid gap-6 lg:grid-cols-7" key="health">
           <div className="lg:col-span-4">
-            <HealthRadarCard
-              title="System Health"
-              services={systemServices.map(s => ({ name: s.service, status: s.status, latency: s.latency }))}
-            />
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <DollarSign className="h-4 w-4 text-primary" aria-hidden="true" /> Platform Fee Pipeline
+                </CardTitle>
+                <CardDescription>
+                  Current month ({d.month ? `${d.year}-${String(d.month).padStart(2, "0")}` : "…"}) commission status by state
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {feeRows.map((row) => {
+                  const pct = feeTotal > 0 ? Math.round((row.amount / feeTotal) * 100) : 0
+                  const Icon = row.icon
+                  return (
+                    <div key={row.label}>
+                      <div className="mb-1 flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-2 font-medium">
+                          <Icon className={`h-4 w-4 ${row.tone}`} aria-hidden="true" /> {row.label}
+                        </span>
+                        <span className="tabular-nums">{formatCurrency(row.amount)} <span className="text-muted-foreground">({pct}%)</span></span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })}
+                <p className="text-xs text-muted-foreground">
+                  Total pipeline {formatCurrency(feeTotal)} across {d.total_transactions ?? 0} transactions this month.
+                </p>
+              </CardContent>
+            </Card>
           </div>
           <div className="lg:col-span-3">
             <AlertCenterCard
               title="Alert Center"
-              alerts={serviceAlerts}
+              description="School servers silent for over 24 hours"
+              alerts={alerts}
+              emptyMessage="All schools reporting on schedule"
             />
           </div>
         </div>,
         <ActivityTableCard
           key="activity"
           title="Recent Activity"
-          description="Recent platform events"
-          columns={activityColumns}
-          data={activity}
+          description="Latest platform audit events"
+          columns={[
+            { key: "action", label: "Action" },
+            { key: "table_name", label: "Resource" },
+            { key: "created_at", label: "Time" },
+            { key: "user_id", label: "User" },
+          ]}
+          data={activityRows}
         />,
       ]}
     />

@@ -274,7 +274,6 @@ export const CORPORATE_NAV: NavSection[] = [
   { section: "Oversight", items: [
     { href: "/corporate/reports", label: "Reports", icon: FileText },
     { href: "/corporate/audit", label: "Audit Logs", icon: ClipboardList },
-    { href: "/corporate/settings", label: "Settings", icon: Settings },
   ]},
 ]
 

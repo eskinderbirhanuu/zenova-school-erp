@@ -48,3 +48,11 @@ Findings from reading the frontend this session:
 6. Playwright evidence matrix: role × page × theme × (1440/390) into `docs/ui/after/…`, axe per
    theme, theme-persistence + default-theme regression (pixel compare) — run where a browser can.
    Point it at `/design` first (fastest full-coverage check).
+
+## Role-by-role audit round (2026-12-25)
+- Corporate lane: built real /corporate/audit + /corporate/reports (data-backed); removed
+  dead /corporate/settings nav link (page never existed — 404).
+- Super-admin Mission Control: all hardcoded numbers replaced with real platform
+  aggregation (totals, 12-month revenue/school-growth trends, heartbeat staleness alerts,
+  real audit activity table, fee pipeline card). Backend get_super_admin_dashboard extended.
+- Full audit table: docs/UI_AUDIT.md. Build 234 pages; 238/238 API calls resolve.

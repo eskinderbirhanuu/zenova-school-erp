@@ -11,6 +11,9 @@ from app.models.payment import Payment
 from app.models.school_transaction import SchoolTransaction
 from app.models.platform_fee import PlatformFee
 from app.models.monthly_platform_invoice import MonthlyPlatformInvoice
+from app.models.user import User
+from app.models.license import License
+from app.models.heartbeat import SchoolHeartbeat
 from app.core.audit import log_audit
 from app.utils.sequence import next_sequence_number
 
@@ -261,6 +264,67 @@ def get_super_admin_dashboard(db: Session) -> Dict:
 
     revenue_data.sort(key=lambda r: r["revenue"], reverse=True)
 
+    # ── Platform-wide REAL totals (replaced the hardcoded dashboard numbers) ──
+    schools_total = db.query(func.count(School.id)).scalar() or 0
+    schools_active = db.query(func.count(School.id)).filter(School.is_active == True).scalar() or 0  # noqa: E712
+    users_total = db.query(func.count(User.id)).scalar() or 0
+    licenses_total = db.query(func.count(License.id)).scalar() or 0
+    licenses_active = db.query(func.count(License.id)).filter(License.status == "active").scalar() or 0
+
+    # ── Last 12 months of real history for the dashboard charts ──
+    def _last_months(n: int):
+        out = []
+        y, m = year, month
+        for _ in range(n):
+            out.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        return list(reversed(out))
+
+    revenue_trend = []
+    for y, m in _last_months(12):
+        rev = db.query(func.coalesce(func.sum(PlatformFee.fee_amount), 0)).filter(
+            PlatformFee.status == "paid",
+            PlatformFee.month == m,
+            PlatformFee.year == y,
+        ).scalar() or Decimal("0")
+        revenue_trend.append({"month": f"{y}-{m:02d}", "revenue": float(rev)})
+
+    schools_growth = []
+    for y, m in _last_months(12):
+        # schools created in that month (created_at may be None for legacy rows → excluded)
+        cnt = db.query(func.count(School.id)).filter(
+            func.extract("year", School.created_at) == y,
+            func.extract("month", School.created_at) == m,
+        ).scalar() or 0
+        schools_growth.append({"month": f"{y}-{m:02d}", "schools": cnt})
+
+    # ── Heartbeat staleness alerts (real; heartbeat = school server liveness) ──
+    heartbeat_alerts = []
+    latest = {}
+    for hb in (db.query(SchoolHeartbeat)
+               .order_by(SchoolHeartbeat.school_code.asc(), SchoolHeartbeat.received_at.desc())
+               .all()):
+        if hb.school_code not in latest:
+            latest[hb.school_code] = hb
+    for code, hb in latest.items():
+        if hb.received_at:
+            hb_ts = hb.received_at
+            if hb_ts.tzinfo is None:
+                hb_ts = hb_ts.replace(tzinfo=timezone.utc)  # DB may return naive UTC
+            age_h = (now - hb_ts).total_seconds() / 3600.0
+            if age_h > 24:
+                heartbeat_alerts.append({
+                    "school_code": code,
+                    "severity": "critical" if age_h > 72 else "warning",
+                    "message": f"{code} last reported {int(age_h)}h ago (offline >24h)",
+                })
+        else:
+            heartbeat_alerts.append({"school_code": code, "severity": "warning",
+                                     "message": f"{code} has never reported a heartbeat"})
+
     return {
         "month": month,
         "year": year,
@@ -270,6 +334,16 @@ def get_super_admin_dashboard(db: Session) -> Dict:
         "paid_fees": float(paid_total),
         "total_revenue": float(pending_total + invoiced_total + paid_total),
         "school_rankings": revenue_data,
+        "totals": {
+            "schools_total": schools_total,
+            "schools_active": schools_active,
+            "users_total": users_total,
+            "licenses_total": licenses_total,
+            "licenses_active": licenses_active,
+        },
+        "revenue_trend": revenue_trend,
+        "schools_growth": schools_growth,
+        "heartbeat_alerts": heartbeat_alerts,
     }
 
 
