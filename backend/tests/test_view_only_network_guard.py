@@ -65,6 +65,15 @@ def _auth(request, user):
     return get_current_user(request, db=MagicMock())
 
 
+@pytest.fixture(autouse=True)
+def valid_licence(monkeypatch):
+    """These tests cover the network rule only; keep the licence valid."""
+    monkeypatch.setattr(
+        "app.services.license_crypto.get_cached_license_status",
+        lambda: {"valid": True, "message": "License is valid"},
+    )
+
+
 class TestDefaultBehaviourIsUnchanged:
     def test_unset_trusted_networks_allows_writes_from_anywhere(self, monkeypatch, user):
         monkeypatch.setattr(settings, "trusted_networks", "")

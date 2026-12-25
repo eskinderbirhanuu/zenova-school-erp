@@ -43,8 +43,14 @@ def get_user_agent(request: Request) -> str:
 
 # Methods that change state. Reads stay available from anywhere so a teacher or
 # admin off-campus can still consult the system (the constitution's "view only"
-# rule); only mutations are restricted to the school network.
+# rule); only mutations are restricted to the school network, and to a valid
+# licence (see ``_enforce_licence_write_lock``).
 STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+# Writes that stay open while the licence is invalid: signing in/out and
+# credential recovery, plus licence management so a replacement key can be
+# activated on a suspended, revoked or expired school.
+LICENCE_WRITE_LOCK_EXEMPT_PREFIXES = ("/api/v1/auth/", "/api/v1/licenses/")
 
 
 def request_is_outside_trusted_network(request: Request) -> bool:
@@ -68,6 +74,32 @@ def _is_token_blacklisted(jti: str) -> bool:
         return redis.exists(f"token:bl:{jti}") == 1
     except Exception:
         return False
+
+
+def _enforce_licence_write_lock(request: Request) -> None:
+    """Refuse every school write while the licence is not valid.
+
+    Suspend, revoke and expiry used to stop only the feature-gated endpoints
+    (NFC, QR, import, ID card); a revoked school could still create students and
+    change every other record. The check sits next to the network guard in
+    ``get_current_user`` so it covers permission-gated, role-gated and
+    hand-rolled writes alike, and it reads the same cached status the feature
+    gate uses. Only the auth and licence routes are exempt (login/logout,
+    password/MFA recovery, activating a replacement licence).
+    """
+    if request.method not in STATE_CHANGING_METHODS:
+        return
+    path = request.url.path or ""
+    if path.startswith(LICENCE_WRITE_LOCK_EXEMPT_PREFIXES):
+        return
+    from app.services.license_crypto import get_cached_license_status
+
+    status_data = get_cached_license_status()
+    if not status_data.get("valid", False):
+        reason = status_data.get("message") or "licence is not valid"
+        raise ForbiddenException(
+            f"View only mode: changes are disabled ({reason})",
+        )
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
@@ -103,6 +135,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
         raise ForbiddenException(
             "View only mode: changes are only allowed from the school network",
         )
+    _enforce_licence_write_lock(request)
     return user
 
 
