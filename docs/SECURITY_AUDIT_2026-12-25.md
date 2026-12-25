@@ -17,14 +17,14 @@ This audit complements, and does not replace, the existing reports:
 
 | Status | Count | Meaning |
 |---|---|---|
-| **Fixed & pushed** | 8 | Patched in place, one commit per fix, with regression tests |
-| **Flagged — approval needed** | 20 | Auth, licensing, tenant-isolation, finance-control, access-control, or dependency changes. Documented with a proposed fix. **Not committed.** |
+| **Fixed & pushed** | 10 | Patched in place, one commit per fix, with regression tests. Includes A-01 and A-02, which the owner approved ("ESHI ketl") |
+| **Flagged — approval needed** | 18 | Auth, licensing, tenant-isolation, finance-control, access-control, or dependency changes. Documented with a proposed fix. **Not committed.** |
 | **Accepted / info** | 3 | Reviewed, low risk, no action now |
 
 ### Top priorities for the owner
 
-1. **A-01 Dependency CVEs** (critical). The installed `next` 16.2.9 has advisories including unauthenticated RCE. Backend `cryptography`, `starlette` and `python-multipart` have known CVEs. Upgrades are barred by the standing rules, so the owner must approve them.
-2. **A-02 Chapa payment callbacks are blocked** (critical, verified live). The CSRF layer returns 403 before the signature check, so automatic payment recording cannot work. One-line fix, but it is auth-adjacent.
+1. **A-01 Dependency CVEs: main backend and frontend FIXED** (`7a4a3bc`, `47ebe6a`, owner-approved). **Still open:** `control-center/frontend` (`next` `^14.2.0`, no lockfile), `license-server` (`python-jose` 3.5.0, no fix published), and `ecdsa` (no fix).
+2. **A-02 Chapa payment callbacks: FIXED** (`ee8acde`, owner-approved). The webhook now reaches the HMAC check.
 3. **A-05 Emergency recovery token** (critical, auth). Reusable, minted for any user, not audit-logged.
 4. **A-06 Cross-school password reset** (high, tenant isolation). An ADMIN of one school can reset a user of another school.
 
@@ -94,8 +94,8 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 
 | ID | Sev | Area | Finding | Proposed fix |
 |---|---|---|---|---|
-| **A-01** | CRITICAL | Dependencies | **Backend (51 known vulns):** `cryptography` 44.0.0 (fix 46.0.5–50.0.0; also used by license code), `starlette` 0.41.3 (fix 1.3.1), `python-multipart` 0.0.20 (fix 0.0.31, parses every upload), `pytest` 8.3.4 shipped in production requirements (fix 9.0.3), `ecdsa` (no fix), `pillow` 13.0.0 (no fix listed). **Frontend prod:** `next` 16.2.9 (fix **16.5.3**; includes unauthenticated RCE in Image Optimization and disclosure of internal Server Function endpoints), `cross-spawn` critical (fix available), plus `axios`, `follow-redirects`, `nanoid`, `postcss`, `sharp`, `semver`, `fflate`, `source-map-js`. | Owner approves upgrades. Then re-run `pip-audit -r requirements.txt` and `npm audit --omit=dev`, and the full test suite. Move test deps out of `requirements.txt`. |
-| **A-02** | CRITICAL | Payments / CSRF | **Chapa webhook is blocked by CSRF (verified live).** `POST /api/v1/parent-payments/chapa/webhook` returned **403 `AUTH_013`** on `:8000` with no cookie or token, before the HMAC check. The exemption list has `/api/v1/chapa/webhook` instead, which is a 404 route. So real payment callbacks are never recorded. | Add `/api/v1/parent-payments/chapa/webhook` to `CSRF_EXEMPT_PATHS`. The handler still verifies the HMAC. Remove the stale `/api/v1/chapa/webhook` entry. |
+| **A-01** | CRITICAL | Dependencies | **FIXED — owner-approved ("ESHI ketl").** Main backend (`7a4a3bc`): fastapi 0.135.0, starlette 1.11.2, cryptography 51.0.1, python-multipart 0.0.37, pytest 9.0.3 (test-only, moved to the test requirements in place), pytest-asyncio 1.3.0. Frontend (`47ebe6a`): next and eslint-config-next 16.5.3, plus transitive fixes. `npm audit --omit=dev` went from 2 critical / 6 high / 3 moderate to **0**. Control-center backend (`6547bac`): the same pins, plus python-jose 3.4.0 and python-dotenv 1.2.2. **Still open:** `control-center/frontend` (`next` `^14.2.0`, no lockfile, `npm audit` needs one); `license-server/requirements.txt` (`>=` ranges, `python-jose` 3.5.0 PYSEC-2026-4298 with no fix, `ecdsa` no fix); `ecdsa` 0.19.2 in every service (no fix published); `pillow` 13.0.0 (no fix listed). | Done for the main backend and frontend. Remaining items need a separate owner decision. |
+| **A-02** | CRITICAL | Payments / CSRF | **FIXED — owner-approved ("ESHI ketl"), `ee8acde`.** `/api/v1/parent-payments/chapa/webhook` was blocked by CSRF (403 `AUTH_013`) before the HMAC check. It is now in `CSRF_EXEMPT_PATHS`, and the stale `/api/v1/chapa/webhook` entry was removed. The handler still verifies `X-Chapa-Signature` and returns 400 on a bad signature. Two regression tests failed before the fix and pass after it. | Done. |
 | **A-03** | HIGH | Payments | Webhook HMAC is checked with the **global** Chapa key. `parent_payments.py` passes no `school_id`, while initialisation uses the school's key. Schools with their own key can never pass verification. | Look up the `PaymentSession` by `tx_ref` first, take its `school_id`, then verify with that school's key. |
 | **A-04** | HIGH | Payments | The verify call's result is used only for `.success`. The verified **amount** is never compared with `session.amount`, and the reference comes from the webhook body, not the verify response. | Require `verify.amount == session.amount` and `verify.reference == body.reference`. Confirm the field names against a Chapa sandbox response first. |
 | **A-05** | CRITICAL | Auth / recovery | **Emergency token:** minted by any holder of `LICENSE_MANAGE` for **any** user id, valid up to 24 h, **reusable**, applied without a session, and **generation is not audit-logged**. Holder can reset any user's password on any school. | Audit-log generation. Make tokens single-use (store consumed `jti`). Cap TTL at 1 h. Bind to the requesting school. Require two-person approval. |
@@ -146,10 +146,11 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 ## 6. Verification
 
 - **New tests:** `backend/tests/test_security_audit_20261225.py`, 30 tests, all passing.
-- **Full backend suite:** 733 passed, 2 failed. The 2 are the known, environment-dependent `test_license.py::TestFingerprintBinding` failures, which predate this audit.
+- **Full backend suite:** 733 passed, 2 failed on the old pins. On the upgraded pins (`7a4a3bc`): 735 passed, 2 failed. The 2 are the known, environment-dependent `test_license.py::TestFingerprintBinding` failures, which predate this audit.
+- **Control-center backend** (`6547bac`, fresh venv): 3 passed, 2 failed. The same 2 tests (`test_security_apu.py::test_admin_endpoints_work_with_token` and `::test_public_resolve_returns_branding`) also fail on the original pins, so they are pre-existing and not caused by the upgrade. Not fixed here.
 - **Demo data:** `backend/data/demo.db` checked after the run. 1 school, 24 students, 45 users, 1 licence. Unchanged.
-- **Live checks:** F-01 on a copy DB via `:8001`. A-02 on `:8000`.
-- **Not verified:** Docker image build (no Docker in sandbox). Real Chapa and Telegram traffic (no outbound access to those hosts). Dependency upgrades (not permitted).
+- **Live checks:** F-01 on a copy DB via `:8001`. A-02 on `:8000` before the fix: 403 `AUTH_013`. After the fix on the upgraded stack: the webhook returns past the CSRF layer. With `feature_chapa` off it returns 503 (fail closed). With it on, an unsigned POST returns 400 (test-verified).
+- **Not verified:** Docker image build (no Docker in sandbox). Real Chapa and Telegram traffic (no outbound access to those hosts). `control-center/frontend` audit (no lockfile).
 
 ---
 
@@ -163,5 +164,9 @@ Under the standing rules, auth, licensing, tenant-isolation, access-control, fin
 | `4dab502` | F-06 restore identifier allowlist |
 | `7e224e4` | F-07 production default DB password |
 | `0acf592` | F-08 images exclude per-install secrets |
+| `ee8acde` | A-02 Chapa webhook CSRF exemption (owner-approved) |
+| `7a4a3bc` | A-01 main backend dependencies (owner-approved) |
+| `47ebe6a` | A-01 frontend dependencies (owner-approved) |
+| `6547bac` | A-01 control-center backend dependencies (same approval) |
 
 Report and changelog: see the commit that adds this file.

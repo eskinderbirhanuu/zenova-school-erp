@@ -10,7 +10,9 @@
 - **Fixed:** pg_dump URL no longer produces `host:None`; restore validates column names (`6c2094f`, `4dab502`).
 - **Fixed (high):** production refuses to start with the built-in default DB password (`7e224e4`).
 - **Fixed (critical, licensing):** Docker images exclude per-install identity and secrets (`0acf592`).
-- **Open, needs approval:** 20 items, including critical dependency CVEs (`next` 16.2.9, `cryptography`, `starlette`), the Chapa webhook CSRF block (verified live), and the emergency recovery token. Not committed. See the report.
+- **Fixed (critical, owner-approved "ESHI ketl"):** Chapa payment callbacks were blocked by CSRF (403 `AUTH_013`) before the HMAC check. The real path is now exempt; the stale path was removed. The signature check still fails closed (`ee8acde`).
+- **Fixed (critical, owner-approved):** dependency CVEs in the main backend (`fastapi` 0.135.0, `starlette` 1.11.2, `cryptography` 51.0.1, `python-multipart` 0.0.37, `pytest` 9.0.3, `pytest-asyncio` 1.3.0) and frontend (`next` and `eslint-config-next` 16.5.3, plus transitive fixes; `npm audit --omit=dev` is now 0). Control-center backend pinned to the same fixes (`7a4a3bc`, `47ebe6a`, `6547bac`).
+- **Open, needs approval:** 18 items, including the emergency recovery token, cross-school password reset, and remaining dependency gaps (`control-center/frontend` `next` `^14.2.0` with no lockfile, `license-server` `python-jose` 3.5.0, `ecdsa`). Not committed. See the report.
 
 ### Telegram parent notifications (interim channel while SMS is deferred)
 - **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).
