@@ -4,7 +4,7 @@ import { useState } from "react"
 import { THEMES, type ThemeId } from "@/lib/themes"
 import { useTheme } from "@/services/theme-context"
 import { cn } from "@/lib/utils"
-import { Check, Sparkles, Monitor, Moon, Sun, Contrast, Layers } from "lucide-react"
+import { Check, Sparkles, Monitor, Moon, Sun, Contrast, Layers, FileText, CircleDot, Hexagon, CloudFog } from "lucide-react"
 
 /** Miniature preview of the app layout rendered with the theme's real tokens. */
 function ThemePreview({ id, active }: { id: ThemeId; active: boolean }) {
@@ -51,6 +51,10 @@ const themeIcons: Record<ThemeId, typeof Monitor> = {
   dark: Moon,
   "high-contrast": Contrast,
   frosted: Layers,
+  paper: FileText,
+  graphite: CircleDot,
+  carbon: Hexagon,
+  slate: CloudFog,
 }
 
 export function AppearanceSettings() {

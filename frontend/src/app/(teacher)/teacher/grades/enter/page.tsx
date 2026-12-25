@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useMemo } from "react"
+import { useState, useCallback, useMemo, useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,6 +23,8 @@ export default function GradeEntryPage() {
   const [selectedSubject, setSelectedSubject] = useState("")
   const [selectedExam, setSelectedExam] = useState("")
   const [scores, setScores] = useState<Record<string, string>>({})
+  // Fast mark entry: Enter (or ↓) jumps to the next student's score input.
+  const scoreRefs = useRef<(HTMLInputElement | null)[]>([])
   const { data: meData, isLoading: loadingProfile } = useMyProfile()
   const { data: subjectsData, isLoading: loadingSubjects } = useMySubjects()
   const { data: examsData } = useExams(selectedSubject ? { subject_id: selectedSubject } : {})
@@ -125,18 +127,31 @@ export default function GradeEntryPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                {students.map((s: any) => (
+                {students.map((s: any, idx: number) => (
                   <div key={s.id} className="flex items-center gap-4 p-3 rounded-lg border bg-card/50">
                     <span className="flex-1 text-sm font-medium truncate">{s.full_name || s.student_id}</span>
                     <Input
+                      ref={el => { scoreRefs.current[idx] = el }}
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       max={exams.find((e: any) => e.id === selectedExam)?.max_score || 100}
                       step="0.5"
                       placeholder="Score"
-                      className="w-24 h-9 text-sm text-right"
+                      className="w-24 h-9 text-sm text-right tabular-nums"
                       value={scores[s.id] || ""}
                       onChange={e => setScores(prev => ({ ...prev, [s.id]: e.target.value }))}
+                      onKeyDown={e => {
+                        if (e.key === "Enter" || e.key === "ArrowDown") {
+                          e.preventDefault()
+                          scoreRefs.current[idx + 1]?.focus()
+                          scoreRefs.current[idx + 1]?.select()
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault()
+                          scoreRefs.current[idx - 1]?.focus()
+                          scoreRefs.current[idx - 1]?.select()
+                        }
+                      }}
                     />
                     <span className="text-xs text-muted-foreground w-8 text-center">
                       / {exams.find((e: any) => e.id === selectedExam)?.max_score || "—"}

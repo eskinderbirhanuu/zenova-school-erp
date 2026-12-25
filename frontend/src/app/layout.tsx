@@ -36,8 +36,9 @@ const themeInitScript = `
 (function(){
   try {
     var t = localStorage.getItem("zenova-theme") || "auto";
-    if (["auto","light","dark","high-contrast","frosted"].indexOf(t) === -1) t = "auto";
-    var dark = t === "dark" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    if (["auto","light","dark","high-contrast","frosted","paper","graphite","carbon","slate"].indexOf(t) === -1) t = "auto";
+    var dark = t === "dark" || t === "graphite" || t === "carbon" ||
+      (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.setAttribute("data-theme", t);
     document.documentElement.classList.toggle("dark", dark === true);
     if (localStorage.getItem("zenova-reduce-effects") === "1") {

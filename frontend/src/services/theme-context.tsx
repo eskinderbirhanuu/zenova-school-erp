@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import {
-  DEFAULT_THEME, applyTheme, prefersDark, readReduceEffects, readStoredTheme,
+  DEFAULT_THEME, applyTheme, isDarkTheme, prefersDark, readReduceEffects, readStoredTheme,
   writeReduceEffects, writeStoredTheme, type ThemeId,
 } from "@/lib/themes"
 
@@ -37,7 +37,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener("change", onSystem)
   }, [])
 
-  const resolvedTheme: "light" | "dark" = theme === "auto" ? (systemDark ? "dark" : "light") : theme === "dark" ? "dark" : "light"
+  const resolvedTheme: "light" | "dark" =
+    theme === "auto" ? (systemDark ? "dark" : "light") : isDarkTheme(theme) ? "dark" : "light"
 
   // re-apply when either the choice or the system preference changes
   useEffect(() => {

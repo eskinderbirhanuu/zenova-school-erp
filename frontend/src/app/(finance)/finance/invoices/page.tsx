@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useInvoices } from "@/hooks/queries"
 import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
+import { formatCurrency } from "@/lib/currency"
 import { FileText, Download } from "lucide-react"
 import Link from "next/link"
 
@@ -27,8 +28,8 @@ export default function InvoicesPage() {
       columns={[
         { key: "num", header: "#", render: (inv: any) => <span className="font-mono text-xs text-muted-foreground">{inv.invoice_number}</span> },
         { key: "student", header: "Student", render: (inv: any) => <span>{inv.student_name || "\u2014"}</span> },
-        { key: "amount", header: "Amount", render: (inv: any) => <span className="font-mono">${Number(inv.total_amount).toFixed(2)}</span> },
-        { key: "paid", header: "Paid", render: (inv: any) => <span className="font-mono">${Number(inv.paid_amount).toFixed(2)}</span> },
+        { key: "amount", header: "Amount", render: (inv: any) => <span className="font-mono tabular-nums">{formatCurrency(inv.total_amount)}</span> },
+        { key: "paid", header: "Paid", render: (inv: any) => <span className="font-mono tabular-nums">{formatCurrency(inv.paid_amount)}</span> },
         { key: "due", header: "Due", render: (inv: any) => <span>{inv.due_date}</span> },
         { key: "status", header: "Status", render: (inv: any) => <StatusBadge status={inv.status} /> },
       ]}

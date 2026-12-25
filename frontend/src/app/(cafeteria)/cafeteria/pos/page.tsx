@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useCafeteriaProducts, useCreateCafeteriaOrder } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
+import { formatCurrency } from "@/lib/currency"
 import { ShoppingCart, Trash2, Plus, Minus, Search, Coffee } from "lucide-react"
 
 export default function CafeteriaPosPage() {
@@ -82,7 +83,7 @@ export default function CafeteriaPosPage() {
                 >
                   <Coffee className="mb-2 h-6 w-6 text-muted-foreground" />
                   <p className="font-medium text-sm truncate">{p.name}</p>
-                  <p className="text-sm font-mono text-green-600">${Number(p.price || p.unit_price || 0).toFixed(2)}</p>
+                  <p className="text-sm font-mono text-green-600">{formatCurrency(p.price || p.unit_price || 0)}</p>
                 </button>
               ))}
               {filtered.length === 0 && <p className="col-span-full text-center text-muted-foreground py-8">No products found</p>}

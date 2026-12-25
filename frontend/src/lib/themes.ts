@@ -15,6 +15,10 @@ export type ThemeId =
   | "dark"
   | "high-contrast"
   | "frosted"
+  | "paper"
+  | "graphite"
+  | "carbon"
+  | "slate"
 
 export interface ThemeMeta {
   id: ThemeId
@@ -32,9 +36,21 @@ export const THEMES: ThemeMeta[] = [
   { id: "dark", label: "Dark", description: "True dark surfaces, low glare", dark: true, glass: false },
   { id: "high-contrast", label: "High contrast", description: "Maximum readability — bright classrooms, accessibility", dark: false, glass: false },
   { id: "frosted", label: "Frosted", description: "Soft translucent chrome over a calm gradient; data areas stay solid", dark: false, glass: true },
+  { id: "paper", label: "Paper", description: "Warm off-white, low glare — easy on the eyes for long reading", dark: false, glass: false },
+  { id: "graphite", label: "Graphite", description: "Calm neutral dark, reduced glare for long sessions", dark: true, glass: false },
+  { id: "carbon", label: "Carbon", description: "Deep neutral dark with a confident accent — dashboards and analytics", dark: true, glass: false },
+  { id: "slate", label: "Slate", description: "Cool blue-grey, solid and professional", dark: false, glass: false },
 ]
 
 export const DEFAULT_THEME: ThemeId = "auto"
+
+/** Themes whose surfaces are dark — they also get the `.dark` class so legacy
+ * `dark:` Tailwind utilities and token overrides stay consistent. */
+export const DARK_THEMES: readonly ThemeId[] = ["dark", "graphite", "carbon"]
+
+export function isDarkTheme(theme: ThemeId): boolean {
+  return DARK_THEMES.includes(theme)
+}
 
 const STORAGE_KEY = "zenova-theme"
 const REDUCE_KEY = "zenova-reduce-effects"
@@ -88,10 +104,10 @@ export function applyTheme(theme: ThemeId): void {
   const root = document.documentElement
   const resolved = theme === "auto" ? (prefersDark() ? "dark" : "light") : theme
   root.setAttribute("data-theme", theme)
-  // The existing Tailwind variant keys dark mode off the `.dark` class — keep it in sync.
-  // high-contrast is light-based by design (it defines its own tokens; a dark variant can be
-  // added later as another theme entry).
-  if (resolved === "dark") {
+  // The existing Tailwind variant keys dark mode off the `.dark` class — keep it in sync for
+  // every dark-surfaced theme (dark, graphite, carbon) and for auto-resolved system dark.
+  // high-contrast/paper/slate/frosted are light-based by design.
+  if (resolved === "dark" || isDarkTheme(theme)) {
     root.classList.add("dark")
   } else {
     root.classList.remove("dark")

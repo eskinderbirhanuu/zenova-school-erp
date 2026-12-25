@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { usePayments } from "@/hooks/queries"
 import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
+import { formatCurrency } from "@/lib/currency"
 import { Download, Upload } from "lucide-react"
 
 export default function PaymentsPage() {
@@ -49,7 +50,7 @@ export default function PaymentsPage() {
         columns={[
           { key: "ref", header: "Reference", render: (p: any) => <span className="font-mono text-xs text-muted-foreground">{p.reference || p.id?.slice(0, 8)}</span> },
           { key: "payer", header: "Payer", render: (p: any) => <span>{p.payer_name || p.student_name || "\u2014"}</span> },
-          { key: "amount", header: "Amount", render: (p: any) => <span className="font-mono">${Number(p.amount || 0).toFixed(2)}</span> },
+          { key: "amount", header: "Amount", render: (p: any) => <span className="font-mono tabular-nums">{formatCurrency(p.amount || 0)}</span> },
           { key: "method", header: "Method", render: (p: any) => <span>{p.payment_method || "\u2014"}</span> },
           { key: "status", header: "Status", render: (p: any) => <StatusBadge status={p.status || "completed"} /> },
         ]}

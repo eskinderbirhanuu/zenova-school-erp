@@ -3,7 +3,8 @@
 import { Suspense } from "react"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Mail, Lock, Eye, EyeOff, User, AlertCircle, Loader2, Building2, Fingerprint, ShieldCheck } from "lucide-react"
+import { Mail, Lock, Eye, EyeOff, User, AlertCircle, Loader2, Building2, Fingerprint, ShieldCheck, Megaphone } from "lucide-react"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { Logo } from "@/components/branding"
 import { useAuth, type LoginResult } from "@/services/auth-context"
 import { MfaFlow } from "@/components/auth/mfa-flow"
@@ -97,7 +98,11 @@ function LoginForm() {
   const redirectReason = searchParams.get("reason")
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#f7f9fc] dark:bg-[#0b1220]">
+    <div className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-[#f7f9fc] dark:bg-[#0b1220]">
+      {/* Theme quick toggle — top-right corner */}
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
       {/* Professional subtle background */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#e8eef7_0%,transparent_60%),radial-gradient(ellipse_at_bottom,#eef1f8_0%,transparent_50%)] dark:bg-[radial-gradient(ellipse_at_top,#101b31_0%,transparent_60%),radial-gradient(ellipse_at_bottom,#0d1526_0%,transparent_50%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:32px_32px]" />
@@ -327,6 +332,14 @@ function LoginForm() {
                 />
               </CardContent>
             </Card>
+          </div>
+        )}
+
+        {/* Reserved announcements strip (disabled by default; enabled per deployment via runtime config) */}
+        {false && (
+          <div className="mt-4 w-full max-w-md rounded-lg border border-border/60 bg-card/80 px-3 py-2 text-xs text-muted-foreground flex items-center gap-2" aria-live="polite">
+            <Megaphone className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">School announcements will appear here</span>
           </div>
         )}
 

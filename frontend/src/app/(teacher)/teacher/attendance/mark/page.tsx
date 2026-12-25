@@ -17,10 +17,11 @@ type MarkStatus = "present" | "absent" | "late"
 
 interface StudentRec { id: string; student_id: string; full_name: string }
 
+// Theme-aware colors: readable in light themes (AA) and dark themes alike.
 const STATUS_OPTIONS: { value: MarkStatus; label: string; icon: any; color: string }[] = [
-  { value: "present", label: "Present", icon: CheckCircle2, color: "text-green-400 border-green-500/30 bg-green-500/10 hover:bg-green-500/20" },
-  { value: "absent", label: "Absent", icon: XCircle, color: "text-red-400 border-red-500/30 bg-red-500/10 hover:bg-red-500/20" },
-  { value: "late", label: "Late", icon: Clock, color: "text-yellow-400 border-yellow-500/30 bg-yellow-500/10 hover:bg-yellow-500/20" },
+  { value: "present", label: "Present", icon: CheckCircle2, color: "text-emerald-700 dark:text-emerald-400 border-emerald-600/40 dark:border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20" },
+  { value: "absent", label: "Absent", icon: XCircle, color: "text-red-700 dark:text-red-400 border-red-600/40 dark:border-red-500/30 bg-red-500/10 hover:bg-red-500/20" },
+  { value: "late", label: "Late", icon: Clock, color: "text-amber-700 dark:text-amber-400 border-amber-600/40 dark:border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20" },
 ]
 
 export default function MarkAttendancePage() {

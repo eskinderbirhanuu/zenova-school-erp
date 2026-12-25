@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useCafeteriaProducts, useCreateCafeteriaProduct } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
+import { formatCurrency } from "@/lib/currency"
 import { Plus } from "lucide-react"
 
 export default function CafeteriaProductsPage() {
@@ -30,7 +31,7 @@ export default function CafeteriaProductsPage() {
         columns={[
           { key: "name", header: "Name", render: (p) => <span className="font-medium">{p.name}</span> },
           { key: "category", header: "Category", render: (p) => <span>{p.category || "\u2014"}</span> },
-          { key: "price", header: "Price", render: (p: any) => <span className="font-mono">${Number(p.price || p.unit_price || 0).toFixed(2)}</span> },
+          { key: "price", header: "Price", render: (p: any) => <span className="font-mono tabular-nums">{formatCurrency(p.price || p.unit_price || 0)}</span> },
           { key: "desc", header: "Description", render: (p: any) => <span className="text-muted-foreground">{p.description || "\u2014"}</span> },
         ]}
         data={products || []} keyExtractor={(p) => p.id}
