@@ -60,7 +60,7 @@ Reference points: Linear, Vercel, Stripe Dashboard, Raycast. Concretely:
   so without re-declaring them, `bg-card` and `text-foreground` stayed light inside the console.
 - `@media print` on `body.org-console`: light tokens, sidebar and header hidden, `bg-clip-text`
   printed as plain text (Chromium prints gradient-clipped text as a box).
-- `components/layout/role-layout.tsx`: `org-console` class on `<body>` while the CC shell is mounted.
+- `components/layout/role-layout.tsx`: `org-console` class on `<body>` while the CC shell is mounted; used only by print hiding.
 - `card-print/page.tsx`: tier tiles use `--tier-*` tokens; chips are local (the light `TokenBadge`
   was invisible on the coloured tiles).
 - `frontend/src/lib/runtime-config.ts`: default API URL changed from `http://localhost:8000/api/v1`
@@ -81,7 +81,11 @@ Reference points: Linear, Vercel, Stripe Dashboard, Raycast. Concretely:
   Lives in `card_pdf_service.py`; needs a separate fix.
 - Login pages print on a dark background (their own styles). Not edited (other agent's area).
 
-## Decision to confirm
+## Decision (owner, 2026-12-25)
 
-- The CC console is dark regardless of the user's theme choice (the CC has always had a dark
-  sidebar). Other surfaces keep the theme engine.
+- The CC content area follows the user's chosen theme (theme engine unchanged).
+- Only the CC chrome (sidebar and header) stays dark, through `.org-sidebar` tokens.
+- Audience `--tier-*` tokens are global, so card tiles look the same in every theme.
+- Print is light on every page: `@media print` sets `:root` tokens with `!important`
+  (DESIGN_SYSTEM rule 6). Pages with their own hard-coded colours, such as the login pages,
+  are not covered; they are the other agent's files and are left as they are.

@@ -151,8 +151,8 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
     router.push(role === "SUPER_ADMIN" ? "/super-admin/login" : "/login")
   }
 
-  // The Control Center renders on the dark console token set. Applied to <body> so portals
-  // (dialogs, menus, toasts) inherit it; removed when the CC shell unmounts.
+  // Marks the Control Center shell on <body> so print styles can hide its chrome
+  // (sidebar, header). Screen colours follow the user's theme; only the chrome stays dark.
   useEffect(() => {
     if (!isOrg) return
     document.body.classList.add("org-console")
