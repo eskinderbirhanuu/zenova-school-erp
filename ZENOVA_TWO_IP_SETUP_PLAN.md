@@ -1,5 +1,34 @@
 # ZENOVA Two-IP Architecture — Physical Server Configuration Plan
-# Run on physical server (192.168.1.6) after inspection
+#
+# ============================================================================
+# STATUS: TEST ONLY — NOT PART OF PRODUCTION. DECIDED 2026-10-16: no two-IP
+# deployment is required. A production server is ONE stack on ONE IP:
+#     bash deploy/deploy.sh school        # .env.vps + docker-compose.vps.yml
+# Everything below is kept as test scaffolding and is gated so production can
+# never drift into it: `deploy.sh school-two-ip|org` refuse without
+# ZENOVA_TWO_IP=1, `deploy/two-ip-setup.sh` requires the same opt-in and
+# refuses on a host already serving a 0.0.0.0:80/443 stack, and
+# `deploy.sh school` warns (STRICT_SINGLE_IP=1 fails) if a .env.vps sets
+# NGINX_BIND_IP. If a two-IP test is ever wanted, use a separate machine/VM.
+# ============================================================================
+# Run on the two-IP TEST host (example 192.168.1.6) after inspection
+#
+# READY ARTIFACTS (all validated, in deploy/):
+#   docker-compose.vps.yml + .env.school.example   -> school stack, project zenova, nginx binds SCHOOL_IP:80/443
+#   docker-compose.org.yml + .env.org.example      -> org stack, project zenova-org, nginx binds ORG_IP:80/443
+#   nginx.conf (school) / nginx-org.conf (org)     -> CSP + runtime-config.js with per-mode APP_MODE
+#   two-ip-setup.sh                                -> netplan + firewall + cert + systemd + smoke tests
+#   systemd/zenova-school.service zenova-org.service
+#   deploy.sh modes: school | school-two-ip | org | cc | license
+#
+# One-command per stack on the server:
+#   sudo bash deploy/two-ip-setup.sh school   # inspect -> netplan -> firewall -> certs -> systemd -> smoke
+#   sudo bash deploy/two-ip-setup.sh org
+#   bash deploy/deploy.sh school-two-ip       # school stack (env from deploy/.env.school)
+#   bash deploy/deploy.sh org                 # org stack   (env from deploy/.env.org)
+#
+# IMPORTANT: netplan changes are applied live. Have console access (or a second
+# SSH path) before running the school org steps — a bad config can drop SSH.
 
 ## PHASE 1: NETWORK INSPECTION (run first)
 # Save output for analysis before proceeding

@@ -318,7 +318,17 @@ class TestImportEndpointHelper:
                  return_value={"created": [], "errors": []},
              ):
             result = _import_students(MagicMock(), [], self._current_user())
-        assert result == {"message": "0 students imported", "count": 0, "errors": []}
+        assert result == {
+            "message": "0 students imported",
+            "count": 0,
+            "errors": [],
+            "total_rows": 0,
+            "imported_count": 0,
+            "failed_count": 0,
+            "duplicate_count": 0,
+            "skipped_count": 0,
+            "row_errors": [],
+        }
 
     def test_superuser_must_name_a_school(self):
         superuser = _user(school_id=None, is_superuser=True)

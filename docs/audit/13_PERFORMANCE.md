@@ -84,7 +84,7 @@ Used for:
 Cron-triggered jobs:
 - Nightly archive (03:00)
 - Nightly backup (04:00)
-- Heartbeat check (every 6 hours)
+- Heartbeat check (every 1 hour)
 - Audit zombie cleanup (weekly)
 - License deactivation (on startup)
 - Platform invoice generation (monthly)

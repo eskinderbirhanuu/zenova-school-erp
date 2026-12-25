@@ -49,7 +49,7 @@ docker compose up -d
 #   4. .env.example
 
 docker load < zenova-backend-1.0.0.tar.gz
-docker load < zenova-frontend-1.0.0.tar.gz
+docker load < zenova-frontend-fe11-new.tar
 cp .env.example .env
 # Edit .env with license key, passwords
 docker compose up -d

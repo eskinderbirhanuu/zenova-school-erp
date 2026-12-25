@@ -10,6 +10,7 @@ import { useStudent } from "@/hooks/queries"
 import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { QrCode, CreditCard, CheckCircle } from "lucide-react"
+import { StudentIdCardPreview } from "@/components/students/student-id-card-preview"
 
 export default function StudentDetailPage() {
   const params = useParams()
@@ -70,6 +71,11 @@ export default function StudentDetailPage() {
             ],
           },
         ]}
+      />
+      <StudentIdCardPreview
+        student={student}
+        qrUuid={qrUuid}
+        editHref={`/registrar/students/${id}/edit`}
       />
       <Card>
         <CardHeader><CardTitle className="text-lg flex items-center gap-2"><QrCode className="h-5 w-5" />QR Code</CardTitle></CardHeader>

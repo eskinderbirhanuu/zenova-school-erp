@@ -427,21 +427,21 @@ ZENOVA/
 
 ### 7.1 Authentication Security
 
-| Control | Status | Evidence |
-|---------|--------|----------|
-| Password hashing (bcrypt 12+) | ✅ Implemented | `core/security.py:12`, `BCRYPT_ROUNDS=12` |
-| JWT short-lived access tokens | ✅ Implemented | 30 min default (`config.py:15`) |
-| Refresh token rotation | ✅ Implemented | Blacklists old JTI on refresh |
-| MFA (TOTP) | ✅ Implemented | `mfa_service.py`, bootstrap flow |
-| WebAuthn/passkeys | ✅ Implemented | `webauthn_service.py` |
-| Password history (last 5) | ✅ Implemented | `auth_service.py:82-98` |
-| Strong password policy | ✅ Implemented | `core/security.py:27-42` |
-| CSRF protection | ✅ Implemented | Double-submit cookie in `main.py` |
-| Rate limiting | ✅ Implemented | Redis-based in `rate_limit.py` |
-| Brute force protection | ✅ Implemented | 5 attempts/300s on login |
-| Token blacklisting | ✅ Implemented | Redis JTI check |
-| Account enumeration prevention | ⚠️ Partial | Login returns "Invalid credentials" for both wrong email and wrong password |
-| Session fixation prevention | ✅ Implemented | New tokens on login/refresh |
+| Control                        | Status        | Evidence                                                                    |
+| ------------------------------ | ------------- | --------------------------------------------------------------------------- |
+| Password hashing (bcrypt 12+)  | ✅ Implemented | `core/security.py:12`, `BCRYPT_ROUNDS=12`                                   |
+| JWT short-lived access tokens  | ✅ Implemented | 30 min default (`config.py:15`)                                             |
+| Refresh token rotation         | ✅ Implemented | Blacklists old JTI on refresh                                               |
+| MFA (TOTP)                     | ✅ Implemented | `mfa_service.py`, bootstrap flow                                            |
+| WebAuthn/passkeys              | ✅ Implemented | `webauthn_service.py`                                                       |
+| Password history (last 5)      | ✅ Implemented | `auth_service.py:82-98`                                                     |
+| Strong password policy         | ✅ Implemented | `core/security.py:27-42`                                                    |
+| CSRF protection                | ✅ Implemented | Double-submit cookie in `main.py`                                           |
+| Rate limiting                  | ✅ Implemented | Redis-based in `rate_limit.py`                                              |
+| Brute force protection         | ✅ Implemented | 5 attempts/300s on login                                                    |
+| Token blacklisting             | ✅ Implemented | Redis JTI check                                                             |
+| Account enumeration prevention | ⚠️ Partial    | Login returns "Invalid credentials" for both wrong email and wrong password |
+| Session fixation prevention    | ✅ Implemented | New tokens on login/refresh                                                 |
 
 ### 7.2 API Security
 

@@ -51,9 +51,9 @@ Analyze the complete ZENOVA project architecture and design a two-IP deployment 
 ## Problems Identified
 
 ### 1. SSH Access to Physical Server Blocked
-- **Symptom:** SSH to `p@192.168.1.6` times out (permission denied, then timeout)
+- **Symptom:** SSH to the server (`192.168.1.6`) times out (permission denied, then timeout)
 - **Cause:** Likely firewall (UFW) blocking port 22, or SSH key not authorized
-- **Credentials:** User `p`, password `p` (per AGENTS.md), key `~/.ssh/zenova_server`
+- **Credentials:** removed from this report — `ROTATE: docs/ai-engineering/2026-08-24_ENGINEERING_REPORT.md`
 - **Impact:** Cannot run network inspection to get exact interface, gateway, available IPs
 
 ### 2. Outdated .env.vps Configuration

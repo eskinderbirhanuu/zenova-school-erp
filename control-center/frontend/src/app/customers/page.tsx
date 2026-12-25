@@ -7,6 +7,7 @@ import { AppShell } from "../components/AppShell"
 import { LoginScreen } from "../components/LoginScreen"
 import { DataTable, Column } from "../components/DataTable"
 import { ConfirmModal, useConfirm } from "../components/ConfirmModal"
+import { LastSeen, LicenseBadge } from "../components/FleetStatus"
 import { useAuth } from "../hooks/useAuth"
 import { useToast } from "../components/Toast"
 
@@ -24,6 +25,8 @@ interface CustomerRow {
   notes: string
   version: string
   is_active: boolean
+  last_seen_at: string | null
+  license_status: string
 }
 
 const EMPTY_SCHOOL_FORM = {
@@ -194,6 +197,8 @@ function CustomersContent() {
     { key: "school_code", header: "Code", render: (row) => <span className="font-mono text-xs">{row.school_code || "—"}</span> },
     { key: "school_type", header: "Type", sortable: true, render: (row) => <span className="capitalize">{row.school_type}</span> },
     { key: "version", header: "Version" },
+    { key: "last_seen_at", header: "Last Seen", render: (row) => <LastSeen at={row.last_seen_at} dot /> },
+    { key: "license_status", header: "Licence", render: (row) => <LicenseBadge status={row.license_status} /> },
     {
       key: "is_active", header: "Status", sortable: true,
       render: (row) => <span className={`status-badge ${row.is_active ? "status-active" : "status-inactive"}`}>{row.is_active ? "Active" : "Inactive"}</span>,

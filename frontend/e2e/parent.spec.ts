@@ -20,8 +20,10 @@ test.describe("Parent Wallet & Payments (child-scoping privacy)", () => {
 
   test("dashboard shows only linked children", async ({ page }) => {
     await page.goto("/parent/dashboard")
+    // The dashboard greets the signed-in parent by name; the old "Parent Portal"
+    // heading no longer exists (asserting it made this test stale, not the UI wrong).
     await expect(
-      page.getByRole("heading", { name: /parent portal/i }),
+      page.getByRole("heading", { name: /^Welcome,\s+.*parent/i }),
     ).toBeVisible({ timeout: 15_000 })
     // linked child visible. The spotlight h3 shows whichever child is
     // SELECTED (the API's link order is not guaranteed, so don't hardcode

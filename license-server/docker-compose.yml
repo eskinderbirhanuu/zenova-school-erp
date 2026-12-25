@@ -16,6 +16,7 @@ services:
       - SUPER_ADMIN_PASSWORD=${SUPER_ADMIN_PASSWORD:?SUPER_ADMIN_PASSWORD is required}
       - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/zenova_cloud.db}
       - CORS_ORIGINS=${CORS_ORIGINS:-["*"]}
+      - HEARTBEAT_SECRET=${HEARTBEAT_SECRET:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/license/ping').read()"]
       interval: 30s

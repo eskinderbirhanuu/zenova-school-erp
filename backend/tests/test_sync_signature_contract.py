@@ -186,7 +186,12 @@ class TestReceiveSyncEndpoint:
             body, SERVER_ID, ts, sig,
             identity={"sync_secret": "ignored", "server_role": "VPS"}, secret=SECRET,
         )
-        assert result == {"received": True, "count": 1}
+        # SYNC-001: the response must not imply the data was applied. Inbound
+        # sync records rows for audit/replay only; no apply registry exists yet.
+        assert result["received"] is True
+        assert result["count"] == 1
+        assert result["applied"] is False
+        assert "apply registry not implemented" in result["note"]
 
     def test_legacy_signature_is_rejected_with_401(self):
         import hashlib

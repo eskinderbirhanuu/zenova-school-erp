@@ -1,16 +1,21 @@
+import logging
 import os
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_client_ip
 from app.core.audit import log_audit
 from app.core.permissions import Permission, require_permission
-from app.database import get_db
+from app.database import engine, get_db
 from app.models.user import User
 from app.services import backup_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["backup"])
 
@@ -33,6 +38,15 @@ def list_backups(
     current_user: User = require_permission(Permission.LICENSE_MANAGE, Permission.SETTINGS_MANAGE),
 ):
     return {"backups": backup_service.list_backups()}
+
+
+@router.get("/backups/status")
+def backup_status(
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE, Permission.SETTINGS_MANAGE),
+):
+    """Whether the school is protected now: last success, last error, encryption."""
+    return backup_service.backup_status()
 
 
 @router.post("/backups")
@@ -62,6 +76,89 @@ def download_backup(
               school_id=current_user.school_id)
     db.commit()
     return FileResponse(filepath, filename=filename, media_type="application/octet-stream")
+
+
+class RestoreRequest(BaseModel):
+    # Restoring replaces the live database. Nothing runs unless the caller says
+    # so explicitly; the UI's confirm dialog is not the only gate.
+    confirm: bool = False
+
+
+@router.post("/backups/{filename}/restore")
+def restore_backup(
+    filename: str,
+    body: RestoreRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
+):
+    """Restore a backup file over the live database.
+
+    Order matters, and it is the whole safety story:
+
+    1. take a safety snapshot of the CURRENT database, so the restore itself can
+       be undone from this screen;
+    2. release this session's transaction, otherwise its open locks block the
+       schema drop;
+    3. restore, then check the database answers and the core tables exist.
+
+    Every step is audit-logged with who/when/IP. The audit rows are written
+    around the restore because the restore replaces the audit table too.
+    """
+    if not body.confirm:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            detail="Restore replaces the live database. Send {\"confirm\": true} to proceed.",
+        )
+
+    _safe_path(filename)
+
+    try:
+        safety = backup_service.create_backup()
+    except RuntimeError as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Restore cancelled: the safety backup of the current database failed ({e}).",
+        )
+
+    log_audit(
+        db, current_user.id, "BACKUP_RESTORE_STARTED", "backup", filename,
+        ip_address=get_client_ip(request), user_agent=request.headers.get("user-agent"),
+        school_id=current_user.school_id,
+    )
+    db.commit()
+
+    try:
+        result = backup_service.restore_backup(filename)
+    except FileNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Backup file not found")
+    except RuntimeError as e:
+        logger.error("Restore of %s failed: %s", filename, e)
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+    # The schema was replaced under this session; drop pooled connections so
+    # later requests see the restored tables.
+    db.close()
+    engine.dispose()
+
+    health: dict = {"database": "unknown"}
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("SELECT 1"))
+            users = conn.execute(text("SELECT count(*) FROM users")).scalar_one()
+            schools = conn.execute(text("SELECT count(*) FROM schools")).scalar_one()
+            health = {"database": "ok", "users": int(users), "schools": int(schools)}
+        except Exception as e:  # restored data may be from an older schema
+            logger.exception("Post-restore health check failed")
+            health = {"database": "failed", "detail": str(e)[:200]}
+
+    return {
+        "success": health.get("database") == "ok",
+        "restored_from": result["restored_from"],
+        "restored_at": result["restored_at"],
+        "safety_backup": safety.get("filename"),
+        "health": health,
+    }
 
 
 @router.delete("/backups/{filename}")

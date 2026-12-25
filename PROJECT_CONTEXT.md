@@ -51,12 +51,12 @@ legacy (school_code-only) signatures: accepted with warning, deprecated
 
 ## Test suites (all executed 2026-09-21)
 
-| Suite | Command | Result |
-|---|---|---|
-| School ERP backend | `cd backend && python -m pytest tests/` | 572 passed |
-| Control Center | `cd control-center/backend && python -m pytest tests/` | 39 passed |
-| License Server | `cd license-server && python -m pytest tests/` | 11 passed |
-| Frontend types | `cd frontend && npx tsc --noEmit` | 0 errors |
+| Suite              | Command                                                | Result     |
+| ------------------ | ------------------------------------------------------ | ---------- |
+| School ERP backend | `cd backend && python -m pytest tests/`                | 572 passed |
+| Control Center     | `cd control-center/backend && python -m pytest tests/` | 39 passed  |
+| License Server     | `cd license-server && python -m pytest tests/`         | 11 passed  |
+| Frontend types     | `cd frontend && npx tsc --noEmit`                      | 0 errors   |
 
 ## Known open items
 

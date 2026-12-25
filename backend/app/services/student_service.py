@@ -1,8 +1,10 @@
 from datetime import UTC, date, datetime
+from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
+from app.models.parent_student_link import ParentStudentLink
 from app.models.student import Student
 from app.services.sync_service import enqueue_sync
 
@@ -281,6 +283,8 @@ def bulk_create_students(
     *,
     allowed_user_ids: set[str] | None = None,
     row_numbers: list[int] | None = None,
+    parent_links: dict[str, tuple[str, str | None]] | None = None,
+    audit_user_id: str | None = None,
 ) -> dict:
     """Create validated students in one transaction.
 
@@ -347,6 +351,36 @@ def bulk_create_students(
                 student = Student(**clean)
                 db.add(student)
                 created.append(student)
+            if parent_links:
+                db.flush()
+                for student in created:
+                    parent_link = parent_links.get(student.student_id)
+                    if parent_link:
+                        parent_id, relationship = parent_link
+                        db.add(ParentStudentLink(
+                            parent_id=parent_id,
+                            student_id=student.id,
+                            school_id=student.school_id,
+                            relationship=relationship,
+                            is_primary=True,
+                        ))
+            if audit_user_id and created:
+                imported_by_school: dict[str, list[Student]] = {}
+                for student in created:
+                    imported_by_school.setdefault(student.school_id, []).append(student)
+                for school_id, school_students in imported_by_school.items():
+                    log_audit(
+                        db,
+                        user_id=audit_user_id,
+                        action="STUDENT_IMPORT",
+                        table_name="student_imports",
+                        record_id=str(uuid4()),
+                        school_id=school_id,
+                        new_data={
+                            "imported_count": len(school_students),
+                            "student_ids": [student.student_id for student in school_students],
+                        },
+                    )
             db.commit()
         except Exception as exc:
             db.rollback()

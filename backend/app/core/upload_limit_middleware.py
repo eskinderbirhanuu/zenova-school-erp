@@ -18,6 +18,7 @@ ALLOWED_UPLOAD_TYPES = {
 
 UPLOAD_PATHS = (
     "/api/v1/students/import-excel",
+    "/api/v1/students/import-preview-file",
     "/api/v1/academic/import-grades",
     "/api/v1/payments/import-excel",
 )

@@ -1,3 +1,6 @@
+import csv
+import io
+import re
 import uuid
 from datetime import UTC, datetime
 
@@ -6,10 +9,16 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, get_include_deleted, require_licensed_feature, require_staff_viewer
+from app.core.constants import MAX_UPLOAD_SIZE
 from app.core.pagination import build_paginated_response, paginate
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
+from app.models.academic_year import AcademicYear
+from app.models.branch import Branch
+from app.models.class_ import ClassGrade
+from app.models.parent import Parent
 from app.models.report_card import PromotionRecord
+from app.models.section import Section
 from app.models.student import Student
 from app.models.student_document import StudentDocument
 from app.models.user import User
@@ -17,8 +26,8 @@ from app.schemas.student import (
     PromoteRequest,
     StudentCreate,
     StudentImportRow,
-    StudentsImportEnvelope,
     StudentResponse,
+    StudentsImportEnvelope,
     StudentUpdate,
     TransferRequest,
 )
@@ -27,6 +36,26 @@ from app.services import nfc_service, qr_service, student_service
 from app.utils.excel import excel_response, parse_excel
 
 router = APIRouter(tags=["students"])
+
+STUDENT_IMPORT_TEMPLATE_HEADERS = [
+    "student_id", "first_name", "middle_name", "last_name", "gender",
+    "date_of_birth", "grade_id", "section_id", "academic_year_id",
+    "parent_id", "relationship", "address", "nationality", "stream",
+    "medical_notes", "blood_group", "emergency_contact", "admission_date",
+]
+
+
+@router.get("/students/import-template")
+def download_student_import_template(
+    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    _: None = Depends(require_licensed_feature("import")),
+):
+    """Download a blank template; no sample student or personal data is embedded."""
+    return excel_response(
+        STUDENT_IMPORT_TEMPLATE_HEADERS,
+        [[""] * len(STUDENT_IMPORT_TEMPLATE_HEADERS)],
+        "student_import_template.xlsx",
+    )
 
 
 @router.post("/students", response_model=StudentResponse, status_code=status.HTTP_201_CREATED)
@@ -277,27 +306,67 @@ def _allowed_import_user_ids(db: Session, user_ids: set[str], school_id: str | N
     return student_accounts - linked_ids
 
 
-def _import_students(db: Session, rows: list, current_user: User) -> dict:
-    """Validate and create imported students (shared by JSON and Excel import).
+IMPORT_HEADER_ALIASES = {
+    "student id": "student_id",
+    "admission number": "student_id",
+    "first name": "first_name",
+    "middle name": "middle_name",
+    "last name": "last_name",
+    "date of birth": "date_of_birth",
+    "grade id": "grade_id",
+    "class id": "grade_id",
+    "section id": "section_id",
+    "academic year id": "academic_year_id",
+    "parent id": "parent_id",
+    "guardian id": "parent_id",
+    "emergency contact": "emergency_contact",
+    "blood group": "blood_group",
+    "medical notes": "medical_notes",
+}
 
-    Contract:
-      * tenant and audit fields are assigned server-side (a body `school_id` is
-        honoured only for a superuser, `registered_by` is always the caller);
-      * each row is validated before anything is written (typed
-        `StudentImportRow`), and an invalid row is reported, not fatal;
-      * `user_id` is accepted only for an unlinked STUDENT account in the
-        target school;
-      * when every submitted row failed the call returns 422 instead of a
-        misleading 200 (VER-004).
-    """
+
+def _normalize_import_headers(raw: dict) -> dict:
+    normalized = {}
+    for key, value in raw.items():
+        if not isinstance(key, str):
+            continue
+        if key == "_source_row_number":
+            normalized[key] = value
+            continue
+        header = key.strip().lower().replace("-", " ").replace("_", " ")
+        normalized[IMPORT_HEADER_ALIASES.get(header, header.replace(" ", "_"))] = value
+    return normalized
+
+
+def _source_row_number(raw: object, fallback: int) -> int:
+    if not isinstance(raw, dict):
+        return fallback
+    try:
+        return int(raw.get("_source_row_number", fallback))
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _validate_import_rows(db: Session, rows: list, current_user: User) -> tuple[list, list[str]]:
+    """Validate import rows without writing data; shared by preview and import."""
     from pydantic import ValidationError
 
-    from app.services import id_service
-
     errors: list[str] = []
-    parsed_rows: list[tuple[int, dict, str]] = []
+    parsed_rows: list[tuple[int, dict, str, str | None, str | None]] = []
+    seen_student_ids: set[str] = set()
+    seen_fingerprints: set[tuple[str, str, str, str]] = set()
 
-    for idx, raw in enumerate(rows, start=1):
+    normalized_rows = []
+    for position, raw_row in enumerate(rows, start=1):
+        raw = _normalize_import_headers(raw_row) if isinstance(raw_row, dict) else raw_row
+        source_row_number = raw.get("_source_row_number") if isinstance(raw, dict) else None
+        try:
+            idx = int(source_row_number) if source_row_number is not None else position
+        except (TypeError, ValueError):
+            idx = position
+        normalized_rows.append((idx, raw))
+
+    for idx, raw in normalized_rows:
         if not isinstance(raw, dict):
             errors.append(f"Row {idx}: each row must be an object")
             continue
@@ -315,14 +384,97 @@ def _import_students(db: Session, rows: list, current_user: User) -> dict:
             errors.append(f"Row {idx}: {field}: {first.get('msg', 'invalid value')}")
             continue
         data = parsed.model_dump(exclude_none=True)
+        parent_ref = data.pop("parent_id", None)
+        relationship = data.pop("relationship", None)
         data["school_id"] = school_id
         data["registered_by"] = current_user.id  # never taken from the body
-        if not data.get("student_id"):
-            data["student_id"] = id_service.generate_id(db, "student", school_id)
-        parsed_rows.append((idx, data, school_id))
+
+        if relationship and not parent_ref:
+            errors.append(f"Row {idx}: relationship requires parent_id")
+            continue
+        if parent_ref:
+            parent = db.query(Parent).filter(
+                Parent.school_id == school_id,
+                Parent.deleted_at.is_(None),
+                or_(Parent.id == parent_ref, Parent.parent_id == parent_ref),
+            ).first()
+            if not parent:
+                errors.append(f"Row {idx}: parent_id was not found in this school")
+                continue
+            parent_ref = parent.id
+
+        grade_id = data.get("grade_id")
+        if grade_id and not db.query(ClassGrade.id).filter(
+            ClassGrade.id == grade_id,
+            ClassGrade.school_id == school_id,
+            ClassGrade.deleted_at.is_(None),
+        ).first():
+            errors.append(f"Row {idx}: grade_id was not found in this school")
+            continue
+
+        section_id = data.get("section_id")
+        if section_id:
+            section = db.query(Section).filter(
+                Section.id == section_id,
+                Section.school_id == school_id,
+                Section.deleted_at.is_(None),
+            ).first()
+            if not section:
+                errors.append(f"Row {idx}: section_id was not found in this school")
+                continue
+            if grade_id and section.class_id != grade_id:
+                errors.append(f"Row {idx}: section_id does not belong to grade_id")
+                continue
+            if not grade_id:
+                data["grade_id"] = section.class_id
+
+        academic_year_id = data.get("academic_year_id")
+        if academic_year_id and not db.query(AcademicYear.id).filter(
+            AcademicYear.id == academic_year_id,
+            AcademicYear.school_id == school_id,
+            AcademicYear.deleted_at.is_(None),
+        ).first():
+            errors.append(f"Row {idx}: academic_year_id was not found in this school")
+            continue
+
+        branch_id = data.get("branch_id")
+        if branch_id and not db.query(Branch.id).filter(
+            Branch.id == branch_id,
+            Branch.school_id == school_id,
+            Branch.deleted_at.is_(None),
+        ).first():
+            errors.append(f"Row {idx}: branch_id was not found in this school")
+            continue
+
+        student_id = data.get("student_id")
+        if student_id:
+            normalized_id = str(student_id).strip().casefold()
+            if normalized_id in seen_student_ids:
+                errors.append(f"Row {idx}: duplicate student_id in this file")
+                continue
+            seen_student_ids.add(normalized_id)
+            existing = db.query(Student.id).filter(
+                Student.student_id == student_id,
+            ).execution_options(include_deleted=True).first()
+            if existing:
+                errors.append(f"Row {idx}: student_id already exists")
+                continue
+
+        date_of_birth = str(data.get("date_of_birth", ""))
+        fingerprint = (
+            str(data.get("first_name", "")).strip().casefold(),
+            str(data.get("middle_name", "")).strip().casefold(),
+            str(data.get("last_name", "")).strip().casefold(),
+            date_of_birth[:10],
+        )
+        if fingerprint in seen_fingerprints:
+            errors.append(f"Row {idx}: duplicate student name and date of birth in this file")
+            continue
+        seen_fingerprints.add(fingerprint)
+        parsed_rows.append((idx, data, school_id, parent_ref, relationship))
 
     requested_by_school: dict[str, set[str]] = {}
-    for _idx, data, school_id in parsed_rows:
+    for _idx, data, school_id, _parent_ref, _relationship in parsed_rows:
         if data.get("user_id"):
             requested_by_school.setdefault(school_id, set()).add(data["user_id"])
     allowed_by_school = {
@@ -330,39 +482,171 @@ def _import_students(db: Session, rows: list, current_user: User) -> dict:
         for sid, ids in requested_by_school.items()
     }
 
-    accepted: list[dict] = []
-    accepted_numbers: list[int] = []
-    for idx, data, school_id in parsed_rows:
+    accepted = []
+    for idx, data, school_id, parent_ref, relationship in parsed_rows:
         user_id = data.get("user_id")
         if user_id and user_id not in allowed_by_school.get(school_id, set()):
             errors.append(
                 f"Row {idx}: user_id is not an unlinked student account in this school"
             )
             continue
-        accepted.append(data)
-        accepted_numbers.append(idx)
+        accepted.append((idx, data, school_id, parent_ref, relationship))
 
-    allowed_union = set().union(*allowed_by_school.values()) if allowed_by_school else set()
+    return accepted, errors
+
+
+def _row_error_details(errors: list[str]) -> list[dict]:
+    details = []
+    for error in errors:
+        match = re.match(r"Row (\d+): (.*)", error)
+        if not match:
+            continue
+        message = match.group(2)
+        details.append({
+            "row_number": int(match.group(1)),
+            "message": message,
+            "kind": "duplicate" if "duplicate" in message.casefold() or "already exists" in message.casefold() else "invalid",
+        })
+    return details
+
+
+def _import_students(db: Session, rows: list, current_user: User) -> dict:
+    """Validate and create import rows in one student/parent-link transaction."""
+    from app.services import id_service
+
+    accepted, errors = _validate_import_rows(db, rows, current_user)
+    if not accepted and not errors and not rows:
+        return {
+            "message": "0 students imported", "count": 0, "errors": [],
+            "total_rows": 0, "imported_count": 0, "failed_count": 0,
+            "duplicate_count": 0, "skipped_count": 0, "row_errors": [],
+        }
+
+    payload_rows: list[dict] = []
+    accepted_numbers: list[int] = []
+    parent_links: dict[str, tuple[str, str | None]] = {}
+    for idx, data, school_id, parent_ref, relationship in accepted:
+        if not data.get("student_id"):
+            data["student_id"] = id_service.generate_id(db, "student", school_id)
+        payload_rows.append(data)
+        accepted_numbers.append(idx)
+        if parent_ref:
+            parent_links[data["student_id"]] = (parent_ref, relationship)
+
+    allowed_user_ids = {
+        row[1]["user_id"] for row in accepted if row[1].get("user_id")
+    }
     result = student_service.bulk_create_students(
         db,
-        accepted,
-        allowed_user_ids=allowed_union,
+        payload_rows,
+        allowed_user_ids=allowed_user_ids,
         row_numbers=accepted_numbers,
+        parent_links=parent_links,
+        audit_user_id=current_user.id,
     )
     created = result["created"]
-    errors.extend(result["errors"])
+    service_errors = result["errors"]
+    errors.extend(service_errors)
+    if not created and service_errors:
+        unnumbered_errors = [error for error in service_errors if not error.startswith("Row ")]
+        if unnumbered_errors:
+            errors.extend(
+                f"Row {row_number}: {unnumbered_errors[-1]}"
+                for row_number in accepted_numbers
+            )
 
     message = f"{len(created)} students imported"
     if errors:
         message += f". {len(errors)} row(s) skipped: {errors[0]}"
         if len(errors) > 1:
             message += f" (+{len(errors) - 1} more)"
+    row_errors = _row_error_details(errors)
+    summary = {
+        "message": message,
+        "count": len(created),
+        "errors": errors,
+        "total_rows": len(rows),
+        "imported_count": len(created),
+        "failed_count": len({row["row_number"] for row in row_errors}),
+        "duplicate_count": sum(1 for row in row_errors if row["kind"] == "duplicate"),
+        "skipped_count": 0,
+        "row_errors": row_errors,
+    }
     if not created and errors:
         raise HTTPException(
             status_code=422,  # every submitted row failed (VER-004)
-            detail={"message": message, "count": 0, "errors": errors},
+            detail=summary,
         )
-    return {"message": message, "count": len(created), "errors": errors}
+    return summary
+
+
+@router.post("/students/import-preview")
+def preview_student_import(
+    data: list[dict] | StudentsImportEnvelope,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    _: None = Depends(require_licensed_feature("import")),
+):
+    input_rows = data.students if isinstance(data, StudentsImportEnvelope) else data
+    rows = [
+        _normalize_import_headers(row) if isinstance(row, dict) else row
+        for row in input_rows
+    ]
+    valid_rows, errors = _validate_import_rows(db, rows, current_user)
+    row_errors = _row_error_details(errors)
+    errors_by_row: dict[int, list[str]] = {}
+    for error in row_errors:
+        errors_by_row.setdefault(error["row_number"], []).append(error["message"])
+    return {
+        "total_rows": len(rows),
+        "valid_count": len(valid_rows),
+        "failed_count": len({error["row_number"] for error in row_errors}),
+        "duplicate_count": sum(1 for error in row_errors if error["kind"] == "duplicate"),
+        "rows": [
+            {
+                "row_number": _source_row_number(raw, index),
+                "data": raw if isinstance(raw, dict) else {},
+                "errors": errors_by_row.get(_source_row_number(raw, index), []),
+            }
+            for index, raw in enumerate(rows, start=1)
+        ],
+    }
+
+
+@router.post("/students/import-preview-file")
+def preview_student_import_file(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    _: None = Depends(require_licensed_feature("import")),
+):
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+    if file_size > MAX_UPLOAD_SIZE:
+        raise HTTPException(status_code=413, detail="File too large. Maximum size is 10 MB.")
+    filename = (file.filename or "").lower()
+    if filename.endswith(".csv"):
+        content = file.file.read(MAX_UPLOAD_SIZE + 1)
+        try:
+            text = content.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(status_code=400, detail="CSV must use UTF-8 encoding.") from exc
+        reader = csv.DictReader(io.StringIO(text, newline=""))
+        if not reader.fieldnames or not any(name and name.strip() for name in reader.fieldnames):
+            raise HTTPException(status_code=400, detail="CSV must contain a header row.")
+        rows = list(reader)
+    elif filename.endswith(".xlsx"):
+        rows = parse_excel(file)
+    else:
+        raise HTTPException(status_code=400, detail="Choose a .csv or .xlsx file. Legacy .xls files are not supported.")
+    if not rows:
+        raise HTTPException(status_code=400, detail="File must contain at least one student row.")
+    return preview_student_import(
+        data=rows,
+        db=db,
+        current_user=current_user,
+    )
 
 
 @router.post("/students/bulk-import", status_code=status.HTTP_201_CREATED)

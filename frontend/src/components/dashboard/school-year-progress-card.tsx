@@ -59,10 +59,14 @@ function formatDay(value?: string | null): string {
  */
 export default function SchoolYearProgressCard({ delay = 0.35 }: { delay?: number }) {
   const { data: years, isLoading: loadingYears } = useAcademicYears()
-  const { data: semesters, isLoading: loadingSemesters } = useSemesters()
 
   const now = useMemo(() => new Date(), [])
   const year = useMemo(() => pickYear(years ?? []), [years])
+  // GET /semesters requires academic_year_id, so scope the request to the year
+  // shown on the card instead of fetching blindly (QA bug B10).
+  const { data: semesters, isLoading: loadingSemesters } = useSemesters(
+    year ? { academic_year_id: year.id } : undefined,
+  )
   const semester = useMemo(
     () => (year ? pickSemester(semesters ?? [], year.id, now) : null),
     [year, semesters, now],

@@ -25,8 +25,13 @@ services:
       DATABASE_URL: "postgresql://zenova_cc:${CC_DB_PASSWORD:-zenova_cc}@db:5432/zenova_control"
       SECRET_KEY: "${CC_SECRET_KEY:?Set CC_SECRET_KEY}"
       ENVIRONMENT: "${ENVIRONMENT:-development}"
+      # Browser clients (the Control Center UI, or a web build of the APU) are
+      # subject to CORS; the image's default only allows the CC UI origin, so
+      # pass it through here and an operator can extend it (comma-separated).
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}"
       SUPER_ADMIN_EMAIL: "${CC_ADMIN_EMAIL:-admin@zenova.app}"
       SUPER_ADMIN_PASSWORD: "${CC_ADMIN_PASSWORD:?Set CC_ADMIN_PASSWORD}"
+      SUPER_ADMIN_TOTP_SECRET: "${CC_TOTP_SECRET:-}"
       LICENSE_SERVER_URL: "${LICENSE_SERVER_URL:-http://host.docker.internal:8002}"
       LICENSE_SERVER_ADMIN_EMAIL: "${LICENSE_SERVER_ADMIN_EMAIL:-super@zenova.app}"
       LICENSE_SERVER_ADMIN_PASSWORD: "${LICENSE_SERVER_ADMIN_PASSWORD:-ChangeMe123!}"

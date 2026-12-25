@@ -19,6 +19,8 @@ export interface LicenseRow {
   plan: string
   seats: number
   status: string
+  // Server-derived: a stored "active" row past its expiry reads "expired".
+  effective_status: string
   expires_at: string
   notes: string
 }
@@ -136,16 +138,20 @@ function LicensesContent() {
     { key: "license_type", header: "Type", sortable: true, render: (row) => <span className="capitalize">{row.license_type}</span> },
     { key: "plan", header: "Plan", sortable: true, render: (row) => <span className="capitalize">{row.plan}</span> },
     { key: "seats", header: "Seats", align: "center" },
-    { key: "status", header: "Status", sortable: true, render: (row) => statusBadge(row.status) },
+    { key: "status", header: "Status", sortable: true, render: (row) => statusBadge(row.effective_status || row.status) },
     {
       key: "expires_at", header: "Expires", sortable: true,
       render: (row) => row.expires_at ? new Date(row.expires_at).toLocaleDateString() : "—",
     },
     {
       key: "actions", header: "", sortable: false, align: "right",
-      render: (row) => (
+      render: (row) => {
+        // Lifecycle actions follow the effective status: an expired licence
+        // cannot be activated back to life, only renewed.
+        const eff = row.effective_status || row.status
+        return (
         <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
-          {row.status === "active" && (
+          {eff === "active" && (
             <>
               <button className="btn btn-ghost btn-sm" onClick={() => setRenewTarget(row)}>Renew</button>
               <button
@@ -162,16 +168,17 @@ function LicensesContent() {
               >Revoke</button>
             </>
           )}
-          {row.status !== "active" && row.status !== "revoked" && (
+          {(eff === "pending" || eff === "suspended") && (
             <button className="btn btn-ghost btn-sm" onClick={() => post(row.id, "activate", "License activated", "Validation is enabled again.")}>
               Activate
             </button>
           )}
-          {row.status !== "active" && (
+          {eff !== "active" && (
             <button className="btn btn-ghost btn-sm" onClick={() => { setRenewTarget(row); setRenewDate("") }}>Renew</button>
           )}
         </div>
-      ),
+        )
+      },
     },
   ]
 

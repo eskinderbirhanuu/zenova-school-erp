@@ -19,6 +19,8 @@ interface License {
   plan: string
   seats: number
   status: string
+  // Server-derived: a stored "active" row past its expiry reads "expired".
+  effective_status: string
   expires_at: string
   issued_at: string
   activated_at: string
@@ -124,7 +126,8 @@ function LicenseDetailContent() {
     )
   }
 
-  const statusOk = ["active", "expired", "suspended", "revoked", "pending"].includes(license.status)
+  const eff = license.effective_status || license.status
+  const statusOk = ["active", "expired", "suspended", "revoked", "pending"].includes(eff)
 
   return (
     <div className="space-y-6">
@@ -139,7 +142,7 @@ function LicenseDetailContent() {
               <span className="capitalize">{license.license_type}</span> · <span className="capitalize">{license.plan}</span> · {license.seats} seats
             </p>
           </div>
-          <span className={`status-badge ${statusOk ? `status-${license.status}` : "status-inactive"}`}>{license.status}</span>
+          <span className={`status-badge ${statusOk ? `status-${eff}` : "status-inactive"}`}>{eff}</span>
         </div>
       </div>
 
@@ -166,12 +169,17 @@ function LicenseDetailContent() {
         <div className="card">
           <div className="card-header"><h2 className="text-h4">Lifecycle Actions</h2></div>
           <div className="card-body space-y-2">
-            {license.status !== "active" && license.status !== "revoked" && (
+            {(eff === "pending" || eff === "suspended") && (
               <button className="btn btn-primary w-full" onClick={() => post("activate", "License activated", "Validation is enabled again.")}>
                 Activate
               </button>
             )}
-            {license.status === "active" && (
+            {eff === "expired" && (
+              <p className="text-body-sm text-slate-600 dark:text-slate-400">
+                This licence is past its expiry date, so the school cannot validate it. Renew to set a new expiry date.
+              </p>
+            )}
+            {eff === "active" && (
               <button
                 className="btn btn-secondary w-full"
                 onClick={() => confirm.open("Suspend license?", "Suspension stops validation for this school immediately (propagated to the license server). You can re-activate later.",

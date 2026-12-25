@@ -12,6 +12,78 @@ on:
       - "backend/**"
 
 jobs:
+  # Builds the coreval C extension natively and runs the licensing tests
+  # with it ACTUALLY loaded — the wrapper otherwise falls back to pure
+  # Python silently, which would let anti-monkey-patch regressions through.
+  licensing-native:
+    name: Licensing (coreval C extension active)
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libssl-dev pkg-config
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Build coreval C extension
+        run: python scripts/build-coreval.py
+
+      - name: Assert C extension loaded (no silent pure-Python fallback)
+        run: |
+          python - <<'PY'
+          from app.licensing.coreval_wrapper import has_c_extension
+          assert has_c_extension(), (
+              "coreval C extension failed to load — runtime would silently "
+              "fall back to pure-Python license validation"
+          )
+          print("OK: coreval C extension active")
+          PY
+
+      - name: Verify C extension rejects garbage input
+        run: |
+          python - <<'PY'
+          import os
+          from app.licensing.coreval_wrapper import verify_lic_file
+          with open("garbage.lic", "w") as f:
+              f.write("not-a-license")
+          assert verify_lic_file("garbage.lic") != 0, "garbage .lic file was accepted"
+          os.remove("garbage.lic")
+          print("OK: garbage .lic rejected by C extension")
+          PY
+
+      - name: Run licensing tests (C extension active)
+        env:
+          DATABASE_URL: postgresql://zenova:zenova_test@localhost:5432/zenova_test
+          REDIS_URL: redis://localhost:6379/0
+          SECRET_KEY: ci-test-secret-key-not-for-production
+          ALGORITHM: HS256
+          ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+          REFRESH_TOKEN_EXPIRE_DAYS: "7"
+          COOKIE_SECURE: "false"
+          ENVIRONMENT: testing
+          DEBUG: "true"
+          BASE_URL: http://localhost:8000
+        run: |
+          pytest tests/test_license.py tests/test_license_authority.py \
+            tests/test_license_authority_client.py -v --tb=short
+
   test:
     runs-on: ubuntu-22.04
     defaults:

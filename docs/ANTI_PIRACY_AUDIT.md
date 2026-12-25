@@ -38,7 +38,7 @@ ZENOVA invests heavily in anti-piracy: RSA-PSS-signed `.lic` files, 8-component 
 | 9 | `X-Request-ID` per request | ✓ | 8-char uuid per request |
 | 10 | License status cached in Redis (TTL 1800s) | ✓ | Speeds checks; 30-min revocation delay (see LICENSE_SYSTEM_AUDIT H) |
 | 11 | Device-change workflow + 24h auto-approve | ✓ | Balanced UX vs security |
-| 12 | Cloud heartbeat every 6h | ✓ | Detects long offline |
+| 12 | Cloud heartbeat every 1 h (`HEARTBEAT_INTERVAL_HOURS`, scheduler derives its cron from it) | ✓ | Detects long offline |
 | 13 | Honeytokens / multi-install detection | Designed but not implemented? | See `docs/security/03_ANTI_PIRACY.md` — design exists; not located in code |
 | 14 | Compiled image signing (Sigstore/Cosign) | Not implemented | roadmap 04_DOCKER_PROTECTION.md |
 | 15 | Frontend source obfuscation | Not implemented | Next.js ships reasonably readable JS; no `javascript-obfuscator` in package.json |

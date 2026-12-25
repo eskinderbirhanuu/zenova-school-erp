@@ -16,6 +16,7 @@ interface DashboardStats {
   total_customers: number
   active_licenses: number
   online_now: number
+  online_window_minutes?: number
 }
 
 interface ServiceHealth {
@@ -33,6 +34,8 @@ interface LicenseRow {
   plan: string
   seats: number
   status: string
+  // Server-derived: a stored "active" row past its expiry reads "expired".
+  effective_status: string
   expires_at: string
 }
 
@@ -88,12 +91,14 @@ function DashboardContent() {
 
   const now = Date.now()
   const in30 = now + 30 * 24 * 3600 * 1000
+  const effective = (l: LicenseRow) => l.effective_status || l.status
   const statusCounts = licenses.reduce<Record<string, number>>((acc, l) => {
-    acc[l.status] = (acc[l.status] || 0) + 1
+    const s = effective(l)
+    acc[s] = (acc[s] || 0) + 1
     return acc
   }, {})
   const expiringSoon = licenses.filter(l => {
-    if (l.status !== "active" || !l.expires_at) return false
+    if (effective(l) !== "active" || !l.expires_at) return false
     const t = new Date(l.expires_at).getTime()
     return t > now && t <= in30
   })
@@ -135,7 +140,9 @@ function DashboardContent() {
           icon={<Building2 />} color="text-brand-600" bg="bg-brand-50 dark:bg-brand-900/30" />
         <StatCard label="Active Licenses" value={stats?.active_licenses ?? 0} loading={loading}
           icon={<Key />} color="text-success-600" bg="bg-success-50 dark:bg-success-900/30" />
-        <StatCard label="Online Now (5 min)" value={stats?.online_now ?? 0} loading={loading}
+        {/* Presence, not http pings: a school reports hourly, so the window is
+            measured in the school's own reporting interval. */}
+        <StatCard label={`Online (last ${Math.round((stats?.online_window_minutes ?? 120) / 60)} h)`} value={stats?.online_now ?? 0} loading={loading}
           icon={<Wifi />} color="text-info-600" bg="bg-info-50 dark:bg-info-900/30" />
         <StatCard label="Expiring (30 days)" value={expiringSoon.length} loading={loading}
           icon={<AlertTriangle />} color="text-warning-600" bg="bg-warning-50 dark:bg-warning-900/30" />

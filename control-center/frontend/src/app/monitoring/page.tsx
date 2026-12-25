@@ -5,6 +5,7 @@ import { Activity, Database, Server, Wifi } from "lucide-react"
 import { AppShell } from "../components/AppShell"
 import { LoginScreen } from "../components/LoginScreen"
 import { StatCard } from "../components/StatCard"
+import { LastSeen, LicenseBadge } from "../components/FleetStatus"
 import { useAuth } from "../hooks/useAuth"
 import { useToast } from "../components/Toast"
 
@@ -21,13 +22,15 @@ interface CustomerRow {
   school_code: string
   version: string
   is_active: boolean
+  last_seen_at: string | null
+  license_status: string
 }
 
 function MonitoringContent() {
   const { apiFetch } = useAuth()
   const { showToast } = useToast()
   const [health, setHealth] = useState<ServiceHealth | null>(null)
-  const [stats, setStats] = useState<{ total_customers: number; active_licenses: number; online_now: number } | null>(null)
+  const [stats, setStats] = useState<{ total_customers: number; active_licenses: number; online_now: number; online_window_minutes?: number } | null>(null)
   const [customers, setCustomers] = useState<CustomerRow[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -79,7 +82,7 @@ function MonitoringContent() {
           icon={<Server />} color="text-brand-600" bg="bg-brand-50 dark:bg-brand-900/30" />
         <StatCard label="Active Licenses" value={stats?.active_licenses ?? 0} loading={loading}
           icon={<Activity />} color="text-success-600" bg="bg-success-50 dark:bg-success-900/30" />
-        <StatCard label="Online Now (5 min)" value={stats?.online_now ?? 0} loading={loading}
+        <StatCard label={`Online (last ${Math.round((stats?.online_window_minutes ?? 120) / 60)} h)`} value={stats?.online_now ?? 0} loading={loading}
           icon={<Wifi />} color="text-info-600" bg="bg-info-50 dark:bg-info-900/30" />
         <StatCard
           label="License Server"
@@ -112,6 +115,8 @@ function MonitoringContent() {
 
       <div className="card overflow-hidden">
         <div className="card-header"><h2 className="text-h4">Schools & Reported Versions</h2></div>
+        {/* Presence and licence come from the school's own heartbeat: a school
+            that stops reporting reads as offline instead of frozen at "Active". */}
         {loading ? (
           <div className="p-8"><div className="skeleton h-24" /></div>
         ) : customers.length === 0 ? (
@@ -124,7 +129,7 @@ function MonitoringContent() {
           <div className="table-container">
             <table className="table">
               <thead>
-                <tr><th>School</th><th>Code</th><th>Version</th><th>Status</th></tr>
+                <tr><th>School</th><th>Code</th><th>Version</th><th>Last Seen</th><th>Licence</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {customers.map(c => (
@@ -132,6 +137,8 @@ function MonitoringContent() {
                     <td className="font-medium">{c.name}</td>
                     <td className="font-mono text-xs">{c.school_code || "—"}</td>
                     <td>{c.version || "—"}</td>
+                    <td><LastSeen at={c.last_seen_at} dot /></td>
+                    <td><LicenseBadge status={c.license_status} /></td>
                     <td>
                       <span className={`status-badge ${c.is_active ? "status-active" : "status-inactive"}`}>
                         {c.is_active ? "Active" : "Inactive"}

@@ -92,6 +92,7 @@ Run `python scripts/seed_demo.py` to create all demo accounts (dynamic per-role 
 | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) | Developers | Comprehensive audit status across license, UI, and architecture |
 | [CONTROL_CENTER_IMPLEMENTATION_PLAN.md](CONTROL_CENTER_IMPLEMENTATION_PLAN.md) | Developers | Implementation roadmap, test status, and recommendations |
 | [SECURITY_AUDIT_2026-10-12.md](SECURITY_AUDIT_2026-10-12.md) | Developers | Full-stack security audit (Batches 1–3: auth/installer/license, sync/heartbeat/device-review, payments/mobile/WS) — supersedes SECURITY_AUDIT.md (2026-09-07) |
+| [SCHOOL_CONTROL_CHANNEL.md](SCHOOL_CONTROL_CHANNEL.md) | Developers, IT Admins | School ⇄ Control Center reporting, fleet presence window, the one licence rule, the mobile licence lock, and how to enable it |
 
 ## AI Audit Series (GLM-5.2, 2026-06-30)
 
@@ -136,6 +137,8 @@ One APU mobile app → many schools (TEACHER / PARENT / STUDENT).
 | [APU_QR_SCANNER.md](APU_QR_SCANNER.md) | Camera QR scanning: contract, permission states, offline policy, evidence |
 | [APU_OFFLINE_TESTING.md](APU_OFFLINE_TESTING.md) | Offline queue behaviour, backoff, conflict policy, device test script |
 | [APU_RELEASE_CHECKLIST.md](APU_RELEASE_CHECKLIST.md) | Android/Play readiness: package, permissions, data safety, blockers |
+| [MOBILE_APP_UI_UX_AUDIT_2026-10-29.md](MOBILE_APP_UI_UX_AUDIT_2026-10-29.md) | Mobile UI/UX review, changes, validation, and remaining device checks |
+| [MOBILE_APP_UI_UX_PASS_2026-11-03.md](MOBILE_APP_UI_UX_PASS_2026-11-03.md) | Home-screen hierarchy, form autofill/keyboard flow, alert + heading semantics |
 
 ## Security Documentation (2026-07-05)
 
@@ -154,6 +157,31 @@ Anti-piracy and source protection architecture across 18 defense layers.
 | [security/09_DISASTER_RECOVERY.md](security/09_DISASTER_RECOVERY.md) | Server replacement, backup encryption, emergency access |
 | [security/10_SECURITY_ROADMAP.md](security/10_SECURITY_ROADMAP.md) | 8-week phased implementation plan, resource estimates, success criteria |
 
+## Private Server Deployment (LAN)
+
+Planning and execution record for hosting the Licence Server, Control Center and ERP on one private LAN server.
+
+| Document | Contents |
+|----------|----------|
+| [server-deployment/01_SERVER_INSPECTION.md](server-deployment/01_SERVER_INSPECTION.md) | Read-only inspection of the target host (OS, hardware, network, services, exposure) |
+| [server-deployment/02_NETWORK_ARCHITECTURE.md](server-deployment/02_NETWORK_ARCHITECTURE.md) | Subnet, address plan, published ports, Docker networks, firewall, LAN TLS |
+| [server-deployment/03_SERVICE_ARCHITECTURE.md](server-deployment/03_SERVICE_ARCHITECTURE.md) | The three systems, data flow, licence state machine, host layout, image supply |
+| [server-deployment/04_DEPLOYMENT_PLAN.md](server-deployment/04_DEPLOYMENT_PLAN.md) | Exact change list, phases, acceptance criteria, risk register |
+| [server-deployment/05_LICENSE_INTEGRATION.md](server-deployment/05_LICENSE_INTEGRATION.md) | Endpoints, payloads, rejection matrix, fixed issuance defects |
+| [server-deployment/06_SECURITY_REVIEW.md](server-deployment/06_SECURITY_REVIEW.md) | SSH, firewall, TLS, secrets, data protection, residual risks |
+| [server-deployment/07_BACKUP_AND_RECOVERY.md](server-deployment/07_BACKUP_AND_RECOVERY.md) | What is backed up, script, verification, restore procedure |
+| [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md) | Current nightly backup, UI/CLI restore, known gaps, one-page recovery runbook (English + Amharic) |
+| [server-deployment/08_LAN_AND_MOBILE_TESTS.md](server-deployment/08_LAN_AND_MOBILE_TESTS.md) | LAN/Android/Control Center test plan |
+| [server-deployment/09_DEPLOYMENT_RESULTS.md](server-deployment/09_DEPLOYMENT_RESULTS.md) | Execution log and recorded results (currently pre-deployment) |
+| [server-deployment/10_ROLLBACK_GUIDE.md](server-deployment/10_ROLLBACK_GUIDE.md) | Service, image, database, stack and host rollback |
+
+## Engineering Records
+
+| Document | Contents |
+|----------|----------|
+| [AUTONOMOUS_ENGINEERING_MASTER_REPORT.md](AUTONOMOUS_ENGINEERING_MASTER_REPORT.md) | Current evidence baseline: verified architecture, page inventory, defects fixed with their regression tests, remaining work |
+| `../scripts/page-audit.mjs` | Repeatable page inventory: `node scripts/page-audit.mjs --summary` from the repo root |
+
 ## Core Rules
 
 1. No hard delete — soft delete only (`deleted_at` timestamp)
@@ -171,3 +199,4 @@ Anti-piracy and source protection architecture across 18 defense layers.
 - Next.js compilation slow on first request (WASM fallback)
 - No automated PII encryption at rest
 - No DB-level Row-Level Security (tenancy enforced in app code only)
+- Demo credentials are committed in this README (`Login Credentials` and `Demo Licenses`). Rotate them and keep production secrets in `.env` files, never in tracked documentation

@@ -263,6 +263,7 @@ Inter-Galactic Auth integration for external systems.
 | POST | /backups | Admin+ | Create backup |
 | GET | /backups/{filename}/download | License Manage | Download backup file |
 | DELETE | /backups/{filename} | License Manage | Delete backup file |
+| POST | /backups/{filename}/restore | License Manage | Restore over the live DB (`{"confirm": true}`); takes a safety backup first, audit-logs, returns a post-restore health check |
 
 ### Sync (`/api/v1/sync/`)
 | Method | Path | Auth | Description |
@@ -353,4 +354,4 @@ Sync conflict resolution management.
 | Database Backup | 3:00 AM daily | Full database backup |
 | Daily Fee Calc | 11:30 PM daily | Calculate platform fees for today's payments |
 | Monthly Invoice Gen | 1st of month, 1:00 AM | Generate monthly platform invoices |
-| License Heartbeat | Every 6 hours | Send server heartbeat to license server |
+| License Heartbeat | Every 1 hour (`HEARTBEAT_INTERVAL_HOURS`) | Send server heartbeat to license server |

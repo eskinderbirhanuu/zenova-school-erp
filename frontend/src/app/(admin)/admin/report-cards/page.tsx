@@ -1,23 +1,34 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { PageHeader } from "@/components/ui/page-header"
-import { useStudents, useSemesters, useReportCards } from "@/hooks/queries"
+import { useStudents, useSemesters, useReportCards, useAcademicYears } from "@/hooks/queries"
 import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { Loader2, FileText, Download, Plus } from "lucide-react"
 
 export default function ReportCardsPage() {
   const { data: students = [], isLoading: studentsLoading } = useStudents({ limit: 500 } as any)
-  const { data: semesters = [], isLoading: semestersLoading } = useSemesters()
-  const { data: cards = [], isLoading: cardsLoading, refetch: refetchCards } = useReportCards()
-  const [generating, setGenerating] = useState(false)
-
+  const { data: years = [] } = useAcademicYears()
+  const [selectedYear, setSelectedYear] = useState("")
   const [selectedStudent, setSelectedStudent] = useState("")
   const [selectedSemester, setSelectedSemester] = useState("")
+
+  // Default to the current academic year; GET /semesters needs one (QA bug B10).
+  useEffect(() => {
+    if (selectedYear || years.length === 0) return
+    const current = years.find((y: any) => y.is_current) ?? years[0]
+    if (current) setSelectedYear(current.id)
+  }, [years, selectedYear])
+
+  const { data: semesters = [], isLoading: semestersLoading } = useSemesters(
+    selectedYear ? { academic_year_id: selectedYear } : undefined,
+  )
+  const { data: cards = [], isLoading: cardsLoading, refetch: refetchCards } = useReportCards()
+  const [generating, setGenerating] = useState(false)
 
   const loading = studentsLoading || semestersLoading || cardsLoading
 
@@ -47,7 +58,21 @@ export default function ReportCardsPage() {
       <Card>
         <CardHeader><CardTitle>Generate Report Card</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Academic Year</label>
+              <Select
+                value={selectedYear}
+                onValueChange={(v) => { setSelectedYear(v); setSelectedSemester("") }}
+              >
+                <SelectTrigger><SelectValue placeholder="Select year..." /></SelectTrigger>
+                <SelectContent>
+                  {years.map((y: any) => (
+                    <SelectItem key={y.id} value={y.id}>{y.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Student</label>
               <Select value={selectedStudent} onValueChange={setSelectedStudent}>

@@ -16,7 +16,7 @@ from datetime import datetime, UTC
 import pytest
 from fastapi import HTTPException
 
-CREATE_USER_PATH = "app.services.auth_service.create_user"
+CREATE_USER_PATH = "app.api.v1.endpoints.auth.auth_service.create_user"
 
 
 def _request():
@@ -61,12 +61,9 @@ def _make_user(school_id="sch-1"):
     )
 
 
-def _db(school=None, branch=None, existing_user=None):
-    """Session whose query()s are model-specific, in fixed call order.
-
-    register() queries: Role (only if role_id) → School (if school_id) →
-    Branch (if branch_id) → User-by-email (duplicate check).
-    """
+def _db(school=None, branch=None, existing_user=None, has_school=False, has_branch=False):
+    """Session whose query()s follow register() order: School (if school_id),
+    Branch (if branch_id), User-by-email (duplicate check)."""
     db = MagicMock()
 
     school_q = MagicMock()
@@ -77,9 +74,9 @@ def _db(school=None, branch=None, existing_user=None):
     user_q.filter.return_value.first.return_value = existing_user
 
     queries = []
-    if school is not None:
+    if has_school:
         queries.append(school_q)
-    if branch is not None:
+    if has_branch:
         queries.append(branch_q)
     queries.append(user_q)
     db.query.side_effect = queries
@@ -106,7 +103,7 @@ def _register(db, **overrides):
 
 class TestRegistrationTenantValidation:
     def test_valid_school_is_accepted(self):
-        db = _db(school=_make_school())
+        db = _db(school=_make_school(), has_school=True)
         with patch(
             "app.core.security.validate_password_strength", return_value=(True, "")
         ), patch(
@@ -128,7 +125,7 @@ class TestRegistrationTenantValidation:
             assert kwargs.get("school_id") == "sch-1"
 
     def test_unknown_school_is_rejected_without_creating_a_user(self):
-        db = _db(school=None)
+        db = _db(school=None, has_school=True)
         with patch(
             "app.core.security.validate_password_strength", return_value=(True, "")
         ), patch(CREATE_USER_PATH, side_effect=AssertionError("create_user must not be called")):
@@ -138,7 +135,7 @@ class TestRegistrationTenantValidation:
         assert "not found" in str(exc.value.detail).lower()
 
     def test_inactive_school_is_rejected(self):
-        db = _db(school=_make_school(is_active=False))
+        db = _db(school=_make_school(is_active=False), has_school=True)
         with patch(
             "app.core.security.validate_password_strength", return_value=(True, "")
         ), patch(CREATE_USER_PATH, side_effect=AssertionError("create_user must not be called")):
@@ -147,7 +144,7 @@ class TestRegistrationTenantValidation:
         assert exc.value.status_code == 400
 
     def test_branch_from_other_school_is_rejected(self):
-        db = _db(school=_make_school("sch-1"), branch=_make_branch("br-1", school_id="sch-OTHER"))
+        db = _db(school=_make_school("sch-1"), branch=_make_branch("br-1", school_id="sch-OTHER"), has_school=True, has_branch=True)
         with patch(
             "app.core.security.validate_password_strength", return_value=(True, "")
         ), patch(CREATE_USER_PATH, side_effect=AssertionError("create_user must not be called")):
@@ -156,7 +153,7 @@ class TestRegistrationTenantValidation:
         assert exc.value.status_code == 400
 
     def test_branch_without_school_is_rejected(self):
-        db = _db(school=None, branch=_make_branch())
+        db = _db(school=None, branch=_make_branch(), has_branch=True)
         with patch(
             "app.core.security.validate_password_strength", return_value=(True, "")
         ), patch(CREATE_USER_PATH, side_effect=AssertionError("create_user must not be called")):
@@ -167,7 +164,7 @@ class TestRegistrationTenantValidation:
     def test_no_school_at_all_still_registers(self):
         """No school_id at all keeps the pre-existing onboarding behaviour (the
         account is simply school-less and gains no portal data)."""
-        db = _db(school=None)
+        db = _db(school=None, has_school=True)
         with patch(
             "app.core.security.validate_password_strength", return_value=(True, "")
         ), patch(

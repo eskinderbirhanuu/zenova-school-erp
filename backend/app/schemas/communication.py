@@ -17,10 +17,17 @@ class AnnouncementResponse(BaseModel):
 
 class NotificationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    id: str; user_id: str; title: str; message: str | None = None
-    notification_type: str | None = None; reference_type: str | None = None
-    reference_id: str | None = None; is_read: bool
-    read_at: datetime | None = None; created_at: datetime | None = None
+    id: str
+    user_id: str
+    school_id: str | None = None
+    title: str
+    message: str | None = None
+    notification_type: str | None = None
+    reference_type: str | None = None
+    reference_id: str | None = None
+    is_read: bool
+    read_at: datetime | None = None
+    created_at: datetime | None = None
 
 
 class MessageCreate(BaseModel):

@@ -2,10 +2,12 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import log_audit
 from app.core.exceptions import BadRequestException, NotFoundException
+from app.models.academic_year import AcademicYear
 from app.models.account import Account
 from app.models.budget import Budget, BudgetItem
 from app.models.fee import FeeAssignment, FeeStructure, FeeType
@@ -259,9 +261,31 @@ def assign_fee(db: Session, data, user_id: str, school_id: str):
     ).first()
     if not fs:
         raise NotFoundException("Fee structure not found")
+
+    # Tenant validation (FIN-002): every referenced entity must belong to the
+    # caller's school. The fee structure was already checked; a foreign student
+    # or academic year id used to be inserted as-is, letting a school attach a
+    # fee to another school's student.
+    student = db.query(Student).filter(
+        Student.id == data.student_id, Student.school_id == school_id
+    ).first()
+    if not student:
+        raise NotFoundException("Student not found")
+    if data.academic_year_id:
+        academic_year = db.query(AcademicYear).filter(
+            AcademicYear.id == data.academic_year_id,
+            AcademicYear.school_id == school_id,
+        ).first()
+        if not academic_year:
+            raise NotFoundException("Academic year not found")
+
+    amount = Decimal(str(data.amount))
+    if not amount.is_finite() or (amount <= 0 and not getattr(data, "is_waived", False)):
+        raise BadRequestException("Fee amount must be greater than zero")
+
     fa = FeeAssignment(
         student_id=data.student_id, fee_structure_id=data.fee_structure_id,
-        amount=Decimal(str(data.amount)), academic_year_id=data.academic_year_id,
+        amount=amount, academic_year_id=data.academic_year_id,
         school_id=school_id, is_waived=data.is_waived,
     )
     db.add(fa)
@@ -470,7 +494,21 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
             inv.status = "paid"
         elif inv.paid_amount > 0:
             inv.status = "partial"
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        # Concurrent replay (FIN-001): two requests with the same
+        # (school_id, idempotency_key) both passed the pre-check and both tried
+        # to insert. The database constraint rejects one of them; treat that as
+        # a replay of the payment that won and return it instead of a 500.
+        db.rollback()
+        existing = db.query(Payment).filter(
+            Payment.school_id == school_id,
+            Payment.idempotency_key == data.idempotency_key,
+        ).first() if data.idempotency_key else None
+        if existing:
+            return existing
+        raise
     je = _create_payment_journal_entry(db, school_id, payment, user_id)
     payment.journal_entry_id = je.id
     log_audit(db, user_id, "PAYMENT_RECEIVED", "payment", payment.id,

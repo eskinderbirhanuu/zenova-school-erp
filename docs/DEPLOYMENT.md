@@ -117,7 +117,7 @@ What this does:
 ```bash
 # School server (VPS or on-prem)
 cp deploy/.env.vps.example deploy/.env.vps
-# Edit: DOMAIN, DB_PASSWORD, REDIS_PASSWORD, SECRET_KEY, ZENOVA_APP_MODE=school
+# Edit: DOMAIN, DB_PASSWORD, REDIS_PASSWORD, SECRET_KEY, ZENOVA_APP_MODE=school, CONTROL_CENTER_URL (optional)
 nano deploy/.env.vps
 
 # Org server (Control Center)
@@ -137,6 +137,7 @@ cp deploy/.env.cc.example deploy/.env.cc
 | `SCHOOL_ID` | School ID (from control center) | UUID |
 | `ZENOVA_APP_MODE` | Server identity | `school` |
 | `ZENOVA_API_URL` | Middleware API base | `http://backend:8000/api/v1` |
+| `CONTROL_CENTER_URL` | Control Center for fleet reporting + update checks — optional, empty = channel off | `https://cc.zenova.et` |
 
 **Required variables (Org):**
 | Variable | Purpose | Example |
@@ -477,6 +478,10 @@ Internet / School LAN
      │
      └──► /*         ───► frontend:3000
 ```
+
+## Two-IP test scaffolding (not for production)
+
+Production is always **one stack on one IP**: `deploy/deploy.sh school` with `.env.vps` + `docker-compose.vps.yml`, nginx binding `0.0.0.0`. The two-IP artifacts in `deploy/` (`two-ip-setup.sh`, `docker-compose.org.yml`, `nginx-org.conf`, `.env.school.example`, `.env.org.example`, `systemd/zenova-{school,org}.service`) and the `school-two-ip` / `org` modes of `deploy.sh` are **test-only** and gated: they refuse to run unless `ZENOVA_TWO_IP=1` is set, and `two-ip-setup.sh` additionally refuses on a host already serving a stack bound to `0.0.0.0:80/443`. Never set `NGINX_BIND_IP` in a production `.env.vps` — `deploy.sh school` warns when it is set and `STRICT_SINGLE_IP=1` fails the deploy. See [`ZENOVA_TWO_IP_SETUP_PLAN.md`](../ZENOVA_TWO_IP_SETUP_PLAN.md).
 
 ## Control Center (Private)
 

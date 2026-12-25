@@ -54,14 +54,16 @@ def test_student_response_keeps_explicit_status():
 
 
 def test_student_search_result_coalesces_null_status():
-    row = SimpleNamespace(
-        id="11111111-1111-1111-1111-111111111111",
-        student_id="DSTU0002",
-        full_name="Test Student",
-        gender="female",
-        grade_name=None,
-        section_name=None,
-        status=None,
-    )
-    parsed = StudentSearchResult.model_validate(row)
+    # StudentSearchResult is dict-shaped (no from_attributes); it is validated
+    # from mapping data, so mirror that here.
+    payload = {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "student_id": "DSTU0002",
+        "full_name": "Test Student",
+        "gender": "female",
+        "grade_name": None,
+        "section_name": None,
+        "status": None,
+    }
+    parsed = StudentSearchResult.model_validate(payload)
     assert parsed.status == "active"

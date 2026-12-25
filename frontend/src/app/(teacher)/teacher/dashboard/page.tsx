@@ -187,24 +187,29 @@ export default function TeacherDashboard() {
         </FadeInUp>
       }
       widgets={[
-        <NowTeachingCard currentClass={currentClass?.status === "now" ? { subject: currentClass.subject, grade: currentClass.grade, section: "", room: currentClass.room, time: currentClass.time } : null} nextClass={nextClass} key="now-teaching" />,
-        <StaggerContainer key="kpi">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Classes" value={classes} icon={BookOpen} sparklineData={[3, 4, 3, 5, 4, 6, 5]} /></StaggerItem>
-            <StaggerItem><KPICard title="Sections" value={sections} icon={LayoutGrid} sparklineData={[2, 2, 3, 3, 4, 3, 4]} /></StaggerItem>
-            <StaggerItem><KPICard title="Upcoming Exams" value={exams} icon={CalendarCheck} accentColor="bg-amber-500" sparklineData={[1, 2, 2, 3, 3, 5, 4]} /></StaggerItem>
-            <StaggerItem><KPICard title="Today's Schedule" value={schedule} icon={Clock} sparklineData={[4, 4, 5, 4, 4, 4, 4]} /></StaggerItem>
-          </div>
-        </StaggerContainer>,
-        <ChartsGrid key="daily">
+        <div key="overview" className="grid gap-6 xl:grid-cols-[1.1fr_1.9fr]">
+          <NowTeachingCard
+            currentClass={currentClass?.status === "now" ? { subject: currentClass.subject, grade: currentClass.grade, section: "", room: currentClass.room, time: currentClass.time } : null}
+            nextClass={nextClass}
+          />
+          <StaggerContainer>
+            <div className="grid gap-4 min-[500px]:grid-cols-2 2xl:grid-cols-4">
+              <StaggerItem><KPICard title="Classes" value={classes} icon={BookOpen} sparklineData={[3, 4, 3, 5, 4, 6, 5]} /></StaggerItem>
+              <StaggerItem><KPICard title="Sections" value={sections} icon={LayoutGrid} sparklineData={[2, 2, 3, 3, 4, 3, 4]} /></StaggerItem>
+              <StaggerItem><KPICard title="Upcoming Exams" value={exams} icon={CalendarCheck} accentColor="bg-amber-500" sparklineData={[1, 2, 2, 3, 3, 5, 4]} /></StaggerItem>
+              <StaggerItem><KPICard title="Today's Schedule" value={schedule} icon={Clock} sparklineData={[4, 4, 5, 4, 4, 4, 4]} /></StaggerItem>
+            </div>
+          </StaggerContainer>
+        </div>,
+        <ChartsGrid key="daily" className="grid gap-6 md:grid-cols-2 xl:grid-cols-2">
           <ClassAttendanceCard delay={0.22} />
           <UpcomingExamsCard delay={0.26} />
         </ChartsGrid>,
         <FadeInUp delay={0.2} key="weekly-section"><SectionHeader title="Weekly Overview" description="Your class schedule distribution" /></FadeInUp>,
-        <ChartsGrid key="weekly">
+        <ChartsGrid key="weekly" className="grid gap-6 lg:grid-cols-2 xl:grid-cols-[1.2fr_1.8fr]">
           <BarChartCard title="Class Distribution" description="Classes per day of the week" data={displayClassDist} xKey="day" dataKey="classes" name="Classes" delay={0.3} icon={BarChart3} />
-          <FadeInUp delay={0.4} className="lg:col-span-3">
-            <Card shadow="default">
+          <FadeInUp delay={0.4} className="h-full">
+            <Card shadow="default" className="h-full">
               <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FileText className="h-4 w-4 text-primary" /> Ungraded Submissions</CardTitle><CardDescription>{totalUngraded} submissions pending across {displayUngraded.length} classes</CardDescription></CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -226,7 +231,7 @@ export default function TeacherDashboard() {
           </FadeInUp>
         </ChartsGrid>,
         <TimelineCard title="Today's Timeline" description="Your class schedule for today" events={timelineEvents} key="timeline" />,
-        <ChartsGrid key="context">
+        <ChartsGrid key="context" className="grid gap-6 lg:grid-cols-2">
           <SchoolYearProgressCard delay={0.6} />
           <MyRosterCard delay={0.65} />
         </ChartsGrid>,

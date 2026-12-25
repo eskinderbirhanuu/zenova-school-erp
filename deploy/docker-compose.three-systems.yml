@@ -130,7 +130,7 @@ services:
       # org-mode ZENOVA server. Pointing it at the Control Center makes every
       # verification 404 and the school silently runs on offline grace.
       LICENSE_SERVER_URL: "${ZENOVA_LICENSE_SERVER:-http://license-server:8000}"
-      MASTER_SETUP_KEY: "${MASTER_SETUP_KEY:-M7WrFCuNEh3pLJ5OISnURfjtZ4VvksX8GzixKy6mHPBoglcD}"
+      MASTER_SETUP_KEY: "${MASTER_SETUP_KEY:?MASTER_SETUP_KEY must be set — see deploy/.env.school.example}"
       # Shared secret for sync + heartbeat HMAC; must equal the peer's value.
       SYNC_SECRET: ${SYNC_SECRET:-}
       ZENOVA_ALLOW_SYNC_HTTP: ${ZENOVA_ALLOW_SYNC_HTTP:-}

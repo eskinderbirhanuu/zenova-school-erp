@@ -31,6 +31,8 @@ $entries = [ordered]@{
   "control.zenova.test"          = $CcIp
   "www.highschool1.zenova.test"  = $SchoolIp
   "highschool1.zenova.test"      = $SchoolIp
+  "www.highschool2.zenova.test"  = $SchoolIp
+  "highschool2.zenova.test"      = $SchoolIp
 }
 
 $hosts = Join-Path $env:SystemRoot "System32\drivers\etc\hosts"

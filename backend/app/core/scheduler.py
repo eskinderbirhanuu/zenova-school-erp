@@ -4,6 +4,8 @@ from datetime import UTC, datetime, timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from app.core.constants import HEARTBEAT_INTERVAL_HOURS
+
 logger = logging.getLogger(__name__)
 
 scheduler = BackgroundScheduler()
@@ -172,6 +174,14 @@ def _monthly_invoice_generation():
         logger.exception("Monthly invoice generation: failed to acquire DB session")
 
 
+def heartbeat_trigger() -> CronTrigger:
+    """Cron for the licence heartbeat, derived from the service's own interval.
+
+    Kept as a function so a test can assert the two never drift apart again.
+    """
+    return CronTrigger(hour=f"*/{HEARTBEAT_INTERVAL_HOURS}", minute=0)
+
+
 def start_scheduler():
     scheduler.add_job(
         _nightly_archive,
@@ -194,12 +204,16 @@ def start_scheduler():
         replace_existing=True,
         name="Cancel stale payment sessions (every 2 hours)",
     )
+    # The schedule is derived from the interval the heartbeat service itself
+    # enforces (`run_heartbeat_if_due`). A hard-coded cron drifted from that
+    # constant once already: the scheduler checked every 6 hours while the
+    # service expected one, so a school reported four hours late.
     scheduler.add_job(
         _heartbeat_check,
-        CronTrigger(hour="*/1"),
+        heartbeat_trigger(),
         id="heartbeat_check",
         replace_existing=True,
-        name="License server heartbeat (every 1 hour)",
+        name=f"License server heartbeat (every {HEARTBEAT_INTERVAL_HOURS} h)",
     )
     scheduler.add_job(
         _daily_fee_calculation,

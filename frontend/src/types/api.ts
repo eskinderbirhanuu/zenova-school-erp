@@ -52,6 +52,77 @@ export interface Student {
   section_name?: string
   academic_year_id?: string
   admission_date?: string
+  photo_url?: string
+  school_id?: string
+}
+
+export interface StudentPortalDashboard {
+  student_name: string
+  student_id: string
+  photo_url?: string | null
+  grade_id?: string | null
+  grade_name?: string | null
+  section_name?: string | null
+  admission_date?: string | null
+  attendance_pct: number
+  total_days: number
+  present_days: number
+  absent_days: number
+  late_days: number
+  subject_grades: Array<{
+    subject: string
+    score: number | string
+    max_score: number | string
+    grade?: string | null
+  }>
+  today_schedule: Array<{
+    time: string
+    subject: string
+    room: string
+  }>
+  upcoming_assignments: Array<{
+    title: string
+    subject: string
+    due_date: string
+  }>
+  wallet_balance: number | null
+}
+
+export interface ParentPortalDashboard {
+  parent: {
+    id: string
+    full_name: string
+    phone?: string | null
+  }
+  children: Array<{
+    id: string
+    name: string
+    full_name: string
+    student_id: string
+    class_name: string
+    class_code: string
+    relationship: string
+    attendance_pct: number
+    attendance_present: number
+    attendance_total: number
+    attendance_absent: number
+    attendance_late: number
+    photo_url?: string | null
+    grades: Array<{
+      subject: string
+      exam: string
+      score: number
+      max_score: number
+      grade?: string | null
+    }>
+    fees: Array<{
+      label: string
+      amount: string | number
+      paid: string | number
+      due?: string | null
+      status: string
+    }>
+  }>
 }
 
 // ─── Parent ────────────────────────────────────────────
@@ -791,4 +862,3 @@ export interface CorporateEmployee {
   phone?: string
   created_at?: string
 }
-

@@ -2,7 +2,7 @@
 import { useRef } from "react"
 import { useApiQuery, useApiMutation, unwrapPaginated, retryUnlessClientError } from "./use-api"
 import type {
-  Student, Parent, Teacher, Staff,
+  Student, StudentPortalDashboard, ParentPortalDashboard, Parent, Teacher, Staff,
   Class, Section, Subject, AcademicYear, Semester, Exam, ExamType, ExamResult, TimetableEntry,
   Branch, DashboardOverview, DashboardTrends,
   Account, Invoice, Payment, FeeType, FeeStructure, Budget, JournalEntry,
@@ -211,7 +211,11 @@ export function useSetCurrentAcademicYear() {
 // ─── Academic: Semesters ────────────────────────────────
 
 export function useSemesters(params?: Record<string, unknown>) {
-  return useApiQuery<Semester[]>(["semesters", params], () => academicService.semesters.list(params))
+  // GET /semesters requires academic_year_id on the teacher dashboard; without it
+  // the call 422'd on every load (QA bug B10).
+  return useApiQuery<Semester[]>(["semesters", params], () => academicService.semesters.list(params), {
+    enabled: !!params?.academic_year_id,
+  })
 }
 
 export function useCreateSemester() {
@@ -268,7 +272,11 @@ export function useMarksheet(subjectId?: string, sectionId?: string) {
 // ─── Academic: Timetable ────────────────────────────────
 
 export function useTimetable(params?: Record<string, unknown>) {
-  return useApiQuery<TimetableEntry[]>(["timetable", params], () => academicService.timetable.list(params))
+  // GET /timetable requires section_id; querying without one only produced a 422
+  // console error on the admin timetable page (QA bug B9).
+  return useApiQuery<TimetableEntry[]>(["timetable", params], () => academicService.timetable.list(params), {
+    enabled: !!params?.section_id,
+  })
 }
 
 export function useCreateTimetableEntry() {
@@ -832,7 +840,7 @@ export function useDeleteAnnouncement() {
 // ─── Student Portal ─────────────────────────────────────
 
 export function useStudentPortalDashboard() {
-  return useApiQuery<Record<string, unknown>>(["student-portal", "dashboard"], () => studentPortalService.dashboard())
+  return useApiQuery<StudentPortalDashboard>(["student-portal", "dashboard"], () => studentPortalService.dashboard())
 }
 
 export function useStudentPortalFinance() {
@@ -921,7 +929,7 @@ export function useInstallerWhoami() {
 }
 
 export function useParentDashboard() {
-  return useApiQuery<Record<string, unknown>>(["parent", "dashboard"], () => parentService.dashboard())
+  return useApiQuery<ParentPortalDashboard>(["parent", "dashboard"], () => parentService.dashboard())
 }
 
 export function useParentPortalProfile() {
@@ -974,7 +982,12 @@ export function useNfcCreatePrintRequest() {
 // ─── Payroll ────────────────────────────────────────────
 
 export function usePayroll(params?: Record<string, unknown>) {
-  return useApiQuery<any[]>(["payroll", params], () => financeService.payroll.list(params))
+  // /payroll-runs returns a paginated envelope { items, total, ... }; callers map an
+  // array, and mapping the envelope crashed the payroll page (QA bug B8).
+  return useApiQuery<any[]>(["payroll", params], async () => {
+    const res = await financeService.payroll.list(params)
+    return unwrapPaginated<any>(res.data)
+  })
 }
 
 export function useFinanceReports(params?: Record<string, unknown>) {
@@ -1170,5 +1183,4 @@ export function useStudentTranscript(studentId?: string) {
 export function usePlatformDashboard() {
   return useApiQuery<any>(["platform", "dashboard"], () => api.get("/platform/dashboard"))
 }
-
 

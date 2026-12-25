@@ -1,0 +1,21 @@
+# ZENOVA Org / Control server — two-IP host, ORG side (192.168.1.101)
+# Install: sudo cp deploy/systemd/zenova-org.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now zenova-org
+# Expects the org stack at /home/p/deploy-org with docker-compose.org.yml
+# and .env.org (see two-ip-setup.sh for automated setup).
+[Unit]
+Description=ZENOVA Org / Control Server (192.168.1.101)
+Requires=docker.service
+After=docker.service network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/p/deploy-org
+ExecStart=/usr/bin/docker compose -f docker-compose.org.yml --env-file .env.org up -d
+ExecStop=/usr/bin/docker compose -f docker-compose.org.yml --env-file .env.org stop
+ExecReload=/usr/bin/docker compose -f docker-compose.org.yml --env-file .env.org up -d --force-recreate
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

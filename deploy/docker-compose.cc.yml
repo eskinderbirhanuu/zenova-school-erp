@@ -41,6 +41,21 @@ services:
       DATABASE_URL: "postgresql://${CC_DB_USER:-cc_admin}:${CC_DB_PASSWORD}@db:5432/${CC_DB_NAME:-zenova_control}"
       ENVIRONMENT: "production"
       SECRET_KEY: ${CC_SECRET_KEY:?CC_SECRET_KEY required}
+      # The backend refuses to start in production without these two, so they
+      # are required here as well rather than left to the insecure defaults.
+      SUPER_ADMIN_EMAIL: ${CC_ADMIN_EMAIL:?CC_ADMIN_EMAIL required}
+      SUPER_ADMIN_PASSWORD: ${CC_ADMIN_PASSWORD:?CC_ADMIN_PASSWORD required}
+      # Second factor for the Control Center admin login (base32 TOTP secret).
+      SUPER_ADMIN_TOTP_SECRET: ${CC_TOTP_SECRET:?CC_TOTP_SECRET required}
+      # Credentials the Control Center uses to sign in to the licence authority
+      # (a separate, external system). LICENSE_SERVER_ADMIN_PASSWORD must be at
+      # least 12 characters and must not be the value shipped in source.
+      LICENSE_SERVER_URL: ${CC_LICENSE_SERVER_URL:?CC_LICENSE_SERVER_URL required}
+      LICENSE_SERVER_ADMIN_EMAIL: ${CC_LICENSE_SERVER_ADMIN_EMAIL:?CC_LICENSE_SERVER_ADMIN_EMAIL required}
+      LICENSE_SERVER_ADMIN_PASSWORD: ${CC_LICENSE_SERVER_ADMIN_PASSWORD:?CC_LICENSE_SERVER_ADMIN_PASSWORD required}
+      # CORS for browser clients talking to the public API (the CC UI behind
+      # nginx, plus any web client an operator allows). Extend via .env.cc.
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}
       UPLOAD_DIR: /data/updates
       KEYS_DIR: /data/keys
     volumes:

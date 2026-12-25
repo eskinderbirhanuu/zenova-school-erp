@@ -4,8 +4,8 @@ Short and copy-paste friendly. Names come from `deploy/names.env`:
 
 | Name | Machine | Address |
 |---|---|---|
-| `www.control.zenova.test` (+ alias `control.zenova.test`) | U — Control Center | U LAN IP (`10.152.48.6` today) |
-| `www.highschool1.zenova.test` (+ alias `highschool1.zenova.test`) | S — School ERP | S LAN IP (`10.152.48.132` today), or the new school's own name |
+| `www.control.zenova.test` (+ alias `control.zenova.test`) | U — Control Center | U LAN IP (`192.168.1.2` today) |
+| `www.highschool1.zenova.test` (+ alias `highschool1.zenova.test`) | S — School ERP | S LAN IP (`192.168.1.6` today), or the new school's own name |
 
 LAN addresses change; always take them from the host `.env` / Control Center, not from this file.
 
@@ -16,12 +16,12 @@ Evidence measured on 2026-12-21:
 | # | Suspected cause | Verdict | Evidence |
 |---|---|---|---|
 | 1 | Phone has no hosts file | **TRUE, by design** | Hosts files exist only on PCs/servers; a phone only asks DNS. |
-| 2 | Phone DNS is not U (router DHCP hands another DNS) | **TRUE — this is the root cause** | W Wi-Fi DNS = `10.152.48.113` (the router). `Resolve-DnsName www.control.zenova.test` with the default resolver = no answer. `Resolve-DnsName ... -Server 10.152.48.6` = `10.152.48.6`. |
-| 3 | The DNS server on U was not running | **TRUE at the time (second cause)** | `zenova-u-dnsmasq` was `Exited (0)` (a manual `docker compose stop` in Round 2 left it stopped). After `docker compose up -d dnsmasq`: all 4 names answer from `10.152.48.6`. |
+| 2 | Phone DNS is not U (router DHCP hands another DNS) | **TRUE — this is the root cause** | W Wi-Fi DNS = `192.168.1.1` (the router). `Resolve-DnsName www.control.zenova.test` with the default resolver = no answer. `Resolve-DnsName ... -Server 192.168.1.2` = `192.168.1.2`. |
+| 3 | The DNS server on U was not running | **TRUE at the time (second cause)** | `zenova-u-dnsmasq` was `Exited (0)` (a manual `docker compose stop` in Round 2 left it stopped). After `docker compose up -d dnsmasq`: all 4 names answer from `192.168.1.2`. |
 | 4 | Android Private DNS (DoT) / Chrome Secure DNS (DoH) bypasses local DNS | Must be checked on the phone | Steps below. DoH sends the query to Google/Cloudflare, so the local answer is never seen. |
 | 5 | Phone on mobile data / other Wi-Fi | Must be checked on the phone | Only the same LAN can reach U. |
 | 6 | Wi-Fi client isolation / guest network | Check on the phone | Guest networks block device-to-device traffic. |
-| 7 | Browser rejects `.test` | **FALSE** | `.test` is a reserved TLD; `curl --resolve www.control.zenova.test:443:10.152.48.6 https://www.control.zenova.test/api/v1/health/live` → 200 (names doctor: 15/15 on U and S with `--dns-server 10.152.48.6`). |
+| 7 | Browser rejects `.test` | **FALSE** | `.test` is a reserved TLD; `curl --resolve www.control.zenova.test:443:192.168.1.2 https://www.control.zenova.test/api/v1/health/live` → 200 (names doctor: 15/15 on U and S with `--dns-server 192.168.1.2`). |
 
 So: the names work only for devices that ask U's dnsmasq, and no device asked it. The fix is to make the router hand out U as DNS (every device, phones included, then works with no setup), or set DNS per device.
 
@@ -29,13 +29,13 @@ So: the names work only for devices that ask U's dnsmasq, and no device asked it
 
 In the router's DHCP settings:
 
-- DNS server 1 (primary) = **U's reserved LAN IP** (today `10.152.48.6`; reserve this IP for U in the DHCP table first).
+- DNS server 1 (primary) = **U's reserved LAN IP** (today `192.168.1.2`; reserve this IP for U in the DHCP table first).
 - DNS server 2 (secondary) = a normal public DNS (e.g. `1.1.1.1`), so the internet still works when U is off.
 - Save and reconnect every device to the Wi-Fi (phones: Wi-Fi off/on; PC: `ipconfig /renew` in an Administrator terminal).
 
-After this, every device on the Wi-Fi gets the `.test` names automatically. Check on any Windows PC: `Resolve-DnsName www.control.zenova.test` → `10.152.48.6`.
+After this, every device on the Wi-Fi gets the `.test` names automatically. Check on any Windows PC: `Resolve-DnsName www.control.zenova.test` → `192.168.1.2`.
 
-Why it is safe: U's dnsmasq forwards every other query to the router's upstream (`server=10.152.48.113` today), so normal internet names keep working. When U is off, devices use DNS server 2 (public) and the internet works — only the `.test` names stop.
+Why it is safe: U's dnsmasq forwards every other query to the router's upstream (`server=192.168.1.1` today), so normal internet names keep working. When U is off, devices use DNS server 2 (public) and the internet works — only the `.test` names stop.
 
 ## 2. Android phone (when the router DNS cannot be changed)
 
@@ -59,7 +59,7 @@ Either rely on the router DNS (§1), or run the hosts script **as Administrator*
 
 ```powershell
 # Administrator PowerShell, in the repo folder:
-.\scripts\names\add-hosts-windows.ps1 -CcIp 10.152.48.6 -SchoolIp 10.152.48.132
+.\scripts\names\add-hosts-windows.ps1 -CcIp 192.168.1.2 -SchoolIp 192.168.1.6
 ```
 
 The script is an alternative to DNS, not a replacement for the phone fix (phones have no hosts file).
@@ -72,7 +72,7 @@ The servers use certificates signed by **ZENOVA Local Root CA**. The public cert
   ```powershell
   Import-Certificate -FilePath .\deploy\certs\zenova-local-root.crt -CertStoreLocation Cert:\LocalMachine\Root
   ```
-  Close and reopen Chrome. Check: `.\scripts\names\names-doctor.ps1 -CcIp 10.152.48.6 -SchoolIp 10.152.48.132 -DnsServer 10.152.48.6` → 15/15 PASS. Without the certificate import the same run shows `TLS certificate NOT trusted (curl exit 60)` — that is the honest "no lock" result, not something to hide.
+  Close and reopen Chrome. Check: `.\scripts\names\names-doctor.ps1 -CcIp 192.168.1.2 -SchoolIp 192.168.1.6 -DnsServer 192.168.1.2` → 15/15 PASS. Without the certificate import the same run shows `TLS certificate NOT trusted (curl exit 60)` — that is the honest "no lock" result, not something to hide.
 - **Android**: copy `zenova-local-root.crt` to the phone → **Settings → Security → More security settings → Encryption & credentials → Install a certificate → CA certificate → Install anyway** → pick the file. Chrome then shows the lock. Many apps ignore user-installed CAs (see below).
 - **iPhone**: send the file to the phone → open it → **Settings → General → VPN & Device Management → Install** → then **Settings → General → About → Certificate Trust Settings → enable full trust** for "ZENOVA Local Root CA".
 - **Linux (U, S)**: copy the certificate and trust it (root):
@@ -90,14 +90,14 @@ The servers use certificates signed by **ZENOVA Local Root CA**. The public cert
 
 ## 6. Linux servers (U and S) — resolve the names themselves (root)
 
-Both servers use `systemd-resolved` and currently ask the router (`10.152.48.113`), which does not know `.test`.
+Both servers use `systemd-resolved` and currently ask the router (`192.168.1.1`), which does not know `.test`.
 
 On **U** (Control Center):
 
 ```bash
 echo U | sudo tee /etc/zenova-role
 sudo mkdir -p /etc/systemd/resolved.conf.d
-printf '[Resolve]\nDNS=10.152.48.6\nFallbackDNS=10.152.48.113\nDomains=~.\n' | sudo tee /etc/systemd/resolved.conf.d/zenova.conf
+printf '[Resolve]\nDNS=192.168.1.2\nFallbackDNS=192.168.1.1\nDomains=~.\n' | sudo tee /etc/systemd/resolved.conf.d/zenova.conf
 sudo systemctl restart systemd-resolved
 ```
 
@@ -106,17 +106,17 @@ On **S** (school):
 ```bash
 echo S | sudo tee /etc/zenova-role
 sudo mkdir -p /etc/systemd/resolved.conf.d
-printf '[Resolve]\nDNS=10.152.48.6\nFallbackDNS=10.152.48.113\nDomains=~.\n' | sudo tee /etc/systemd/resolved.conf.d/zenova.conf
+printf '[Resolve]\nDNS=192.168.1.2\nFallbackDNS=192.168.1.1\nDomains=~.\n' | sudo tee /etc/systemd/resolved.conf.d/zenova.conf
 sudo systemctl restart systemd-resolved
 ```
 
 (The school containers already get the names from `docker-compose.names.yml` `extra_hosts`, so the school keeps working even when this is not set.)
 
-Check from either server: `bash scripts/names/names-doctor.sh --cc-ip 10.152.48.6 --school-ip 10.152.48.132 --ca-file /etc/ssl/certs/zenova-local-root.crt` (after trusting the CA, §5). With `--dns-server 10.152.48.6` it asks dnsmasq directly and needs no host change.
+Check from either server: `bash scripts/names/names-doctor.sh --cc-ip 192.168.1.2 --school-ip 192.168.1.6 --ca-file /etc/ssl/certs/zenova-local-root.crt` (after trusting the CA, §5). With `--dns-server 192.168.1.2` it asks dnsmasq directly and needs no host change.
 
 ## 7. dnsmasq on U — start at boot, survive restarts
 
-- The service `zenova-u-dnsmasq` binds only `10.152.48.6:53` (UDP+TCP), so it does not fight `systemd-resolved` (which listens on `127.0.0.53`). Port 53 on the LAN IP is owned by Docker.
+- The service `zenova-u-dnsmasq` binds only `192.168.1.2:53` (UDP+TCP), so it does not fight `systemd-resolved` (which listens on `127.0.0.53`). Port 53 on the LAN IP is owned by Docker.
 - `restart: unless-stopped` is set, and the Docker service is enabled at boot. **Do not `docker compose stop dnsmasq`** — a manually stopped container stays stopped after a reboot.
 - Template for a clean install: `deploy/dnsmasq/docker-compose.dnsmasq.yml` + `deploy/dnsmasq/Dockerfile`; config template `deploy/dnsmasq/zenova.conf.tmpl`, rendered by `deploy/scripts/render-dnsmasq.sh` from `deploy/names.env` + LAN IPs.
 - After a reboot check (root, Part E): `docker ps --filter name=dnsmasq` → Up, then `bash scripts/names/names-doctor.sh --dns-server <U-IP> ...`.
@@ -125,22 +125,22 @@ Check from either server: `bash scripts/names/names-doctor.sh --cc-ip 10.152.48.
 
 ```bash
 # Linux (U, S, any Linux client)
-bash scripts/names/names-doctor.sh --cc-ip 10.152.48.6 --school-ip 10.152.48.132 \
-     --ca-file deploy/certs/zenova-local-root.crt [--dns-server 10.152.48.6]
+bash scripts/names/names-doctor.sh --cc-ip 192.168.1.2 --school-ip 192.168.1.6 \
+     --ca-file deploy/certs/zenova-local-root.crt [--dns-server 192.168.1.2]
 ```
 ```powershell
 # Windows (W)
-.\scripts\names\names-doctor.ps1 -CcIp 10.152.48.6 -SchoolIp 10.152.48.132 `
-    [-DnsServer 10.152.48.6] [-CaFile deploy\certs\zenova-local-root.crt]
+.\scripts\names\names-doctor.ps1 -CcIp 192.168.1.2 -SchoolIp 192.168.1.6 `
+    [-DnsServer 192.168.1.2] [-CaFile deploy\certs\zenova-local-root.crt]
 ```
 
 It prints PASS/FAIL for: DNS of all 4 names → expected IP, TCP 80/443, TLS trust (real store when `--ca-file`/`-CaFile` is omitted), root page, alias redirect, and the Control Center alias API failover. When a check fails it prints the likely reason.
 
 Round 3 evidence:
-- U: `PASS=15 FAIL=0` with `--dns-server 10.152.48.6`; without it 4 DNS FAILs (its resolver is the router).
-- S: `PASS=15 FAIL=0` with `--dns-server 10.152.48.6`; without it 4 DNS FAILs.
-- W: `PASS=15 FAIL=0` with `-DnsServer 10.152.48.6 -CaFile deploy/certs/zenova-local-root.crt`; without `-CaFile` the 7 HTTPS checks FAIL with `TLS certificate NOT trusted`; without `-DnsServer` the 4 DNS checks FAIL with the router-DNS diagnosis.
-- Deliberately stopping dnsmasq (`docker compose stop dnsmasq` on U) → names-doctor prints `FAIL DNS ... likely reason: dnsmasq on 10.152.48.6 has no address= line ..., is stopped, or UDP/53 is blocked`. Starting it again returns 15/15.
+- U: `PASS=15 FAIL=0` with `--dns-server 192.168.1.2`; without it 4 DNS FAILs (its resolver is the router).
+- S: `PASS=15 FAIL=0` with `--dns-server 192.168.1.2`; without it 4 DNS FAILs.
+- W: `PASS=15 FAIL=0` with `-DnsServer 192.168.1.2 -CaFile deploy/certs/zenova-local-root.crt`; without `-CaFile` the 7 HTTPS checks FAIL with `TLS certificate NOT trusted`; without `-DnsServer` the 4 DNS checks FAIL with the router-DNS diagnosis.
+- Deliberately stopping dnsmasq (`docker compose stop dnsmasq` on U) → names-doctor prints `FAIL DNS ... likely reason: dnsmasq on 192.168.1.2 has no address= line ..., is stopped, or UDP/53 is blocked`. Starting it again returns 15/15.
 
 ## 9. Optional mDNS (`.local` names) — honest status
 

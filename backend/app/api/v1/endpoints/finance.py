@@ -528,8 +528,11 @@ def export_payments_excel(
     headers = ["Payment Number", "Invoice ID", "Student ID", "Amount", "Method", "Reference", "Date", "Status"]
     rows = []
     for p in payments:
+        # Payment has no `status` column; the meaningful state is whether the
+        # payment reached the general ledger (QA B13 — p.status raised AttributeError).
+        state = "posted" if p.journal_entry_id else "recorded"
         rows.append([p.payment_number, p.invoice_id or "", p.student_id or "", str(p.amount),
-                     p.payment_method, p.reference or "", str(p.payment_date), p.status])
+                     p.payment_method, p.reference or "", str(p.payment_date), state])
     return excel_response(headers, rows, "payments.xlsx")
 
 

@@ -102,7 +102,7 @@ Single `BackgroundScheduler` runs in the uvicorn process. 9 cron jobs:
 | 03:00 | backup rotation (hourly→24, daily→30, weekly→12) |
 | 23:30 | daily fee assessment |
 | 1st-of-month 01:00 | monthly platform invoicing |
-| every 6h | license heartbeat (cloud check) |
+| every 1h | license heartbeat (cloud check) |
 | every 4h | offline grace-period enforcement |
 | every 2h | stale session cleanup |
 | 05:30 | TPM fingerprint backfill |

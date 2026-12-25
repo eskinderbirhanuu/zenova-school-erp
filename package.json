@@ -1,1 +1,11 @@
-{}
+{
+  "name": "zenova",
+  "private": true,
+  "scripts": {
+    "test:all": "bash scripts/test-all.sh",
+    "test:all:backend": "bash scripts/test-all.sh backend",
+    "test:all:frontend": "bash scripts/test-all.sh frontend",
+    "test:all:mobile": "bash scripts/test-all.sh mobile",
+    "test:coverage:mobile": "npm --prefix mobile-app run coverage"
+  }
+}

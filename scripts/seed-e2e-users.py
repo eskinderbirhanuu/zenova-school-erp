@@ -5,8 +5,12 @@ time; on a freshly-reset DB it recreates the complete E2E identity graph.
 
 Creates (all with password E2E_PASSWORD, default DryrunTest123!):
   - School "E2E Test Academy" (code E2E-ACAD) + main branch
-  - Roles: PARENT, STUDENT, TEACHER, ADMIN (school-scoped, level "1")
-  - Users: roleparent@, rolestudent@, roleteacher@, roleadmin@zenova.app
+  - Roles: PARENT, STUDENT, TEACHER, ADMIN (school-scoped, level "1") plus
+    the staff roles DIRECTOR, REGISTRAR, LIBRARY, HR, CAFETERIA, INVENTORY,
+    AUDITOR so every portal has a fixture account for page-by-page QA
+  - Users: roleparent@, rolestudent@, roleteacher@, roleadmin@zenova.app,
+    roledirector@, roleregistrar@, rolelibrary@, rolehr@, rolecafeteria@,
+    roleinventory@, roleauditor@zenova.app
     (each with role_id FK set — login prefers it — plus a user_roles row)
   - Parent profile linked to the parent user
   - Students DSTU0001 (linked to the student user) and DSTU0002
@@ -112,7 +116,8 @@ cur.execute("UPDATE schools SET main_license_key=%s WHERE id=%s", (E2E_LICENSE_K
 
 # ── roles (school-scoped, like the app creates them) ─────────────────────────
 role_ids = {}
-for name in ("PARENT", "STUDENT", "TEACHER", "ADMIN"):
+for name in ("PARENT", "STUDENT", "TEACHER", "ADMIN", "DIRECTOR", "REGISTRAR",
+             "LIBRARY", "HR", "CAFETERIA", "INVENTORY", "AUDITOR"):
     rid = one("SELECT id FROM roles WHERE school_id=%s AND name=%s LIMIT 1",
               (school_id, name))
     if not rid:
@@ -132,6 +137,14 @@ USERS = [
     ("rolestudent@zenova.app", "E2E Student", "STUDENT"),
     ("roleteacher@zenova.app", "E2E Teacher", "TEACHER"),
     ("roleadmin@zenova.app", "E2E Admin", "ADMIN"),
+    # staff roles: portal coverage for the QA page sweeps
+    ("roledirector@zenova.app", "E2E Director", "DIRECTOR"),
+    ("roleregistrar@zenova.app", "E2E Registrar", "REGISTRAR"),
+    ("rolelibrary@zenova.app", "E2E Librarian", "LIBRARY"),
+    ("rolehr@zenova.app", "E2E HR", "HR"),
+    ("rolecafeteria@zenova.app", "E2E Cafeteria", "CAFETERIA"),
+    ("roleinventory@zenova.app", "E2E Inventory", "INVENTORY"),
+    ("roleauditor@zenova.app", "E2E Auditor", "AUDITOR"),
 ]
 user_ids = {}
 for email, full_name, role_name in USERS:

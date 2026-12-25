@@ -5,16 +5,19 @@
 
 ---
 
-## Limitation 1: Corporate Models Lack Tenant Isolation
+## Limitation 1: Corporate Data Is Scoped by Role, Not by a Tenant Column
 
 ### Description
-`CorporateDepartment` and `CorporateEmployee` do not have a `school_id` column. The current fix gates access by role (`CORPORATE_EMPLOYEE_VIEW`, etc.), but the underlying data remains globally queryable within the database.
+`CorporateDepartment` and `CorporateEmployee` have no `school_id` column. Access is controlled at the route boundary: every corporate route requires one of the **platform** roles `ZENOVA_CORPORATE_ADMIN` or `SUPER_ADMIN` (`backend/app/api/v1/endpoints/corporate.py: CORPORATE_ROLES`). Within the database the rows remain globally queryable — there is no data-level fallback if a route gate is ever misconfigured.
 
-### Why It Cannot Be Solved Now
-Adding `school_id` to these tables requires an Alembic migration, data backfill for existing rows, and a review of all corporate service logic to ensure `school_id` is populated on create. This is a larger schema refactor that is deferred to a future cycle.
+### Status: intentional design decision (2026-10-27)
+Corporate accounts are ZENOVA's own customers (companies whose staff get ID cards), not a school's records, and the only roles permitted to manage them are platform accounts that have **no** `school_id`. Filtering corporate queries by the caller's school would therefore hide every row from every permitted user, and backfilling existing rows to an arbitrary school would attach them to an unrelated tenant. The platform is the tenant; role gating is the isolation; the audit item (ZEN-018) is closed without a schema change.
 
-### Recommended Future Solution
-Add `school_id` to both models, migrate existing data to a designated "global" or "corporate" school, and enforce `school_id` filters in `corporate_service`.
+### What protects the data today (regression-tested)
+`backend/tests/test_corporate_tenant_scope.py` asserts that every corporate route carries a role dependency, that school-level roles (ADMIN, DIRECTOR, REGISTRAR, FINANCE, TEACHER, AUDITOR, HR) receive **403**, that `ZENOVA_CARD_OFFICER`/`ZENOVA_SUPPORT` are refused even though the permission matrix grants them corporate *read* permissions, and that the models/service signatures are still unscoped — so a future migration must update those expectations deliberately.
+
+### If per-school corporate accounts are ever wanted
+That is a product change, not a hardening task: it needs a `school_id` on both tables (nullable, backfilled to the owning school, then `NOT NULL`), school-admin roles added to `CORPORATE_ROLES`, the permission matrix and `(corporate)` navigation moved under a school context, and the console reworked. Do it as its own feature with a data backup, not as an incidental migration.
 
 ---
 

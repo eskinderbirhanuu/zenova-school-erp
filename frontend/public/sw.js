@@ -1,54 +1,67 @@
+// ZENOVA service worker.
+//
+// Caching policy:
+//   - API responses: never intercepted. They are user-specific (tenant, role,
+//     permissions); caching them by URL alone served one user's data to the
+//     next user on the same browser profile, and cached copies masked real
+//     server state. QA bug: stale `/login` redirect served to a signed-in user.
+//   - Page navigations: never cached. HTML/RSC payloads are per-user the same
+//     way, and a cached redirect traps the user on the login page.
+//   - Static build assets: cache-first (safe: content-hashed filenames).
+//   - Network failures are passed through as real errors instead of a synthetic
+//     "Offline" 503 response, so the app can show an accurate message.
+
 const CACHE = {
-  shell: "zenova-shell-v1",
-  api: "zenova-api-v1",
-  static: "zenova-static-v1",
+  static: "zenova-static-v2",
 };
 
-const PRECACHE_URLS = ["/", "/login", "/offline", "/manifest.json"];
+const PRECACHE_URLS = ["/offline", "/manifest.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE.shell).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches
+      .open(CACHE.static)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .catch(() => undefined)
   );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => !Object.values(CACHE).includes(k))
-          .map((k) => caches.delete(k))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => !Object.values(CACHE).includes(k)).map((k) => caches.delete(k))
+        )
       )
-    )
   );
   self.clients.claim();
 });
 
+function isStaticAsset(pathname) {
+  return (
+    pathname.startsWith("/_next/static") ||
+    pathname.startsWith("/icons/") ||
+    /\.(css|js|svg|png|jpg|jpeg|webp|ico|woff2?)$/.test(pathname)
+  );
+}
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
 
-  if (url.pathname.startsWith("/api/")) {
-    e.respondWith(networkFirst(e.request, CACHE.api));
+  // Same-origin API and page navigations: let the browser handle them.
+  if (url.pathname.startsWith("/api/")) return;
+  if (e.request.mode === "navigate") {
+    e.respondWith(
+      fetch(e.request).catch(() => caches.match("/offline").then((r) => r || Response.error()))
+    );
     return;
   }
-
-  if (
-    url.pathname.startsWith("/_next/static") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname.match(/\.(css|js|svg|png|jpg|woff2?)$/)
-  ) {
-    e.respondWith(cacheFirst(e.request, CACHE.static));
-    return;
+  if (isStaticAsset(url.pathname)) {
+    e.respondWith(cacheFirst(e.request));
   }
-
-  if (url.pathname === "/" || url.pathname.startsWith("/login")) {
-    e.respondWith(networkFirst(e.request, CACHE.shell));
-    return;
-  }
-
-  e.respondWith(networkFirst(e.request, CACHE.shell));
 });
 
 self.addEventListener("sync", (e) => {
@@ -57,35 +70,15 @@ self.addEventListener("sync", (e) => {
   }
 });
 
-async function networkFirst(request, cacheName) {
-  try {
-    const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
-    }
-    return response;
-  } catch {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    if (request.mode === "navigate") return caches.match("/");
-    return new Response("Offline", { status: 503 });
-  }
-}
-
-async function cacheFirst(request, cacheName) {
+async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
-  try {
-    const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, response.clone());
-    }
-    return response;
-  } catch {
-    return new Response("Offline", { status: 503 });
+  const response = await fetch(request);
+  if (response.ok) {
+    const cache = await caches.open(CACHE.static);
+    cache.put(request, response.clone());
   }
+  return response;
 }
 
 async function syncAttendance() {

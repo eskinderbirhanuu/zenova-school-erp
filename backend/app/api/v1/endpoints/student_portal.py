@@ -1,7 +1,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user
@@ -22,11 +22,12 @@ from app.models.wallet import Wallet
 router = APIRouter(tags=["student-portal"])
 
 
-def _build_attendance_summary(db: Session, student_id: int) -> dict:
+def _build_attendance_summary(db: Session, student_id: str, school_id: str) -> dict:
     today = date.today()
     start_of_term = today.replace(month=1, day=1)
     att_rows = db.query(Attendance.status, func.count(Attendance.id)).filter(
         Attendance.student_id == student_id,
+        Attendance.school_id == school_id,
         Attendance.date >= start_of_term,
     ).group_by(Attendance.status).all()
     total_records = 0
@@ -51,21 +52,28 @@ def _build_attendance_summary(db: Session, student_id: int) -> dict:
     }
 
 
-def _build_exam_results(db: Session, student_id: int) -> list:
+def _build_exam_results(db: Session, student_id: str, school_id: str) -> list:
     results = db.query(ExamResult).filter(
         ExamResult.student_id == student_id,
+        ExamResult.school_id == school_id,
     ).order_by(ExamResult.created_at.desc()).limit(10).all()
 
     exam_ids = list(set(r.exam_id for r in results))
     exams_map = {}
     if exam_ids:
-        for e in db.query(Exam).filter(Exam.id.in_(exam_ids)).all():
+        for e in db.query(Exam).filter(
+            Exam.id.in_(exam_ids),
+            Exam.school_id == school_id,
+        ).all():
             exams_map[e.id] = e
 
     subject_ids = list(set(e.subject_id for e in exams_map.values() if e.subject_id))
     subjects_map = {}
     if subject_ids:
-        for s in db.query(Subject).filter(Subject.id.in_(subject_ids)).all():
+        for s in db.query(Subject).filter(
+            Subject.id.in_(subject_ids),
+            Subject.school_id == school_id,
+        ).all():
             subjects_map[s.id] = s
 
     subject_grades = []
@@ -85,13 +93,14 @@ def _build_exam_results(db: Session, student_id: int) -> list:
     return subject_grades
 
 
-def _build_schedule(db: Session, section_id: int) -> list:
+def _build_schedule(db: Session, section_id: str, school_id: str) -> list:
     if not section_id:
         return []
     today = date.today()
     day_index = today.weekday()
     entries = db.query(TimetableEntry).filter(
         TimetableEntry.section_id == section_id,
+        TimetableEntry.school_id == school_id,
         TimetableEntry.day_of_week == day_index,
     ).order_by(TimetableEntry.start_time).all()
 
@@ -99,11 +108,17 @@ def _build_schedule(db: Session, section_id: int) -> list:
     classroom_ids = [e.classroom_id for e in entries if e.classroom_id]
     subj_map = {}
     if subject_ids:
-        for s in db.query(Subject).filter(Subject.id.in_(subject_ids)).all():
+        for s in db.query(Subject).filter(
+            Subject.id.in_(subject_ids),
+            Subject.school_id == school_id,
+        ).all():
             subj_map[s.id] = s
     room_map = {}
     if classroom_ids:
-        for r in db.query(Classroom).filter(Classroom.id.in_(classroom_ids)).all():
+        for r in db.query(Classroom).filter(
+            Classroom.id.in_(classroom_ids),
+            Classroom.school_id == school_id,
+        ).all():
             room_map[r.id] = r
 
     today_schedule = []
@@ -118,10 +133,20 @@ def _build_schedule(db: Session, section_id: int) -> list:
     return today_schedule
 
 
-def _build_assignments(db: Session, school_id: int) -> list:
+def _build_assignments(db: Session, school_id: str, section_id: str | None, grade_id: str | None) -> list:
+    audience_filters = [
+        and_(Assignment.section_id.is_(None), Assignment.class_id.is_(None)),
+    ]
+    if section_id:
+        audience_filters.append(Assignment.section_id == section_id)
+    if grade_id:
+        audience_filters.append(Assignment.class_id == grade_id)
     upcoming = db.query(Assignment).filter(
         Assignment.school_id == school_id,
-    ).order_by(Assignment.created_at.desc()).limit(5).all()
+        Assignment.deleted_at.is_(None),
+        or_(*audience_filters),
+        or_(Assignment.due_date.is_(None), func.date(Assignment.due_date) >= date.today()),
+    ).order_by(Assignment.due_date.asc().nullslast(), Assignment.created_at.desc()).limit(5).all()
 
     assignments_list = []
     for a in upcoming:
@@ -133,9 +158,13 @@ def _build_assignments(db: Session, school_id: int) -> list:
     return assignments_list
 
 
-def _build_wallet(db: Session, student_id: int) -> float:
-    wallet = db.query(Wallet).filter(Wallet.student_id == student_id).first()
-    return float(wallet.balance) if wallet else 0.0
+def _build_wallet(db: Session, student_id: str, school_id: str) -> float | None:
+    wallet = db.query(Wallet).filter(
+        Wallet.student_id == student_id,
+        Wallet.school_id == school_id,
+        Wallet.deleted_at.is_(None),
+    ).first()
+    return float(wallet.balance) if wallet else None
 
 
 @router.get("/student-portal/dashboard")
@@ -143,30 +172,36 @@ def student_portal_dashboard(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    student = db.query(Student).filter(Student.user_id == current_user.id).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student profile not found")
+    student = _get_student_for_user(db, current_user)
 
-    att = _build_attendance_summary(db, student.id)
+    school_id = current_user.school_id
+    att = _build_attendance_summary(db, student.id, school_id)
 
     grade_name = None
     section_name = None
     if student.grade_id:
         from app.models.class_ import ClassGrade
-        g = db.query(ClassGrade).get(student.grade_id)
+        g = db.query(ClassGrade).filter(
+            ClassGrade.id == student.grade_id,
+            ClassGrade.school_id == school_id,
+        ).first()
         grade_name = g.name if g else None
     if student.section_id:
         from app.models.section import Section
-        sec = db.query(Section).get(student.section_id)
+        sec = db.query(Section).filter(
+            Section.id == student.section_id,
+            Section.school_id == school_id,
+        ).first()
         section_name = sec.name if sec else None
-    subject_grades = _build_exam_results(db, student.id)
-    today_schedule = _build_schedule(db, student.section_id)
-    assignments_list = _build_assignments(db, current_user.school_id)
-    wallet_balance = _build_wallet(db, student.id)
+    subject_grades = _build_exam_results(db, student.id, school_id)
+    today_schedule = _build_schedule(db, student.section_id, school_id)
+    assignments_list = _build_assignments(db, school_id, student.section_id, student.grade_id)
+    wallet_balance = _build_wallet(db, student.id, school_id)
 
     return {
         "student_name": f"{student.first_name} {student.last_name}",
         "student_id": student.student_id,
+        "photo_url": student.photo_url,
         "grade_id": student.grade_id,
         "grade_name": grade_name,
         "section_name": section_name,
@@ -222,7 +257,7 @@ def student_portal_finance(
     return {
         "student_name": f"{student.first_name} {student.last_name}",
         "student_id": student.student_id,
-        "wallet_balance": _build_wallet(db, student.id),
+        "wallet_balance": _build_wallet(db, student.id, current_user.school_id),
         "total_billed": round(total_billed, 2),
         "total_paid": round(total_paid, 2),
         "outstanding_balance": round(outstanding, 2),

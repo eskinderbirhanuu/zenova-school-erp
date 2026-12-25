@@ -21,7 +21,11 @@ class Payment(Base):
     amount = Column(DECIMAL(15, 2), nullable=False)
     payment_method = Column(String(50), nullable=False)
     reference = Column(String(255), nullable=True)
-    idempotency_key = Column(String(255), nullable=True, unique=True)
+    # NOTE: uniqueness is enforced per tenant by
+    # uq_payments_school_idempotency_key (school_id, idempotency_key).
+    # A column-level unique=True would be a GLOBAL index and would stop two
+    # different schools from ever using the same idempotency key.
+    idempotency_key = Column(String(255), nullable=True)
     currency_code = Column(String(3), default="ETB", nullable=False)
     payment_date = Column(Date, nullable=False)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False, index=True)

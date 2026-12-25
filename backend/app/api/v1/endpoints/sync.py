@@ -198,4 +198,17 @@ def receive_sync(
         school_id=school_id,
         source_server_id=x_zenova_server_id,
     )
-    return {"received": True, "count": count}
+    # Honest status (SYNC-001): inbound rows are stored in ``sync_inbound`` for
+    # audit and replay, but the domain tables are NOT updated yet — there is no
+    # per-table apply registry. ``count`` is the number of inbound rows recorded,
+    # not rows applied. Saying so here stops a sender from treating a 200 as
+    # "replicated", and is the contract the sync UI reads.
+    return {
+        "received": True,
+        "count": count,
+        "applied": False,
+        "note": (
+            "Recorded for audit and replay. Inbound sync does not update domain "
+            "tables yet (apply registry not implemented)."
+        ),
+    }

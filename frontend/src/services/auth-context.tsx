@@ -42,6 +42,11 @@ interface AuthContextType {
   passkeyLogin: () => Promise<void>
   logout: () => void
   isAuthenticated: boolean
+  /** True when /auth/me failed for a transient reason (network, CSRF, aborted
+   *  bootstrap) rather than a definitive 401. Guards must NOT treat this as
+   *  signed-out — doing so bounced valid sessions to /login (QA bug B6). */
+  authError: boolean
+  refreshAuth: () => void
   activeRole: string
   setActiveRole: (role: string) => void
   hasPermission: (permission: string) => boolean
@@ -68,21 +73,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [activeRole, setActiveRoleState] = useState<string>("")
 
-  const { data: user, isPending, isFetching } = useQuery<User | null>({
+  const {
+    data: user = null,
+    isPending,
+    isFetching,
+    isError,
+    refetch,
+  } = useQuery<User | null>({
     queryKey: AUTH_QUERY_KEY,
     queryFn: async () => {
       try {
         const res = await authService.me()
         return normalizeUser(res.data) as User
-      } catch {
-        return null
+      } catch (err) {
+        // A definitive 401 means signed out. Everything else (403 CSRF, network
+        // failure, request aborted mid-navigation) is transient and must not be
+        // reported as "not signed in".
+        const status = (err as { response?: { status?: number } })?.response?.status
+        if (status === 401) return null
+        throw err
       }
     },
     staleTime: 60 * 1000,
-    retry: false,
+    retry: 2,
+    retryDelay: (attempt) => 400 * attempt,
   })
 
   const loading = (isPending || isFetching) && user == null
+  const authError = isError && user == null
+  const refreshAuth = useCallback(() => {
+    void refetch()
+  }, [refetch])
 
   const login = async (email: string, password: string, employee_id?: string): Promise<LoginResult> => {
     const res = await authService.login(email, password, employee_id)
@@ -188,6 +209,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         passkeyLogin,
         logout,
         isAuthenticated: !!user,
+        authError,
+        refreshAuth,
         activeRole: effectiveRole,
         setActiveRole,
         hasPermission,

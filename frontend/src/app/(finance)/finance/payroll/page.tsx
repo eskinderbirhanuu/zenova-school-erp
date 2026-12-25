@@ -5,7 +5,7 @@ import { GenericListPage } from "@/components/ui/generic-list-page"
 import { usePayroll } from "@/hooks/queries"
 
 export default function PayrollPage() {
-  const { data: records, isLoading } = usePayroll({ limit: 200 })
+  const { data: records, isLoading } = usePayroll({ page_size: 200 })
 
   const mapped = (records || []).map((p: any) => ({
     id: p.id,

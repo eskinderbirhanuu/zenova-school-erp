@@ -3,7 +3,7 @@
 Covers the full state machine: issue -> activate -> suspend -> renew ->
 expire -> revoke, plus audit-history recording and unauthorized access.
 """
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -90,7 +90,7 @@ def test_suspend_rejects_then_renew_revives():
     assert _verify(h, key).json()["message"] == "License has been suspended"
 
     # Renew extends expiry; a suspended license stays suspended after renew
-    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+    future = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
     r = client.post("/api/v1/license/renew", headers=h, json={"key": key, "valid_until": future})
     assert r.status_code == 200 and r.json()["ok"] is True
     assert _verify(h, key).json()["message"] == "License has been suspended"
@@ -113,7 +113,7 @@ def test_revoke_is_permanent():
     # Revoked licenses cannot be suspended, renewed, or revived
     r = client.post("/api/v1/license/suspend", headers=h, json={"key": key})
     assert r.status_code == 200 and r.json()["ok"] is False
-    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+    future = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
     r = client.post("/api/v1/license/renew", headers=h, json={"key": key, "valid_until": future})
     assert r.status_code == 200 and r.json()["ok"] is False
     assert _verify(h, key).json()["message"] == "License has been revoked"
@@ -125,7 +125,7 @@ def test_revoke_is_permanent():
 
 def test_expired_license_then_renew():
     h = _admin_headers()
-    past = (datetime.utcnow() - timedelta(days=1)).isoformat()
+    past = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
     gen = _generate(h, valid_until=past)
     key = gen["key"]
 
@@ -134,7 +134,7 @@ def test_expired_license_then_renew():
     assert "expired" in body["message"].lower()
 
     # Renew an expired license -> back to active
-    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+    future = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
     r = client.post("/api/v1/license/renew", headers=h, json={"key": key, "valid_until": future})
     assert r.status_code == 200 and r.json()["ok"] is True
     assert r.json()["status"] == "active"
@@ -164,7 +164,7 @@ def test_state_changes_require_admin():
     school = _school_token()
 
     school_headers = {"Authorization": f"Bearer {school}"}
-    future = (datetime.utcnow() + timedelta(days=365)).isoformat()
+    future = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
     assert client.post("/api/v1/license/suspend", headers=school_headers, json={"key": key}).status_code == 401
     assert client.post("/api/v1/license/revoke", headers=school_headers, json={"key": key}).status_code == 401
     assert client.post("/api/v1/license/renew", headers=school_headers, json={"key": key, "valid_until": future}).status_code == 401
@@ -197,3 +197,59 @@ def test_audit_endpoint_scopes_to_key():
     actions_2 = _audit_actions(h, gen2["key"])
     assert "suspend" in actions_1
     assert "suspend" not in actions_2
+
+
+def test_generate_rejects_unparseable_expiry():
+    """A typo must not become a silent one-year licence."""
+    h = _admin_headers()
+    r = client.post(
+        "/api/v1/license/generate",
+        headers=h,
+        json={"school_id": "school-1", "license_type": "main", "valid_until": "31/12/2026"},
+    )
+    assert r.status_code == 422, r.text
+    assert "valid_until" in r.json()["detail"]
+
+
+def test_backdated_license_is_never_active():
+    """An ACTIVE licence always expires after its issue date."""
+    h = _admin_headers()
+    past = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    body = _generate(h, valid_until=past)
+    assert body["status"] == "expired"
+    verified = _verify(h, body["key"]).json()
+    assert verified["valid"] is False
+    assert "expired" in verified["message"].lower()
+
+
+def test_issued_key_matches_school_erp_format():
+    """A key issued here must pass the school ERP's format validator.
+
+    The ERP accepts ZNV-{M|B|O|T}-{base58 43/44}-{CRC32} (its
+    `verify_license_key_format`). Keys in any other shape are rejected at the
+    installer with "Invalid license key format", so the authority must emit
+    exactly this one.
+    """
+    import re
+    import zlib
+
+    h = _admin_headers()
+    key = _generate(h)["key"]
+    m = re.match(r"^ZNV-([MBOT])-([1-9A-HJ-NP-Za-km-z]{43,44})-([A-F0-9]{8})$", key)
+    assert m, f"key shape not accepted by the ERP: {key}"
+    body, crc = m.group(2), m.group(3)
+    assert f"{zlib.crc32(body.encode()) & 0xFFFFFFFF:08X}" == crc
+    # Not the retired 16-hex shape.
+    assert not re.match(r"^ZNV-[MBOT]-[A-F0-9]{16}-[A-F0-9]{8}$", key)
+
+
+def test_renew_rejects_past_expiry():
+    h = _admin_headers()
+    gen = _generate(h)
+    past = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    r = client.post("/api/v1/license/renew", headers=h,
+                    json={"key": gen["key"], "valid_until": past})
+    assert r.status_code == 200 and r.json()["ok"] is False
+    assert "future" in r.json()["message"]
+    # The rejected renewal must leave the licence untouched and still valid.
+    assert _verify(h, gen["key"]).json()["valid"] is True

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, get_include_deleted
-from app.core.permissions import Permission, require_permission
+from app.core.permissions import Permission, require_permission, require_staff_viewer
 from app.database import get_db
 from app.models.user import User
 from app.schemas.staff import (
@@ -18,6 +18,10 @@ from app.services import id_service, staff_service
 
 router = APIRouter(tags=["staff"])
 logger = logging.getLogger("zenova.staff")
+
+# The staff directory is a management surface: STUDENT and PARENT must use the
+# scoped /student-portal and /parent-portal APIs. Before this guard any
+# authenticated account could enumerate staff names, emails and phones (QA B12).
 
 
 @router.post("/staff", response_model=StaffResponse, status_code=status.HTTP_201_CREATED)
@@ -82,7 +86,7 @@ def create_staff(
 def list_staff(
     role_name: str | None = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_staff_viewer(),
     include_deleted: bool = Depends(get_include_deleted),
 ):
     staff = staff_service.list_staff(db, current_user.school_id, role_name, include_deleted=include_deleted)
@@ -93,7 +97,7 @@ def list_staff(
 def get_staff(
     id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_staff_viewer(),
     include_deleted: bool = Depends(get_include_deleted),
 ):
     result = staff_service.get_staff_by_id(db, id, current_user.school_id, include_deleted=include_deleted)

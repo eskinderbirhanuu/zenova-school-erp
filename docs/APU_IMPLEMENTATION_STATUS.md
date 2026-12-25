@@ -1,7 +1,6 @@
 # APU Implementation Status
 
-**Last updated:** 2026-10-12 (implementation pass — QR scanner, offline policy,
-theming, tests, Android readiness)
+**Last updated:** 2026-10-24 (QR validation authentication and tenant-scope hardening)
 **Scope:** `mobile-app/` (single app, three roles: TEACHER / PARENT / STUDENT)
 **Method:** source inspection + backend route/schema inspection + executed checks
 (type checks, unit tests, Metro bundle, API-level E2E against a deployed stack,
@@ -77,11 +76,11 @@ Companion docs: [`APU_QR_SCANNER.md`](APU_QR_SCANNER.md),
 
 ## 3. Backend dependencies / gaps
 
-1. **`GET /qr/{uuid}` is unauthenticated and not school-scoped.** Knowledge of the uuid
-   yields `reference_type` + the internal `reference_id` (rate-limited 60/min). The
-   scanner compensates by resolving the reference through the school-scoped
-   `GET /students/{id}` and reporting `wrong_school` on 404, but a scoped/authenticated
-   response would be safer and cheaper. *Not changed here — backend change.*
+1. **QR UUID validation auth + tenant scope — DONE (2026-10-24).**
+   `GET /qr/{uuid}` now requires an authenticated user and queries by both UUID and
+   the caller's `school_id`; missing school context fails closed. Foreign and unknown
+   UUIDs return the same generic invalid response. The attendance scanner uses the
+   same school-scoped service call. Regression tests: `backend/tests/test_qr_tenant_scope.py`.
 2. **No offline QR verification contract.** The card token is AES-GCM under a server key
    the app does not hold, so offline scans cannot be verified on-device. Queued marks
    are therefore *pending*, never claimed as verified.

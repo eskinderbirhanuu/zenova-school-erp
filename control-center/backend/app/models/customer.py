@@ -25,6 +25,11 @@ class Customer(Base):
     features: Mapped[str] = mapped_column(Text, default="{}")
     local_url: Mapped[str] = mapped_column(String(500), default="")
     local_url_label: Mapped[str] = mapped_column(String(255), default="")
+    # Presence — fed by the school's periodic heartbeat, so the fleet view shows
+    # when a deployment was last heard from instead of inferring it from the
+    # admin-only monitoring endpoint the school cannot reach.
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    agent_server_id: Mapped[str] = mapped_column(String(64), default="")
     # School-specific fields
     school_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
     school_type: Mapped[str] = mapped_column(String(20), default="main")

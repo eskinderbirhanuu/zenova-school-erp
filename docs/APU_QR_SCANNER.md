@@ -22,15 +22,17 @@ Status vocabulary: `PASS` (actually executed) · `PARTIAL` · `FAIL` · `BLOCKED
    The QR *image* encodes the **uuid**, not a student id (`backend/app/api/v1/endpoints/students.py`).
 2. `GET /api/v1/qr/{uuid}` → `{ valid, reference_type, reference_id, message }`
    (`backend/app/api/v1/endpoints/qr.py`, `backend/app/services/qr_service.py`):
-   active + expiry enforced. **Unauthenticated, not school-scoped, rate-limited 60/min.**
-3. `GET /api/v1/students/{reference_id}` — school-scoped and ownership-gated; **this**
-   call is what proves the card belongs to the caller's school (`404` otherwise).
+   requires an authenticated session, enforces active + expiry, and looks up the QR
+   only within the caller's school (rate-limited 60/min). Unknown and foreign-school
+   UUIDs return the same generic invalid result.
+3. `GET /api/v1/students/{reference_id}` — school-scoped and ownership-gated; this
+   call additionally confirms the caller may read the student record.
 4. `POST /api/v1/attendance/bulk` with `X-Idempotency-Key` — reused for the actual
    mark; there is no "scan" endpoint and none was invented.
 
-Because step 2 is not tenant-scoped, the scanner never treats a `valid: true` there
-as authorization. A card from another school is surfaced as **wrong school**, not
-silently accepted (see `wrong_school` in `qr.ts`).
+Step 2 now prevents a foreign-school UUID from revealing its reference ID. The
+mobile client still resolves the student through the school-scoped student endpoint
+before showing student details.
 
 ## 3. Payload rules (client)
 
@@ -90,12 +92,13 @@ by `rejectReasonFromMessage()`, which only reads the server's own message.
 No `PASS` above is based on source inspection alone; the device row is explicitly
 `BLOCKED` rather than assumed.
 
-## 7. Backend recommendations (not implemented — would need backend approval)
+## 7. Backend hardening and remaining limitation
 
-1. **Authenticate and tenant-scope `GET /qr/{uuid}`.** Today it is a capability URL:
-   knowledge of a uuid reveals `reference_type` + the internal `reference_id`. Adding
-   auth plus a `school_id` in the response would let a client refuse a foreign card in
-   one call instead of two, and would remove a small information-disclosure surface.
+1. **Authenticate and tenant-scope `GET /qr/{uuid}` — DONE (2026-10-24).** The route
+   now requires a valid user session and the database lookup includes the caller's
+   `school_id`; missing school context fails closed. Foreign and unknown UUIDs share
+   the same generic invalid response. Regression coverage is in
+   `backend/tests/test_qr_tenant_scope.py`.
 2. **Offline verification contract** — if QR attendance must work with no network at
    all, the backend needs to issue a verifiable offline token (e.g. short-lived,
    school-scoped, per-student signed payload) and document the accepted clock skew.

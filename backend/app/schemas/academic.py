@@ -1,6 +1,6 @@
 from datetime import date, datetime, time
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class AcademicYearCreate(BaseModel):
@@ -103,8 +103,16 @@ class SubjectResponse(BaseModel):
     name: str
     code: str
     class_id: str
-    is_optional: bool
+    is_optional: bool = False
     created_at: datetime | None = None
+
+    @field_validator("is_optional", mode="before")
+    @classmethod
+    def _is_optional_default(cls, v):
+        # subjects.is_optional is a nullable column whose model default is False;
+        # legacy rows can hold NULL, which 500'd GET /subjects with
+        # ResponseValidationError (QA bug B7). Coalesce to the model default.
+        return v if v is not None else False
 
 
 class ClassroomCreate(BaseModel):

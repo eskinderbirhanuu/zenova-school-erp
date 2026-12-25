@@ -730,15 +730,29 @@ class TestTpmService:
         assert isinstance(result, bool)
 
     def test_seal_unseal_software_roundtrip(self):
+        """Software fallback must roundtrip with a stable machine key.
+
+        The fallback derives its AES key from `get_machine_fingerprint()`, which on
+        Windows shells out to `wmic` (5s timeout per component). Under a full-suite
+        run those subprocesses can time out, so the fingerprint computed at seal time
+        differed from the one at unseal time and the GCM decrypt failed — the test
+        passed alone and failed in the suite. Pin the fingerprint here: this test is
+        about the seal/unseal crypto, not about hardware collection.
+        """
         from app.services.tpm_service import seal_license_data, unseal_license_data
 
-        with patch("app.services.tpm_service.is_tpm_available", return_value=False):
-            sealed = seal_license_data("test-license-data-123")
+        fingerprint = "qa-fixed-machine-fingerprint"
+        with patch(
+            "app.services.license_crypto.get_machine_fingerprint",
+            return_value=fingerprint,
+        ):
+            with patch("app.services.tpm_service.is_tpm_available", return_value=False):
+                sealed = seal_license_data("test-license-data-123")
 
-        assert sealed.startswith("sw1:")
+            assert sealed.startswith("sw1:")
 
-        with patch("app.services.tpm_service.is_tpm_available", return_value=False):
-            unsealed = unseal_license_data(sealed)
+            with patch("app.services.tpm_service.is_tpm_available", return_value=False):
+                unsealed = unseal_license_data(sealed)
 
         assert unsealed == "test-license-data-123"
 

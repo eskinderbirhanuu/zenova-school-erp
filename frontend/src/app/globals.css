@@ -560,6 +560,37 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+@page studentCard {
+  size: 85.6mm 54mm;
+  margin: 0;
+}
+
+@media print {
+  body.student-id-card-printing * {
+    visibility: hidden !important;
+  }
+  body.student-id-card-printing #student-id-print-area,
+  body.student-id-card-printing #student-id-print-area * {
+    visibility: visible !important;
+  }
+  body.student-id-card-printing #student-id-print-area {
+    display: block !important;
+  }
+  body.student-id-card-printing .student-id-print-side {
+    page: studentCard;
+    width: 85.6mm !important;
+    height: 54mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-after: page;
+  }
+  body.student-id-card-printing .student-id-print-side:last-child {
+    break-after: auto;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Scrollbars — thin, neutral; the thumb only asserts itself on hover.
    ------------------------------------------------------------------------- */

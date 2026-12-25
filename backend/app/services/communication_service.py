@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -28,20 +28,25 @@ def get_announcements(db: Session, school_id: str):
 
 def get_notifications(db: Session, user_id: str, unread_only: bool = False):
     q = db.query(Notification).filter(Notification.user_id == user_id)
-    if unread_only: q = q.filter(Notification.is_read == False)
+    if unread_only:
+        q = q.filter(Notification.is_read.is_(False))
     return q.order_by(Notification.created_at.desc()).limit(50).all()
 
 
 def mark_notification_read(db: Session, notification_id: str, user_id: str):
     n = db.query(Notification).filter(Notification.id == notification_id, Notification.user_id == user_id).first()
-    if not n: raise NotFoundException("Notification not found")
+    if not n:
+        raise NotFoundException("Notification not found")
     n.is_read = True
+    n.read_at = datetime.now(UTC)
     db.commit()
     return n
 
 
 def mark_all_read(db: Session, user_id: str):
-    db.query(Notification).filter(Notification.user_id == user_id, Notification.is_read == False).update({"is_read": True})
+    db.query(Notification).filter(
+        Notification.user_id == user_id, Notification.is_read.is_(False)
+    ).update({"is_read": True, "read_at": datetime.now(UTC)})
     db.commit()
 
 
@@ -51,7 +56,9 @@ def send_notification(db: Session, user_id: str, title: str, message: str = None
     n = Notification(user_id=user_id, title=title, message=message,
                      notification_type=notification_type, reference_type=reference_type,
                      reference_id=reference_id, school_id=school_id)
-    db.add(n); db.commit(); db.refresh(n)
+    db.add(n)
+    db.commit()
+    db.refresh(n)
     try:
         import asyncio
 
@@ -69,6 +76,8 @@ def send_notification(db: Session, user_id: str, title: str, message: str = None
             loop.create_task(notification_manager.push(user_id, {
                 "id": n.id, "title": n.title, "message": n.message,
                 "notification_type": n.notification_type, "is_read": n.is_read,
+                "user_id": n.user_id, "school_id": n.school_id,
+                "reference_type": n.reference_type, "reference_id": n.reference_id,
                 "created_at": str(n.created_at),
             }))
     except Exception:

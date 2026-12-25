@@ -2,7 +2,7 @@
 import axios from "axios"
 import type {
   ApiResponse, UserProfile,
-  Student, Parent, Teacher, Staff,
+  Student, StudentPortalDashboard, ParentPortalDashboard, Parent, Teacher, Staff,
   Class, Section, Subject, AcademicYear, Semester, Exam, ExamType, ExamResult, TimetableEntry,
   Branch, DashboardOverview, DashboardTrends,
   Account, Invoice, Payment, FeeType, FeeStructure, Budget, JournalEntry,
@@ -153,7 +153,7 @@ export const parentService = {
   update: (id: string, data: Partial<Parent>): ApiResponse<Parent> => api.patch(`/parents/${id}`, data),
   link: (id: string, data: { student_id: string; relationship: string }): ApiResponse<void> => api.post(`/parents/${id}/link`, data),
   unlink: (id: string, data: { student_id: string }): ApiResponse<void> => api.delete(`/parents/${id}/unlink`, { params: data }),
-  dashboard: (): ApiResponse<Record<string, unknown>> => api.get("/parent-portal/dashboard"),
+  dashboard: (): ApiResponse<ParentPortalDashboard> => api.get("/parent-portal/dashboard"),
   portalProfile: (): ApiResponse<Record<string, unknown>> => api.get("/parent-portal/profile"),
   updatePortalProfile: (data: Partial<Record<string, string>>): ApiResponse<Record<string, unknown>> =>
     api.patch("/parent-portal/profile", data),
@@ -561,7 +561,7 @@ export const dashboardService = {
 }
 
 export const studentPortalService = {
-  dashboard: (): ApiResponse<Record<string, unknown>> => api.get("/student-portal/dashboard"),
+  dashboard: (): ApiResponse<StudentPortalDashboard> => api.get("/student-portal/dashboard"),
   finance: (): ApiResponse<Record<string, unknown>> => api.get("/student-portal/finance"),
   documents: (): ApiResponse<Record<string, unknown>[]> => api.get("/student-portal/documents"),
 }

@@ -147,28 +147,28 @@ telegram users webauthn ws
 
 ## 8. Implemented features and workflows (with status)
 
-| Module | Status | Evidence |
-|---|---|---|
-| Multi-tenancy (schools, branches, corporate HQ surface) | IMPLEMENTED | tenant tests; `(corporate)` route group |
-| Student lifecycle (admissions, registration, classes, sections, subjects, exams, timetable, report cards) | IMPLEMENTED | tenant tests, live UI (exams page fixed §10.34) |
-| Attendance (mark, bulk + idempotency, QR, NFC backend) | IMPLEMENTED | test_attendance_service, live journeys |
-| Finance (invoices, payments, journal, budgets, payroll, wallets, AP aging, supplier payments, procurement) | IMPLEMENTED | test_finance_service/security, live journeys B/J |
-| Parent/Student portals (web + mobile) | IMPLEMENTED | live page-by-page walks (§10.31/§10.32) |
-| Library (books, members, borrow/return, fines, reports) | IMPLEMENTED | live walk §10.33 (auto-fine verified) |
-| Inventory (items, suppliers, movements, assets, procurement dashboard) | IMPLEMENTED | live walk + browser E2E |
-| Cafeteria (products, POS, menus, wallet top-ups) | IMPLEMENTED | live walk; `(cafeteria)` route group |
-| Identity/QR cards + NFC attendance backend | IMPLEMENTED (NFC backend; NFC hardware flow UNVERIFIED without device) | nfc_v2.py, card_qr_service.py |
-| HR & payroll | IMPLEMENTED | `hr` endpoints, staff schemas, test_staff_password.py |
-| Communication (announcements, Telegram, WebSocket push) | IMPLEMENTED | announcements, telegram, ws endpoints |
-| Auditing | IMPLEMENTED | audit_logs endpoint; control-center audit tests (test_audit_and_lifecycle.py) |
-| Licensing & activation | IMPLEMENTED | license endpoints, license server tests (11 passing), live `license verified` |
-| Setup wizard / installer / system health | IMPLEMENTED | setup, setup_wizard, installer, health endpoints |
-| Excel bulk import/export | IMPLEMENTED | export_router, registrar import UI |
-| Security hardening (rate limiting, blacklists, password policy, WebAuthn) | IMPLEMENTED | core/rate_limit.py, core/auth_deps.py, webauthn |
-| Offline/LAN operation | PARTIALLY IMPLEMENTED | offline grace period in licensing verified; LAN package + sync flow documented, full offline ERP mode not verifiable locally |
-| Cloud synchronization | PARTIALLY IMPLEMENTED | sync endpoints/models exist; end-to-end cloud sync not exercised in verification |
-| Health records, discipline, certificates, digital documents | NOT IMPLEMENTED | 0 source matches for health_record/discipline/certificate modules |
-| Mobile offline mode | UNVERIFIED | mobile app unit tests pass; offline behavior not exercised |
+| Module                                                                                                     | Status                                                                 | Evidence                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Multi-tenancy (schools, branches, corporate HQ surface)                                                    | IMPLEMENTED                                                            | tenant tests; `(corporate)` route group                                                                                      |
+| Student lifecycle (admissions, registration, classes, sections, subjects, exams, timetable, report cards)  | IMPLEMENTED                                                            | tenant tests, live UI (exams page fixed §10.34)                                                                              |
+| Attendance (mark, bulk + idempotency, QR, NFC backend)                                                     | IMPLEMENTED                                                            | test_attendance_service, live journeys                                                                                       |
+| Finance (invoices, payments, journal, budgets, payroll, wallets, AP aging, supplier payments, procurement) | IMPLEMENTED                                                            | test_finance_service/security, live journeys B/J                                                                             |
+| Parent/Student portals (web + mobile)                                                                      | IMPLEMENTED                                                            | live page-by-page walks (§10.31/§10.32)                                                                                      |
+| Library (books, members, borrow/return, fines, reports)                                                    | IMPLEMENTED                                                            | live walk §10.33 (auto-fine verified)                                                                                        |
+| Inventory (items, suppliers, movements, assets, procurement dashboard)                                     | IMPLEMENTED                                                            | live walk + browser E2E                                                                                                      |
+| Cafeteria (products, POS, menus, wallet top-ups)                                                           | IMPLEMENTED                                                            | live walk; `(cafeteria)` route group                                                                                         |
+| Identity/QR cards + NFC attendance backend                                                                 | IMPLEMENTED (NFC backend; NFC hardware flow UNVERIFIED without device) | nfc_v2.py, card_qr_service.py                                                                                                |
+| HR & payroll                                                                                               | IMPLEMENTED                                                            | `hr` endpoints, staff schemas, test_staff_password.py                                                                        |
+| Communication (announcements, Telegram, WebSocket push)                                                    | IMPLEMENTED                                                            | announcements, telegram, ws endpoints                                                                                        |
+| Auditing                                                                                                   | IMPLEMENTED                                                            | audit_logs endpoint; control-center audit tests (test_audit_and_lifecycle.py)                                                |
+| Licensing & activation                                                                                     | IMPLEMENTED                                                            | license endpoints, license server tests (11 passing), live `license verified`                                                |
+| Setup wizard / installer / system health                                                                   | IMPLEMENTED                                                            | setup, setup_wizard, installer, health endpoints                                                                             |
+| Excel bulk import/export                                                                                   | IMPLEMENTED                                                            | export_router, registrar import UI                                                                                           |
+| Security hardening (rate limiting, blacklists, password policy, WebAuthn)                                  | IMPLEMENTED                                                            | core/rate_limit.py, core/auth_deps.py, webauthn                                                                              |
+| Offline/LAN operation                                                                                      | PARTIALLY IMPLEMENTED                                                  | offline grace period in licensing verified; LAN package + sync flow documented, full offline ERP mode not verifiable locally |
+| Cloud synchronization                                                                                      | PARTIALLY IMPLEMENTED                                                  | sync endpoints/models exist; end-to-end cloud sync not exercised in verification                                             |
+| Health records, discipline, certificates, digital documents                                                | NOT IMPLEMENTED                                                        | 0 source matches for health_record/discipline/certificate modules                                                            |
+| Mobile offline mode                                                                                        | UNVERIFIED                                                             | mobile app unit tests pass; offline behavior not exercised                                                                   |
 
 ## 9. Security mechanisms (verified in code)
 

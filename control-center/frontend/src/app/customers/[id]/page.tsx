@@ -6,6 +6,7 @@ import { useParams } from "next/navigation"
 import { ArrowLeft, Building2, Key, Wifi } from "lucide-react"
 import { AppShell } from "../../components/AppShell"
 import { LoginScreen } from "../../components/LoginScreen"
+import { LicenseBadge } from "../../components/FleetStatus"
 import { useAuth } from "../../hooks/useAuth"
 import { useToast } from "../../components/Toast"
 
@@ -33,6 +34,9 @@ interface License {
   plan: string
   seats: number
   status: string
+  // Derived by the Control Center: a stored "active" row past its expiry is
+  // expired. Use it for display so this card agrees with the schools table.
+  effective_status: string
   expires_at: string
   issued_at: string
   activated_at: string
@@ -144,9 +148,7 @@ function SchoolDetailContent() {
                       <Link href={`/licenses/${l.id}`} className="break-all font-mono text-xs text-brand-600 hover:text-brand-700 dark:text-brand-400">
                         {l.license_key}
                       </Link>
-                      <span className={`status-badge status-${["active", "expired", "suspended", "revoked", "pending"].includes(l.status) ? l.status : "inactive"}`}>
-                        {l.status}
-                      </span>
+                      <LicenseBadge status={l.effective_status || l.status} />
                     </div>
                     <p className="mt-2 text-caption text-slate-500 dark:text-slate-400">
                       {l.license_type} · {l.plan} · {l.seats} seats · expires {l.expires_at ? new Date(l.expires_at).toLocaleDateString() : "—"}

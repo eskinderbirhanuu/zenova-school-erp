@@ -11,6 +11,7 @@ import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { QrCode, CreditCard, CheckCircle, FileText, DownloadCloud } from "lucide-react"
 import Link from "next/link"
+import { StudentIdCardPreview } from "@/components/students/student-id-card-preview"
 
 export default function AdminStudentDetailPage() {
   const params = useParams()
@@ -71,6 +72,8 @@ export default function AdminStudentDetailPage() {
           },
         ]}
       />
+
+      <StudentIdCardPreview student={student} qrUuid={qrUuid} />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>

@@ -1,0 +1,41 @@
+# ZENOVA Antigravity Security Audit — Local Stack (isolated, read-only)
+# Own Compose project: zv_antigrav
+# Non-default ports: postgres 55433, redis 56380
+# Backend runs directly via uvicorn on port 8200 (not via compose image).
+# Frontend not required for API-level security testing.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: zenova_antigrav
+      POSTGRES_PASSWORD: CHANGE_ME_ANTIGRAV_DB_PASSWORD_32_CHARS
+      POSTGRES_DB: zenova_antigrav
+    volumes:
+      - zv_antigrav_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zenova_antigrav -d zenova_antigrav"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "55433:5432"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass "CHANGE_ME_ANTIGRAV_REDIS_PASSWORD_32_CHARS"
+    volumes:
+      - zv_antigrav_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "CHANGE_ME_ANTIGRAV_REDIS_PASSWORD_32_CHARS", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "56380:6379"
+    restart: unless-stopped
+
+volumes:
+  zv_antigrav_pgdata:
+  zv_antigrav_redis_data:

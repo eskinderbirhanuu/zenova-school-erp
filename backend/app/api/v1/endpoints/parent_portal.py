@@ -21,9 +21,10 @@ from app.services import finance_service
 router = APIRouter(tags=["parent-portal"])
 
 
-def _build_attendance_summary(db: Session, student_ids: list) -> dict:
+def _build_attendance_summary(db: Session, student_ids: list, school_id: str) -> dict:
     att_rows = db.query(Attendance.student_id, Attendance.status, func.count(Attendance.id)).filter(
-        Attendance.student_id.in_(student_ids)
+        Attendance.student_id.in_(student_ids),
+        Attendance.school_id == school_id,
     ).group_by(Attendance.student_id, Attendance.status).all()
     att_by_student = {}
     for sid, status, cnt in att_rows:
@@ -33,9 +34,10 @@ def _build_attendance_summary(db: Session, student_ids: list) -> dict:
     return att_by_student
 
 
-def _build_grades(db: Session, student_ids: list) -> dict:
+def _build_grades(db: Session, student_ids: list, school_id: str) -> dict:
     exam_results = db.query(ExamResult, Exam, Subject).join(Exam, ExamResult.exam_id == Exam.id).join(Subject, Exam.subject_id == Subject.id).filter(
-        ExamResult.student_id.in_(student_ids)
+        ExamResult.student_id.in_(student_ids),
+        Exam.school_id == school_id,
     ).all()
     grades_by_student = {}
     for er, ex, sub in exam_results:
@@ -50,9 +52,10 @@ def _build_grades(db: Session, student_ids: list) -> dict:
     return grades_by_student
 
 
-def _build_fees(db: Session, student_ids: list) -> dict:
+def _build_fees(db: Session, student_ids: list, school_id: str) -> dict:
     invoices = db.query(Invoice).filter(
-        Invoice.student_id.in_(student_ids)
+        Invoice.student_id.in_(student_ids),
+        Invoice.school_id == school_id,
     ).order_by(Invoice.due_date.desc()).all()
     fees_by_student = {}
     for inv in invoices:
@@ -80,6 +83,7 @@ def parent_portal_dashboard(
 
     links = db.query(ParentStudentLink).filter(
         ParentStudentLink.parent_id == parent.id,
+        ParentStudentLink.school_id == current_user.school_id,
         ParentStudentLink.deleted_at.is_(None),
     ).all()
     student_ids = [l.student_id for l in links]
@@ -90,19 +94,25 @@ def parent_portal_dashboard(
             "children": [],
         }
 
-    students = db.query(Student).filter(Student.id.in_(student_ids)).all()
+    students = db.query(Student).filter(
+        Student.id.in_(student_ids),
+        Student.school_id == current_user.school_id,
+    ).all()
     student_map = {s.id: s for s in students}
     link_map = {l.student_id: l for l in links}
 
     class_ids = [s.grade_id for s in students if s.grade_id]
     class_map = {}
     if class_ids:
-        for c in db.query(ClassGrade).filter(ClassGrade.id.in_(class_ids)).all():
+        for c in db.query(ClassGrade).filter(
+            ClassGrade.id.in_(class_ids),
+            ClassGrade.school_id == current_user.school_id,
+        ).all():
             class_map[c.id] = c
 
-    att_by_student = _build_attendance_summary(db, student_ids)
-    grades_by_student = _build_grades(db, student_ids)
-    fees_by_student = _build_fees(db, student_ids)
+    att_by_student = _build_attendance_summary(db, student_ids, current_user.school_id)
+    grades_by_student = _build_grades(db, student_ids, current_user.school_id)
+    fees_by_student = _build_fees(db, student_ids, current_user.school_id)
 
     children_data = []
     for sid in student_ids:
@@ -125,6 +135,10 @@ def parent_portal_dashboard(
             "class_code": parent_class.code if parent_class else "\u2014",
             "relationship": link.relationship if link else "\u2014",
             "attendance_pct": attendance_pct,
+            "attendance_present": present,
+            "attendance_total": total,
+            "attendance_absent": a.get("absent", 0),
+            "attendance_late": a.get("late", 0),
             "photo_url": student.photo_url,
             "grades": grades_by_student.get(sid, [])[:20],
             "fees": fees_by_student.get(sid, [])[:10],
@@ -148,6 +162,7 @@ def get_linked_student_ids(db: Session, current_user: User) -> list[str]:
         raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
     links = db.query(ParentStudentLink).filter(
         ParentStudentLink.parent_id == parent.id,
+        ParentStudentLink.school_id == current_user.school_id,
         ParentStudentLink.deleted_at.is_(None),
     ).all()
     return [l.student_id for l in links]
@@ -160,7 +175,8 @@ def parent_invoices(
 ):
     student_ids = get_linked_student_ids(db, current_user)
     invoices = db.query(Invoice).filter(
-        Invoice.student_id.in_(student_ids)
+        Invoice.student_id.in_(student_ids),
+        Invoice.school_id == current_user.school_id,
     ).order_by(Invoice.due_date.desc()).all()
     return [
         {

@@ -25,7 +25,7 @@ APU does **not** invent a new deployment architecture. It consumes the school's 
 - The backend has **no `DEPLOYMENT_MODE`/`LOCAL_API` setting**. A single per-school instance is deployed either on a LAN server (via `deploy.sh school`) or on a VPS.
 - The Control Center `resolve` endpoint returns `api_url = https://{domain}` — **cloud only**.
 - Auth and all role data live on the **school backend itself** (the only cloud deps are the license server + Control Center for directory/branding).
-- License validation: startup `.lic` validation, online check, heartbeats every 6h, **45-day offline grace** — so a school backend is effectively offline-capable after activation.
+- License validation: startup `.lic` validation, online check, heartbeats every 1h, **45-day offline grace** — so a school backend is effectively offline-capable after activation.
 
 ### 3.2 Proposed APU connectivity model (document only)
 ```

@@ -2,7 +2,7 @@ import logging
 import os
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -534,6 +534,7 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
 def logout(
     request: Request,
     response: Response,
+    body: dict | None = Body(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -545,16 +546,36 @@ def logout(
     )
     redis = get_redis()
 
-    # Blacklist both access and refresh tokens so they cannot be reused.
+    # Blacklist every token this request presents so none can be reused. Mobile
+    # clients hold no cookies: they send the access token as a Bearer header and
+    # the refresh token in the JSON body, so cookie-only revocation left their
+    # sessions fully valid after "logout" (QA B15).
+    presented: list[str] = []
     for cookie_name in ("access_token", "refresh_token"):
         token = request.cookies.get(cookie_name, "")
-        if token and redis:
-            payload = auth_service.decode_token(token)
-            if payload:
-                jti = payload.get("jti", "")
-                exp = payload.get("exp")
-                if jti and exp is not None:
-                    _blacklist_token(redis, jti, exp)
+        if token:
+            presented.append(token)
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        presented.append(auth_header[7:].strip())
+    if isinstance(body, dict) and body.get("refresh_token"):
+        presented.append(str(body["refresh_token"]))
+
+    seen: set[str] = set()
+    for token in presented:
+        if not token or token in seen:
+            continue
+        seen.add(token)
+        payload = auth_service.decode_token(token)
+        if not payload:
+            continue
+        jti = payload.get("jti", "")
+        exp = payload.get("exp")
+        if jti and exp is not None and redis:
+            _blacklist_token(redis, jti, exp)
+        sub = payload.get("sub")
+        if sub and jti and redis:
+            _unregister_session(redis, sub, jti)
 
     if current_user.id and redis:
         try:

@@ -84,6 +84,8 @@ class StudentImportRow(BaseModel):
     status: str | None = Field(None, pattern="^(active|transferred|graduated|withdrawn)$")
     branch_id: str | None = None
     user_id: str | None = None
+    parent_id: str | None = None
+    relationship: str | None = Field(None, max_length=50)
 
     model_config = ConfigDict(extra="ignore")
 

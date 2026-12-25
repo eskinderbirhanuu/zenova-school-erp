@@ -42,12 +42,21 @@ class TestCreateStudent:
         admin = MagicMock()
         admin.id = "admin-1"
         db.query.return_value.join.return_value.filter.return_value.all.return_value = [admin]
-        with patch("app.services.communication_service.send_notification") as mock_notify:
-            student_service.create_student(
+        student = MagicMock()
+        student.id = "student-uuid-1"
+        with patch("app.services.student_service.Student", return_value=student), \
+             patch("app.services.communication_service.send_notification") as mock_notify:
+            created = student_service.create_student(
                 db, "STU-00004", "Dave", "", "Kim", "M", date(2010, 1, 1),
                 school_id="school-1",
             )
-            assert mock_notify.called
+            assert created is student
+            mock_notify.assert_called_once()
+            assert mock_notify.call_args.args[:2] == (db, "admin-1")
+            assert mock_notify.call_args.kwargs["notification_type"] == "student_enrolled"
+            assert mock_notify.call_args.kwargs["reference_type"] == "student"
+            assert mock_notify.call_args.kwargs["reference_id"] == "student-uuid-1"
+            assert mock_notify.call_args.kwargs["school_id"] == "school-1"
 
 
 class TestGetStudent:
