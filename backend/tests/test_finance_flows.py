@@ -420,3 +420,40 @@ class TestRefundControls:
             parent_payment_service.process_refund(db, r.id, "usr-2", "sch-1")
         db.refresh(inv)
         assert inv.paid_amount == Decimal("70.00")  # reduced once, not twice
+
+
+class TestRefundTenantScope:
+    """A-22: a refund request is scoped to the caller's school."""
+
+    def test_request_refund_for_other_school_payment_not_found(self, db):
+        st = _student(db, 50)
+        p = Payment(
+            payment_number=f"PAY-{uuid_mod.uuid4().hex[:8]}", invoice_id=None,
+            student_id=st.id, parent_id="par-1", amount=Decimal("100.00"),
+            payment_method="chapa", payment_date=date.today(), school_id="sch-1",
+            received_by="usr-1",
+        )
+        db.add(p)
+        db.commit()
+        with pytest.raises(PaymentError, match="Payment not found"):
+            parent_payment_service.request_refund(db, p.id, Decimal("10.00"), "x", "usr-1", "sch-2")
+
+    def test_endpoint_passes_caller_school_to_service(self, monkeypatch):
+        from unittest.mock import MagicMock
+        from app.api.v1.endpoints import parent_payments as ep
+        from app.services import parent_service
+        db = MagicMock()
+        payment = MagicMock(student_id="stu-1")
+        db.query.return_value.filter.return_value.first.side_effect = [payment, MagicMock()]
+        monkeypatch.setattr(parent_service, "get_parent_for_user", lambda *a, **k: MagicMock(id="par-1"))
+        captured = {}
+
+        def fake_request_refund(**kwargs):
+            captured.update(kwargs)
+            return MagicMock(id="rf-1", refund_number="RFD-1", status="pending", amount=Decimal("10"))
+
+        monkeypatch.setattr(ep, "request_refund", fake_request_refund)
+        user = MagicMock(id="usr-1", school_id="sch-1")
+        ep.request_refund_endpoint(ep.RefundRequestInput(payment_id="pay-1", amount=Decimal("10"), reason="x"),
+                                   db=db, current_user=user)
+        assert captured["school_id"] == "sch-1"

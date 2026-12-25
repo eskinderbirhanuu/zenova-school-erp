@@ -287,7 +287,11 @@ def request_refund_endpoint(
         raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
 
     # Validate payment ownership: payment -> invoice -> student -> parent link
-    payment = db.query(Payment).filter(Payment.id == data.payment_id).first()
+    # SECURITY (A-22): scope the payment to the caller's school (tenant isolation).
+    payment = db.query(Payment).filter(
+        Payment.id == data.payment_id,
+        Payment.school_id == current_user.school_id,
+    ).first()
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
     if not payment.student_id:
@@ -306,6 +310,7 @@ def request_refund_endpoint(
             amount=Decimal(str(data.amount)),
             reason=data.reason,
             requested_by=current_user.id,
+            school_id=current_user.school_id,
         )
         return {
             "refund_id": refund.id,
