@@ -137,9 +137,12 @@ class SetupStatusResponse(BaseModel):
 
 
 class LicenseStatusResponse(BaseModel):
-    key: str
+    # No `key`: the raw licence key is a secret and must never leave the school
+    # in a status reply to any authenticated user (P1 finding, PROVE IT).
     license_type: str
     status: str
+    valid: bool = True
+    message: str = ""
     valid_from: datetime
     valid_until: datetime | None
     max_users: int | None

@@ -169,10 +169,32 @@ def get_license_status(
         days_remaining = max(0, remaining)
         is_expired = remaining <= 0
 
+    # The stored row goes stale after a remote suspend/revoke/expiry, so report
+    # the live status from the same cache the feature gate and write lock use.
+    # The raw key is never returned.
+    from app.services.license_crypto import get_cached_license_status
+
+    cached = get_cached_license_status()
+    is_valid = bool(cached.get("valid", False))
+    message = str(cached.get("message") or "")
+    effective_status = license_record.status.value
+    if not is_valid:
+        lowered = message.lower()
+        if "revok" in lowered:
+            effective_status = "revoked"
+        elif "suspend" in lowered:
+            effective_status = "suspended"
+        elif "expir" in lowered:
+            effective_status = "expired"
+            is_expired = True
+        else:
+            effective_status = "invalid"
+
     return LicenseStatusResponse(
-        key=license_record.key,
         license_type=license_record.license_type.value,
-        status=license_record.status.value,
+        status=effective_status,
+        valid=is_valid,
+        message=message,
         valid_from=license_record.valid_from,
         valid_until=license_record.valid_until,
         max_users=license_record.max_users,
