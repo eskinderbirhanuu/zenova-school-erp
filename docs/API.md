@@ -321,7 +321,16 @@ First-run setup wizard endpoints (legacy, merged into activate/ path).
 Corporate partner management.
 
 ### Telegram (`/api/v1/telegram/`)
-Telegram bot integration (not yet wired).
+Parent notifications through a school's Telegram bot. Setup and limits: `docs/TELEGRAM_NOTIFICATIONS.md`.
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| POST | `/telegram/bot/connect` | School admin (`SETTINGS_MANAGE`) | Paste the BotFather token; validates it and registers the webhook |
+| GET | `/telegram/bot/status` | School admin | Bot username and name only (token never returned) |
+| DELETE | `/telegram/bot/disconnect` | School admin (`SETTINGS_MANAGE`) | Removes the bot and webhook |
+| POST | `/telegram/link-token` | Parent (logged in) | One-time link URL, valid 15 minutes |
+| GET | `/telegram/link-status` | Parent | Whether this parent's chat is linked |
+| POST | `/telegram/webhook/{school_id}` | Telegram only | Receives updates; authenticated by the secret-token header, CSRF-exempt |
 
 ### WebAuthn (`/api/v1/webauthn/`)
 Passwordless WebAuthn authentication (passkeys).
@@ -342,7 +351,7 @@ Sync conflict resolution management.
 | Email (SMTP) | Endpoints exist | SMTP config in settings, backend not fully wired |
 | SMS Gateway | Toggle exists | No backend implementation |
 | Payment Gateway (Chapa) | Wired | Gated behind `FEATURE_CHAPA` flag |
-| Telegram Bot | Endpoints exist | Not fully wired |
+| Telegram Bot | Wired (deep-link linking) | Real Telegram delivery not verified live |
 | WebSocket | Not implemented | 30s polling used instead |
 
 ## Background Jobs

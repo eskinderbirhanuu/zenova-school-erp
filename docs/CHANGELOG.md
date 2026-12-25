@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased] - 2026-12-25
+
+### Telegram parent notifications (interim channel while SMS is deferred)
+- **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).
+- **One-click deep-link linking**: parent presses Connect Telegram, Telegram Start sends a one-time 15-minute token, webhook links the chat. No passwords in chat; `/link <id> <password>` removed.
+- **Webhook auth (awaiting owner approval)**: `X-Telegram-Bot-Api-Secret-Token` (HMAC-derived), replacing the unused signature header. Webhook path added to CSRF exemptions.
+- **Admin gate (awaiting owner approval)**: connect and disconnect require `SETTINGS_MANAGE`.
+- Tests: `test_telegram_deep_link.py` (16), `test_telegram_absence_delivery.py` (4).
+
+### Card PDF
+- Student card prints class and section names instead of raw database ids (`72b3f7e`).
+
+### Limits
+- Real Telegram delivery and `setWebhook` not verified live (sandbox cannot reach `api.telegram.org`).
+- Bot token stored in plain text (encryption is the next step). SMS still a log-only stub.
+
 ## [1.0.0-two-ip] - 2026-08-24
 
 ### Two-IP Architecture Design — Single Physical Server, Dual ZENOVA Systems
