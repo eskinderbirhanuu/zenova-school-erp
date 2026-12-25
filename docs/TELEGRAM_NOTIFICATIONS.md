@@ -44,7 +44,7 @@ A Telegram outage or a failed reply is logged and never stops attendance or fail
 
 ## 5. Security controls
 
-The CSRF exemption, the secret-token header, the `SETTINGS_MANAGE` gate, and the removed `/link` path are **pending the owner's approval**; they can be reverted in a new commit.
+The CSRF exemption, the secret-token header, the `SETTINGS_MANAGE` gate, and the removed `/link` path were **approved by the owner** (2026-12-25).
 
 | Control | Implementation |
 |---|---|

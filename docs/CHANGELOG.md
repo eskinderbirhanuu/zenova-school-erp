@@ -5,8 +5,8 @@
 ### Telegram parent notifications (interim channel while SMS is deferred)
 - **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).
 - **One-click deep-link linking**: parent presses Connect Telegram, Telegram Start sends a one-time 15-minute token, webhook links the chat. No passwords in chat; `/link <id> <password>` removed.
-- **Webhook auth (awaiting owner approval)**: `X-Telegram-Bot-Api-Secret-Token` (HMAC-derived), replacing the unused signature header. Webhook path added to CSRF exemptions.
-- **Admin gate (awaiting owner approval)**: connect and disconnect require `SETTINGS_MANAGE`.
+- **Webhook auth (owner approved)**: `X-Telegram-Bot-Api-Secret-Token` (HMAC-derived), replacing the unused signature header. Webhook path added to CSRF exemptions.
+- **Admin gate (owner approved)**: connect and disconnect require `SETTINGS_MANAGE`.
 - Tests: `test_telegram_deep_link.py` (16), `test_telegram_absence_delivery.py` (4).
 
 ### Card PDF
