@@ -299,18 +299,33 @@ class TestChapaWebhookNotBlockedByCsrf:
         from app.core.constants import CSRF_EXEMPT_PATHS
         assert "/api/v1/parent-payments/chapa/webhook" in CSRF_EXEMPT_PATHS
 
-    def test_post_without_cookie_reaches_handler_and_fails_on_signature(self, monkeypatch):
+    def test_post_without_cookie_reaches_handler_and_fails_on_signature(self, monkeypatch, tmp_path):
         from fastapi.testclient import TestClient
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import sessionmaker
+        from app.database import Base, get_db
         from app.main import app
         from app.config import settings as cfg
         monkeypatch.setattr(cfg, "feature_chapa", True)
-        client = TestClient(app, raise_server_exceptions=False)
-        r = client.post("/api/v1/parent-payments/chapa/webhook",
-                        json={"tx_ref": "ZPS-x", "status": "success"},
-                        headers={"X-Chapa-Signature": "deadbeef"})
+        # The handler reads the payment session before it checks the signature, so it needs
+        # the schema. Use a private, file-backed DB (TestClient runs in another thread).
+        engine = create_engine(f"sqlite:///{tmp_path / 'csrf_chapa.db'}",
+                               connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        session = sessionmaker(bind=engine)()
+        app.dependency_overrides[get_db] = lambda: session
+        try:
+            client = TestClient(app, raise_server_exceptions=False)
+            r = client.post("/api/v1/parent-payments/chapa/webhook",
+                            json={"tx_ref": "ZPS-x", "status": "success"},
+                            headers={"X-Chapa-Signature": "deadbeef"})
+        finally:
+            app.dependency_overrides.pop(get_db, None)
+            session.close()
+            engine.dispose()
         # Must reach the handler (signature check -> 400), not the CSRF layer (403 AUTH_013).
         assert r.status_code != 403, r.text
-        assert r.status_code == 400
+        assert r.status_code == 400, r.text
 
 
 class TestPlatformInvoiceWebhookNotBlockedByCsrf:

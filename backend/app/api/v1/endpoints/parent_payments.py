@@ -179,27 +179,33 @@ async def chapa_webhook_handler(
     tx_ref = data.get("tx_ref", "")
     status = data.get("status", "")
 
-    gateway = PaymentGatewayFactory.get_gateway("chapa", db=db)
+    # SECURITY (A-03): resolve the school from OUR payment session first. The signature and
+    # the Chapa verify call then use that school's key (the global key only when the school
+    # has none). Before this, the global key was always used, so a school with its own key
+    # could never pass verification.
+    from app.models.payment_session import PaymentSession
+    ps = db.query(PaymentSession).filter(PaymentSession.session_id == tx_ref).first() if tx_ref else None
+    gateway = PaymentGatewayFactory.get_gateway("chapa", db=db, school_id=ps.school_id if ps else None)
 
     signature = request.headers.get("X-Chapa-Signature", "")
     if not gateway.verify_webhook_signature(payload, signature):
         raise HTTPException(status_code=400, detail="Invalid webhook signature")
+    if ps is None:
+        # Signed by the global key, but no payment session matches: nothing to record.
+        raise HTTPException(status_code=400, detail="Unknown payment reference")
 
     try:
         if status == "success":
-            from app.models.payment_session import PaymentSession
-            ps = db.query(PaymentSession).filter(PaymentSession.session_id == tx_ref).first()
             verification = gateway.verify_transaction(tx_ref)
             if verification.success:
-                # SECURITY (A-03/A-04): the amount and currency Chapa actually charged must
-                # match our session. A mismatch is refused, not recorded.
-                if ps is not None:
-                    try:
-                        verify_chapa_against_session(ps, verification.raw)
-                    except PaymentError as exc:
-                        logging.getLogger(__name__).warning(
-                            "Chapa verification mismatch for %s: %s", tx_ref, exc)
-                        raise HTTPException(status_code=400, detail="Chapa verification does not match the payment")
+                # SECURITY (A-04): the amount and currency Chapa actually charged must match
+                # our session. A mismatch is refused, not recorded. There is no skip path.
+                try:
+                    verify_chapa_against_session(ps, verification.raw)
+                except PaymentError as exc:
+                    logging.getLogger(__name__).warning(
+                        "Chapa verification mismatch for %s: %s", tx_ref, exc)
+                    raise HTTPException(status_code=400, detail="Chapa verification does not match the payment")
                 payment = process_chapa_payment(db, tx_ref, data)
 
                 background_tasks.add_task(
