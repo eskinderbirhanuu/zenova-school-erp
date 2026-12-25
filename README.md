@@ -36,6 +36,8 @@ ZENOVA/
 ## Quick Start (Development)
 
 ```bash
+# docker compose requires DB_PASSWORD (no built-in default). Set it in .env first:
+echo "DB_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')" >> .env
 docker compose up -d
 ```
 

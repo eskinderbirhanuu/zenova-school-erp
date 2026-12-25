@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: zenova_user
-      POSTGRES_PASSWORD: "${DB_PASSWORD:-zenova_pass}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD in .env - there is no built-in default}"
       POSTGRES_DB: zenova_db
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
     expose:
@@ -59,7 +59,7 @@ services:
       - "8000"
     environment:
       <<: *common-env
-      DATABASE_URL: "postgresql://zenova_user:${DB_PASSWORD:-zenova_pass}@db:5432/zenova_db"
+      DATABASE_URL: "postgresql://zenova_user:${DB_PASSWORD:?set DB_PASSWORD in .env - there is no built-in default}@db:5432/zenova_db"
       REDIS_URL: "redis://redis:6379/0"
       SECRET_KEY: "${SECRET_KEY:?Set SECRET_KEY in .env or environment}"
       MASTER_SETUP_KEY: "${MASTER_SETUP_KEY:-}"
