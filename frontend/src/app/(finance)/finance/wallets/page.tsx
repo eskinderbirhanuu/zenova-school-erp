@@ -3,6 +3,9 @@
 import { useState } from "react"
 import { GenericListPage } from "@/components/ui/generic-list-page"
 import { useWalletTransactions } from "@/hooks/queries"
+import { TokenBadge } from "@/components/ui/token-badge"
+import { formatCurrency } from "@/lib/currency"
+import { timeAgo } from "@/lib/time-ago"
 
 export default function FinanceWalletsPage() {
   const [search, setSearch] = useState("")
@@ -24,9 +27,9 @@ export default function FinanceWalletsPage() {
       title="Wallets" description="Manage digital wallets across users"
       columns={[
         { key: "user", header: "User", render: (w) => <span className="font-medium">{w.user}</span> },
-        { key: "type", header: "Type", render: (w) => <span>{w.type}</span> },
-        { key: "balance", header: "Balance", render: (w) => <span className="font-mono">${w.balance.toFixed(2)}</span> },
-        { key: "lastTxn", header: "Last Activity", render: (w) => <span className="text-muted-foreground">{w.lastTxn || "\u2014"}</span> },
+        { key: "type", header: "Type", render: (w) => <TokenBadge variant="info">{w.type}</TokenBadge> },
+        { key: "balance", header: "Balance", render: (w) => <span className="font-mono tabular-nums">{formatCurrency(w.balance)}</span> },
+        { key: "lastTxn", header: "Last Activity", render: (w) => <span className="text-muted-foreground whitespace-nowrap">{timeAgo(w.lastTxn)}</span> },
       ]}
       data={filtered} keyExtractor={(w) => w.id}
       loading={isLoading} searchPlaceholder="Search user..." onSearch={setSearch}

@@ -16,7 +16,7 @@ export default function ExpensesPage() {
         { key: "date", header: "Date", render: (e: any) => <span>{e.date || e.created_at?.slice(0, 10) || "\u2014"}</span> },
         { key: "desc", header: "Description", render: (e: any) => <span className="font-medium">{e.description || e.name || "\u2014"}</span> },
         { key: "category", header: "Category", render: (e: any) => <span>{e.category || "\u2014"}</span> },
-        { key: "amount", header: "Amount", render: (e: any) => <span className="font-mono text-red-600 tabular-nums">{formatCurrency(e.amount || 0)}</span> },
+        { key: "amount", header: "Amount", render: (e: any) => <span className="font-mono text-red-600 dark:text-red-400 tabular-nums">{formatCurrency(e.amount || 0)}</span> },
       ]}
       data={expenses} keyExtractor={(e: any) => e.id}
       loading={isLoading} emptyTitle="No expenses found"
