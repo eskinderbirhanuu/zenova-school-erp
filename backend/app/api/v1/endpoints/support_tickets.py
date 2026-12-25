@@ -8,6 +8,8 @@ from app.services import support_ticket_service
 
 router = APIRouter()
 SUPER_ADMIN = [require_permission(Permission.LICENSE_MANAGE)]
+SUPPORT_VIEW = [require_permission(Permission.LICENSE_MANAGE, Permission.SUPPORT_TICKET_VIEW)]
+SUPPORT_MANAGE = [require_permission(Permission.LICENSE_MANAGE, Permission.SUPPORT_TICKET_MANAGE)]
 
 
 @router.post("/support/tickets", response_model=SupportTicketResponse, status_code=status.HTTP_201_CREATED)
@@ -24,7 +26,7 @@ def create_ticket(data: SupportTicketCreate, db: Session = Depends(get_db), curr
     )
 
 
-@router.get("/support/tickets", response_model=list[SupportTicketResponse], dependencies=SUPER_ADMIN)
+@router.get("/support/tickets", response_model=list[SupportTicketResponse], dependencies=SUPPORT_VIEW)
 def list_tickets(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
@@ -37,11 +39,11 @@ def list_tickets(
 
 
 
-@router.get("/support/tickets/counts", dependencies=SUPER_ADMIN)
+@router.get("/support/tickets/counts", dependencies=SUPPORT_VIEW)
 def ticket_counts(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     return support_ticket_service.get_ticket_counts(db, include_deleted=True)
 
-@router.get("/support/tickets/{ticket_id}", response_model=SupportTicketResponse, dependencies=SUPER_ADMIN)
+@router.get("/support/tickets/{ticket_id}", response_model=SupportTicketResponse, dependencies=SUPPORT_VIEW)
 def get_ticket(ticket_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     ticket = support_ticket_service.get_ticket(db, ticket_id, include_deleted=True)
     if not ticket:
@@ -49,7 +51,7 @@ def get_ticket(ticket_id: str, db: Session = Depends(get_db), current_user=Depen
     return ticket
 
 
-@router.patch("/support/tickets/{ticket_id}", response_model=SupportTicketResponse, dependencies=SUPER_ADMIN)
+@router.patch("/support/tickets/{ticket_id}", response_model=SupportTicketResponse, dependencies=SUPPORT_MANAGE)
 def update_ticket(ticket_id: str, data: SupportTicketUpdate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     ticket = support_ticket_service.update_ticket(db, ticket_id, data, include_deleted=True)
     if not ticket:

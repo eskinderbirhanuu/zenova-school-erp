@@ -91,4 +91,6 @@ CSRF_EXEMPT_PATHS = frozenset({
     "/api/v1/heartbeat",
 })
 
-CSRF_EXEMPT_PREFIXES = ("/api/v1/auth/verify-super-admin",)
+# Telegram calls the webhook without a browser session; it authenticates with the
+# X-Telegram-Bot-Api-Secret-Token header instead (see telegram.py).
+CSRF_EXEMPT_PREFIXES = ("/api/v1/auth/verify-super-admin", "/api/v1/telegram/webhook/")

@@ -14,7 +14,7 @@ import hashlib
 import hmac
 import json
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
@@ -58,6 +58,10 @@ class HeartbeatPayload(BaseModel):
     version: str = "0"
     timestamp: str | None = None
     license_key: str = ""
+    # Optional telemetry (newer school servers) — fleet monitor surfaces them;
+    # older servers omit them and the CC shows "no telemetry" instead of guessing.
+    cpu_percent: float | None = None
+    backup_healthy: bool | None = None
 
 
 class ControlDirective(BaseModel):
@@ -266,6 +270,12 @@ def license_heartbeat(
 
     Persists the heartbeat and returns control directives so org license actions
     are applied by the school promptly (≤1 heartbeat interval).
+
+    Signature acceptance (when SYNC_SECRET is configured):
+      - v2: HMAC-SHA256 of ``school_code.server_id.license_key`` (preferred)
+      - legacy: HMAC-SHA256 of ``school_code`` (accepted for rolling upgrades)
+    Missing or invalid signatures are rejected; when no secret is configured
+    (dev only) heartbeats are accepted with a warning.
     """
     # Through FastAPI these are always str|None. The isinstance guard also keeps
     # direct calls (tests, internal tooling) from passing the unresolved Header
@@ -325,7 +335,7 @@ def license_heartbeat(
     client_ip = request.client.host if request.client else None
 
     try:
-        db.add(SchoolHeartbeat(
+        hb = SchoolHeartbeat(
             server_id=payload.server_id,
             school_code=payload.school_code or payload.server_id,
             server_role=payload.server_role,
@@ -333,14 +343,32 @@ def license_heartbeat(
             license_key=payload.license_key or None,
             ip_address=client_ip,
             status=status,
-            received_at=datetime.now(UTC),
-        ))
+            received_at=datetime.now(timezone.utc),
+        )
+        db.add(hb)
+        db.flush()
+        if payload.cpu_percent is not None or payload.backup_healthy is not None:
+            from app.models.heartbeat import SchoolHeartbeatMetrics
+            db.add(SchoolHeartbeatMetrics(
+                heartbeat_id=hb.id,
+                school_code=hb.school_code,
+                cpu_percent=payload.cpu_percent,
+                backup_healthy=payload.backup_healthy,
+            ))
         db.commit()
     except Exception:
         db.rollback()
         logger.exception("Failed to persist heartbeat from %s", payload.server_id)
 
-    control = _build_control(db, payload)
+    # CC-side fleet alert on backup-health transitions (best-effort, never raises)
+    if payload.backup_healthy is not None:
+        try:
+            from app.services.heartbeat_service import notify_backup_status_change
+            notify_backup_status_change(db, payload.school_code or payload.server_id, bool(payload.backup_healthy))
+        except Exception:
+            logger.debug("backup status alert skipped for %s", payload.school_code)
+
+    control = ControlDirective() if status == "rejected" else _build_control(db, payload)
 
     logger.info(
         "Heartbeat from %s (role=%s, school=%s, version=%s, ip=%s, control=%s)",

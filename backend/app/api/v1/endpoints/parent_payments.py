@@ -31,6 +31,8 @@ from app.services.parent_payment_service import (
     request_refund,
 )
 from app.services.receipt_service import generate_receipt_pdf
+from app.core.audit import log_audit
+from app.core.permissions import require_permission, Permission
 
 router = APIRouter(tags=["parent-payments"])
 
@@ -415,12 +417,9 @@ def request_refund_endpoint(
 def approve_refund_endpoint(
     refund_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.FINANCE_ENTRY),
 ):
     """Approve a refund request (Admin only)."""
-    from app.core.permissions import Permission, has_permission
-    if not has_permission(current_user, Permission.FINANCE_ENTRY):
-        raise HTTPException(status_code=403, detail="Finance permission required")
     try:
         refund = approve_refund(db, refund_id, current_user.id, current_user.school_id)
         return {
@@ -436,12 +435,9 @@ def approve_refund_endpoint(
 def process_refund_endpoint(
     refund_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.FINANCE_ENTRY),
 ):
     """Process an approved refund (Finance only)."""
-    from app.core.permissions import Permission, has_permission
-    if not has_permission(current_user, Permission.FINANCE_ENTRY):
-        raise HTTPException(status_code=403, detail="Finance permission required")
     try:
         refund = process_refund(db, refund_id, current_user.id, current_user.school_id)
         return {

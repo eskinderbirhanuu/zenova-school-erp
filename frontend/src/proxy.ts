@@ -60,6 +60,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
+  // API paths never belong to the SPA router: production nginx proxies /api/v1 to
+  // the backend before Next sees them; with the dev proxy (ZENOVA_DEV_PROXY=1) the
+  // rewrite handles them. Either way an API request must not be redirected to the
+  // HTML login page.
+  if (pathname.startsWith("/api")) {
+    return NextResponse.next()
+  }
+
   // Mode-aware public-route redirects (server identity separation):
   // - org server: school login → org login; school installer branches → org installer
   // - school server: org login/installer → school login/installer

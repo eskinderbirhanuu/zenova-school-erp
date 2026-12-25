@@ -1,4 +1,5 @@
 import logging
+from datetime import UTC, datetime
 import os
 import re
 
@@ -8,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.v1.deps import get_client_ip
+from app.api.v1.deps import get_client_ip, get_current_user
 from app.core.audit import log_audit
 from app.core.permissions import Permission, require_permission
 from app.database import engine, get_db
@@ -59,6 +60,27 @@ def create_backup(
         return {"success": True, "backup": entry}
     except RuntimeError as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+class RestoreRequest(BaseModel):
+    confirm: bool = False
+
+
+@router.post("/backups/{filename}/verify")
+def verify_backup(
+    filename: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
+):
+    _safe_path(filename)
+    result = backup_service.verify_backup(filename)
+    log_audit(db, current_user.id, "BACKUP_VERIFIED", "backup", filename,
+              f"ok={result.get('ok')}",
+              ip_address=get_client_ip(request), user_agent=request.headers.get("user-agent"),
+              school_id=current_user.school_id)
+    db.commit()
+    return result
 
 
 @router.get("/backups/{filename}/download")
@@ -129,7 +151,7 @@ def restore_backup(
     db.commit()
 
     try:
-        result = backup_service.restore_backup(filename)
+        result = backup_service.restore_backup(filename, created_by=current_user.id, confirm=True)
     except FileNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Backup file not found")
     except RuntimeError as e:
@@ -152,12 +174,17 @@ def restore_backup(
             logger.exception("Post-restore health check failed")
             health = {"database": "failed", "detail": str(e)[:200]}
 
+    service_health = result.get("health") or {}
+    ok = bool(service_health.get("ok")) if "ok" in service_health else health.get("database") == "ok"
     return {
-        "success": health.get("database") == "ok",
-        "restored_from": result["restored_from"],
-        "restored_at": result["restored_at"],
+        "success": ok,
+        "restored": result.get("restored", filename),
+        "restored_from": result.get("restored", filename),
+        "restored_at": result.get("restored_at") or datetime.now(UTC).isoformat(),
+        "pre_restore_snapshot": result.get("pre_restore_snapshot") or safety.get("filename"),
         "safety_backup": safety.get("filename"),
-        "health": health,
+        "loaded": result.get("loaded", {}),
+        "health": {**health, **service_health, "ok": ok},
     }
 
 

@@ -1,18 +1,40 @@
 "use client"
 
-import { useState } from "react"
+import { useState, Suspense } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { TokenBadge } from "@/components/ui/token-badge"
 import { GenericListPage } from "@/components/ui/generic-list-page"
+import { KPICard } from "@/components/ui/kpi-card"
+import { Key, KeyRound, Copy, AlertTriangle, ShieldCheck, Plus } from "lucide-react"
 import { useLicenses, useSchoolList } from "@/hooks/queries"
+import { timeAgo } from "@/lib/time-ago"
+import { toast } from "@/hooks/use-toast"
 
-export default function SuperAdminLicenses() {
-  const [search, setSearch] = useState("")
+const EXPIRY_WARN_DAYS = 30
+
+function LicensesInner() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const schoolParam = searchParams.get("school") || ""
+  const [search, setSearch] = useState(schoolParam)
+
   const { data, isLoading } = useLicenses()
   const { data: schoolsData } = useSchoolList({ limit: 200 } as any)
   const schools = ((schoolsData as any)?.schools ?? schoolsData ?? []) as any[]
   const schoolName = (id: string) => schools.find((s: any) => s.id === id)?.name || id || "—"
 
-  const licenses = ((data as any)?.licenses || data || []).filter((l: any) => {
+  const all = ((data as any)?.licenses || data || []) as any[]
+
+  // Real KPI counts over the full license list
+  const activeCount = all.filter((l) => l.status === "active").length
+  const expiringCount = all.filter((l) => {
+    if (!l.valid_until) return false
+    const days = (new Date(l.valid_until).getTime() - Date.now()) / 86_400_000
+    return days <= EXPIRY_WARN_DAYS && days > -1
+  }).length
+
+  const licenses = all.filter((l: any) => {
     if (!search) return true
     const q = search.toLowerCase()
     return (
@@ -23,20 +45,98 @@ export default function SuperAdminLicenses() {
     )
   })
 
+  const expiryMeta = (validUntil: string | null | undefined) => {
+    if (!validUntil) return { label: "—", variant: "neutral" as const }
+    const days = Math.floor((new Date(validUntil).getTime() - Date.now()) / 86_400_000)
+    if (days < 0) return { label: "Expired", variant: "destructive" as const }
+    if (days <= EXPIRY_WARN_DAYS) return { label: `${days}d left`, variant: "warning" as const }
+    return { label: new Date(validUntil).toLocaleDateString(), variant: "neutral" as const }
+  }
+
+  const copyKey = (key: string) => {
+    navigator.clipboard?.writeText(key).catch(() => {})
+    toast({ title: "License key copied" })
+  }
+
   return (
-    <GenericListPage
-      title="License Keys" description="Manage all license keys across schools"
-      columns={[
-        { key: "key", header: "Key", render: (l: any) => <span className="font-mono text-xs">{l.key}</span> },
-        { key: "school", header: "School", render: (l: any) => <span className="text-xs text-muted-foreground">{schoolName(l.school_id)}</span> },
-        { key: "type", header: "Type", render: (l: any) => <span className="rounded-full bg-blue-100 text-blue-700 px-2 py-0.5 text-xs font-medium">{l.license_type}</span> },
-        { key: "valid", header: "Valid Until", render: (l: any) => <span className="text-muted-foreground">{l.valid_until ? new Date(l.valid_until).toLocaleDateString() : "—"}</span> },
-        { key: "status", header: "Status", render: (l: any) => <StatusBadge status={l.status === "active" ? "active" : l.status === "suspended" ? "inactive" : "warning"} /> },
-      ]}
-      data={licenses} keyExtractor={(l: any) => l.id}
-      loading={isLoading} searchPlaceholder="Search by key or school..." onSearch={setSearch}
-      onCreateLabel="Create License" onCreateClick={() => window.location.href = "/super-admin/licenses/new"}
-      emptyTitle="No licenses found"
-    />
+    <div className="space-y-5">
+      <div className="grid gap-4 md:grid-cols-3">
+        <KPICard title="Total Licenses" value={all.length} icon={Key} />
+        <KPICard title="Active" value={activeCount} icon={ShieldCheck} />
+        <KPICard
+          title={`Expiring (≤${EXPIRY_WARN_DAYS}d)`}
+          value={expiringCount}
+          icon={AlertTriangle}
+          iconColor={expiringCount > 0 ? "text-amber-600" : undefined}
+        />
+      </div>
+
+      <GenericListPage
+        title="License Keys"
+        description="Manage all license keys across schools"
+        columns={[
+          {
+            key: "key",
+            header: "Key",
+            render: (l: any) => (
+              <button
+                className="inline-flex items-center gap-1.5 font-mono text-xs hover:text-primary"
+                onClick={(e) => { e.stopPropagation(); copyKey(l.key) }}
+                title="Click to copy"
+              >
+                {l.key} <Copy className="h-3 w-3 opacity-50" aria-hidden="true" />
+              </button>
+            ),
+          },
+          { key: "school", header: "School", render: (l: any) => <span className="text-sm">{schoolName(l.school_id)}</span> },
+          {
+            key: "type",
+            header: "Type",
+            render: (l: any) => <TokenBadge variant="info" mono>{l.license_type}</TokenBadge>,
+          },
+          {
+            key: "valid",
+            header: "Valid Until",
+            render: (l: any) => {
+              const m = expiryMeta(l.valid_until)
+              return <TokenBadge variant={m.variant}>{m.label}</TokenBadge>
+            },
+          },
+          {
+            key: "status",
+            header: "Status",
+            render: (l: any) => (
+              <StatusBadge
+                status={l.status === "active" ? "active" : l.status === "suspended" ? "inactive" : "warning"}
+              />
+            ),
+          },
+        ]}
+        data={licenses}
+        keyExtractor={(l: any) => l.id}
+        loading={isLoading}
+        searchPlaceholder="Search by key, school, or type..."
+        onSearch={setSearch}
+        onCreateLabel="Create License"
+        onCreateClick={() => router.push("/super-admin/licenses/new")}
+        emptyTitle="No licenses found"
+        emptyDescription={search ? `No licenses match "${search}".` : "Generate the first license key to onboard a school."}
+        extraFilters={
+          schoolParam ? (
+            <TokenBadge variant="info">
+              Filtered by school: {schoolParam}
+            </TokenBadge>
+          ) : undefined
+        }
+      />
+    </div>
+  )
+}
+
+export default function SuperAdminLicenses() {
+  return (
+    <Suspense fallback={<div className="p-6"><KeyRound className="h-5 w-5 animate-pulse text-muted-foreground" /></div>}>
+      <LicensesInner />
+    </Suspense>
   )
 }

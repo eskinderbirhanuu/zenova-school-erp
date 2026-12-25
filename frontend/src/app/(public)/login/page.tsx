@@ -3,12 +3,12 @@
 import { Suspense } from "react"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Mail, Lock, Eye, EyeOff, User, AlertCircle, Building2, Fingerprint, ShieldCheck } from "lucide-react"
+import { Mail, Lock, Eye, EyeOff, User, AlertCircle, Loader2, Building2, Fingerprint, ShieldCheck, Megaphone } from "lucide-react"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { Logo } from "@/components/branding"
 import { useAuth, type LoginResult } from "@/services/auth-context"
 import { MfaFlow } from "@/components/auth/mfa-flow"
 import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getApiUrl } from "@/lib/runtime-config"
 
@@ -47,7 +47,7 @@ function LoginForm() {
   const [mfa, setMfa] = useState<LoginResult | null>(null)
 
   useEffect(() => {
-    fetch(`${BRANDING_API}/setup/school-branding`, { cache: "no-store" })
+    fetch(`${BRANDING_API}/api/v1/setup/school-branding`, { cache: "no-store" })
       .then((r: any) => r.ok ? r.json() : null)
       .then((data: any) => {
         if (data && data.name) setSchool(data)
@@ -98,10 +98,14 @@ function LoginForm() {
   const redirectReason = searchParams.get("reason")
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+    <div className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-[#f7f9fc] dark:bg-[#0b1220]">
+      {/* Theme quick toggle — top-right corner */}
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
       {/* Professional subtle background */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,hsl(var(--accent))_0%,transparent_60%),radial-gradient(ellipse_at_bottom,hsl(var(--accent)/0.5)_0%,transparent_50%)] opacity-70" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border)/0.12)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/0.12)_1px,transparent_1px)] bg-[size:32px_32px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#e8eef7_0%,transparent_60%),radial-gradient(ellipse_at_bottom,#eef1f8_0%,transparent_50%)] dark:bg-[radial-gradient(ellipse_at_top,#101b31_0%,transparent_60%),radial-gradient(ellipse_at_bottom,#0d1526_0%,transparent_50%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:32px_32px]" />
 
       <div className="relative z-10 w-full max-w-md px-4 py-12">
         {/* Logo & Title */}
@@ -111,7 +115,7 @@ function LoginForm() {
               <div className="inline-flex mb-5">
                 <div className="relative">
                   {school.logo_url ? (
-                    <div className="w-16 h-16 rounded-xl bg-card p-2 flex items-center justify-center shadow-sm ring-1 ring-border overflow-hidden">
+                    <div className="w-16 h-16 rounded-xl bg-white dark:bg-gray-800 p-2 flex items-center justify-center shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={school.logo_url}
@@ -139,10 +143,10 @@ function LoginForm() {
                   )}
                 </div>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground mb-1.5">
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1.5">
                 {school.name}
               </h1>
-              <p className="text-sm text-muted-foreground">Sign in to your account</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Sign in to your account</p>
             </>
           ) : (
             <>
@@ -151,16 +155,16 @@ function LoginForm() {
                   <Logo variant="mark" className="w-9 h-9" />
                 </div>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground mb-1.5">Welcome Back</h1>
-              <p className="text-sm text-muted-foreground">Sign in to your ZENOVA account</p>
+              <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1.5">Welcome Back</h1>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Sign in to your ZENOVA account</p>
             </>
           )}
         </div>
 
         {/* Redirect notice */}
         {redirectReason && (
-          <div className="mb-5 p-3.5 rounded-lg bg-warning-subtle border border-warning/30">
-            <div className="flex items-center gap-2 text-warning">
+          <div className="mb-5 p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span className="text-sm font-medium">Session expired. Please sign in again.</span>
             </div>
@@ -168,59 +172,53 @@ function LoginForm() {
         )}
 
         {/* Login Card */}
-        <Card className="border border-border bg-card shadow-lg">
+        <Card className="border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-[#0e1626] shadow-xl shadow-gray-200/50 dark:shadow-black/30">
           <CardContent className="p-6">
-            <form onSubmit={handleSubmit} method="post" className="space-y-5">
-              {/* Mode Toggle — radiogroup semantics (audit M6) */}
-              <div role="radiogroup" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Mode Toggle */}
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-800/60">
                 <button
                   type="button"
-                  role="radio"
-                  aria-checked={mode === "email"}
                   onClick={() => setMode("email")}
-                  className={`py-2.5 px-4 rounded-md text-sm font-medium transition-all ${
+                  className={`py-2 px-4 rounded-md text-sm font-medium transition-all ${
                     mode === "email"
-                      ? "bg-card text-foreground shadow-sm border border-border"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm border border-gray-200 dark:border-gray-600"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   Email
                 </button>
                 <button
                   type="button"
-                  role="radio"
-                  aria-checked={mode === "employee"}
                   onClick={() => setMode("employee")}
-                  className={`py-2.5 px-4 rounded-md text-sm font-medium transition-all ${
+                  className={`py-2 px-4 rounded-md text-sm font-medium transition-all ${
                     mode === "employee"
-                      ? "bg-card text-foreground shadow-sm border border-border"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm border border-gray-200 dark:border-gray-600"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                   }`}
                 >
                   Employee ID
                 </button>
               </div>
 
-              {/* Identifier Input — label programmatically associated (audit M6) */}
+              {/* Identifier Input */}
               <div className="space-y-1.5">
-                <label htmlFor="login-identifier" className="text-sm font-medium text-foreground/80">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                   {mode === "email" ? "Email Address" : "Employee ID"}
                 </label>
                 <div className="relative">
                   {mode === "email" ? (
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 w-[18px] h-[18px] text-gray-400" />
                   ) : (
-                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400" />
                   )}
                   <Input
-                    id="login-identifier"
                     type={mode === "email" ? "email" : "text"}
                     name="email"
-                    autoComplete={mode === "email" ? "email" : "username"}
                     placeholder={mode === "email" ? "you@school.com" : "ZNV-XXX-XXXX"}
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    className="pl-10 h-11 rounded-lg"
+                    className="pl-10 h-11 rounded-lg bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-primary/20"
                     required
                   />
                 </div>
@@ -228,24 +226,22 @@ function LoginForm() {
 
               {/* Password Input */}
               <div className="space-y-1.5">
-                <label htmlFor="login-password" className="text-sm font-medium text-foreground/80">Password</label>
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-muted-foreground" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400" />
                   <Input
-                    id="login-password"
                     type={showPassword ? "text" : "password"}
                     name="password"
-                    autoComplete="current-password"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 pr-10 h-11 rounded-lg"
+                    className="pl-10 pr-10 h-11 rounded-lg bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 focus:border-primary focus:ring-primary/20"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 text-muted-foreground hover:text-foreground transition-colors"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
@@ -255,56 +251,65 @@ function LoginForm() {
 
               {/* Error Message */}
               {error && (
-                <div className="p-3.5 rounded-lg bg-destructive-subtle border border-destructive/30">
-                  <div className="flex items-center gap-2 text-destructive">
+                <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
+                  <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span className="text-sm font-medium">{error}</span>
                   </div>
                 </div>
               )}
 
-              {/* Submit Button — shared Button (loading + aria-busy built in) */}
-              <Button
+              {/* Submit Button */}
+              <button
                 type="submit"
-                loading={loading}
-                className="w-full h-11"
+                disabled={loading}
+                className="w-full py-2.5 px-4 bg-primary text-primary-foreground rounded-lg font-semibold shadow-sm hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? "Signing in..." : "Sign In"}
-              </Button>
+                {loading ? (
+                  <div className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Signing in...
+                  </div>
+                ) : (
+                  "Sign In"
+                )}
+              </button>
 
               {/* Passkey divider */}
               <div className="relative my-4">
                 <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-border" />
+                  <span className="w-full border-t border-gray-200 dark:border-gray-700" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">or</span>
+                  <span className="bg-white dark:bg-[#0e1626] px-2 text-gray-400 dark:text-gray-500">or</span>
                 </div>
               </div>
 
-              {/* Passkey Login — shared Button outline variant */}
-              <Button
+              {/* Passkey Login */}
+              <button
                 type="button"
-                variant="outline"
-                loading={passkeyLoading}
                 onClick={handlePasskeyLogin}
-                className="w-full h-11"
+                disabled={passkeyLoading}
+                className="w-full py-2.5 px-4 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-800/60 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {passkeyLoading ? (
-                  "Authenticating..."
+                  <div className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Authenticating...
+                  </div>
                 ) : (
                   <>
                     <Fingerprint className="w-4 h-4" />
                     Sign in with Passkey
                   </>
                 )}
-              </Button>
+              </button>
 
               {/* Forgot Password */}
               <div className="text-center pt-1">
                 <a
                   href="/forgot-password"
-                  className="inline-flex items-center py-2 px-1 -my-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors"
+                  className="text-sm text-primary hover:opacity-80 font-medium transition-opacity"
                 >
                   Forgot your password?
                 </a>
@@ -316,7 +321,7 @@ function LoginForm() {
         {/* MFA Card */}
         {mfa?.mfaToken && (
           <div className="mt-5">
-            <Card className="border border-border bg-card shadow-lg">
+            <Card className="border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-[#0e1626] shadow-xl shadow-gray-200/50 dark:shadow-black/30">
               <CardContent className="p-6">
                 <MfaFlow
                   mfaToken={mfa.mfaToken}
@@ -330,8 +335,16 @@ function LoginForm() {
           </div>
         )}
 
+        {/* Reserved announcements strip (disabled by default; enabled per deployment via runtime config) */}
+        {false && (
+          <div className="mt-4 w-full max-w-md rounded-lg border border-border/60 bg-card/80 px-3 py-2 text-xs text-muted-foreground flex items-center gap-2" aria-live="polite">
+            <Megaphone className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">School announcements will appear here</span>
+          </div>
+        )}
+
         {/* Footer */}
-        <p className="text-center text-xs text-muted-foreground mt-6 flex items-center justify-center gap-1.5">
+        <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-6 flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5" />
           Protected by enterprise-grade security • {new Date().getFullYear()} {hasSchool ? school.name : "ZENOVA"}
         </p>

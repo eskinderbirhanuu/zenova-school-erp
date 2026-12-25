@@ -187,6 +187,24 @@ def require_licensed_feature(feature: str = "default"):
     return _check
 
 
+def require_control_center_staff():
+    """Only ZENOVA Control-Center staff may pass: superuser or any ZENOVA_* role.
+
+    Used for card PDF production — school installs can REQUEST prints but can
+    never download/print the card artwork themselves (ZENOVA-only print lane).
+    """
+    def _check(current_user: User = Depends(get_current_user)):
+        if current_user.is_superuser:
+            return current_user
+        roles = current_user.get_role_names() or []
+        if any(str(r).upper().startswith("ZENOVA_") for r in roles):
+            return current_user
+        raise ForbiddenException(
+            "Card printing is ZENOVA Control-Center-only — schools submit print requests"
+        )
+    return _check
+
+
 def require_inside_network():
     """Mark an off-network caller as view-only.
 

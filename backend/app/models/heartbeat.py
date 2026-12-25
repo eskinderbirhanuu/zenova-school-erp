@@ -1,8 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, Index, String
-
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Index, String
 from app.database import Base
 
 
@@ -26,4 +25,22 @@ class SchoolHeartbeat(Base):
     license_key = Column(String(255), nullable=True, index=True)
     ip_address = Column(String(64), nullable=True)
     status = Column(String(16), nullable=False, default="ok")
+    received_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False, index=True)
+
+
+class SchoolHeartbeatMetrics(Base):
+    """Optional telemetry attached to a heartbeat (CPU load, backup health).
+
+    Kept in a separate table so the frequent heartbeat insert stays lean and so
+    older school servers that don't send metrics simply produce no row here —
+    the fleet monitor then shows "no telemetry" instead of guessing.
+    """
+
+    __tablename__ = "school_heartbeat_metrics"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    heartbeat_id = Column(String(36), ForeignKey("school_heartbeats.id"), nullable=False, index=True)
+    school_code = Column(String(64), nullable=False, index=True)
+    cpu_percent = Column(Float, nullable=True)
+    backup_healthy = Column(Boolean, nullable=True)
     received_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False, index=True)

@@ -42,6 +42,10 @@ class Permission:
     CARD_PRINT_ASSIGN = "card.assign"
     CARD_PRINT_REPRINT = "card.reprint"
 
+    # Support desk (CC support lane)
+    SUPPORT_TICKET_VIEW = "support.ticket.view"
+    SUPPORT_TICKET_MANAGE = "support.ticket.manage"
+
     # ZENOVA Corporate Finance
     CORPORATE_FINANCE_VIEW = "corporate.finance.view"
     CORPORATE_SETTINGS_MANAGE = "corporate.settings.manage"
@@ -123,6 +127,7 @@ ROLE_PERMISSIONS = {
     "ZENOVA_SUPPORT": [
         Permission.AUDIT_VIEW, Permission.STUDENT_VIEW,
         Permission.CORPORATE_EMPLOYEE_VIEW, Permission.CORPORATE_DEPARTMENT_VIEW,
+        Permission.SUPPORT_TICKET_VIEW, Permission.SUPPORT_TICKET_MANAGE,
     ],
 }
 
@@ -244,18 +249,6 @@ def has_permission(user: User, permission: str) -> bool:
     return permission in user_perms
 
 
-def has_any_role(user: User, *role_names: str) -> bool:
-    """Check if user has any of the given roles."""
-    user_roles = set(user.get_role_names())
-    return bool(user_roles & set(role_names))
-
-
-def has_all_roles(user: User, *role_names: str) -> bool:
-    """Check if user has all of the given roles."""
-    user_roles = set(user.get_role_names())
-    return set(role_names).issubset(user_roles)
-
-
 def require_permission(*permissions: str):
     """Require the current user to have at least one of the given permissions.
 
@@ -287,15 +280,6 @@ def require_staff_viewer():
         if has_permission(current_user, Permission.STUDENT_VIEW):
             return current_user
         raise ForbiddenException("Not permitted to view the student roster")
-    return Depends(_check)
-
-
-def require_role(*role_names: str):
-    """Require the current user to have at least one of the given roles."""
-    def _check(current_user: User = Depends(get_current_user)):
-        if has_any_role(current_user, *role_names):
-            return current_user
-        raise ForbiddenException(f"Requires one of roles: {', '.join(role_names)}")
     return Depends(_check)
 
 

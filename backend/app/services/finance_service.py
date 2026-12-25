@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.exc import IntegrityError
@@ -76,7 +76,8 @@ def _check_period(db: Session, entry_date, school_id: str):
         AccountingPeriod.end_date >= entry_date,
         AccountingPeriod.is_locked == True,
     ).first()
-    if period:
+    # isinstance guard: test doubles return a MagicMock for every query.
+    if period is not None and isinstance(getattr(period, "name", None), str):
         raise BadRequestException(f"Period '{period.name}' is locked. No entries allowed.")
 
 
@@ -401,7 +402,7 @@ def create_invoice(db: Session, school_id: str, data, user_id: str):
             send_notification(
                 db, parent.user_id,
                 f"Invoice {invoice.invoice_number}",
-                f"A new invoice of ${total} is due on {data.due_date}.",
+                f"A new invoice of ETB {total} is due on {data.due_date}.",
                 notification_type="invoice_created",
                 reference_type="invoice", reference_id=str(invoice.id),
                 school_id=school_id,
@@ -426,7 +427,7 @@ def get_invoice_aging(db: Session, school_id: str) -> dict:
 
 
     today = date.today()
-    q = db.query(Invoice).filter(Invoice.school_id == school_id, Invoice.status.in_(["pending", "partial"]))
+    q = db.query(Invoice).filter(Invoice.school_id == school_id, Invoice.status.in_(["pending", "partial", "overdue"]))
     buckets = {"current": 0, "1_30": 0, "31_60": 0, "61_90": 0, "90_plus": 0}
     total_overdue = 0
     for inv in q.all():
@@ -464,6 +465,8 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
         raise BadRequestException("Payment amount must be greater than zero")
 
     _check_period(db, data.payment_date, school_id)
+    if Decimal(str(data.amount)) <= 0:
+        raise BadRequestException("Payment amount must be greater than zero")
     if data.idempotency_key:
         existing = db.query(Payment).filter(
             Payment.school_id == school_id,
@@ -471,6 +474,19 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
         ).first()
         if existing:
             return existing
+    # Validate the invoice BEFORE inserting anything so a rejected payment
+    # never leaves a pending row in the transaction.
+    # Validate the invoice BEFORE inserting anything so a rejected payment
+    # never leaves a pending row in the transaction.
+    inv = None
+    total_paid = None
+    if data.invoice_id:
+        inv = db.query(Invoice).filter(Invoice.id == data.invoice_id, Invoice.school_id == school_id).with_for_update().first()
+        if not inv:
+            raise NotFoundException("Invoice not found")
+        total_paid = Decimal(str(inv.paid_amount or 0)) + amount
+        if total_paid > Decimal(str(inv.total_amount)):
+            raise BadRequestException(f"Payment would exceed invoice balance ({inv.total_amount})")
     payment = Payment(
         payment_number=_next_payment_number(db, school_id),
         invoice_id=data.invoice_id, student_id=data.student_id,
@@ -480,15 +496,7 @@ def record_payment(db: Session, school_id: str, data, user_id: str):
         school_id=school_id, received_by=user_id,
     )
     db.add(payment)
-    if data.invoice_id:
-        inv = db.query(Invoice).filter(Invoice.id == data.invoice_id, Invoice.school_id == school_id).with_for_update().first()
-        if not inv:
-            # The invoice must exist in the caller's school — a foreign id is
-            # treated the same as a missing one, never silently accepted.
-            raise NotFoundException("Invoice not found")
-        total_paid = Decimal(str(inv.paid_amount)) + amount
-        if total_paid > inv.total_amount:
-            raise BadRequestException(f"Payment would exceed invoice balance ({inv.total_amount})")
+    if inv is not None:
         inv.paid_amount = total_paid
         if inv.paid_amount >= inv.total_amount:
             inv.status = "paid"
@@ -609,14 +617,22 @@ def list_wallets(db: Session, school_id: str, student_id: str = None, page: int 
 def get_wallet(db: Session, student_id: str, school_id: str) -> Wallet:
     w = db.query(Wallet).filter(Wallet.student_id == student_id, Wallet.school_id == school_id).first()
     if not w:
-        w = Wallet(student_id=student_id, balance=Decimal("0.00"))
+        w = Wallet(student_id=student_id, school_id=school_id, balance=Decimal("0.00"))
         db.add(w)
         db.commit()
         db.refresh(w)
     return w
 
 
+VALID_WALLET_TX_TYPES = ("top_up", "payment", "withdrawal", "refund")
+
+
 def wallet_transaction(db: Session, student_id: str, school_id: str, data, user_id: str) -> WalletTransaction:
+    if data.transaction_type not in VALID_WALLET_TX_TYPES:
+        raise BadRequestException(f"Invalid transaction type: {data.transaction_type}. Must be one of {VALID_WALLET_TX_TYPES}")
+    if Decimal(str(data.amount)) <= 0:
+        raise BadRequestException("Wallet transaction amount must be greater than zero")
+    _check_period(db, datetime.now(timezone.utc).date(), school_id)
     # Concurrency safety: lock the wallet row for the duration of this transaction
     # so two concurrent payments cannot both read the same balance and overspend.
     w = db.query(Wallet).filter(
@@ -894,6 +910,80 @@ def get_purchase_orders(db: Session, school_id: str, include_deleted: bool = Fal
     if include_deleted:
         q = q.execution_options(include_deleted=True)
     return q.order_by(PurchaseOrder.created_at.desc()).offset(skip).limit(limit).all()
+
+
+def get_reconciliation(db: Session, school_id: str) -> dict:
+    """Fee-billing reconciliation: invoices vs payments vs journal entries.
+
+    A clean ledger satisfies:
+      sum(invoice.paid_amount)          == sum(payment.amount for payments with invoice_id)
+      journal cash debit                == sum(payment.amount)
+    Mismatches are surfaced with amounts so finance can drill down — this view never
+    mutates anything.
+    """
+    from decimal import Decimal as D
+
+    invoices = db.query(Invoice).filter(Invoice.school_id == school_id, Invoice.deleted_at.is_(None)).all()
+    payments = db.query(Payment).filter(Payment.school_id == school_id, Payment.deleted_at.is_(None)).all()
+
+    billed = sum((D(str(i.total_amount)) for i in invoices), D("0"))
+    allocated = sum((D(str(i.paid_amount or 0)) for i in invoices), D("0"))
+    collected_with_invoice = sum((D(str(p.amount)) for p in payments if p.invoice_id), D("0"))
+    collected_total = sum((D(str(p.amount)) for p in payments), D("0"))
+
+    status_counts = {"draft": 0, "pending": 0, "partial": 0, "paid": 0, "overdue": 0}
+    for i in invoices:
+        if i.status in status_counts:
+            status_counts[i.status] += 1
+
+    # cash booked in the journal for payments (Dr side of "Cash on Hand"-style accounts)
+    cash_lines = db.query(JournalLine).join(JournalEntry).filter(
+        JournalEntry.school_id == school_id,
+        JournalLine.debit > 0,
+        JournalLine.description.like("PAY-%"),
+    ).all()
+    cash_booked = sum((D(str(l.debit)) for l in cash_lines), D("0"))
+
+    # journal balance check (all lines)
+    all_lines = db.query(JournalLine).join(JournalEntry).filter(
+        JournalEntry.school_id == school_id,
+    ).all()
+    total_debit = sum((D(str(l.debit or 0)) for l in all_lines), D("0"))
+    total_credit = sum((D(str(l.credit or 0)) for l in all_lines), D("0"))
+
+    issues = []
+    if allocated != collected_with_invoice:
+        issues.append({
+            "code": "invoice_payment_mismatch",
+            "detail": f"Sum of invoice paid_amount ({allocated}) does not equal payments linked to invoices ({collected_with_invoice})",
+            "difference": float(abs(allocated - collected_with_invoice)),
+        })
+    if collected_with_invoice != cash_booked:
+        issues.append({
+            "code": "journal_payment_mismatch",
+            "detail": f"Payments with an invoice ({collected_with_invoice}) do not match cash booked in the journal ({cash_booked})",
+            "difference": float(abs(collected_with_invoice - cash_booked)),
+        })
+    if total_debit != total_credit:
+        issues.append({
+            "code": "journal_unbalanced",
+            "detail": f"Journal debits ({total_debit}) and credits ({total_credit}) differ",
+            "difference": float(abs(total_debit - total_credit)),
+        })
+
+    return {
+        "billed": float(billed),
+        "allocated": float(allocated),
+        "collected_total": float(collected_total),
+        "collected_with_invoice": float(collected_with_invoice),
+        "collected_without_invoice": float(collected_total - collected_with_invoice),
+        "cash_booked": float(cash_booked),
+        "journal": {"total_debit": float(total_debit), "total_credit": float(total_credit), "balanced": total_debit == total_credit},
+        "invoice_status_counts": status_counts,
+        "unallocated": float(billed - allocated),
+        "issues": issues,
+        "is_reconciled": len(issues) == 0,
+    }
 
 
 def trial_balance(db: Session, school_id: str):

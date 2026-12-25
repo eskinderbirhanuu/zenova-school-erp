@@ -470,6 +470,7 @@ class TestWalletTransaction:
             student,  # student lookup
             cash_acct,  # Cash on Hand
             deposit_acct,  # Customer Deposits
+            MagicMock(), MagicMock(), MagicMock(), MagicMock(),
         ]
         data = MockWalletData(transaction_type="top_up", amount=50)
         with patch("app.services.finance_service._next_sequence_number", return_value="JE-2026-00001"):
@@ -479,6 +480,8 @@ class TestWalletTransaction:
 
     def test_insufficient_balance_raises(self):
         db = MagicMock()
+        # no locked accounting period (period check now runs before the balance check)
+        db.query.return_value.filter.return_value.first.return_value = None
         wallet = MagicMock()
         wallet.balance = Decimal("10")
         db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = wallet

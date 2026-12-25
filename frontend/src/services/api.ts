@@ -157,6 +157,7 @@ export const parentService = {
   portalProfile: (): ApiResponse<Record<string, unknown>> => api.get("/parent-portal/profile"),
   updatePortalProfile: (data: Partial<Record<string, string>>): ApiResponse<Record<string, unknown>> =>
     api.patch("/parent-portal/profile", data),
+  teachers: (): ApiResponse<{ teachers: { teacher_id: string; full_name: string; email: string | null; subjects: string[]; classes: string[] }[] }> => api.get("/parent-portal/teachers"),
 }
 
 export const teacherService = {
@@ -171,6 +172,7 @@ export const teacherService = {
   getMyProfile: (): ApiResponse<Teacher> => api.get("/teachers/me/profile"),
   updateMe: (data: Partial<Teacher>): ApiResponse<Teacher> => api.patch("/teachers/me", data),
   getMyStudents: (): ApiResponse<Student[]> => api.get("/teachers/me/students"),
+  studentGuardians: (studentId: string): ApiResponse<{ student: { id: string; full_name: string }; guardians: { id: string; full_name: string; relationship: string | null; email: string | null }[] }> => api.get(`/students/${studentId}/guardians`),
 }
 
 export const staffService = {
@@ -396,18 +398,22 @@ export const procurementService = {
 }
 
 export const qrService = {
-  generate: (data: { entity_type: string; entity_id: string }): ApiResponse<{ uuid: string }> => api.post("/qr/generate", data),
-  validate: (uuid: string): ApiResponse<{ entity_type: string; entity_id: string }> => api.get(`/qr/${uuid}`),
+  generate: (data: { reference_type: string; reference_id: string; school_id?: string; branch_id?: string }): ApiResponse<{ uuid: string }> => api.post("/qr/generate", data),
+  generateBatch: (data: { student_ids: string[] }): ApiResponse<{ results: { student_id: string; reference_id: string | null; uuid: string | null; error?: string; reused?: boolean }[]; generated: number; reused: number; failed: number; total: number }> => api.post("/qr/generate-batch", data),
+  validate: (uuid: string): ApiResponse<{ valid: boolean; reference_type: string; reference_id: string; message: string }> => api.get(`/qr/${uuid}`),
 }
 
 export const nfcV2Service = {
-  assignStudent: (data: { card_uid: string; student_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/student/assign", data),
-  assignStaff: (data: { card_uid: string; staff_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/staff/assign", data),
-  assignParent: (data: { card_uid: string; parent_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/parent/assign", data),
-  assignEmployee: (data: { card_uid: string; employee_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/employee/assign", data),
-  scan: (data: { card_uid: string }): ApiResponse<{ entity_type: string; entity_id: string }> => api.post("/nfc/scan", data),
-  bulkAssign: (items: { card_uid: string; entity_type: string; entity_id: string }[]): ApiResponse<NfcAssignment[]> => api.post("/nfc/bulk-assign", items),
-  publicLookup: (cardUid: string): ApiResponse<{ name: string; type: string }> => api.get(`/nfc/public/lookup`, { params: { card_uid: cardUid } }),
+  assignStudent: (data: { card_uid: string; student_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/student/assign", { card_uid: data.card_uid, reference_id: data.student_id }),
+  assignStaff: (data: { card_uid: string; staff_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/staff/assign", { card_uid: data.card_uid, reference_id: data.staff_id }),
+  assignParent: (data: { card_uid: string; parent_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/parent/assign", { card_uid: data.card_uid, reference_id: data.parent_id }),
+  assignEmployee: (data: { card_uid: string; employee_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/employee/assign", { card_uid: data.card_uid, reference_id: data.employee_id }),
+  scan: (data: { card_uid: string; scan_type?: string; reader_location?: string }): ApiResponse<{ success: boolean; card_uid: string; reference_type: string; reference_id: string; person_name: string | null; photo_url: string | null; message: string }> => api.post("/nfc/scan", data),
+  bulkAssign: (items: { card_uid: string; entity_type: string; entity_id: string }[]): ApiResponse<{ success_count: number; failure_count: number; errors: Record<string, unknown>[] }> =>
+    api.post("/nfc/bulk-assign", items.map(i => ({ card_type: i.entity_type, reference_id: i.entity_id, card_uid: i.card_uid }))),
+  listRecentCards: (limit?: number): ApiResponse<{ card_type: string; card_id: string; reference_id: string; card_uid: string; card_tier: string; status: string; assigned_at: string | null }[]> =>
+    api.get("/nfc/cards/recent", { params: limit ? { limit } : {} }),
+  publicLookup: (cardUid: string): ApiResponse<{ card_uid: string; message: string }> => api.get(`/nfc/public/lookup`, { params: { card_uid: cardUid } }),
   downloadCardPdf: (cardType: string, referenceId: string): ApiResponse<Blob> =>
     api.get(`/nfc/print-card/${cardType}/${referenceId}`, { responseType: "blob" }),
   getStudentByCard: (cardUid: string): ApiResponse<Student> => api.get(`/nfc/student/by-card/${cardUid}`),
@@ -520,6 +526,9 @@ export const setupService = {
   createAdmin: (data: Record<string, unknown>): ApiResponse<UserProfile> => api.post("/setup/admin", data),
   verifySuperAdminContact: (phone: string, email: string): ApiResponse<{ verified: boolean }> =>
     api.post("/auth/verify-super-admin-contact", { phone, email }),
+  // Recovery-code reset (license-key-only reset was REMOVED from the backend by design —
+  // see ResetPasswordRequest in schemas/license.py: license keys are widely shared, so
+  // key-only reset allowed full account takeover). Admin mints a code via /activate/recovery/issue.
   resetPassword: (data: { employee_id: string; recovery_code: string; new_password: string }): ApiResponse<void> =>
     api.post("/activate/recovery/reset", data),
   installerStatus: (): ApiResponse<{ server_identity_exists: boolean; setup_complete: boolean }> => api.get("/installer/status"),
@@ -547,7 +556,10 @@ export const schoolService = {
 export const telegramService = {
   status: (): ApiResponse<{ connected: boolean; bot_name?: string }> => api.get("/telegram/bot/status"),
   connect: (data: { bot_token: string }): ApiResponse<{ connected: boolean }> => api.post("/telegram/bot/connect", data),
-  disconnect: (): ApiResponse<{ connected: boolean }> => api.post("/telegram/bot/disconnect"),
+  disconnect: (): ApiResponse<{ connected: boolean }> => api.delete("/telegram/bot/disconnect"),
+  linkToken: (): ApiResponse<{ url: string }> => api.post("/telegram/link-token"),
+  linkStatus: (): ApiResponse<{ linked: boolean; telegram_on: boolean; bot_available: boolean; bot_username: string | null }> =>
+    api.get("/telegram/link-status"),
 }
 
 export const notificationService = {
@@ -590,6 +602,7 @@ export const platformService = {
   dailyReport: (date?: string): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/daily", { params: { date_str: date } }),
   monthlyReport: (month?: number, year?: number): ApiResponse<Record<string, unknown>> => api.get("/platform/reports/monthly", { params: { month, year } }),
   schoolReport: (): ApiResponse<Record<string, unknown>[]> => api.get("/platform/reports/schools"),
+  fleetHealth: (): ApiResponse<{ generated_at: string; summary: { total_schools: number; online: number; offline_over_24h: number; security_events_24h: number }; schools: { id: string; name: string; code: string; is_active: boolean; online: boolean; last_seen: string | null; offline_for_hours: number | null; last_version: string | null; license_status: string | null; license_valid_until: string | null; active_users: number; security_events_24h: number; cpu_percent: number | null; backup_healthy: boolean | null; cpu_history: { received_at: string | null; cpu_percent: number | null }[] }[]; backup_unhealthy: number }> => api.get("/platform/fleet-health"),
 }
 
 export const announcementService = {

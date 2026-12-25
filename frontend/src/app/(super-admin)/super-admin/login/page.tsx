@@ -38,7 +38,7 @@ export default function SuperAdminLogin() {
 
   if (mfa?.mfaToken) {
     return (
-      <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-[hsl(222_47%_7%)]">
+      <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
@@ -70,7 +70,7 @@ export default function SuperAdminLogin() {
   }
 
   return (
-    <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-[hsl(222_47%_7%)]">
+    <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary shadow-lg shadow-primary/20">

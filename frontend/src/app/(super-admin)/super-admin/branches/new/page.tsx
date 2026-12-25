@@ -54,7 +54,7 @@ export default function NewBranch() {
         <PageHeader title="New Branch" />
         <Card>
           <CardContent className="flex flex-col items-center py-12">
-            <div className="rounded-full bg-green-100 p-3 mb-4"><CheckCircle className="h-8 w-8 text-green-600" /></div>
+            <div className="rounded-full bg-emerald-500/10 p-3 mb-4"><CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></div>
             <h2 className="text-xl font-bold mb-2">Branch Created</h2>
             <p className="text-sm text-muted-foreground mb-6">{name} ({code}) has been registered</p>
             <div className="flex gap-3">

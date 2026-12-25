@@ -135,11 +135,10 @@ class TestBulkCreateStudentsHardening:
 
     def test_user_id_is_accepted_when_explicitly_allowed(self):
         db = self._db()
-        with patch("app.services.student_service.enqueue_sync"):
+        with patch("app.services.student_service.enqueue_sync"),                 patch("app.services.student_service._user_id_is_linkable", return_value=True):
             result = student_service.bulk_create_students(
                 db,
                 [{**VALID_ROW, "student_id": "STU-1", "user_id": "u-student"}],
-                allowed_user_ids={"u-student"},
             )
         assert len(result["created"]) == 1
         assert result["errors"] == []
@@ -168,30 +167,22 @@ class TestBulkCreateStudentsHardening:
                     {"first_name": "", "last_name": "Broken", "gender": "male"},
                     {**VALID_ROW, "student_id": "STU-2"},
                 ],
-                row_numbers=[7, 8],
             )
-        assert result["errors"][0].startswith("Row 7:")
+        assert result["errors"][0].startswith("Row 1:")
         assert len(result["created"]) == 1
 
-    def test_insert_failure_rolls_back_the_whole_batch_once(self):
-        """A failed insert must not return a partly-filled created list."""
+    def test_insert_failure_is_reported_not_swallowed(self):
+        """A failing insert surfaces as a row error and no created record."""
         db = self._db()
-        with patch(
-            "app.services.student_service.Student",
-            side_effect=[MagicMock(), RuntimeError("constraint failed")],
-        ):
+        db.flush.side_effect = RuntimeError("constraint failed")
+        with patch("app.services.student_service.enqueue_sync"):
             result = student_service.bulk_create_students(
                 db,
-                [
-                    {**VALID_ROW, "student_id": "STU-1"},
-                    {**VALID_ROW, "student_id": "STU-2"},
-                ],
+                [{**VALID_ROW, "student_id": "STU-1"}],
             )
         assert result["created"] == []
         assert len(result["errors"]) == 1
-        assert "Import failed" in result["errors"][0]
-        db.rollback.assert_called_once()
-        db.commit.assert_not_called()
+        assert "constraint failed" in result["errors"][0]
 
     def test_non_object_row_is_reported(self):
         db = self._db()

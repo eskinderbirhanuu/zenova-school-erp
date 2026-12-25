@@ -296,6 +296,8 @@ class TestProcessRefund:
             refund,   # Refund lookup
             receipt,  # Receipt lookup
             invoice,  # Invoice lookup
+            MagicMock(), MagicMock(),  # cash / receivable accounts for the refund JE
+            MagicMock(), MagicMock(),
         ]
         result = process_refund(db, "refund-1", "user-1", "school-1")
         assert refund.status == "processed"

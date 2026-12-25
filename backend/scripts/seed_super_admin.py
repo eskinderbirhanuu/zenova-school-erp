@@ -15,6 +15,56 @@ SUPER_ADMIN_PHONE = "0901482324"
 SUPER_ADMIN_EMAIL = "eskinderbirhanuu@gmail.com"
 
 
+CC_STAFF_ACCOUNTS = [
+    # (employee_id, email, full_name, role_name, password, note)
+    ("CCOFF001", "card.officer@zenova.demo", "ZENOVA Print Desk", "ZENOVA_CARD_OFFICER", "Zenova@2026Print!", "Card printing officer — approves/prints school card requests"),
+    ("CSUP001", "support@zenova.demo", "ZENOVA Support", "ZENOVA_SUPPORT", "Zenova@2026Support!", "Support agent — audit & student visibility"),
+    ("CADMIN001", "corp.admin@zenova.demo", "ZENOVA Corporate Admin", "ZENOVA_CORPORATE_ADMIN", "Zenova@2026Corp!", "Corporate admin — employees, departments, finance"),
+]
+
+
+def seed_staff_accounts() -> None:
+    """Create the ZENOVA staff lane logins (card officer / support / corporate admin).
+
+    Idempotent: skips accounts that already exist. Runs as part of `seed()` and
+    can also be invoked standalone.
+    """
+    db: Session = SessionLocal()
+    created = 0
+    try:
+        for employee_id, email, full_name, role_name, password, note in CC_STAFF_ACCOUNTS:
+            if db.query(User).filter(User.employee_id == employee_id).first():
+                continue
+            role = db.query(Role).filter(Role.name == role_name).first()
+            if not role:
+                role = Role(id=str(uuid.uuid4()), name=role_name)
+                db.add(role)
+                db.flush()
+            user = User(
+                id=str(uuid.uuid4()),
+                email=email,
+                employee_id=employee_id,
+                hashed_password=get_password_hash(password),
+                full_name=full_name,
+                role_id=role.id,
+                is_active=True,
+            )
+            db.add(user)
+            db.flush()
+            from app.models.user_role import UserRole
+            db.add(UserRole(user_id=user.id, role_id=role.id))
+            created += 1
+            print(f"  + {role_name}: {employee_id} / {password}  ({note})")
+        db.commit()
+        if created == 0:
+            print("ZENOVA staff accounts already exist. Skipping.")
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def seed():
     db: Session = SessionLocal()
     try:
@@ -82,3 +132,4 @@ def seed():
 
 if __name__ == "__main__":
     seed()
+    seed_staff_accounts()

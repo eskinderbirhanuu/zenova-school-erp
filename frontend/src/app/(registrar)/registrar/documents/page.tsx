@@ -76,7 +76,7 @@ export default function DocumentsPage() {
                 {filtered.map((s: any) => (
                   <button key={s.id} onClick={() => selectStudent(s)}
                     className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                      selectedStudent?.id === s.id ? "bg-blue-100 text-blue-800" : "hover:bg-muted"
+                      selectedStudent?.id === s.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"
                     }`}>
                     <span className="font-medium">{s.first_name} {s.last_name}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{s.student_id}</span>
@@ -137,7 +137,7 @@ export default function DocumentsPage() {
                                     <Button variant="ghost" size="sm"><Download className="h-4 w-4" /></Button>
                                   </a>
                                 )}
-                                <Button variant="ghost" size="sm" className="text-red-500" onClick={() => deleteDocument(doc.id)}>
+                                <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteDocument(doc.id)}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </div>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 import Script from "next/script"
 import { Providers } from "@/services/providers"
+import { ThemeProvider } from "@/services/theme-context"
 import { AuthProvider } from "@/services/auth-context"
 import { Toaster } from "@/components/layout/toaster"
 import { PWARegister } from "@/components/pwa/register-sw"
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <ThemeProvider>
         <Providers>
           <AuthProvider>
             {children}
@@ -88,6 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <PWAInstallPrompt />
           </AuthProvider>
         </Providers>
+        </ThemeProvider>
       </body>
     </html>
   )

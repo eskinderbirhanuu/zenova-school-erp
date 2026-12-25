@@ -2,6 +2,7 @@
 from datetime import date
 from unittest.mock import MagicMock, patch
 
+from app.models.student import Student
 from app.services import student_service
 
 
@@ -286,7 +287,8 @@ class TestBulkCreateStudents:
             result = student_service.bulk_create_students(db, students_data)
             assert len(result["created"]) == 2
             assert len(result["errors"]) == 0
-            assert db.add.call_count == 2
+            added_students = [c.args[0] for c in db.add.call_args_list if isinstance(c.args[0], Student)]
+            assert len(added_students) == 2
             assert db.commit.called
 
     def test_bulk_create_enqueues_sync_per_student(self):
@@ -309,7 +311,7 @@ class TestBulkCreateStudents:
         with patch("app.services.student_service.enqueue_sync"):
             result = student_service.bulk_create_students(db, students_data)
             assert len(result["created"]) == 1
-            added = db.add.call_args[0][0]
+            added = [c.args[0] for c in db.add.call_args_list if isinstance(c.args[0], Student)][0]
             assert added.admission_date is not None
 
     def test_bulk_create_skips_invalid_rows_with_error(self):

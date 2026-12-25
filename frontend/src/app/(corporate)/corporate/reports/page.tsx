@@ -3,113 +3,78 @@
 import { KPICard } from "@/components/ui/kpi-card"
 import { PageHeader } from "@/components/ui/page-header"
 import { useCorporateDashboard, useCorporateEmployees } from "@/hooks/queries"
-import { Users, UserCheck, Building2, Clock } from "lucide-react"
-import DashboardShell from "@/components/dashboard/dashboard-shell"
-import { StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
+import type { CorporateEmployee } from "@/types/api"
+import { Users, Building2, UserCheck, UserX, FileText, Download } from "lucide-react"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import DashboardShell from "@/components/dashboard/dashboard-shell"
+import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
 
-export default function CorporateReportsPage() {
+export default function CorporateReports() {
   const { data: dash, isLoading } = useCorporateDashboard()
-  const { data: employees } = useCorporateEmployees()
+  const { data: employees } = useCorporateEmployees({})
 
-  const chartData = (dash as any)?.employees_by_department || []
-  const list = employees || []
+  const d = (dash || {}) as Record<string, any>
+  const total = Number(d.total_employees ?? 0)
+  const active = Number(d.active_employees ?? 0)
+  const departments = Number(d.department_count ?? 0)
+  const inactive = Math.max(0, total - active)
 
-  const byType: Record<string, number> = {}
-  for (const e of list as any[]) {
-    const t = e.employment_type || "unknown"
-    byType[t] = (byType[t] || 0) + 1
+  const byDept = ((d.employees_by_department || []) as any[]).map((row) => ({
+    department: row.department || row.name || "—",
+    employees: Number(row.employees ?? row.count ?? 0),
+  }))
+
+  const handleExportCsv = () => {
+    const rows = (employees || []) as CorporateEmployee[]
+    const header = "employee_id,first_name,last_name,email,phone,card_uid"
+    const lines = rows.map((e) => {
+      const cells = [e.employee_id || e.id, e.first_name, e.last_name, e.email ?? "", e.phone ?? "", e.card_uid ?? ""]
+      return cells.map((c) => {
+        const s = String(c ?? "")
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+      }).join(",")
+    })
+    const blob = new Blob(["\ufeff" + header + "\n" + lines.join("\n")], { type: "text/csv;charset=utf-8" })
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob)
+    a.download = "corporate-employees-report.csv"
+    a.click()
+    URL.revokeObjectURL(a.href)
   }
-  const typeData = Object.entries(byType).map(([type, count]) => ({ type, count }))
-
-  const recent = [...(list as any[])]
-    .sort((a, b) =>
-      (b.employment_date || b.created_at || "").localeCompare(a.employment_date || a.created_at || ""))
-    .slice(0, 8)
 
   return (
-    <DashboardShell
-      isLoading={isLoading}
-      header={
-        <PageHeader
-          title="Corporate Reports"
-          description="Workforce composition and hiring overview"
+    <div className="space-y-6">
+      <PageHeader
+        title="Corporate Reports"
+        description="Workforce and department analytics for your organization"
+        actions={
+          <button onClick={handleExportCsv} className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium hover:bg-muted">
+            <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
+          </button>
+        }
+      />
+
+      <StaggerContainer>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <StaggerItem><KPICard title="Total Employees" value={isLoading ? "…" : total} icon={Users} /></StaggerItem>
+          <StaggerItem><KPICard title="Active" value={isLoading ? "…" : active} icon={UserCheck} /></StaggerItem>
+          <StaggerItem><KPICard title="Inactive" value={isLoading ? "…" : inactive} icon={UserX} /></StaggerItem>
+          <StaggerItem><KPICard title="Departments" value={isLoading ? "…" : departments} icon={Building2} /></StaggerItem>
+        </div>
+      </StaggerContainer>
+
+      <FadeInUp>
+        <BarChartCard
+          title="Employees by Department"
+          description="Headcount distribution across your organization"
+          data={byDept}
+          xKey="department"
+          dataKey="employees"
+          name="Employees"
+          icon={Building2}
+          emptyMessage="No department data yet"
         />
-      }
-      widgets={[
-        <StaggerContainer key="kpi">
-          <div className="grid gap-4 md:grid-cols-4">
-            <StaggerItem><KPICard title="Total Employees" value={String((dash as any)?.total_employees ?? "—")} icon={Users} /></StaggerItem>
-            <StaggerItem><KPICard title="Active" value={String((dash as any)?.active_employees ?? "—")} icon={UserCheck} accentColor="bg-emerald-500" /></StaggerItem>
-            <StaggerItem><KPICard title="Departments" value={String((dash as any)?.department_count ?? "—")} icon={Building2} /></StaggerItem>
-            <StaggerItem><KPICard title="Recent Hires (30d)" value={String((list as any[]).filter(e => {
-              const d = e.employment_date || (e.created_at || "").slice(0, 10)
-              if (!d) return false
-              // react-hooks/purity: the window is wall-clock relative and there is
-              // no external store to subscribe to, so the clock is read here on
-              // purpose. It is a read-only derivation for a KPI label.
-              // eslint-disable-next-line react-hooks/purity
-              return (Date.now() - new Date(d).getTime()) < 30 * 86400_000
-            }).length)} icon={Clock} accentColor="bg-sky-500" /></StaggerItem>
-          </div>
-        </StaggerContainer>,
-        <div key="charts" className="grid gap-4 md:grid-cols-2">
-          <BarChartCard
-            title="Employees by Department"
-            description="Headcount distribution"
-            data={chartData}
-            xKey="department"
-            dataKey="count"
-            name="Employees"
-            icon={Building2}
-            height={288}
-            emptyMessage="No department data yet"
-          />
-          <BarChartCard
-            title="Employment Types"
-            description="Contract composition"
-            data={typeData}
-            xKey="type"
-            dataKey="count"
-            name="Employees"
-            icon={Users}
-            height={288}
-            emptyMessage="No employee data yet"
-          />
-        </div>,
-        <Card key="recent">
-          <CardHeader className="font-medium">Recent Hires</CardHeader>
-          <CardContent>
-            {recent.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No employees yet</p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="pb-2 font-medium">Employee ID</th>
-                    <th className="pb-2 font-medium">Name</th>
-                    <th className="pb-2 font-medium">Department</th>
-                    <th className="pb-2 font-medium">Position</th>
-                    <th className="pb-2 font-medium">Start Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recent.map(e => (
-                    <tr key={e.id} className="border-b last:border-0">
-                      <td className="py-2 font-mono text-xs">{e.employee_id}</td>
-                      <td className="py-2 font-medium">{e.full_name}</td>
-                      <td className="py-2">{e.department_name || "—"}</td>
-                      <td className="py-2">{e.position || "—"}</td>
-                      <td className="py-2">{e.employment_date || (e.created_at || "").slice(0, 10) || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </CardContent>
-        </Card>,
-      ]}
-    />
+      </FadeInUp>
+    </div>
   )
 }

@@ -166,6 +166,8 @@ class Settings(BaseSettings):
     # backups during restore. Encryption only needs the public recipient key
     # (backup_encryption_key); restore needs the private half on the server.
     backup_decrypt_identity_file: str = ""
+    # Alias kept for the arena-side backup code paths/tests.
+    backup_cloud_allow_http: bool = False  # credentials over plain HTTP are refused unless this is set
 
     jwt_private_key: str = ""
     jwt_public_key: str = ""

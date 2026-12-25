@@ -1,15 +1,13 @@
-import json
-import logging
 import os
+import json
 import shutil
 import subprocess
-from datetime import UTC, datetime, timedelta
-
+import tempfile
+from datetime import UTC, datetime, timezone, timedelta
+from typing import Optional
 from app.config import settings
-from app.core.constants import BACKUP_RETENTION_DAILY, BACKUP_RETENTION_HOURLY, BACKUP_RETENTION_WEEKLY
+from app.core.constants import BACKUP_RETENTION_HOURLY, BACKUP_RETENTION_DAILY, BACKUP_RETENTION_WEEKLY
 from app.utils.circuit_breaker import CircuitBreaker
-
-logger = logging.getLogger(__name__)
 
 BACKUP_DIR = (
     os.path.abspath(settings.backup_dir)
@@ -20,7 +18,7 @@ _cloud_backup_breaker = CircuitBreaker("cloud_backup", failure_threshold=3, reco
 MANIFEST_PATH = os.path.join(BACKUP_DIR, "manifest.json")
 # Last attempt result, so the screen can say "no successful backup for N hours"
 # instead of showing a list that looks fine.
-STATUS_PATH = os.path.join(BACKUP_DIR, "backup-status.json")
+STATUS_PATH: str | None = None  # resolved from BACKUP_DIR unless explicitly set
 # The age keypair. It is kept outside the backup directory on purpose: a key
 # stored next to the archive is no protection at all. Losing it makes every
 # encrypted backup unreadable, so the docs tell the operator to copy it off the
@@ -35,12 +33,18 @@ RECIPIENT_PATH = os.path.join(KEY_DIR, "backup-recipient.pub")
 os.makedirs(BACKUP_DIR, exist_ok=True)
 
 
+def _status_file() -> str:
+    """Status file location: an explicit STATUS_PATH override, else inside BACKUP_DIR."""
+    return STATUS_PATH or os.path.join(BACKUP_DIR, "backup-status.json")
+
+
 def _record_status(success: bool, filename: str | None = None, error: str | None = None):
     now = datetime.now(UTC).isoformat()
     state = {}
-    if os.path.exists(STATUS_PATH):
+    status_path = _status_file()
+    if os.path.exists(status_path):
         try:
-            with open(STATUS_PATH) as f:
+            with open(status_path) as f:
                 state = json.load(f)
         except (OSError, ValueError):
             state = {}
@@ -53,77 +57,10 @@ def _record_status(success: bool, filename: str | None = None, error: str | None
         state["last_error"] = (error or "unknown error")[:500]
         state["last_error_at"] = now
     try:
-        with open(STATUS_PATH, "w") as f:
+        with open(status_path, "w") as f:
             json.dump(state, f, indent=2)
     except OSError:
-        logger.warning("Could not write backup status file %s", STATUS_PATH, exc_info=True)
-
-
-def backup_status() -> dict:
-    """Is the school actually protected right now?
-
-    A list of files is not an answer: the nightly job can fail every night and
-    the screen still shows last month's files. This reports the last attempt,
-    the last success, and the two settings that decide whether a backup protects
-    anything (encryption key present, off-server copy configured).
-    """
-    state = {}
-    if os.path.exists(STATUS_PATH):
-        try:
-            with open(STATUS_PATH) as f:
-                state = json.load(f)
-        except (OSError, ValueError):
-            state = {}
-
-    backups = list_backups()
-    last_success = state.get("last_success_at")
-    if not last_success and backups:
-        # A worker dump has no status entry; its own timestamp is the evidence.
-        last_success = backups[0].get("created_at")
-
-    stale_hours = getattr(settings, "backup_stale_hours", 36)
-    healthy = False
-    age_hours = None
-    if last_success:
-        try:
-            moment = datetime.fromisoformat(str(last_success))
-            if moment.tzinfo is None:
-                moment = moment.replace(tzinfo=UTC)
-            age_hours = round((datetime.now(UTC) - moment).total_seconds() / 3600, 1)
-            healthy = age_hours <= stale_hours
-        except ValueError:
-            healthy = bool(backups)
-
-    recipient, identity = _encryption_material(create=False)
-    warnings = []
-    if not backups:
-        warnings.append("No backup file exists yet")
-    elif not healthy:
-        warnings.append(f"Last successful backup was {age_hours} hours ago")
-    if state.get("last_error"):
-        warnings.append(f"Last backup error: {state['last_error']}")
-    if settings.backup_encrypt_enabled and not recipient:
-        warnings.append("Encryption is enabled but no key exists yet — the next backup creates one")
-    if not settings.backup_cloud_url:
-        warnings.append("No off-server copy is configured (BACKUP_CLOUD_URL is empty)")
-
-    return {
-        "healthy": healthy and bool(backups),
-        "stale_after_hours": stale_hours,
-        "last_success_at": last_success,
-        "age_hours": age_hours,
-        "last_attempt_at": state.get("last_attempt_at"),
-        "last_error": state.get("last_error"),
-        "backup_count": len(backups),
-        "encryption": {
-            "enabled": bool(settings.backup_encrypt_enabled),
-            "key_present": bool(recipient),
-            "identity_present": bool(identity and os.path.exists(identity)),
-            "identity_path": identity,
-        },
-        "off_site_configured": bool(settings.backup_cloud_url),
-        "warnings": warnings,
-    }
+        logger.warning("Could not write backup status file %s", status_path, exc_info=True)
 
 
 def _encryption_material(create: bool = True) -> tuple[str, str | None]:
@@ -188,33 +125,9 @@ def _encryption_material(create: bool = True) -> tuple[str, str | None]:
 RESTORE_TIMEOUT_SECONDS = 900
 
 
-def _psql_target() -> tuple[str, dict]:
-    """Connection URL (password stripped) + env carrying PGPASSWORD for psql/pg_dump.
-
-    Both the dump and the restore sides must connect the same way; keeping it in
-    one helper prevents the two from drifting (e.g. one reading the password and
-    the other silently hanging on a password prompt).
-    """
-    db_url = settings.database_url
-    env = os.environ.copy()
-    if db_url.startswith("postgresql://") or db_url.startswith("postgres://"):
-        from urllib.parse import unquote, urlparse
-        parsed = urlparse(db_url)
-        if parsed.password:
-            # The URL carries the password percent-encoded (`@` becomes `%40`);
-            # psql expects the raw value. Without the decode, every backup on a
-            # deployment whose password contains a reserved character failed
-            # with "password authentication failed".
-            env["PGPASSWORD"] = unquote(parsed.password)
-        query = f"?{parsed.query}" if parsed.query else ""
-        clean_url = f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}{query}"
-        return clean_url, env
-    return db_url, env
-
-
 def _load_manifest() -> list:
     if os.path.exists(MANIFEST_PATH):
-        with open(MANIFEST_PATH) as f:
+        with open(MANIFEST_PATH, "r") as f:
             return json.load(f)
     return []
 
@@ -277,24 +190,20 @@ def _upload_to_cloud(filepath: str) -> bool:
     if not settings.backup_cloud_url:
         return False
 
-    import urllib.parse
     import urllib.request
+    import urllib.parse
 
     try:
         url = f"{settings.backup_cloud_url.rstrip('/')}/{os.path.basename(filepath)}"
-        # A backup carries the whole school database. Basic-auth credentials sent
-        # over plain HTTP travel in clear text on the school LAN; refuse it unless
-        # an operator explicitly accepted the risk for a trusted link.
-        scheme = urllib.parse.urlparse(url).scheme.lower()
-        if scheme != "https":
-            if not settings.backup_cloud_allow_insecure:
-                logger.error(
-                    "Cloud backup refused: BACKUP_CLOUD_URL must use https, got %r. "
-                    "Set BACKUP_CLOUD_ALLOW_INSECURE=true only for a trusted local link.",
-                    scheme,
-                )
-                return False
-            logger.warning("Cloud backup uses %r — credentials are not protected in transit", scheme)
+        # Security: never send Basic credentials over plain HTTP (cleartext on the wire)
+        # unless the operator explicitly opts in via BACKUP_CLOUD_ALLOW_HTTP.
+        if url.startswith("http://") and not getattr(settings, "backup_cloud_allow_http", False):
+            import logging
+            logging.getLogger(__name__).warning(
+                "Cloud backup skipped: BACKUP_CLOUD_URL uses plain HTTP — set an https:// URL "
+                "(or BACKUP_CLOUD_ALLOW_HTTP=true if you accept the risk) to avoid leaking credentials"
+            )
+            return False
         if settings.backup_cloud_access_key and settings.backup_cloud_secret_key:
             # Simple HTTP PUT with auth headers
             import base64
@@ -335,48 +244,57 @@ def _upload_to_cloud(filepath: str) -> bool:
         return False
 
 
-def create_backup(encrypt: bool | None = None) -> dict:
-    now = datetime.now(UTC)
-    filename = f"zenova_backup_{now.strftime('%Y%m%d_%H%M%S')}.sql"
+def create_backup(encrypt: Optional[bool] = None) -> dict:
+    now = datetime.now(timezone.utc)
+    # microseconds: a pre-restore snapshot taken in the same second must NEVER
+    # overwrite the backup file that is about to be restored
+    filename = f"zenova_backup_{now.strftime('%Y%m%d_%H%M%S_%f')}.sql"
     filepath = os.path.join(BACKUP_DIR, filename)
     pg_dump_path = shutil.which("pg_dump")
 
-    try:
-        if pg_dump_path:
-            target, env = _psql_target()
-            cmd = [pg_dump_path, "--no-owner", "--no-acl", "-f", filepath, target]
-            result = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=RESTORE_TIMEOUT_SECONDS)
-            if result.returncode != 0:
-                raise RuntimeError(f"pg_dump failed: {result.stderr}")
-            size = os.path.getsize(filepath)
-            if size == 0:
-                raise RuntimeError("pg_dump produced an empty file — the backup holds no data")
+    if pg_dump_path:
+        db_url = settings.database_url
+        pgpassword = None
+        cmd_parts = [pg_dump_path, "--no-owner", "--no-acl", "-f", filepath]
+        if db_url.startswith("postgresql://") or db_url.startswith("postgres://"):
+            from urllib.parse import urlparse
+            parsed = urlparse(db_url)
+            pgpassword = parsed.password
+            clean_url = f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}?{parsed.query}" if parsed.query else f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}"
+            cmd = cmd_parts + [clean_url]
         else:
-            # `pg_dump` is the backup. Writing a small JSON file in its place created
-            # a manifest entry that looked like a real backup while holding none of
-            # the school's data — an operator would discover the loss only when a
-            # restore was needed. Fail loudly instead.
-            raise RuntimeError(
-                "pg_dump not found — the PostgreSQL client tools are required to back up "
-                "the database. Install postgresql-client in the backend image."
-            )
+            cmd = cmd_parts + [db_url]
+        env = os.environ.copy()
+        if pgpassword:
+            env["PGPASSWORD"] = pgpassword
+        result = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        if result.returncode != 0:
+            raise RuntimeError(f"pg_dump failed: {result.stderr}")
+        size = os.path.getsize(filepath)
+    else:
+        # No pg_dump available: write a REAL data dump (every table, every row) so this
+        # file is actually restorable — the old placeholder contained no data at all.
+        filepath_safe = filepath + ".json"
+        _create_json_backup(filepath_safe)
+        size = os.path.getsize(filepath_safe)
+        filepath = filepath_safe
 
-        # Encryption is on by default. The first backup creates the key.
-        encrypt = settings.backup_encrypt_enabled if encrypt is None else encrypt
-        if encrypt:
-            recipient, _ = _encryption_material()
-            filepath = _encrypt_file(filepath, recipient)
+    # Encrypt if requested
+    encrypt = encrypt if encrypt is not None else settings.backup_encrypt_enabled
+    if encrypt and settings.backup_encryption_key:
+        original_path = filepath
+        filepath = _encrypt_file(filepath, settings.backup_encryption_key)
+        if filepath != original_path:
             size = os.path.getsize(filepath)
-    except Exception as e:
-        _record_status(False, error=str(e))
-        raise
 
     entry = {
         "filename": os.path.basename(filepath),
         "created_at": now.isoformat(),
         "size_bytes": size,
         "size_display": _format_size(size),
-        "encrypted": filepath.endswith((".age", ".gpg")),
+        "encrypted": encrypt and settings.backup_encryption_key and filepath.endswith((".age", ".gpg")),
+        "format": "json" if filepath.endswith(".json") else "pg_dump",
+        "checksum_sha256": _file_checksum(filepath),
     }
 
     manifest = _load_manifest()
@@ -387,17 +305,339 @@ def create_backup(encrypt: bool | None = None) -> dict:
 
     # Upload to cloud after successful backup
     if settings.backup_cloud_url:
-        if not _upload_to_cloud(filepath):
-            logger.warning("Backup %s was not copied off the server", entry["filename"])
+        _upload_to_cloud(filepath)
 
-    _record_status(True, filename=entry["filename"])
     _apply_rotation()
+    _record_status(True, filename=entry["filename"])
 
     return entry
 
 
+def _file_checksum(filepath: str) -> str:
+    import hashlib
+    sha = hashlib.sha256()
+    with open(filepath, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            sha.update(chunk)
+    return sha.hexdigest()
+
+
+def _json_serializer(value):
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return str(value)
+
+
+def _create_json_backup(filepath: str) -> None:
+    """Dump every table's rows into a self-describing JSON file (portable fallback
+    when pg_dump is unavailable). Values are ISO/string-encoded and are coerced back
+    by the database on restore."""
+    from sqlalchemy import create_engine, inspect as sql_inspect
+    engine = create_engine(settings.database_url)
+    insp = sql_inspect(engine)
+    tables = {}
+    with engine.connect() as conn:
+        for table_name in sorted(insp.get_table_names()):
+            cols = [c["name"] for c in insp.get_columns(table_name)]
+            result = conn.exec_driver_sql(
+                f'SELECT {", ".join(chr(34) + c + chr(34) for c in cols)} FROM "{table_name}"'
+            )
+            rows = [dict(zip(cols, row)) for row in result.fetchall()]
+            tables[table_name] = {"columns": cols, "row_count": len(rows), "rows": rows}
+    payload = {
+        "format": "zenova-json-backup",
+        "version": 1,
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "table_count": len(tables),
+        "row_count": sum(t["row_count"] for t in tables.values()),
+        "tables": tables,
+    }
+    with open(filepath, "w") as f:
+        json.dump(payload, f, default=_json_serializer)
+
+
+def verify_backup(filename: str, verify_db: bool = False) -> dict:
+    """Verify a backup file: exists, checksum matches the manifest, and (for JSON
+    backups) fully restores into a throwaway in-memory database with row counts.
+
+    verify_db=True additionally restores pg_dump files via psql into a temporary
+    database named by BACKUP_VERIFY_DB_URL (ops-managed; off by default).
+    """
+    filepath = os.path.join(BACKUP_DIR, filename)
+    if not os.path.exists(filepath):
+        return {"ok": False, "reason": "file_missing"}
+
+    manifest = {e["filename"]: e for e in _load_manifest()}
+    entry = manifest.get(filename)
+    checksum = _file_checksum(filepath)
+    if entry and entry.get("checksum_sha256") and entry["checksum_sha256"] != checksum:
+        return {"ok": False, "reason": "checksum_mismatch", "expected": entry["checksum_sha256"], "actual": checksum}
+
+    result = {"ok": True, "checksum_sha256": checksum, "format": entry.get("format") if entry else "unknown"}
+
+    if filename.endswith(".json"):
+        try:
+            with open(filepath, "r") as f:
+                payload = json.load(f)
+            if payload.get("format") != "zenova-json-backup":
+                return {"ok": False, "reason": "unknown_json_format"}
+            from sqlalchemy import create_engine
+            from sqlalchemy.pool import StaticPool
+            from app.database import Base
+            engine = create_engine(
+                "sqlite:///:memory:",
+                connect_args={"check_same_thread": False},
+                poolclass=StaticPool,
+            )
+            Base.metadata.create_all(engine)  # real schema so the test-restore is meaningful
+            loaded = _restore_json_into_engine(payload, engine)
+            result.update({
+                "tables": payload.get("table_count"),
+                "rows": payload.get("row_count"),
+                "test_restore_rows": loaded,
+            })
+        except Exception as exc:
+            return {"ok": False, "reason": "json_restore_failed", "detail": str(exc)[:300]}
+    else:
+        # pg_dump file: sanity check it is a readable SQL dump, not empty/garbage
+        with open(filepath, "rb") as f:
+            head = f.read(4096)
+        if len(head) == 0:
+            return {"ok": False, "reason": "empty_file"}
+        result["looks_like_sql"] = b"--" in head or b"CREATE" in head.upper() or b"INSERT" in head.upper()
+    return result
+
+
+def _restore_json_into_engine(payload: dict, engine) -> dict:
+    """Load a zenova-json-backup payload into the given engine.
+
+    Tables present in BOTH the backup and the target are cleared first (a restore
+    replaces content — the caller takes a pre-restore snapshot first). Returns
+    per-table loaded row counts plus a "_skipped" map for tolerated row errors.
+    """
+    from sqlalchemy import inspect as sql_inspect, text
+    target_tables = set(sql_inspect(engine).get_table_names())
+    loaded: dict = {}
+    skipped: dict = {}
+    with engine.begin() as conn:
+        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        for table_name, table in payload["tables"].items():
+            cols = table["columns"]
+            rows = table["rows"]
+            if table_name not in target_tables:
+                skipped[table_name] = f"table missing in target schema ({len(rows)} rows not restored)"
+                continue
+            # clear existing content so the restore is faithful
+            conn.exec_driver_sql(f'DELETE FROM "{table_name}"')
+            if not rows:
+                loaded[table_name] = 0
+                continue
+            col_list = ", ".join(f'"{c}"' for c in cols)
+            placeholders = ", ".join([":%s" % c for c in cols])
+            insert_sql = text(f'INSERT INTO "{table_name}" ({col_list}) VALUES ({placeholders})')
+            ok = 0
+            for row in rows:
+                params = {c: row.get(c) for c in cols}
+                try:
+                    conn.execute(insert_sql, params)
+                    ok += 1
+                except Exception:
+                    # Row-level tolerance: keep restoring; record the failure count.
+                    skipped[table_name] = skipped.get(table_name, 0)
+                    if isinstance(skipped[table_name], int):
+                        skipped[table_name] += 1
+                    else:
+                        skipped[table_name] = 1
+            loaded[table_name] = ok
+    loaded["_skipped"] = skipped
+    return loaded
+
+
+def restore_backup(filename: str, created_by: str = "system", confirm: bool = False) -> dict:
+    """Restore a backup into the CURRENT database.
+
+    Safety rails:
+      1. refuses to run without confirm=True (CLI prompt or API body flag);
+      2. takes a pre-restore safety snapshot first (so a bad restore is reversible);
+      3. runs a post-restore health check and returns its results.
+    """
+    if not confirm:
+        raise RuntimeError("Restore refused: this is destructive. Pass confirm=True to proceed.")
+
+    filepath = os.path.join(BACKUP_DIR, filename)
+    if not os.path.exists(filepath):
+        raise FileNotFoundError(f"Backup file not found: {filename}")
+
+    # 1) pre-restore safety snapshot
+    safety = create_backup()
+    safety_note = f"Pre-restore snapshot: {safety.get('filename')}"
+
+    # 2) restore
+    from sqlalchemy import create_engine
+    engine = create_engine(settings.database_url)
+    if filename.endswith(".json"):
+        with open(filepath, "r") as f:
+            payload = json.load(f)
+        if payload.get("format") != "zenova-json-backup":
+            raise ValueError("Not a zenova JSON backup file")
+        loaded = _restore_json_into_engine(payload, engine)
+    elif filename.endswith((".age", ".gpg")):
+        decrypted = _decrypt_to_temp(filepath)
+        try:
+            if decrypted.endswith(".json"):
+                with open(decrypted, "r") as f:
+                    payload = json.load(f)
+                loaded = _restore_json_into_engine(payload, engine)
+            else:
+                _restore_sql_via_psql(decrypted)
+                loaded = {"pg_dump": "restored via psql"}
+        finally:
+            if os.path.exists(decrypted):
+                os.remove(decrypted)
+    else:
+        _restore_sql_via_psql(filepath)
+        loaded = {"pg_dump": "restored via psql"}
+
+    # 3) post-restore health check
+    health = _post_restore_health_check(engine)
+    return {"restored": filename, "pre_restore_snapshot": safety.get("filename"), "loaded": loaded, "health": health, "note": safety_note}
+
+
+def _decrypt_to_temp(filepath: str) -> str:
+    """Decrypt an .age/.gpg backup to a temp file (requires the respective tool)."""
+    tmp = tempfile.mktemp(suffix=".json" if ".json" in os.path.basename(filepath) else ".sql")
+    if filepath.endswith(".age"):
+        age_path = shutil.which("age")
+        if not age_path:
+            raise RuntimeError("age is not installed — cannot decrypt this backup")
+        with open(filepath, "rb") as fin, open(tmp, "wb") as fout:
+            result = subprocess.run([age_path, "-d"], stdin=fin, stdout=fout, capture_output=True)
+        if result.returncode != 0:
+            raise RuntimeError("age decryption failed")
+        return tmp
+    gpg_path = shutil.which("gpg")
+    if not gpg_path:
+        raise RuntimeError("gpg is not installed — cannot decrypt this backup")
+    result = subprocess.run([gpg_path, "--yes", "--batch", "--decrypt", "--output", tmp, filepath],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError("gpg decryption failed")
+    return tmp
+
+
+def _restore_sql_via_psql(sql_path: str) -> None:
+    psql_path = shutil.which("psql")
+    if not psql_path:
+        raise RuntimeError("psql is not installed — cannot restore a pg_dump file")
+    db_url = settings.database_url
+    if not (db_url.startswith("postgresql://") or db_url.startswith("postgres://")):
+        raise RuntimeError("pg_dump restore requires a PostgreSQL database URL")
+    from urllib.parse import urlparse
+    parsed = urlparse(db_url)
+    env = os.environ.copy()
+    if parsed.password:
+        env["PGPASSWORD"] = parsed.password
+    clean_url = f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}"
+    result = subprocess.run([psql_path, "--no-owner", "--no-acl", "-f", sql_path, clean_url],
+                            capture_output=True, text=True, env=env)
+    if result.returncode != 0:
+        raise RuntimeError(f"psql restore failed: {result.stderr[:400]}")
+
+
+def _post_restore_health_check(engine) -> dict:
+    """Post-restore health check: connection works and core tables return row counts."""
+    from sqlalchemy import inspect as sql_inspect, text
+    try:
+        insp = sql_inspect(engine)
+        tables = insp.get_table_names()
+        counts = {}
+        for t in ("schools", "users", "students", "invoices", "payments", "journal_entries"):
+            if t in tables:
+                with engine.connect() as conn:
+                    counts[t] = conn.execute(text(f'SELECT COUNT(*) FROM "{t}"')).scalar()
+        return {"ok": True, "tables_found": len(tables), "core_row_counts": counts}
+    except Exception as exc:
+        return {"ok": False, "detail": str(exc)[:300]}
+
+
+def backup_status() -> dict:
+    """Is the school actually protected right now?
+
+    Merges the status-file view (last attempt/success, warnings) with the
+    manifest view (latest backup entry) so both the admin screen and the
+    heartbeat get a complete answer.
+    """
+    state = {}
+    status_path = _status_file()
+    if os.path.exists(status_path):
+        try:
+            with open(status_path) as f:
+                state = json.load(f)
+        except (OSError, ValueError):
+            state = {}
+
+    backups = list_backups()
+    manifest = _load_manifest()
+    latest = max(manifest, key=lambda e: e.get("created_at") or "") if manifest else None
+    last_success = state.get("last_success_at") or (latest or {}).get("created_at") or (
+        backups[0].get("created_at") if backups else None
+    )
+    if last_success and not state.get("last_success_at") and latest and last_success == latest.get("created_at"):
+        state["last_success_at"] = last_success
+
+    stale_hours = getattr(settings, "backup_stale_hours", 36)
+    healthy = False
+    age_hours = None
+    if last_success:
+        try:
+            moment = datetime.fromisoformat(str(last_success))
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+            age_hours = round((datetime.now(timezone.utc) - moment).total_seconds() / 3600, 1)
+            healthy = age_hours <= stale_hours
+        except ValueError:
+            healthy = bool(backups or manifest)
+
+    recipient, identity = _encryption_material(create=False)
+    warnings = []
+    reason = None
+    if not backups and not manifest:
+        reason = "no_backups"
+        warnings.append("No backup file exists yet")
+    elif not healthy:
+        reason = "stale_over_stale_hours"
+        warnings.append(f"Last successful backup was {age_hours} hours ago")
+    if state.get("last_error"):
+        warnings.append(f"Last backup error: {state['last_error']}")
+    if settings.backup_encrypt_enabled and not recipient:
+        warnings.append("Encryption is enabled but no key exists yet — the next backup creates one")
+    if not settings.backup_cloud_url:
+        warnings.append("No off-server copy is configured (BACKUP_CLOUD_URL is empty)")
+
+    return {
+        "healthy": bool(healthy),
+        "reason": reason,
+        "stale_after_hours": stale_hours,
+        "last_success_at": last_success,
+        "age_hours": age_hours,
+        "last_attempt_at": state.get("last_attempt_at"),
+        "last_filename": state.get("last_filename"),
+        "last_error": state.get("last_error"),
+        "backup_count": len(manifest) if manifest else len(backups),
+        "latest": latest,
+        "encryption": {
+            "enabled": bool(settings.backup_encrypt_enabled),
+            "key_present": bool(recipient),
+            "identity_present": bool(identity and os.path.exists(identity)),
+            "identity_path": identity,
+        },
+        "off_site_configured": bool(settings.backup_cloud_url),
+        "warnings": warnings,
+    }
+
+
 def _apply_rotation():
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     manifest = _load_manifest()
 
     by_age = sorted(manifest, key=lambda e: e["created_at"], reverse=True)
@@ -445,40 +685,7 @@ def _apply_rotation():
 
 
 def list_backups() -> list:
-    """Every backup file on disk, newest first.
-
-    The manifest alone is not the truth: the deployment's `backup-worker` writes
-    `pg_dump` files straight into this directory without touching the manifest,
-    so a manifest-only listing showed an empty screen while real backups sat next
-    to it. Files are the source; the manifest only supplies the recorded time.
-    """
-    known = {entry["filename"]: entry for entry in _load_manifest()}
-    entries = []
-    try:
-        names = os.listdir(BACKUP_DIR)
-    except OSError:
-        return []
-    for name in names:
-        if not name.startswith("zenova_") or not name.endswith((".sql", ".age", ".gpg")):
-            continue
-        path = os.path.join(BACKUP_DIR, name)
-        if not os.path.isfile(path):
-            continue
-        entry = dict(known.get(name) or {})
-        size = os.path.getsize(path)
-        entry.update({
-            "filename": name,
-            "size_bytes": size,
-            "size_display": _format_size(size),
-            "encrypted": name.endswith((".age", ".gpg")),
-        })
-        entry.setdefault(
-            "created_at",
-            datetime.fromtimestamp(os.path.getmtime(path), UTC).isoformat(),
-        )
-        entries.append(entry)
-    entries.sort(key=lambda e: str(e["created_at"]), reverse=True)
-    return entries
+    return list(reversed(_load_manifest()))
 
 
 def delete_backup(filename: str) -> bool:
@@ -497,95 +704,3 @@ def _format_size(bytes_: int) -> str:
             return f"{bytes_:.1f} {unit}"
         bytes_ /= 1024
     return f"{bytes_:.1f} TB"
-
-
-def _decrypt_backup(filepath: str) -> tuple[str, str]:
-    """Decrypt an encrypted backup to a temp file next to it.
-
-    Returns (decrypted_path, decrypted_path) — the second value is the temp file
-    the caller must remove afterwards, even on failure.
-    """
-    identity = settings.backup_decrypt_identity_file or ""
-    if not identity and os.path.exists(IDENTITY_PATH):
-        # The key this server generated for itself; the normal case on a school
-        # server, where nobody set BACKUP_DECRYPT_IDENTITY_FILE by hand.
-        identity = IDENTITY_PATH
-    if not identity or not os.path.exists(identity):
-        raise RuntimeError(
-            "Backup is encrypted; set BACKUP_DECRYPT_IDENTITY_FILE to the age/GPG "
-            "private key file to restore encrypted backups"
-        )
-    out_path = filepath + ".restored.sql"
-    if filepath.endswith(".age"):
-        tool = shutil.which("age")
-        if not tool:
-            raise RuntimeError("age is not installed — cannot decrypt the backup")
-        cmd = [tool, "-d", "-i", identity, "-o", out_path, filepath]
-    else:
-        tool = shutil.which("gpg")
-        if not tool:
-            raise RuntimeError("gpg is not installed — cannot decrypt the backup")
-        cmd = [tool, "--yes", "--batch", "-o", out_path, "--decrypt", filepath]
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=RESTORE_TIMEOUT_SECONDS)
-    if result.returncode != 0:
-        raise RuntimeError(f"Backup decryption failed: {result.stderr}")
-    return out_path, out_path
-
-
-def restore_backup(filename: str) -> dict:
-    """Restore a backup file into the configured database.
-
-    Plain-SQL pg_dump output contains no DROP/CREATE statements, so applying it
-    over a live schema duplicates or conflicts on every table — the public
-    schema is wiped first and the dump applied with ON_ERROR_STOP. This is
-    deliberately destructive: the HTTP endpoint (POST /backups/{filename}/restore)
-    requires an explicit confirm flag and LICENSE_MANAGE permission, and every
-    call is audit-logged. For planned migrations between servers prefer
-    deploy/migrate.sh, which runs with the app stopped.
-    """
-    filename = os.path.basename(filename)
-    filepath = os.path.join(BACKUP_DIR, filename)
-    if not os.path.exists(filepath):
-        raise FileNotFoundError(f"Backup file not found: {filename}")
-
-    psql_path = shutil.which("psql")
-    if not psql_path:
-        raise RuntimeError("psql not found — restore requires the PostgreSQL client tools")
-
-    dump_path = filepath
-    temp_decrypted = None
-    if filename.endswith((".age", ".gpg")):
-        dump_path, temp_decrypted = _decrypt_backup(filepath)
-
-    # One transaction for the wipe AND the load. Without it a dump that fails
-    # half way (a client/server version mismatch, a truncated file) left the
-    # school with an empty schema: the wipe had committed and the load had not.
-    combined = os.path.join(BACKUP_DIR, f".restore-{os.getpid()}.sql")
-    try:
-        target, env = _psql_target()
-
-        with open(combined, "wb") as out, open(dump_path, "rb") as src:
-            out.write(b"DROP SCHEMA IF EXISTS public CASCADE;\nCREATE SCHEMA public;\n")
-            shutil.copyfileobj(src, out)
-
-        apply = subprocess.run(
-            [psql_path, target, "--single-transaction", "--set", "ON_ERROR_STOP=1",
-             "-f", combined],
-            capture_output=True, text=True, env=env, timeout=RESTORE_TIMEOUT_SECONDS,
-        )
-        if apply.returncode != 0:
-            raise RuntimeError(
-                "Restore failed while applying the dump; the database was rolled back "
-                f"to its previous contents: {apply.stderr}"
-            )
-    finally:
-        if temp_decrypted and os.path.exists(temp_decrypted):
-            os.remove(temp_decrypted)
-        if os.path.exists(combined):
-            os.remove(combined)
-
-    return {
-        "restored_from": filename,
-        "restored_at": datetime.now(UTC).isoformat(),
-        "encrypted_source": dump_path != filepath,
-    }

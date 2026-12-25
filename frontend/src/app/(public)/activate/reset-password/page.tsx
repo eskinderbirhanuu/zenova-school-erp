@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
             </div>
             <h2 className="text-xl font-semibold">Reset Password</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Enter your Employee ID and the Recovery Code issued by your administrator
+              Enter your Employee ID and the Recovery Code from your administrator to set a new password
             </p>
           </div>
 
@@ -102,11 +102,11 @@ export default function ResetPasswordPage() {
             <div>
               <label className="text-sm font-medium">Recovery Code</label>
               <Input
-                placeholder="Enter the recovery code from your administrator"
+                placeholder="RC-XXXXXX"
                 value={recoveryCode}
-                onChange={e => setRecoveryCode(e.target.value.trim())}
+                onChange={e => setRecoveryCode(e.target.value.toUpperCase())}
                 required
-                className="mt-1.5 font-mono"
+                className="mt-1.5 font-mono text-center tracking-widest"
               />
             </div>
 

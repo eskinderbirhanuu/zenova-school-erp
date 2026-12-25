@@ -7,7 +7,13 @@ from app.api.v1.deps import rate_limit as _rate_limit
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.user import User
-from app.schemas.qr import QRGenerateRequest, QRHistoryResponse, QRResponse, QRValidateResponse
+from app.schemas.qr import (
+    QRBatchGenerateRequest,
+    QRGenerateRequest,
+    QRHistoryResponse,
+    QRResponse,
+    QRValidateResponse,
+)
 from app.services import qr_service
 
 router = APIRouter(dependencies=[Depends(require_feature('qr'))],tags=["qr"])
@@ -53,6 +59,72 @@ def get_qr_by_reference(
     if not qr:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="QR code not found")
     return QRResponse.model_validate(qr)
+
+
+@router.post("/qr/generate-batch")
+def generate_qr_batch(
+    data: QRBatchGenerateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    _: None = Depends(require_licensed_feature("qr")),
+):
+    """Batch-generate QR codes for human-readable student IDs (one per line).
+
+    Each ID is resolved to the student's UUID within the caller's school;
+    an existing active QR is reused where present. Returns per-item results
+    so the UI can list failures (unknown IDs) without failing the batch.
+    """
+    from app.models.student import Student
+
+    results = []
+    generated = 0
+    reused = 0
+    failed = 0
+    for raw in data.student_ids[:200]:
+        student_ref = raw.strip()
+        if not student_ref:
+            continue
+        student = db.query(Student).filter(
+            Student.student_id == student_ref,
+            Student.school_id == current_user.school_id,
+        ).first()
+        if not student:
+            student = db.query(Student).filter(
+                Student.id == student_ref,
+                Student.school_id == current_user.school_id,
+            ).first()
+        if not student:
+            results.append({"student_id": student_ref, "reference_id": None, "uuid": None, "error": "Student not found in this school"})
+            failed += 1
+            continue
+
+        existing = qr_service.get_qr_by_reference(db, "student", student.id, current_user.school_id)
+        if existing:
+            results.append({
+                "student_id": student.student_id,
+                "reference_id": student.id,
+                "uuid": existing.uuid,
+                "reused": True,
+            })
+            reused += 1
+            continue
+
+        qr = qr_service.generate_qr(db, "student", student.id, current_user.school_id, current_user.branch_id, user_id=current_user.id)
+        results.append({
+            "student_id": student.student_id,
+            "reference_id": student.id,
+            "uuid": qr.uuid,
+            "reused": False,
+        })
+        generated += 1
+
+    return {
+        "results": results,
+        "generated": generated,
+        "reused": reused,
+        "failed": failed,
+        "total": len(results),
+    }
 
 
 @router.get("/qr/history/all", response_model=list[QRHistoryResponse])

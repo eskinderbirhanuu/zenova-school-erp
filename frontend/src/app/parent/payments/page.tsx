@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
@@ -62,6 +62,7 @@ interface DashboardData {
 }
 
 export default function ParentPaymentsPage() {
+  const [activeTab, setActiveTab] = useState("invoices");
   const router = useRouter();
   const { data: _dashboard, isLoading: loading } = useParentPaymentsDashboard();
   const { isChapaEnabled } = useFeatures();
@@ -111,21 +112,6 @@ export default function ParentPaymentsPage() {
     toast({ title: `Coming soon: ${paymentMethod} payments. Check back later.` });
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "paid":
-        return "bg-green-100 text-green-800";
-      case "partial":
-        return "bg-yellow-100 text-yellow-800";
-      case "pending":
-        return "bg-blue-100 text-blue-800";
-      case "overdue":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -146,7 +132,7 @@ export default function ParentPaymentsPage() {
             <TrendingDown className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <div className="text-2xl font-bold text-red-600 tabular-nums">
               ETB {dashboard?.total_outstanding.toLocaleString()}
             </div>
             <p className="text-xs text-muted-foreground">Across all children</p>
@@ -179,7 +165,7 @@ export default function ParentPaymentsPage() {
         </Card>
       </div>
 
-      <Tabs defaultValue="invoices" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList>
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
           <TabsTrigger value="history">Payment History</TabsTrigger>
@@ -196,14 +182,12 @@ export default function ParentPaymentsPage() {
                 {dashboard?.recent_invoices.map((invoice: any) => (
                   <div
                     key={invoice.id}
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">{invoice.invoice_number}</span>
-                        <Badge className={getStatusColor(invoice.status)}>
-                          {invoice.status}
-                        </Badge>
+                        <StatusBadge status={invoice.status} />
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {invoice.student_name} • Due {new Date(invoice.due_date).toLocaleDateString()}
@@ -217,7 +201,7 @@ export default function ParentPaymentsPage() {
                       </div>
                     </div>
                     <div className="text-right space-y-2">
-                      <div className="text-lg font-bold">
+                      <div className="text-lg font-bold tabular-nums">
                         ETB {invoice.balance.toLocaleString()}
                       </div>
                       <Dialog>
@@ -291,7 +275,7 @@ export default function ParentPaymentsPage() {
                       <div className="flex items-center gap-2">
                         <CheckCircle className="h-4 w-4 text-green-600" />
                         <span className="font-medium">
-                          ETB {payment.amount.toLocaleString()}
+                          <span className="tabular-nums">ETB {payment.amount.toLocaleString()}</span>
                         </span>
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -375,6 +359,26 @@ export default function ParentPaymentsPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Sticky primary action (mobile): one obvious next step when money is due */}
+      {dashboard && dashboard.total_outstanding > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur supports-[backdrop-filter]:bg-card/80 md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] text-muted-foreground">Amount due</p>
+              <p className="text-lg font-bold leading-tight text-red-600 tabular-nums">
+                ETB {dashboard.total_outstanding.toLocaleString()}
+              </p>
+            </div>
+            <Button
+              onClick={() => { setActiveTab("invoices"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              className="min-w-[120px]"
+            >
+              <ArrowRight className="mr-1 h-4 w-4" /> Pay now
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

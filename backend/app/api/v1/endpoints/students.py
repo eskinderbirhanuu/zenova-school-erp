@@ -162,6 +162,52 @@ def export_students_excel(
     return excel_response(headers, rows, "students.xlsx")
 
 
+@router.get("/students/me")
+def get_my_student_profile(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The signed-in student's own profile + QR uuid (digital ID card).
+
+    Read-only self-service: returns ONLY the record linked to this account
+    (tenant-scoped), never another student's data. The QR uuid is included so
+    the student portal can render their digital ID without extra permissions.
+    """
+    student = db.query(Student).filter(
+        Student.user_id == current_user.id,
+        Student.school_id == current_user.school_id,
+    ).first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No student profile is linked to this account")
+    qr = qr_service.get_qr_by_reference(db, "student", student.id, current_user.school_id)
+    data = StudentResponse.model_validate(student).model_dump(mode="json")
+    data["qr_uuid"] = qr.uuid if qr else None
+    return data
+
+
+@router.post("/students/me/qr")
+def create_my_student_qr(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    _licensed: None = Depends(require_licensed_feature("qr")),
+):
+    """Self-service digital ID: reuse the student's existing active QR, else create one.
+
+    License-gated like every other QR surface; scoped to the caller's own record.
+    """
+    student = db.query(Student).filter(
+        Student.user_id == current_user.id,
+        Student.school_id == current_user.school_id,
+    ).first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No student profile is linked to this account")
+    existing = qr_service.get_qr_by_reference(db, "student", student.id, current_user.school_id)
+    if existing and existing.is_active:
+        return {"uuid": existing.uuid, "reference_type": existing.reference_type, "reference_id": existing.reference_id, "reused": True}
+    qr = qr_service.generate_qr(db, "student", student.id, student.school_id, student.branch_id, user_id=current_user.id)
+    return {"uuid": qr.uuid, "reference_type": qr.reference_type, "reference_id": qr.reference_id, "reused": False}
+
+
 @router.get("/students/{student_id}", response_model=StudentResponse)
 def get_student(
     student_id: str,
@@ -182,6 +228,52 @@ def get_student(
     from app.core.student_scoping import assert_student_accessible
     assert_student_accessible(db, current_user, student.id)
     return StudentResponse.model_validate(student)
+
+
+@router.get("/students/{student_id}/guardians")
+def list_student_guardians(
+    student_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_VIEW),
+):
+    """Guardian directory for one student — teacher/director messaging picker.
+
+    Returns names, relationship, and the guardian portal email (if linked).
+    """
+    from app.models.parent import Parent
+    from app.models.parent_student_link import ParentStudentLink
+
+    student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=current_user.can_include_deleted())
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
+
+    links = db.query(ParentStudentLink).filter(
+        ParentStudentLink.student_id == student_id,
+        ParentStudentLink.deleted_at.is_(None),
+    ).all()
+    parent_ids = [l.parent_id for l in links]
+    if not parent_ids:
+        return {"student": {"id": student.id, "full_name": f"{student.first_name} {student.middle_name or ''} {student.last_name}".strip()}, "guardians": []}
+
+    parents = db.query(Parent).filter(Parent.id.in_(parent_ids), Parent.deleted_at.is_(None)).all()
+    rel_map = {l.parent_id: l.relationship for l in links}
+    user_ids = [p.user_id for p in parents if p.user_id]
+    users = {}
+    if user_ids:
+        users = {u.id: u for u in db.query(User).filter(User.id.in_(user_ids)).all()}
+
+    return {
+        "student": {"id": student.id, "full_name": f"{student.first_name} {student.middle_name or ''} {student.last_name}".strip()},
+        "guardians": [
+            {
+                "id": p.id,
+                "full_name": p.full_name,
+                "relationship": rel_map.get(p.id),
+                "email": users[p.user_id].email if p.user_id and p.user_id in users else None,
+            }
+            for p in parents
+        ],
+    }
 
 
 @router.patch("/students/{student_id}", response_model=StudentResponse)
@@ -510,7 +602,7 @@ def _row_error_details(errors: list[str]) -> list[dict]:
     return details
 
 
-def _import_students(db: Session, rows: list, current_user: User) -> dict:
+def _import_students(db: Session, rows: list, current_user: User, dry_run: bool = False) -> dict:
     """Validate and create import rows in one student/parent-link transaction."""
     from app.services import id_service
 
@@ -533,20 +625,48 @@ def _import_students(db: Session, rows: list, current_user: User) -> dict:
         if parent_ref:
             parent_links[data["student_id"]] = (parent_ref, relationship)
 
-    allowed_user_ids = {
-        row[1]["user_id"] for row in accepted if row[1].get("user_id")
-    }
     result = student_service.bulk_create_students(
         db,
         payload_rows,
-        allowed_user_ids=allowed_user_ids,
-        row_numbers=accepted_numbers,
-        parent_links=parent_links,
-        audit_user_id=current_user.id,
+        id_school_id=current_user.school_id,
+        registered_by=current_user.id,
+        branch_id=getattr(current_user, "branch_id", None),
+        create_qr=False,
+        dry_run=dry_run,
     )
     created = result["created"]
-    service_errors = result["errors"]
+    service_errors = list(result.get("errors", []))
     errors.extend(service_errors)
+    if dry_run:
+        return {
+            "message": f"Validation complete: {result.get('would_create', 0)} row(s) would import, {len(errors)} row(s) failed",
+            "count": 0,
+            "errors": errors,
+            "total_rows": len(rows),
+            "imported_count": 0,
+            "would_create": result.get("would_create", 0),
+            "failed_count": len({row["row_number"] for row in _row_error_details(errors)}),
+            "duplicate_count": sum(1 for row in _row_error_details(errors) if row["kind"] == "duplicate"),
+            "skipped_count": 0,
+            "row_errors": _row_error_details(errors),
+            "dry_run": True,
+        }
+    if parent_links and created:
+        from app.models.parent_student_link import ParentStudentLink
+
+        for student in created:
+            link = parent_links.get(student.student_id)
+            if not link:
+                continue
+            parent_id, relationship = link
+            db.add(ParentStudentLink(
+                parent_id=parent_id,
+                student_id=student.id,
+                school_id=student.school_id,
+                relationship=relationship,
+                is_primary=True,
+            ))
+        db.commit()
     if not created and service_errors:
         unnumbered_errors = [error for error in service_errors if not error.startswith("Row ")]
         if unnumbered_errors:
@@ -652,6 +772,7 @@ def preview_student_import_file(
 @router.post("/students/bulk-import", status_code=status.HTTP_201_CREATED)
 def bulk_import_students(
     data: list[dict] | StudentsImportEnvelope,
+    dry_run: bool = False,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
@@ -663,17 +784,18 @@ def bulk_import_students(
     individually and reported per-row on failure.
     """
     rows = data.students if isinstance(data, StudentsImportEnvelope) else data
-    return _import_students(db, rows, current_user)
+    return _import_students(db, rows, current_user, dry_run=dry_run)
 
 
 @router.post("/students/import-excel", status_code=status.HTTP_201_CREATED)
 def import_students_excel(
     file: UploadFile = File(...),
+    dry_run: bool = False,
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.STUDENT_CREATE),
     _: None = Depends(require_licensed_feature("import")),
 ):
-    return _import_students(db, parse_excel(file), current_user)
+    return _import_students(db, parse_excel(file), current_user, dry_run=dry_run)
 
 
 @router.get("/students/{student_id}/transcript")

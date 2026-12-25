@@ -3,6 +3,7 @@
 import { StatusBadge } from "@/components/ui/status-badge"
 import { GenericListPage } from "@/components/ui/generic-list-page"
 import { usePayroll } from "@/hooks/queries"
+import { formatCurrency } from "@/lib/currency"
 
 export default function PayrollPage() {
   const { data: records, isLoading } = usePayroll({ page_size: 200 })
@@ -24,8 +25,9 @@ export default function PayrollPage() {
       columns={[
         { key: "employee", header: "Employee", render: (r) => <span className="font-medium">{r.employee}</span> },
         { key: "position", header: "Position", render: (r) => <span className="text-muted-foreground">{r.position}</span> },
-        { key: "salary", header: "Salary", render: (r) => <span className="font-mono">${r.salary.toLocaleString()}</span> },
-        { key: "net", header: "Net Pay", render: (r) => <span className="font-mono font-medium">${r.net.toLocaleString()}</span> },
+        { key: "salary", header: "Salary", render: (r) => <span className="font-mono tabular-nums">{formatCurrency(r.salary)}</span> },
+        { key: "deductions", header: "Deductions", render: (r) => <span className="font-mono text-amber-600 dark:text-amber-400 tabular-nums">{r.deductions > 0 ? formatCurrency(r.deductions) : "—"}</span> },
+        { key: "net", header: "Net Pay", render: (r) => <span className="font-mono font-medium tabular-nums">{formatCurrency(r.net)}</span> },
         { key: "period", header: "Period", render: (r) => <span className="text-muted-foreground">{r.period}</span> },
         { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
       ]}

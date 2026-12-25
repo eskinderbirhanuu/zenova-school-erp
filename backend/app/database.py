@@ -32,6 +32,9 @@ def _filter_soft_deleted(query: Query) -> Query:
     query._offset_clause = offset
     return query
 
+# PostgreSQL: production pool settings (unchanged).
+# SQLite (local dev / demo): cross-thread connections (FastAPI threadpool) and
+# no pool sizing — SQLite has no connection pool to size.
 if make_url(settings.database_url).get_backend_name() == "sqlite":
     engine = create_engine(
         settings.database_url,

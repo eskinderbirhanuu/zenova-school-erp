@@ -25,6 +25,7 @@ from app.schemas.nfc_v2 import (
     StudentCardResponse,
 )
 from app.services import nfc_v2_service
+from app.core.auth_deps import require_control_center_staff
 
 logger = logging.getLogger(__name__)
 
@@ -261,7 +262,7 @@ def download_card_pdf(
     card_type: str,
     reference_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_control_center_staff()),
 ):
     from app.services.card_pdf_service import generate_card_pdf
     pdf_bytes = generate_card_pdf(db, card_type, reference_id, current_user.school_id)
@@ -290,6 +291,32 @@ def get_card_qr_code(
         media_type="image/png",
         headers={"Content-Disposition": f"inline; filename=card_{card_uid}.png"},
     )
+
+
+@router.get("/nfc/cards/recent")
+def list_recent_cards(
+    limit: int = 10,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Latest assigned NFC cards for the caller's school (all card types)."""
+    cards = nfc_v2_service.list_recent_cards(
+        db,
+        None if current_user.is_superuser else current_user.school_id,
+        min(max(limit, 1), 50),
+    )
+    return [
+        {
+            "card_type": c["card_type"],
+            "card_id": c["card_id"],
+            "reference_id": c["reference_id"],
+            "card_uid": c["card_uid"],
+            "card_tier": c["card_tier"],
+            "status": c["status"],
+            "assigned_at": c["assigned_at"].isoformat() if c["assigned_at"] else None,
+        }
+        for c in cards
+    ]
 
 
 @router.get("/nfc/scan-logs", response_model=list[NfcScanLogResponse])

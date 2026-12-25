@@ -170,7 +170,13 @@ class TestRefundPathIsUnaffected:
         invoice = MagicMock()
         invoice.paid_amount = Decimal("200")
         invoice.total_amount = Decimal("500")
-        db.query.return_value.filter.return_value.first.side_effect = [refund, receipt, invoice]
+        db.query.return_value.filter.return_value.first.side_effect = [
+            refund,                    # Refund lookup
+            MagicMock(), MagicMock(),  # cash / receivable accounts for the refund JE
+            receipt,                   # Receipt lookup
+            invoice,                   # Invoice lookup
+            MagicMock(), MagicMock(),
+        ]
 
         with patch("app.services.finance_service.record_payment",
                    side_effect=AssertionError("a refund must not go through record_payment")):

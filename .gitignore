@@ -111,3 +111,12 @@ deploy/.license-e2e-key
 
 # Local SSH config (machine addresses) — never tracked
 .ssh-config.local
+
+# Local dev databases (never commit)
+license-server/*.db
+license-server/*.sqlite
+*.sqlite3
+
+# Local backups & runtime data (never commit)
+backend/app/data/
+backend/data/

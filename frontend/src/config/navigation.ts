@@ -8,7 +8,7 @@ import {
   TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Calculator,
   Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
   Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
-  Building, Scale, Coins, type LucideIcon,
+  Building, Scale, Coins, Radar, LifeBuoy, type LucideIcon,
 } from "lucide-react"
 
 import { ROLE_DASHBOARD, ROLE_PREFIXES } from "@/config/roles"
@@ -27,23 +27,32 @@ export interface NavSection {
 
 export const SUPER_ADMIN_NAV: NavSection[] = [
   { section: "Main", items: [{ href: "/super-admin/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
-  { section: "Schools", items: [
+  { section: "Operations", items: [
     { href: "/super-admin/schools", label: "All Schools", icon: Building2 },
     { href: "/super-admin/schools/new", label: "New School", icon: Plus },
+    { href: "/super-admin/fleet", label: "Fleet Health", icon: Radar },
   ]},
   { section: "Licensing", items: [
     { href: "/super-admin/licenses", label: "License Keys", icon: Key },
     { href: "/super-admin/licenses/new", label: "Generate License", icon: Plus },
     { href: "/super-admin/device-changes", label: "Device Changes", icon: Monitor },
   ]},
+  { section: "Production", items: [
+    { href: "/super-admin/card-print", label: "Card Printing", icon: Printer },
+  ]},
+  { section: "Finance", items: [
+    { href: "/super-admin/revenue", label: "Financial Control", icon: DollarSign },
+  ]},
   { section: "Users", items: [
     { href: "/super-admin/admins", label: "School Admins", icon: Shield },
     { href: "/super-admin/users", label: "Internal Staff", icon: Users },
   ]},
-  { section: "Monitoring", items: [
-    { href: "/super-admin/monitoring", label: "System Health", icon: Activity },
-    { href: "/super-admin/revenue", label: "Financial Control", icon: DollarSign },
+  { section: "Engagement", items: [
     { href: "/super-admin/support", label: "Support Center", icon: MessageSquare },
+  ]},
+  { section: "Developer Tools", items: [
+    { href: "/super-admin/monitoring", label: "System Health", icon: Activity },
+    { href: "/super-admin/backups", label: "Backup Manager", icon: HardDrive },
     { href: "/super-admin/reports", label: "Reports", icon: FileText },
     { href: "/super-admin/audit", label: "Audit Center", icon: ClipboardList },
   ]},
@@ -114,6 +123,7 @@ export const DIRECTOR_NAV: NavSection[] = [
     { href: "/academic/exams", label: "Exams", icon: ClipboardCheck },
   ]},
   { section: "Oversight", items: [
+    { href: "/director/messages", label: "Communication", icon: MessageSquare },
     { href: "/director/finance", label: "Finance", icon: DollarSign },
     { href: "/director/inventory", label: "Inventory", icon: Package },
     { href: "/director/hr", label: "HR", icon: UserCircle },
@@ -177,6 +187,7 @@ export const FINANCE_NAV: NavSection[] = [
     { href: "/finance/trial-balance", label: "Trial Balance", icon: Scale },
     { href: "/finance/ar-aging", label: "AR Aging", icon: TrendingUp },
     { href: "/finance/ap-aging", label: "AP Aging", icon: Calculator },
+    { href: "/finance/reconciliation", label: "Reconciliation", icon: Scale },
     { href: "/finance/expenses", label: "Expenses", icon: TrendingDown },
   ]},
   { section: "HR Finance", items: [
@@ -299,7 +310,6 @@ export const CORPORATE_NAV: NavSection[] = [
   { section: "Oversight", items: [
     { href: "/corporate/reports", label: "Reports", icon: FileText },
     { href: "/corporate/audit", label: "Audit Logs", icon: ClipboardList },
-    { href: "/corporate/settings", label: "Settings", icon: Settings },
   ]},
 ]
 
@@ -340,6 +350,27 @@ export const ROLE_ACCENT: Record<string, RoleAccent> = {
   DEFAULT: { hue: 220, label: "Blue" },
 }
 
+// ─── ZENOVA CC staff lanes (narrow tooling, not the tenant corporate lane) ───
+export const ZENOVA_CARD_OFFICER_NAV: NavSection[] = [
+  { section: "Card Print", items: [
+    { href: "/super-admin/card-print", label: "Card Print Desk", icon: Printer },
+  ]},
+]
+
+export const ZENOVA_SUPPORT_NAV: NavSection[] = [
+  { section: "Support", items: [
+    { href: "/super-admin/support", label: "Support Center", icon: LifeBuoy },
+    { href: "/super-admin/fleet", label: "Fleet Health", icon: Radar },
+  ]},
+]
+
+export const ZENOVA_CORPORATE_ADMIN_NAV: NavSection[] = [
+  { section: "Control Center", items: [
+    { href: "/super-admin/fleet", label: "Fleet Health", icon: Radar },
+    { href: "/super-admin/revenue", label: "Financial Control", icon: DollarSign },
+  ]},
+]
+
 export const ROLE_NAV_MAP: Record<string, NavSection[]> = {
   SUPER_ADMIN: SUPER_ADMIN_NAV,
   ADMIN: ADMIN_NAV,
@@ -354,7 +385,7 @@ export const ROLE_NAV_MAP: Record<string, NavSection[]> = {
   AUDITOR: AUDITOR_NAV,
   PARENT: PARENT_NAV,
   STUDENT: STUDENT_NAV,
-  ZENOVA_CORPORATE_ADMIN: CORPORATE_NAV,
-  ZENOVA_CARD_OFFICER: CORPORATE_NAV,
-  ZENOVA_SUPPORT: CORPORATE_NAV,
+  ZENOVA_CORPORATE_ADMIN: ZENOVA_CORPORATE_ADMIN_NAV,
+  ZENOVA_CARD_OFFICER: ZENOVA_CARD_OFFICER_NAV,
+  ZENOVA_SUPPORT: ZENOVA_SUPPORT_NAV,
 }

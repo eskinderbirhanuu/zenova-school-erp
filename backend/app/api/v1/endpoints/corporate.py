@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.v1.deps import get_current_user
 from app.core.pagination import build_paginated_response, paginate
-from app.core.permissions import require_role
+from app.core.exceptions import ForbiddenException
 from app.database import get_db
 from app.models.corporate_employee import CorporateEmployee
 from app.models.role import Role
@@ -20,6 +20,16 @@ from app.schemas.corporate import (
 from app.services import corporate_service
 
 # Platform-level roles that can access corporate endpoints
+def require_role(*role_names: str):
+    """Local role gate for the corporate router (platform roles only)."""
+    def _check(current_user: User = Depends(get_current_user)):
+        roles = set(current_user.get_role_names())
+        if not roles & set(role_names):
+            raise ForbiddenException(f"Requires one of roles: {', '.join(role_names)}")
+        return current_user
+    return Depends(_check)
+
+
 CORPORATE_ROLES = [require_role("ZENOVA_CORPORATE_ADMIN", "SUPER_ADMIN")]
 
 def _employee_to_response(emp: CorporateEmployee) -> CorporateEmployeeResponse:

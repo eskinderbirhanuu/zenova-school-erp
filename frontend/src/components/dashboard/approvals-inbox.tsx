@@ -1,0 +1,90 @@
+"use client"
+
+/**
+ * Director approvals inbox — the short "what needs my decision today" list.
+ * Currently: pending leave requests with inline approve/reject. Additional
+ * approval queues (grades, transfers) can register here later without
+ * changing the dashboard layout.
+ */
+
+import { useState } from "react"
+import Link from "next/link"
+import { useLeaveRequests, useApproveLeaveRequest, useRejectLeaveRequest } from "@/hooks/queries"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { EmptyState } from "@/components/ui/empty-state"
+import { toast } from "@/hooks/use-toast"
+import { Check, X, ClipboardCheck, Loader2, ArrowRight } from "lucide-react"
+
+export function ApprovalsInbox() {
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const { data: requests, isLoading } = useLeaveRequests({ status: "pending", limit: 5 } as any)
+  const { mutateAsync: approveLeave } = useApproveLeaveRequest()
+  const { mutateAsync: rejectLeave } = useRejectLeaveRequest()
+
+  const pending = (requests || []).slice(0, 5)
+
+  const act = async (id: string, action: "approve" | "reject") => {
+    setBusyId(id)
+    try {
+      if (action === "approve") await approveLeave(id)
+      else await rejectLeave(id)
+      toast({ title: action === "approve" ? "Leave approved" : "Leave rejected" })
+    } catch (err: any) {
+      toast({ title: err.response?.data?.detail || "Action failed", variant: "destructive" })
+    }
+    setBusyId(null)
+  }
+
+  return (
+    <Card className="h-full">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <div>
+          <CardTitle className="flex items-center gap-2">
+            <ClipboardCheck className="h-5 w-5" /> Approvals inbox
+          </CardTitle>
+          <CardDescription>Decisions waiting for you</CardDescription>
+        </div>
+        <Link href="/hr/leave-requests" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+          All requests <ArrowRight className="h-3 w-3" />
+        </Link>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        ) : pending.length === 0 ? (
+          <EmptyState
+            title="Nothing to approve"
+            description="Leave requests and other queues will appear here when they need your decision."
+          />
+        ) : (
+          <ul className="space-y-2">
+            {pending.map((r: any) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
+                    {r.staff_profile_id ? `Staff member` : "Request"} · {r.leave_type?.name || r.leave_type_id || "leave"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {r.start_date} → {r.end_date}
+                    {r.days ? ` · ${r.days} day(s)` : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <StatusBadge status={r.status || "pending"} />
+                  <Button size="sm" variant="outline" disabled={busyId === r.id} onClick={() => act(r.id, "approve")} aria-label="Approve">
+                    {busyId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5 text-emerald-600" />}
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={busyId === r.id} onClick={() => act(r.id, "reject")} aria-label="Reject">
+                    <X className="h-3.5 w-3.5 text-red-600" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

@@ -39,15 +39,11 @@ def save_card_design(
     school_id: str,
     data: CardDesignCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.SETTINGS_MANAGE, Permission.CARD_PRINT),
 ):
     # School staff need SETTINGS_MANAGE; corporate platform admins manage card
     # branding for their tenant school(s) via the corporate NAV (Card Designer)
     # and carry CARD_PRINT permissions instead.
-    if not (current_user.is_superuser or has_permission(current_user, Permission.SETTINGS_MANAGE)
-            or has_permission(current_user, Permission.CARD_PRINT)):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail="You do not have permission to modify card designs")
     if not current_user.is_superuser and current_user.school_id \
             and str(current_user.school_id) != str(school_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only modify card designs for your own school")

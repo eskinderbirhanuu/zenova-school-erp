@@ -7,10 +7,10 @@ import { Input } from "@/components/ui/input"
 import api from "@/services/api"
 import { useInstallerWhoami, useSettings } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
-import { Save, Bell, Lock, Calendar, Globe, Server, CheckCircle2, AlertCircle, Loader2, ArrowRight } from "lucide-react"
+import { Save, Bell, Lock, Calendar, Globe, Server, CheckCircle2, AlertCircle, Loader2, ArrowRight, Sparkles } from "lucide-react"
 import { PasskeyManager } from "@/components/auth/passkey-manager"
-import { AppearanceSettings } from "@/components/settings/appearance-settings"
-import { UpdateBanner } from "@/components/system/update-banner"
+import { AppearanceSettings } from "@/components/layout/appearance-settings"
+import { BackupCard } from "@/components/admin/backup-card"
 
 const sectionDefs = [
   { key: "academic", title: "Academic Settings", icon: Calendar, description: "Term dates, grading scale, and academic year configuration", fields: [
@@ -102,27 +102,35 @@ export default function AdminSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card/80 p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">School administration</p>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">System Settings</h1>
-          <p className="text-sm text-muted-foreground">Configure school-wide preferences, security policies, and operational defaults.</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">System Settings</h1>
+          <p className="text-sm text-muted-foreground">Configure school-wide preferences and policies</p>
         </div>
-        <Button onClick={handleSave} disabled={saving || loading} className="self-start md:self-auto">
+        <Button onClick={handleSave} disabled={saving || loading}>
           <Save className="h-4 w-4" /> {saving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
 
-      <AppearanceSettings />
-      <UpdateBanner />
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5" /> Appearance
+          </CardTitle>
+          <CardDescription>Pick a theme for your account. Applies instantly, saved on this device.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AppearanceSettings />
+        </CardContent>
+      </Card>
 
       {isLocal && (
-        <Card className="border-2 border-dashed border-primary/30 bg-primary/5 shadow-sm">
+        <Card className="border-2 border-dashed border-blue-500/30 bg-blue-500/5">
           <CardHeader className="flex flex-row items-start gap-4">
-            <div className="rounded-xl bg-primary/10 p-2.5 ring-1 ring-primary/15">
-              <Server className="h-5 w-5 text-primary" />
+            <div className="rounded-lg bg-blue-500/10 p-2">
+              <Server className="h-5 w-5 text-blue-500" />
             </div>
-            <div className="flex-1 space-y-1">
+            <div className="flex-1">
               <CardTitle className="text-lg">VPS Connection</CardTitle>
               <CardDescription>
                 {vpsConnected
@@ -131,34 +139,34 @@ export default function AdminSettings() {
               </CardDescription>
             </div>
             {vpsConnected && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+              <div className="flex items-center gap-2 text-sm text-green-500">
+                <CheckCircle2 className="h-4 w-4" /> Connected
               </div>
             )}
           </CardHeader>
           <CardContent>
             {vpsConnected ? (
-              <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 text-sm text-green-600">
                 <CheckCircle2 className="h-4 w-4" /> Sync enabled at {vpsUrl || vpsSchoolId}
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="grid gap-3 lg:grid-cols-3">
+              <div className="space-y-3">
+                <div className="grid gap-3 md:grid-cols-3">
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-foreground">VPS URL</label>
+                    <label className="text-sm font-medium">VPS URL</label>
                     <Input value={vpsUrl} onChange={e => setVpsUrl(e.target.value)} placeholder="https://schoola-vps.com" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-foreground">School ID</label>
+                    <label className="text-sm font-medium">School ID</label>
                     <Input value={vpsSchoolId} onChange={e => setVpsSchoolId(e.target.value.toUpperCase())} placeholder="SCH-0001" className="font-mono" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium text-foreground">Main License</label>
+                    <label className="text-sm font-medium">Main License</label>
                     <Input value={vpsLicense} onChange={e => setVpsLicense(e.target.value.toUpperCase())} placeholder="LIC-ABC-123" className="font-mono" />
                   </div>
                 </div>
                 {vpsError && (
-                  <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                  <div className="flex items-center gap-2 text-sm text-red-500">
                     <AlertCircle className="h-4 w-4" /> {vpsError}
                   </div>
                 )}
@@ -172,28 +180,24 @@ export default function AdminSettings() {
         </Card>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {sectionDefs.map((s, i) => {
           const Icon = s.icon
           return (
-            <Card key={i} className="h-full overflow-hidden border-border/80 bg-card/90 shadow-sm">
-              <CardHeader className="flex flex-row items-start gap-4 border-b border-border/60 bg-muted/30 p-4">
-                <div className="rounded-xl bg-primary/10 p-2.5 ring-1 ring-primary/10"><Icon className="h-5 w-5 text-primary" /></div>
-                <div className="flex-1 space-y-1">
-                  <CardTitle className="text-lg font-semibold">{s.title}</CardTitle>
+            <Card key={i}>
+              <CardHeader className="flex flex-row items-start gap-4">
+                <div className="rounded-lg bg-primary/10 p-2"><Icon className="h-5 w-5 text-primary" /></div>
+                <div className="flex-1">
+                  <CardTitle className="text-lg">{s.title}</CardTitle>
                   <CardDescription>{s.description}</CardDescription>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4 p-4 sm:p-5">
+              <CardContent className="space-y-3">
                 {s.fields.map((f: any) => (
                   <div key={f.key} className="space-y-1.5">
-                    <label className="text-sm font-medium text-foreground">{f.label}</label>
-                    <Input
-                      value={values[f.key] || ""}
-                      type={f.type}
-                      onChange={e => setValues({ ...values, [f.key]: e.target.value })}
-                      className="min-h-11"
-                    />
+                    <label className="text-sm font-medium">{f.label}</label>
+                    <Input value={values[f.key] || ""} type={f.type}
+                      onChange={e => setValues({...values, [f.key]: e.target.value})} />
                   </div>
                 ))}
               </CardContent>
@@ -202,7 +206,11 @@ export default function AdminSettings() {
         })}
       </div>
 
-      <div className="pt-2">
+      {/* Backup & Restore */}
+      <BackupCard />
+
+      {/* Passkey Management */}
+      <div className="mt-6">
         <PasskeyManager />
       </div>
     </div>

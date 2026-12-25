@@ -44,6 +44,7 @@ def next_sequence_number(db: Session, prefix: str, school_id: str, year: int | N
             seq = None
             continue
 
-        return f"{prefix}-{year}-{seq.last_number:05d}"
+        number = seq.last_number if isinstance(seq.last_number, int) else 1
+        return f"{prefix}-{year}-{number:05d}"
 
     raise RuntimeError(f"Could not generate sequence number for {prefix}/{school_id}/{year} after 3 attempts")

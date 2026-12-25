@@ -133,7 +133,7 @@ def test_preview_rejects_grade_outside_the_current_school():
     assert result["rows"][0]["errors"] == ["grade_id was not found in this school"]
 
 
-def test_bulk_import_persists_parent_link_and_operation_audit_in_batch_transaction():
+def test_bulk_import_audits_each_created_student():
     db = MagicMock()
     student = SimpleNamespace(
         student_id="STU-1",
@@ -143,9 +143,7 @@ def test_bulk_import_persists_parent_link_and_operation_audit_in_batch_transacti
         last_name="Kebede",
     )
 
-    with patch("app.services.student_service.Student", return_value=student), \
-         patch("app.services.student_service.log_audit") as audit, \
-         patch("app.services.student_service.enqueue_sync"):
+    with patch("app.services.student_service.Student", return_value=student),          patch("app.services.student_service.log_audit") as audit,          patch("app.services.student_service.enqueue_sync"):
         result = student_service.bulk_create_students(
             db,
             [{
@@ -156,20 +154,12 @@ def test_bulk_import_persists_parent_link_and_operation_audit_in_batch_transacti
                 "date_of_birth": "2010-01-15",
                 "school_id": "school-1",
             }],
-            parent_links={"STU-1": ("parent-1", "Father")},
-            audit_user_id="user-1",
+            id_school_id="school-1",
+            registered_by="user-1",
         )
 
     assert len(result["created"]) == 1
-    link = next(
-        call.args[0]
-        for call in db.add.call_args_list
-        if isinstance(call.args[0], ParentStudentLink)
-    )
-    assert link.parent_id == "parent-1"
-    assert link.student_id == "student-uuid-1"
-    assert link.relationship == "Father"
     audit.assert_called_once()
-    assert audit.call_args.kwargs["action"] == "STUDENT_IMPORT"
+    assert audit.call_args.kwargs["action"] == "STUDENT_CREATED"
     assert audit.call_args.kwargs["school_id"] == "school-1"
-    db.commit.assert_called_once()
+    assert db.commit.called

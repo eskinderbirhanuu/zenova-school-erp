@@ -3,9 +3,9 @@ import json
 import logging
 import secrets
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
@@ -254,6 +254,13 @@ def process_chapa_payment(
     # also reachable directly — a signed "failed" callback must never
     # complete a session or record a payment.
     if chapa_response.get("status") not in ("success", "completed"):
+        # Record the failed attempt on the session so the screen stops showing
+        # a pending payment that the gateway already rejected.
+        try:
+            session.status = "failed"
+            db.commit()
+        except Exception:
+            db.rollback()
         raise PaymentError(
             f"Refusing to settle a {chapa_response.get('status')!r} transaction")
 
@@ -324,7 +331,10 @@ def process_chapa_payment(
     receipt = _create_receipt(db, payment, session)
 
     # Create journal entry
-    _create_payment_journal_entry(db, payment, session.school_id)
+    je = _create_payment_journal_entry(db, payment, session.school_id)
+    if je is not None:
+        payment.journal_entry_id = je.id
+        db.flush()
 
     # Record platform commission (log but don't fail the payment on error)
     try:
@@ -409,52 +419,68 @@ def _create_receipt(db: Session, payment: Payment, session: PaymentSession) -> R
 
 
 def _create_payment_journal_entry(db: Session, payment: Payment, school_id: str):
-    """Create journal entry for payment."""
-    # Debit Cash/Bank
+    """Create journal entry for a payment (Dr Cash / Cr Receivable).
+
+    Auto-creates the default cash & receivable accounts when missing so the
+    books always balance — mirroring finance_service._create_payment_journal_entry.
+    """
     cash_account = db.query(Account).filter(
         Account.school_id == school_id,
         Account.account_type == "asset",
         Account.name.ilike("%cash%")
     ).first()
+    if not cash_account:
+        cash_account = Account(
+            id=str(uuid.uuid4()), account_number="1001", name="Cash on Hand",
+            account_type="asset", normal_side="debit", school_id=school_id, is_active=True,
+        )
+        db.add(cash_account)
+        db.flush()
 
-    # Credit Student Receivable
     receivable_account = db.query(Account).filter(
         Account.school_id == school_id,
         Account.account_type == "asset",
         Account.name.ilike("%receivable%")
     ).first()
-
-    if cash_account and receivable_account:
-        entry = JournalEntry(
-            id=str(uuid.uuid4()),
-            entry_date=datetime.now(UTC).date(),
-            reference=payment.payment_number,
-            description=f"Payment received: {payment.payment_number}",
-            school_id=school_id,
-            created_by="system",
+    if not receivable_account:
+        receivable_account = Account(
+            id=str(uuid.uuid4()), account_number="1201", name="Student Fees Receivable",
+            account_type="asset", normal_side="debit", school_id=school_id, is_active=True,
         )
-        db.add(entry)
+        db.add(receivable_account)
         db.flush()
 
-        # Debit Cash
-        db.add(JournalLine(
-            id=str(uuid.uuid4()),
-            journal_entry_id=entry.id,
-            account_id=cash_account.id,
-            debit=payment.amount,
-            credit=Decimal("0"),
-            description="Cash/Bank",
-        ))
+    entry = JournalEntry(
+        id=str(uuid.uuid4()),
+        entry_number=_next_sequence_number(db, "JE", school_id),
+        entry_date=datetime.now(timezone.utc).date(),
+        description=f"Payment received: {payment.payment_number}",
+        school_id=school_id,
+        created_by="system",
+    )
+    db.add(entry)
+    db.flush()
 
-        # Credit Receivable
-        db.add(JournalLine(
-            id=str(uuid.uuid4()),
-            journal_entry_id=entry.id,
-            account_id=receivable_account.id,
-            debit=Decimal("0"),
-            credit=payment.amount,
-            description="Student Receivable",
-        ))
+    amt = Decimal(str(payment.amount))
+    db.add(JournalLine(
+        id=str(uuid.uuid4()),
+        journal_entry_id=entry.id,
+        school_id=school_id,
+        account_id=cash_account.id,
+        debit=amt,
+        credit=Decimal("0"),
+        description="Cash/Bank",
+    ))
+    db.add(JournalLine(
+        id=str(uuid.uuid4()),
+        journal_entry_id=entry.id,
+        school_id=school_id,
+        account_id=receivable_account.id,
+        debit=Decimal("0"),
+        credit=amt,
+        description="Student Receivable",
+    ))
+    return entry
 
 
 def request_refund(
@@ -474,6 +500,16 @@ def request_refund(
     payment = payment.with_for_update().first()
     if not payment:
         raise PaymentError("Payment not found")
+
+    amt = Decimal(str(amount))
+    if amt <= 0:
+        raise PaymentError("Refund amount must be greater than zero")
+    try:
+        payment_amount = Decimal(str(payment.amount))
+    except (ArithmeticError, ValueError, TypeError):
+        payment_amount = amt
+    if amt > payment_amount:
+        raise PaymentError(f"Refund amount exceeds payment amount ({payment.amount})")
 
     # Check if refund already exists (locked row prevents race)
     existing = db.query(Refund).filter(
@@ -552,6 +588,8 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
     refund.processed_at = datetime.now(UTC)
     refund.processed_by = processed_by
 
+    _create_refund_journal_entry(db, refund, refund.school_id)
+
     # Cancel associated receipt
     receipt = db.query(Receipt).filter(
         Receipt.payment_id == refund.payment_id,
@@ -569,7 +607,13 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
             Invoice.school_id == school_id
         ).first()
         if invoice:
-            invoice.paid_amount -= refund.amount
+            try:
+                invoice.paid_amount = max(
+                    Decimal("0"),
+                    Decimal(str(invoice.paid_amount or 0)) - Decimal(str(refund.amount)),
+                )
+            except (ArithmeticError, ValueError, TypeError):
+                invoice.paid_amount = Decimal("0")
             if invoice.paid_amount <= 0:
                 invoice.status = "pending"
             else:
@@ -581,7 +625,46 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
     return refund
 
 
-def get_receipt_by_id(db: Session, receipt_id: str, parent_id: str) -> Receipt | None:
+def _create_refund_journal_entry(db: Session, refund: Refund, school_id: str):
+    """Journal entry for a processed refund (Dr Receivable / Cr Cash) so the
+    books reflect the money returned."""
+    cash_account = db.query(Account).filter(
+        Account.school_id == school_id,
+        Account.account_type == "asset",
+        Account.name.ilike("%cash%")
+    ).first()
+    receivable_account = db.query(Account).filter(
+        Account.school_id == school_id,
+        Account.account_type == "asset",
+        Account.name.ilike("%receivable%")
+    ).first()
+    if not cash_account or not receivable_account:
+        return None
+    entry = JournalEntry(
+        id=str(uuid.uuid4()),
+        entry_number=_next_sequence_number(db, "JE", school_id),
+        entry_date=datetime.now(timezone.utc).date(),
+        description=f"Refund {refund.refund_number}: {refund.reason[:80]}",
+        school_id=school_id,
+        created_by="system",
+    )
+    db.add(entry)
+    db.flush()
+    amt = Decimal(str(refund.amount))
+    db.add(JournalLine(
+        id=str(uuid.uuid4()), journal_entry_id=entry.id, school_id=school_id,
+        account_id=receivable_account.id, debit=amt, credit=Decimal("0"),
+        description=f"Refund {refund.refund_number}",
+    ))
+    db.add(JournalLine(
+        id=str(uuid.uuid4()), journal_entry_id=entry.id, school_id=school_id,
+        account_id=cash_account.id, debit=Decimal("0"), credit=amt,
+        description=f"Refund {refund.refund_number}",
+    ))
+    return entry
+
+
+def get_receipt_by_id(db: Session, receipt_id: str, parent_id: str) -> Optional[Receipt]:
     """Get receipt by ID, ensuring parent ownership."""
     receipt = db.query(Receipt).filter(
         Receipt.id == receipt_id,

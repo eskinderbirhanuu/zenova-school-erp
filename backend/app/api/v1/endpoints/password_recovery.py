@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_client_ip, get_current_user, get_user_agent
-from app.core.permissions import Permission, has_permission
+from app.core.permissions import Permission, has_permission, require_permission
 from app.database import get_db
 from app.models.user import User
 from app.schemas.password_recovery import (
@@ -36,23 +36,6 @@ from app.services import password_recovery_service as prs
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["password-recovery"])
-
-
-@router.get("/auth/recovery/codes", response_model=ListRecoveryCodesResponse)
-def list_codes(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """List the authenticated user's recovery codes (masked — prefix + usage state).
-
-    Plaintext codes are only ever shown once at generation time
-    (``POST /auth/recovery/codes/generate``); this endpoint gives the user
-    a way to review how many unused codes remain.
-    """
-    items = prs.list_recovery_codes(db, current_user)
-    return ListRecoveryCodesResponse(
-        codes=[RecoveryCodeItem(**item) for item in items]
-    )
 
 
 @router.post("/auth/recovery/initiate", response_model=InitiateOfflineRecoveryResponse)
@@ -99,6 +82,16 @@ def admin_generate_temp_password(
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@router.get("/auth/recovery/codes", response_model=ListRecoveryCodesResponse)
+def list_codes(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List the current user's recovery codes (masked: prefix only, never the code)."""
+    entries = prs.list_recovery_codes(db, current_user)
+    return ListRecoveryCodesResponse(codes=entries)
+
+
 @router.post("/auth/recovery/codes/generate", response_model=GenerateRecoveryCodesResponse)
 def generate_recovery_codes(
     request: Request,
@@ -116,25 +109,6 @@ def generate_recovery_codes(
     except Exception as e:
         logger.warning("Recovery code generation failed", exc_info=True)
         raise HTTPException(status_code=400, detail=str(e))
-def list_recovery_codes(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """List recovery codes for the authenticated user (masked, no plaintext)."""
-    codes = prs.list_recovery_codes(db, current_user)
-    items = [
-        RecoveryCodeItem(
-            id=c["id"],
-            prefix=c["prefix"],
-            is_used=c["is_used"],
-            created_at=c["created_at"],
-            expires_at=c["expires_at"],
-        )
-        for c in codes
-    ]
-    return ListRecoveryCodesResponse(codes=items)
-
-
 @router.post("/auth/recovery/codes/verify", response_model=VerifyRecoveryCodeResponse)
 def verify_recovery_code(
     data: VerifyRecoveryCodeRequest,
@@ -202,11 +176,9 @@ def generate_emergency_token(
     data: GenerateEmergencyTokenRequest,
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Generate an emergency recovery token (requires SUPER_ADMIN or SCHOOL_OWNER)."""
-    if not current_user.is_superuser and not has_permission(current_user, Permission.LICENSE_MANAGE):
-        raise HTTPException(status_code=403, detail="Only Super Admin can generate emergency tokens")
+    """Generate an emergency recovery token (requires LICENSE_MANAGE)."""
 
     token = prs.generate_emergency_token(data.target_user_id, ttl_seconds=data.ttl_seconds)
     expires_at = datetime.now(UTC) + timedelta(seconds=data.ttl_seconds)
@@ -246,10 +218,8 @@ def list_audit(
     limit: int = 50,
     offset: int = 0,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = require_permission(Permission.AUDIT_VIEW),
 ):
-    """List password recovery audit log (requires audit or admin permission)."""
-    if not current_user.is_superuser and not has_permission(current_user, Permission.AUDIT_VIEW):
-        raise HTTPException(status_code=403, detail="Audit view permission required")
+    """List password recovery audit log (requires AUDIT_VIEW)."""
     result = prs.list_audit_log(db, target_user_id=target_user_id, action=action, limit=limit, offset=offset)
     return result

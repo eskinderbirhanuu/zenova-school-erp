@@ -134,6 +134,18 @@ export function useMyStudents() {
   return useApiQuery<Student[]>(["teachers", "me", "students"], () => teacherService.getMyStudents())
 }
 
+export function useStudentGuardians(studentId?: string) {
+  return useApiQuery(
+    ["students", "guardians", studentId],
+    () => teacherService.studentGuardians(studentId!),
+    { enabled: !!studentId },
+  )
+}
+
+export function useParentTeachers() {
+  return useApiQuery(["parent", "teachers"], () => parentService.teachers())
+}
+
 // ─── Staff ──────────────────────────────────────────────
 
 export function useStaff(params?: Record<string, unknown>) {
@@ -748,7 +760,7 @@ export function useUpdateLicenseStatus() {
 // ─── QR / NFC ───────────────────────────────────────────
 
 export function useGenerateQr() {
-  return useApiMutation((data: { entity_type: string; entity_id: string }) => qrService.generate(data))
+  return useApiMutation((data: { reference_type: string; reference_id: string }) => qrService.generate(data))
 }
 
 export function useNfcAssignStudent() {
@@ -947,6 +959,14 @@ export function useCorporateDashboard() {
   return useApiQuery<Record<string, unknown>>(["corporate", "dashboard"], () => corporateService.dashboard())
 }
 
+export function useSchoolLookup() {
+  return useApiQuery<{ id: string; name: string; code: string }[]>(["schools", "lookup"], () => api.get("/schools/lookup"))
+}
+
+export function usePlatformFleetHealth() {
+  return useApiQuery(["platform", "fleet-health"], () => platformService.fleetHealth())
+}
+
 export function usePlatformSchoolReport() {
   return useApiQuery<Record<string, unknown>[]>(["platform", "school-report"], () => platformService.schoolReport())
 }
@@ -965,6 +985,17 @@ export function useSchool(id?: string) {
 
 export function useTelegramStatus() {
   return useApiQuery<{ connected: boolean; bot_name?: string }>(["telegram", "status"], () => telegramService.status())
+}
+
+export function useTelegramLinkStatus() {
+  return useApiQuery<{ linked: boolean; telegram_on: boolean; bot_available: boolean; bot_username: string | null }>(
+    ["telegram", "link-status"],
+    () => telegramService.linkStatus(),
+  )
+}
+
+export function useCreateTelegramLinkToken() {
+  return useApiMutation<void, { url: string }>(() => telegramService.linkToken())
 }
 
 export function useNfcScan() {

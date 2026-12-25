@@ -175,12 +175,15 @@ def verify_license(db: Session, key: str, machine_fingerprint: Optional[str] = N
         db.commit()
         return {"valid": False, "message": "License has expired"}
 
-    # Update last verified timestamp
+    # Update last verified timestamp.
+    # NOTE: never bind the fingerprint on public verify — an attacker who
+    # obtains (or guesses) the key must not be able to claim hardware binding
+    # and lock out the real school. Binding happens only via the
+    # authenticated /activate endpoint.
     lic.last_verified_at = _utcnow()
-    if machine_fingerprint:
-        if lic.machine_fingerprint and lic.machine_fingerprint != machine_fingerprint:
+    if lic.machine_fingerprint:
+        if machine_fingerprint and lic.machine_fingerprint != machine_fingerprint:
             return {"valid": False, "message": "Hardware fingerprint mismatch"}
-        lic.machine_fingerprint = machine_fingerprint
     db.commit()
 
     return {

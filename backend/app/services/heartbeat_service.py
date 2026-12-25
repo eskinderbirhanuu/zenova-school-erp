@@ -3,7 +3,7 @@ import hashlib
 import hmac
 import json
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 import httpx
 from sqlalchemy.orm import Session
@@ -171,6 +171,24 @@ def send_heartbeat(db: Session) -> dict:
         "license_key": _current_license_key(db, identity),
     }
 
+    # Backup health rides along with every heartbeat (Control Center alerts on staleness).
+    try:
+        from app.services.backup_service import backup_status as _backup_status
+        bs = _backup_status()
+        payload["backup_status"] = bs
+        payload["backup_healthy"] = bool(bs.get("healthy"))
+    except Exception as exc:  # never fail a heartbeat because of backup bookkeeping
+        logger.warning("backup_status for heartbeat failed: %s", exc)
+        payload["backup_status"] = {"healthy": False, "reason": "status_error"}
+        payload["backup_healthy"] = False
+
+    # CPU load snapshot (non-blocking sample) for the CC fleet monitor.
+    try:
+        import psutil
+        payload["cpu_percent"] = round(float(psutil.cpu_percent(interval=None)), 1)
+    except Exception as exc:
+        logger.warning("cpu_percent for heartbeat failed: %s", exc)
+
     def _do_heartbeat():
         headers = {
             "X-Server-ID": identity.server_id,
@@ -267,3 +285,99 @@ def run_heartbeat_if_due(db: Session) -> dict | None:
     if check_heartbeat_due(db):
         return send_heartbeat(db)
     return None
+
+
+def notify_backup_status_change(db, school_code: str, healthy: bool) -> None:
+    """CC-side fleet alert on backup-health transitions (no repeat spam).
+
+    healthy=False when previous sample was healthy/absent -> one alert.
+    healthy=True right after an unhealthy stretch -> recovery notice.
+    Called best-effort by the heartbeat receiver; never raises.
+    """
+    try:
+        from sqlalchemy.orm import Session as _Session  # noqa: F401
+        from app.models.heartbeat import SchoolHeartbeatMetrics
+        from app.models.user import User as UserModel
+        from app.models.user_role import UserRole
+        from app.services.communication_service import send_notification
+
+        prev = (
+            db.query(SchoolHeartbeatMetrics)
+            .filter(SchoolHeartbeatMetrics.school_code == school_code)
+            .order_by(SchoolHeartbeatMetrics.received_at.desc())
+            .offset(1)
+            .first()
+        )
+        if healthy:
+            if prev is None or prev.backup_healthy is not False:
+                return  # no recovery to announce
+            title = f"Fleet recovered — backup healthy again: {school_code}"
+        else:
+            if prev is not None and prev.backup_healthy is False:
+                return  # already alerting
+            title = f"Fleet alert — backup unhealthy: {school_code}"
+
+        recipients = set(
+            u.id for u in db.query(UserModel).filter(UserModel.is_active == True, UserModel.is_superuser == True).all()
+        )
+        from app.models.role import Role
+        cc_staff_ids = (
+            db.query(UserRole.user_id)
+            .join(UserModel, UserModel.id == UserRole.user_id)
+            .filter(UserModel.is_active == True)
+            .join(Role, Role.id == UserRole.role_id)
+            .filter(Role.name.in_(["ZENOVA_CORPORATE_ADMIN", "ZENOVA_SUPPORT"]))
+            .all()
+        )
+        recipients.update(r[0] for r in cc_staff_ids)
+        for uid in recipients:
+            send_notification(
+                db, uid, title,
+                f"Backup health transition reported by school server {school_code}.",
+                notification_type="fleet_alert", reference_type="backup_status",
+                reference_id=school_code, school_id=None,
+            )
+    except Exception:
+        logger.warning("backup status notification failed for %s", school_code, exc_info=True)
+
+
+def purge_old_telemetry(db, metrics_days: int = 30, heartbeat_days: int = 90) -> dict:
+    """Retention for fleet telemetry: drop old metric samples and heartbeats.
+
+    Keeps the newest heartbeat per school regardless of age (fleet last-seen).
+    """
+    from datetime import timedelta
+    from sqlalchemy import func as sa_func
+    from app.models.heartbeat import SchoolHeartbeat, SchoolHeartbeatMetrics
+
+    now = datetime.now(timezone.utc)
+    metrics_cutoff = now - timedelta(days=metrics_days)
+    heartbeat_cutoff = now - timedelta(days=heartbeat_days)
+
+    # newest heartbeat per school (by received_at) — never deleted
+    newest_hb_ids = []
+    for school_code, latest_ts in (
+        db.query(SchoolHeartbeat.school_code, sa_func.max(SchoolHeartbeat.received_at))
+        .group_by(SchoolHeartbeat.school_code)
+        .all()
+    ):
+        if latest_ts is None:
+            continue
+        latest = (
+            db.query(SchoolHeartbeat.id)
+            .filter(SchoolHeartbeat.school_code == school_code, SchoolHeartbeat.received_at == latest_ts)
+            .first()
+        )
+        if latest:
+            newest_hb_ids.append(latest[0])
+
+    m_old = db.query(SchoolHeartbeatMetrics).filter(SchoolHeartbeatMetrics.received_at < metrics_cutoff)
+    m_deleted = m_old.delete(synchronize_session=False)
+
+    hb_q = db.query(SchoolHeartbeat).filter(SchoolHeartbeat.received_at < heartbeat_cutoff)
+    if newest_hb_ids:
+        hb_q = hb_q.filter(~SchoolHeartbeat.id.in_(newest_hb_ids))
+    hb_deleted = hb_q.delete(synchronize_session=False)
+
+    db.commit()
+    return {"metrics_deleted": m_deleted, "heartbeats_deleted": hb_deleted}

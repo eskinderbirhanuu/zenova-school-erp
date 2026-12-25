@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class StudentCardResponse(BaseModel):
@@ -64,12 +64,40 @@ class NfcAssignRequest(BaseModel):
     reference_id: str
     card_tier: str = Field(default="standard", pattern="^(standard|premium)$")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_role_field_aliases(cls, values):
+        """Accept role-specific field names (student_id, staff_id, parent_id,
+        employee_id) as aliases of reference_id so the registrar/corporate
+        clients and the backend agree on one contract."""
+        if not isinstance(values, dict):
+            return values
+        if not values.get("reference_id"):
+            for alias in ("student_id", "staff_id", "staff_profile_id", "parent_id", "employee_id", "entity_id"):
+                if values.get(alias):
+                    values["reference_id"] = values[alias]
+                    break
+        return values
+
 
 class BulkAssignItem(BaseModel):
     card_type: str = Field(..., pattern="^(student|staff|parent|employee)$")
     reference_id: str
     card_uid: str = Field(..., min_length=5, max_length=100)
     card_tier: str = Field(default="standard", pattern="^(standard|premium)$")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_entity_aliases(cls, values):
+        """Accept entity_type/entity_id (legacy client shape) as aliases of
+        card_type/reference_id."""
+        if not isinstance(values, dict):
+            return values
+        if not values.get("card_type") and values.get("entity_type"):
+            values["card_type"] = values["entity_type"]
+        if not values.get("reference_id") and values.get("entity_id"):
+            values["reference_id"] = values["entity_id"]
+        return values
 
 
 class BulkAssignResult(BaseModel):

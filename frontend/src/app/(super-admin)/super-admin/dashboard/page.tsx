@@ -2,54 +2,71 @@
 
 import { KPICard } from "@/components/ui/kpi-card"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { PageHeader } from "@/components/ui/page-header"
 import { formatCurrency } from "@/lib/currency"
-import { usePlatformAdminDashboard, usePlatformHealth } from "@/hooks/queries"
+import { usePlatformAdminDashboard, useAuditLogs } from "@/hooks/queries"
 import {
-  Building2, Key, DollarSign,
-  Plus, Receipt, ReceiptText, CheckCircle2, AlertTriangle,
+  Building2, Users, Key, Activity, DollarSign,
+  Plus, Zap, Clock, CheckCircle2
 } from "lucide-react"
 import Link from "next/link"
 
 import DashboardShell from "@/components/dashboard/dashboard-shell"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
+import AreaChartCard from "@/components/dashboard/area-chart-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
-
-/**
- * Super-admin dashboard — every displayed figure comes from the real
- * /platform/admin/dashboard response (month, year, total_transactions,
- * pending/invoiced/paid fees, total_revenue, school_rankings).
- * Honesty rules (same as the registrar/finance dashboards):
- *  - no fabricated school-growth or revenue time series (no such series is
- *    returned by the API) — school growth is rendered as the real
- *    school_rankings revenue table instead;
- *  - health/alerts come from the real /platform/health endpoint (live DB,
- *    Redis, license-server, and license checks) — never invented client-side;
- *  - KPI trends/sparklines are omitted unless backed by real series.
- */
+import MetricBadgesRow from "@/components/dashboard/metric-badges-row"
+import AlertCenterCard from "@/components/dashboard/alert-center-card"
+import ActivityTableCard from "@/components/dashboard/activity-table-card"
 
 const formatNumber = (n: number) =>
   new Intl.NumberFormat("en-US").format(n)
 
 export default function SuperAdminDashboard() {
   const { data: dashboard, isLoading } = usePlatformAdminDashboard()
-  const { data: health } = usePlatformHealth()
-  const d = (dashboard ?? {}) as Record<string, any>
+  const { data: rawLogs } = useAuditLogs({ limit: 8 })
+  const d = (dashboard || {}) as Record<string, any>
+  const totals = (d.totals || {}) as Record<string, number>
 
-  const rankings = Array.isArray(d.school_rankings) ? d.school_rankings : []
-  const schoolsThisMonth = rankings.length
-  const totalTransactions = typeof d.total_transactions === "number" ? d.total_transactions : 0
+  const schoolsGrowth = ((d.schools_growth || []) as any[])
+  const revenueTrend = ((d.revenue_trend || []) as any[])
+  const revenueSpark = revenueTrend.map((r) => r.revenue)
+  const schoolsSpark = schoolsGrowth.map((r) => r.schools)
 
-  // Real fee-status breakdown from the platform dashboard payload.
-  // Zero-amount statuses are filtered so the chart's honest empty state can
-  // show when no fees exist at all.
-  const feesByStatus = [
-    { status: "Pending", amount: typeof d.pending_fees === "number" ? d.pending_fees : 0 },
-    { status: "Invoiced", amount: typeof d.invoiced_fees === "number" ? d.invoiced_fees : 0 },
-    { status: "Paid", amount: typeof d.paid_fees === "number" ? d.paid_fees : 0 },
-  ].filter((f) => f.amount > 0)
+  // Real heartbeat staleness alerts — no synthetic alerts.
+  const alerts = ((d.heartbeat_alerts || []) as any[]).map((a) => ({
+    message: a.message as string,
+    severity: (a.severity === "critical" ? "destructive" : "warning") as "destructive" | "warning",
+    time: "heartbeat",
+  }))
+
+  const feeTotal = Number(d.total_revenue ?? 0) || 0
+  const feeRows = [
+    { label: "Paid", amount: Number(d.paid_fees ?? 0), icon: CheckCircle2, tone: "text-green-600 dark:text-green-400" },
+    { label: "Invoiced", amount: Number(d.invoiced_fees ?? 0), icon: Clock, tone: "text-blue-600 dark:text-blue-400" },
+    { label: "Pending", amount: Number(d.pending_fees ?? 0), icon: Zap, tone: "text-amber-600 dark:text-amber-400" },
+  ]
+
+  // Real platform audit trail (audit-logs endpoint; superuser sees all logs).
+  const activity = (((rawLogs as any)?.logs) || (rawLogs as any) || []) as any[]
+  const activityRows = activity.map((l: any) => ({
+    id: l.id,
+    action: l.action,
+    table_name: l.resource,
+    created_at: l.created_at,
+    user_id: l.user,
+  }))
+
+  const stats = {
+    schools: totals.schools_total != null ? formatNumber(totals.schools_total) : "—",
+    schoolsActive: totals.schools_active != null ? formatNumber(totals.schools_active) : "—",
+    licenses: totals.licenses_total != null ? formatNumber(totals.licenses_total) : "—",
+    licensesActive: totals.licenses_active != null ? formatNumber(totals.licenses_active) : "—",
+    revenue: d.total_revenue != null ? formatCurrency(d.total_revenue) : "—",
+    users: totals.users_total != null ? formatNumber(totals.users_total) : "—",
+  }
 
   return (
     <DashboardShell
@@ -58,7 +75,7 @@ export default function SuperAdminDashboard() {
         <FadeInUp>
           <PageHeader
             title="Mission Control"
-            description={`Platform-wide fee and revenue overview for ${d.month ? new Date(d.year ?? new Date().getFullYear(), d.month - 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "the current month"}.`}
+            description="Platform-wide overview, system health, and key performance indicators at a glance."
             actions={
               <>
                 <Link href="/super-admin/schools/new">
@@ -74,124 +91,99 @@ export default function SuperAdminDashboard() {
       }
       widgets={[
         <StaggerContainer key="kpi">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Schools This Month" value={formatNumber(schoolsThisMonth)} icon={Building2} /></StaggerItem>
-            <StaggerItem><KPICard title="Transactions" value={formatNumber(totalTransactions)} icon={Receipt} /></StaggerItem>
-            <StaggerItem><KPICard title="Revenue MTD" value={typeof d.total_revenue === "number" ? formatCurrency(d.total_revenue) : "—"} icon={DollarSign} iconColor="text-success" /></StaggerItem>
-            <StaggerItem><KPICard title="Paid Fees" value={typeof d.paid_fees === "number" ? formatCurrency(d.paid_fees) : "—"} icon={CheckCircle2} /></StaggerItem>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <StaggerItem><KPICard title="Total Schools" value={stats.schools} icon={Building2} sparklineData={schoolsSpark.length ? schoolsSpark : undefined} /></StaggerItem>
+            <StaggerItem><KPICard title="Active Schools" value={stats.schoolsActive} icon={Activity} /></StaggerItem>
+            <StaggerItem><KPICard title="Licenses" value={stats.licenses} icon={Key} description={stats.licensesActive !== "—" ? `${stats.licensesActive} active` : undefined} /></StaggerItem>
+            <StaggerItem><KPICard title="Platform Users" value={stats.users} icon={Users} /></StaggerItem>
+            <StaggerItem><KPICard title="Revenue MTD" value={stats.revenue} icon={DollarSign} sparklineData={revenueSpark.length ? revenueSpark : undefined} /></StaggerItem>
+            <StaggerItem><KPICard title="Transactions MTD" value={d.total_transactions != null ? formatNumber(d.total_transactions) : "—"} icon={Zap} /></StaggerItem>
           </div>
         </StaggerContainer>,
-        <FadeInUp delay={0.2} key="revenue-section">
-          <div className="px-1">
-            <h2 className="text-lg font-semibold tracking-tight">Revenue Analytics</h2>
-            <p className="text-sm text-muted-foreground">Real platform fee data from the current billing month</p>
-          </div>
-        </FadeInUp>,
-        <ChartsGrid key="revenue">
+        <MetricBadgesRow key="badges" metrics={[
+          { label: "Paid Fees", value: formatCurrency(d.paid_fees ?? 0), icon: CheckCircle2 },
+          { label: "Invoiced Fees", value: formatCurrency(d.invoiced_fees ?? 0), icon: Clock },
+          { label: "Pending Fees", value: formatCurrency(d.pending_fees ?? 0), icon: Zap },
+          { label: "Fee Pipeline Total", value: formatCurrency(feeTotal), icon: DollarSign },
+        ]} />,
+        <ChartsGrid key="charts">
           <BarChartCard
-            title="School Revenue Rankings"
-            description={
-              rankings.length === 0
-                ? "No school revenue recorded yet for this month"
-                : `Revenue by school (${rankings.length} schools with transactions)`
-            }
-            data={rankings.map((r: any) => ({ school: r.school_name, revenue: r.revenue }))}
-            xKey="school"
-            dataKey="revenue"
-            name="Revenue"
+            title="School Growth"
+            description="Registered schools per month (last 12 months)"
+            data={schoolsGrowth}
+            xKey="month"
+            dataKey="schools"
+            name="Schools"
             icon={Building2}
             delay={0.2}
             height={300}
-            emptyMessage="No school revenue recorded yet"
           />
-          <BarChartCard
-            title="Platform Fees by Status"
-            description="Pending, invoiced, and paid fee amounts this month"
-            data={feesByStatus}
-            xKey="status"
-            dataKey="amount"
-            name="Fees"
-            icon={ReceiptText}
+          <AreaChartCard
+            title="Revenue Trend"
+            description="Paid platform fees per month (last 12 months)"
+            data={revenueTrend}
+            xKey="month"
+            series={[{ dataKey: "revenue", name: "Revenue", color: "hsl(var(--primary))" }]}
             delay={0.3}
             height={300}
-            emptyMessage="No fees recorded yet"
           />
         </ChartsGrid>,
-
-        ...(health ? [
-          <FadeInUp delay={0.2} key="health-section">
-            <div className="px-1">
-              <h2 className="text-lg font-semibold tracking-tight">System Health</h2>
-              <p className="text-sm text-muted-foreground">Live infrastructure checks from /platform/health, auto-refreshed every 30s</p>
-            </div>
-          </FadeInUp>,
-          <ChartsGrid key="health">
+        <div className="grid gap-6 lg:grid-cols-7" key="health">
+          <div className="lg:col-span-4">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <CheckCircle2 className="h-4 w-4 text-primary" /> Services
-                  <span className="ml-auto text-xs font-normal text-muted-foreground">{String(health.status ?? "unknown")}</span>
+                  <DollarSign className="h-4 w-4 text-primary" aria-hidden="true" /> Platform Fee Pipeline
                 </CardTitle>
+                <CardDescription>
+                  Current month ({d.month ? `${d.year}-${String(d.month).padStart(2, "0")}` : "…"}) commission status by state
+                </CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {Array.isArray(health.services)
-                    ? (health.services as Record<string, any>[]).map((s) => (
-                        <div key={s.name} className="flex items-center justify-between text-sm">
-                          <span>{s.name}</span>
-                          <span className="flex items-center gap-2">
-                            {s.detail && <span className="text-xs text-muted-foreground">{s.detail}</span>}
-                            <span
-                              className={
-                                s.status === "operational"
-                                  ? "text-success text-xs font-medium"
-                                  : s.status === "down"
-                                    ? "text-destructive text-xs font-medium"
-                                    : "text-warning text-xs font-medium"
-                              }
-                            >
-                              {s.status}
-                            </span>
-                          </span>
-                        </div>
-                      ))
-                    : <p className="text-sm text-muted-foreground">No service checks available</p>}
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <AlertTriangle className="h-4 w-4 text-warning" /> Alerts
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {Array.isArray(health.alerts) && (health.alerts as Record<string, any>[]).length > 0 ? (
-                  <div className="space-y-2">
-                    {(health.alerts as Record<string, any>[]).map((a, i) => (
-                      <div key={i} className="flex items-start gap-2 text-sm">
-                        <span
-                          className={
-                            a.severity === "critical"
-                              ? "text-destructive text-xs font-medium mt-0.5"
-                              : "text-warning text-xs font-medium mt-0.5"
-                          }
-                        >
-                          {a.severity}
+              <CardContent className="space-y-3">
+                {feeRows.map((row) => {
+                  const pct = feeTotal > 0 ? Math.round((row.amount / feeTotal) * 100) : 0
+                  const Icon = row.icon
+                  return (
+                    <div key={row.label}>
+                      <div className="mb-1 flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-2 font-medium">
+                          <Icon className={`h-4 w-4 ${row.tone}`} aria-hidden="true" /> {row.label}
                         </span>
-                        <span>{a.message}</span>
+                        <span className="tabular-nums">{formatCurrency(row.amount)} <span className="text-muted-foreground">({pct}%)</span></span>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-success" /> No active alerts
-                  </p>
-                )}
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })}
+                <p className="text-xs text-muted-foreground">
+                  Total pipeline {formatCurrency(feeTotal)} across {d.total_transactions ?? 0} transactions this month.
+                </p>
               </CardContent>
             </Card>
-          </ChartsGrid>,
-        ] : []),
+          </div>
+          <div className="lg:col-span-3">
+            <AlertCenterCard
+              title="Alert Center"
+              description="School servers silent for over 24 hours"
+              alerts={alerts}
+              emptyMessage="All schools reporting on schedule"
+            />
+          </div>
+        </div>,
+        <ActivityTableCard
+          key="activity"
+          title="Recent Activity"
+          description="Latest platform audit events"
+          columns={[
+            { key: "action", label: "Action" },
+            { key: "table_name", label: "Resource" },
+            { key: "created_at", label: "Time" },
+            { key: "user_id", label: "User" },
+          ]}
+          data={activityRows}
+        />,
       ]}
     />
   )

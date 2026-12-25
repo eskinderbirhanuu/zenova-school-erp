@@ -75,7 +75,7 @@ export default function AdminTelegram() {
     <div className="space-y-8">
       <PageHeader
         title="Telegram Bot"
-        description="Connect a Telegram Bot to send absence alerts and notifications to parents"
+        description="Send absence alerts to parents through your school's own Telegram bot"
       />
 
       <Card shadow="default">
@@ -88,7 +88,7 @@ export default function AdminTelegram() {
             <CardDescription>
               {botConnected
                 ? `Connected as @${botInfo.bot_username || botInfo.bot_name || "Unknown"}`
-                : "No bot connected"}
+                : "No bot connected yet. Parents will not receive Telegram alerts until you connect one."}
             </CardDescription>
           </div>
           {botConnected ? (
@@ -109,7 +109,7 @@ export default function AdminTelegram() {
         <Card shadow="default">
           <CardHeader>
             <CardTitle className="text-lg">Connected Bot</CardTitle>
-            <CardDescription>Your school is linked to this Telegram bot</CardDescription>
+            <CardDescription>Parents who link their Telegram account to this bot receive absence alerts</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
@@ -123,7 +123,8 @@ export default function AdminTelegram() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Parents can link their Telegram by sending <code className="bg-muted px-1 rounded">/link &lt;student_id&gt; &lt;password&gt;</code> to your bot.
+              Parents link themselves from the parent portal (Connect Telegram button). They never type a password
+              into Telegram. Nothing else is needed from you.
             </p>
             <div className="pt-4">
               <Button variant="destructive" onClick={() => setConfirmDisconnect(true)} disabled={disconnecting}>
@@ -141,10 +142,14 @@ export default function AdminTelegram() {
             </div>
             <div className="flex-1">
               <CardTitle className="text-lg">Connect a Bot</CardTitle>
-              <CardDescription>Paste the bot token from BotFather to connect</CardDescription>
+              <CardDescription>Paste the bot token from BotFather to connect your school</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground space-y-1">
+              <p className="font-medium text-foreground">Before you start</p>
+              <p>You need a bot token from Telegram (BotFather). Telegram must be able to reach this school server over the internet using HTTPS. If the server is only on the local network, Telegram cannot deliver parent messages.</p>
+            </div>
             <ol className="text-sm text-muted-foreground space-y-2 list-decimal list-inside">
               <li>Open Telegram and search for <strong>@BotFather</strong></li>
               <li>Send <code className="bg-muted px-1 rounded">/newbot</code> and follow the prompts</li>
@@ -174,18 +179,19 @@ export default function AdminTelegram() {
           </div>
           <div className="flex-1">
             <CardTitle className="text-lg">How It Works</CardTitle>
-            <CardDescription>Parents receive absence alerts automatically</CardDescription>
+            <CardDescription>What happens when a student is marked absent</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
-          <p>Once connected, parents can link their Telegram account to your school bot by sending:</p>
-          <p className="bg-muted p-2 rounded font-mono text-xs">/link &lt;StudentID&gt; &lt;ParentPassword&gt;</p>
-          <p>When attendance is marked as absent, the system will:</p>
+          <p>Once the bot is connected, each parent links their Telegram account once from the parent portal. The parent presses Connect Telegram, Telegram opens, and they press Start. The account is linked automatically.</p>
+          <p>When a student is marked absent, every linked parent gets:</p>
           <ol className="list-decimal list-inside space-y-1">
-            <li>Send an in-app notification (always)</li>
-            <li>Send a Telegram message (if parent has linked and enabled Telegram)</li>
-            <li>Send an email (if parent has enabled email notifications)</li>
+            <li>An in-app notification (always)</li>
+            <li>A Telegram message (only if the parent linked Telegram and turned it on)</li>
+            <li>An email (only if the parent turned email on)</li>
           </ol>
+          <p className="pt-2">A Telegram outage never stops attendance from being saved. Failed messages are logged for the school administrator.</p>
+          <p className="pt-2 text-xs">SMS is not available yet and is planned for a later release.</p>
         </CardContent>
       </Card>
 
