@@ -115,7 +115,7 @@ def _draw_front(
 
     # --- text colors depend on whether the top zone sits on a band ----------
     on_dark_top = front_style in ("band", "header")
-    name_color = colors.white if front_style == "header" else dark
+    name_color = dark
 
     # School logo area
     if logo:
@@ -124,22 +124,19 @@ def _draw_front(
     c.setFillColor(colors.white if on_dark_top else dark)
     c.drawString(32, CARD_H - 12, school_name[:30])
 
-    # Tier badge
+    # Tier badge (right-aligned so long tier names never clip)
     c.setFillColor(colors.white if on_dark_top else tier_color)
     c.setFont("Helvetica-Bold", 6)
-    c.drawString(CARD_W - 40, CARD_H - 12, tier_label)
+    c.drawRightString(CARD_W - 10, CARD_H - 12, tier_label)
 
     # Audience label
     c.setFont("Helvetica-Bold", 6.5)
     if on_dark_top:
         c.setFillColor(colors.white)
         c.drawString(32, CARD_H - 22, label)
-    elif front_style == "stripe":
-        c.setFillColor(accent)
-        c.drawString(10, CARD_H - 12, label)
-    elif front_style == "footer":
-        c.setFillColor(dark)
-        c.drawString(10, CARD_H - 12, label)
+    elif front_style in ("stripe", "footer"):
+        c.setFillColor(accent if front_style == "stripe" else dark)
+        c.drawString(10, CARD_H - 22, label)
     elif front_style == "tint":
         c.setFillColor(accent)
         chip_w = c.stringWidth(label, "Helvetica-Bold", 6.5) + 10
@@ -150,12 +147,19 @@ def _draw_front(
         c.setFillColor(accent)
         c.drawString(10, CARD_H - 22, label)
 
-    # Name
+    # Name (corporate header pushes it below the band)
     c.setFillColor(name_color)
     c.setFont("Helvetica-Bold", 14)
-    c.drawString(10, CARD_H - 36, full_name[:28])
+    name_y = CARD_H - 50 if front_style == "header" else CARD_H - 36
+    c.drawString(10, name_y, full_name[:28])
 
-    if front_style == "tint":
+    if front_style == "header":
+        c.setFillColor(dark)
+        c.setFont("Helvetica", 8)
+        c.drawString(10, name_y - 12, ref_id)
+        c.setFont("Helvetica", 7)
+        c.drawString(10, name_y - 22, person_id[:30])
+    elif front_style == "tint":
         # chip occupies the ref_id slot — shift the data lines down
         c.setFillColor(dark)
         c.setFont("Helvetica", 8)
