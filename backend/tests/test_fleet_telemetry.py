@@ -9,7 +9,7 @@
 import io
 import os
 import uuid as uuid_mod
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 os.environ.setdefault("SECRET_KEY", "x" * 48)
 
@@ -30,6 +30,7 @@ from app.api.v1.endpoints.license_authority import license_heartbeat
 from app.api.v1.endpoints.platform_commission import platform_fleet_health
 from app.api.v1.endpoints.license_authority import HeartbeatPayload
 from app.services import nfc_v2_service
+from app.services.heartbeat_service import notify_backup_status_change, purge_old_telemetry
 from app.schemas.nfc_v2 import CardPrintRequestCreate
 from app.main import app
 
@@ -81,22 +82,40 @@ class TestHeartbeatTelemetry:
         db.commit()
         admin = User(id="su-t1", is_superuser=True, full_name="SU", email="su@x.demo", hashed_password="x")
         db.add(admin)
-        hb = SchoolHeartbeat(
-            server_id="srv-3", school_code="FL1", version="9.9.9",
-            received_at=datetime.now(timezone.utc),
-        )
-        db.add(hb)
-        db.flush()
-        db.add(SchoolHeartbeatMetrics(
-            heartbeat_id=hb.id, school_code="FL1", cpu_percent=12.3, backup_healthy=True,
-            received_at=datetime.now(timezone.utc),
-        ))
+        now = datetime.now(timezone.utc)
+        for i, cpu in enumerate([10.0, 30.0, 20.0]):
+            hb = SchoolHeartbeat(
+                server_id=f"srv-3-{i}", school_code="FL1", version="9.9.9",
+                received_at=now - timedelta(minutes=30 - i * 10),
+            )
+            db.add(hb)
+            db.flush()
+            db.add(SchoolHeartbeatMetrics(
+                heartbeat_id=hb.id, school_code="FL1", cpu_percent=cpu, backup_healthy=True,
+                received_at=now - timedelta(minutes=30 - i * 10),
+            ))
         db.commit()
         result = platform_fleet_health(db=db, current_user=admin)
         row = result["schools"][0]
-        assert row["cpu_percent"] == 12.3
+        assert row["cpu_percent"] == 20.0  # newest sample
         assert row["backup_healthy"] is True
         assert result["summary"]["backup_unhealthy"] == 0
+        hist = row["cpu_history"]
+        assert [h["cpu_percent"] for h in hist] == [10.0, 30.0, 20.0]  # chronological
+        assert all(h["received_at"] for h in hist)
+
+    def test_fleet_no_telemetry_gives_empty_history(self, db):
+        db.add(School(id="sch-t4", name="Quiet Academy", code="QT1"))
+        db.commit()
+        admin = User(id="su-t2", is_superuser=True, full_name="SU2", email="su2@x.demo", hashed_password="x")
+        db.add(admin)
+        db.add(SchoolHeartbeat(server_id="srv-4", school_code="QT1", version="1.0",
+                               received_at=datetime.now(timezone.utc)))
+        db.commit()
+        result = platform_fleet_health(db=db, current_user=admin)
+        row = result["schools"][0]
+        assert row["cpu_percent"] is None
+        assert row["cpu_history"] == []
 
 
 class TestPrintStatusNotification:
@@ -131,3 +150,79 @@ class TestPrintStatusNotification:
         assert len(notes) >= 1
         assert any(n.user_id == requester.id for n in notes)
         assert "approved" in notes[0].title.lower() or "approved" in (notes[0].message or "").lower()
+
+
+class TestBackupAlert:
+    def _school(self, db, code):
+        db.add(School(id=f"sch-{code}", name=f"{code} Academy", code=code))
+        db.commit()
+
+    def _heartbeat_with_backup(self, db, code, healthy):
+        hb = SchoolHeartbeat(server_id=f"srv-{code}-{healthy}", school_code=code, version="1.0",
+                             received_at=datetime.now(timezone.utc))
+        db.add(hb)
+        db.flush()
+        db.add(SchoolHeartbeatMetrics(heartbeat_id=hb.id, school_code=code,
+                                      backup_healthy=healthy, received_at=datetime.now(timezone.utc)))
+        db.commit()
+        notify_backup_status_change(db, code, healthy)
+
+    def test_alert_once_then_silent_then_recovery(self, db):
+        from app.models.communication import Notification
+        self._school(db, "BA1")
+        su = User(id="su-b1", is_superuser=True, full_name="SU", email="su.b1@x.demo", hashed_password="x")
+        db.add(su)
+        cc_admin_role = Role(id=str(uuid_mod.uuid4()), name="ZENOVA_CORPORATE_ADMIN")
+        db.add(cc_admin_role)
+        db.flush()
+        cc_admin = User(id="u-cc-b1", full_name="Corp Admin", email="corp.b1@x.demo",
+                        hashed_password="x", is_active=True)
+        db.add(cc_admin)
+        db.flush()
+        db.add(UserRole(user_id="u-cc-b1", role_id=cc_admin_role.id))
+        db.commit()
+
+        self._heartbeat_with_backup(db, "BA1", False)  # first unhealthy -> alert
+        notes = db.query(Notification).filter(Notification.notification_type == "fleet_alert").all()
+        assert len(notes) == 2  # superuser + corporate admin
+        assert all("backup unhealthy" in n.title for n in notes)
+        assert {n.user_id for n in notes} == {"su-b1", "u-cc-b1"}
+
+        self._heartbeat_with_backup(db, "BA1", False)  # still unhealthy -> silent
+        assert db.query(Notification).filter(Notification.notification_type == "fleet_alert").count() == 2
+
+        self._heartbeat_with_backup(db, "BA1", True)  # recovery -> notice
+        notes = db.query(Notification).filter(Notification.notification_type == "fleet_alert").all()
+        assert len(notes) == 4
+        assert sum(1 for n in notes if "recovered" in n.title) == 2
+
+        self._heartbeat_with_backup(db, "BA1", True)  # still healthy -> silent
+        assert db.query(Notification).filter(Notification.notification_type == "fleet_alert").count() == 4
+
+
+class TestTelemetryRetention:
+    def test_purge_deletes_only_old_rows(self, db):
+        from datetime import timedelta as td
+        now = datetime.now(timezone.utc)
+        old_hb = SchoolHeartbeat(server_id="old", school_code="OLD1", version="1.0",
+                                 received_at=now - timedelta(days=120))
+        new_hb = SchoolHeartbeat(server_id="new", school_code="OLD1", version="1.0",
+                                 received_at=now - timedelta(days=1))
+        old_keep_hb = SchoolHeartbeat(server_id="oldest-keep", school_code="KEEP1", version="1.0",
+                                      received_at=now - timedelta(days=200))
+        db.add_all([old_hb, new_hb, old_keep_hb])
+        db.flush()
+        db.add_all([
+            SchoolHeartbeatMetrics(heartbeat_id=old_hb.id, school_code="OLD1", received_at=now - timedelta(days=120)),
+            SchoolHeartbeatMetrics(heartbeat_id=new_hb.id, school_code="OLD1", received_at=now - timedelta(days=1)),
+            SchoolHeartbeatMetrics(heartbeat_id=old_keep_hb.id, school_code="KEEP1", received_at=now - timedelta(days=200)),
+        ])
+        db.commit()
+
+        counts = purge_old_telemetry(db, metrics_days=30, heartbeat_days=90)
+        assert counts["metrics_deleted"] == 2  # both old samples
+        assert counts["heartbeats_deleted"] == 1  # old_hb only (old_keep_hb is newest for KEEP1)
+        remaining_hb = {hb.server_id for hb in db.query(SchoolHeartbeat).all()}
+        assert remaining_hb == {"new", "oldest-keep"}
+        remaining_m = db.query(SchoolHeartbeatMetrics).count()
+        assert remaining_m == 1  # the fresh sample

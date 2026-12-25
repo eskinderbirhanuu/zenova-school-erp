@@ -227,7 +227,7 @@ def platform_fleet_health(
 
     # Latest CPU/backup telemetry per school (from the newest heartbeat that carried it)
     latest_metrics = {}
-    hb_ids = [hb.id for hb in latest_hb.values()]
+    history_metrics = {}
     for m in (
         db.query(SchoolHeartbeatMetrics)
         .filter(SchoolHeartbeatMetrics.school_code.in_(list(latest_hb.keys())))
@@ -238,6 +238,7 @@ def platform_fleet_health(
     ):
         if m.school_code not in latest_metrics:
             latest_metrics[m.school_code] = m
+        history_metrics.setdefault(m.school_code, []).append(m)
 
     user_counts = dict(
         db.query(UserModel.school_id, func.count(UserModel.id))
@@ -291,6 +292,10 @@ def platform_fleet_health(
             "security_events_24h": sec_counts.get(s.id, 0),
             "cpu_percent": latest_metrics[s.code].cpu_percent if s.code in latest_metrics else None,
             "backup_healthy": latest_metrics[s.code].backup_healthy if s.code in latest_metrics else None,
+            "cpu_history": [
+                {"received_at": m.received_at.isoformat() if m.received_at else None, "cpu_percent": m.cpu_percent}
+                for m in list(reversed(history_metrics.get(s.code, [])))[-24:]
+            ],
         })
 
     return {

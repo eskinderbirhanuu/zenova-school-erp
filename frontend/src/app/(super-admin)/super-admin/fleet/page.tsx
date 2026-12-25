@@ -10,6 +10,28 @@ import { Server, Wifi, WifiOff, ShieldAlert, Building2, RefreshCw, Activity, Key
 import { timeAgo } from "@/lib/time-ago"
 import { useState } from "react"
 
+function CpuSparkline({ history, cpu }: { history: { cpu_percent: number | null }[]; cpu: number | null }) {
+  const samples = history.filter((h) => h.cpu_percent != null).map((h) => h.cpu_percent as number)
+  if (samples.length < 2) return null
+  const W = 72
+  const H = 20
+  const min = Math.min(...samples, 0)
+  const max = Math.max(...samples, 100)
+  const pts = samples
+    .map((v, i) => {
+      const x = (i / (samples.length - 1)) * W
+      const y = H - ((v - min) / (max - min)) * H
+      return `${x.toFixed(1)},${y.toFixed(1)}`
+    })
+    .join(" ")
+  const color = (cpu ?? samples[samples.length - 1]) >= 80 ? "text-destructive" : (cpu ?? samples[samples.length - 1]) >= 60 ? "text-amber-500" : "text-emerald-500"
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className={`inline-block ${color}`} aria-hidden="true">
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export default function SuperAdminFleet() {
   const { data, isLoading, refetch, isFetching } = usePlatformFleetHealth()
   const [search, setSearch] = useState("")
@@ -132,13 +154,20 @@ export default function SuperAdminFleet() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
-                        {s.cpu_percent != null ? (
-                          <TokenBadge variant={s.cpu_percent >= 80 ? "destructive" : s.cpu_percent >= 60 ? "warning" : "success"}>
-                            {s.cpu_percent}%
-                          </TokenBadge>
-                        ) : (
-                          <span className="text-muted-foreground" title="This school's server has not reported CPU telemetry yet">—</span>
-                        )}
+                        <div className="flex items-center justify-end gap-2">
+                          {s.cpu_percent != null ? (
+                            <TokenBadge variant={s.cpu_percent >= 80 ? "destructive" : s.cpu_percent >= 60 ? "warning" : "success"}>
+                              {s.cpu_percent}%
+                            </TokenBadge>
+                          ) : (
+                            <span className="text-muted-foreground" title="This school's server has not reported CPU telemetry yet">—</span>
+                          )}
+                          {s.cpu_history?.length > 1 ? (
+                            <span title="Recent CPU samples (oldest → newest)">
+                              <CpuSparkline history={s.cpu_history} cpu={s.cpu_percent} />
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         {s.backup_healthy == null ? (

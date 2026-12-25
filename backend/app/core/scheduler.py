@@ -153,6 +153,24 @@ def _archive_device_changes():
         logger.exception("Device change archive: failed to acquire DB session")
 
 
+def _purge_telemetry():
+    logger.info("Telemetry retention started")
+    try:
+        from app.database import SessionLocal
+        from app.services.heartbeat_service import purge_old_telemetry
+        db = SessionLocal()
+        try:
+            counts = purge_old_telemetry(db)
+            logger.info("Telemetry retention complete: %s", counts)
+        except Exception:
+            logger.exception("Telemetry retention failed")
+            db.rollback()
+        finally:
+            db.close()
+    except Exception:
+        logger.exception("Telemetry retention: failed to acquire DB session")
+
+
 def _monthly_invoice_generation():
     logger.info("Monthly platform invoice generation started")
     try:
@@ -206,6 +224,13 @@ def start_scheduler():
         id="daily_fee_calculation",
         replace_existing=True,
         name="Calculate platform fees (11:30 PM)",
+    )
+    scheduler.add_job(
+        _purge_telemetry,
+        CronTrigger(hour=3, minute=40),
+        id="purge_heartbeat_telemetry",
+        replace_existing=True,
+        name="Purge heartbeat telemetry (3:40 AM)",
     )
     scheduler.add_job(
         _backfill_tpm_data,

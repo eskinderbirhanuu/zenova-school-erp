@@ -219,6 +219,14 @@ def license_heartbeat(
         db.rollback()
         logger.exception("Failed to persist heartbeat from %s", payload.server_id)
 
+    # CC-side fleet alert on backup-health transitions (best-effort, never raises)
+    if payload.backup_healthy is not None:
+        try:
+            from app.services.heartbeat_service import notify_backup_status_change
+            notify_backup_status_change(db, hb.school_code, bool(payload.backup_healthy))
+        except Exception:
+            logger.debug("backup status alert skipped for %s", hb.school_code)
+
     control = ControlDirective() if status == "rejected" else _build_control(db, payload)
 
     logger.info(
