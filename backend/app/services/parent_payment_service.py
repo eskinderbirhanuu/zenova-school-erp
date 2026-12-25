@@ -189,6 +189,13 @@ def create_payment_session(
     school_id: str
 ) -> PaymentSession:
     """Create a new payment session for online payment."""
+    # SECURITY (F-02): reject zero/negative amounts before touching the DB.
+    try:
+        amt = Decimal(str(amount))
+    except Exception:
+        raise PaymentError("Invalid payment amount")
+    if not amt.is_finite() or amt <= 0:
+        raise PaymentError("Payment amount must be greater than zero")
     # Validate parent-student relationship
     link = db.query(ParentStudentLink).filter(
         ParentStudentLink.parent_id == parent_id,

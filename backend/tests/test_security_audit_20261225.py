@@ -80,3 +80,77 @@ class TestPendingRecoveryCannotSetPassword:
         with pytest.raises(ValueError):
             prs.apply_recovery_password(db, request_id, "Another!2026x", "Another!2026x")
         assert _victim_password_is(db, NEW_PASSWORD)
+
+
+# ─── F-02 / F-03: money-movement integrity ─────────────────────────────
+
+from unittest.mock import MagicMock
+from decimal import Decimal
+
+
+class TestParentPaymentAmountBounds:
+    """F-02 (high): parent create-session accepted zero/negative amounts and
+    no-invoice amounts were unbounded. A negative session would later be
+    recorded as a Payment, reducing the balance instead of collecting cash."""
+
+    @pytest.mark.parametrize("bad", [Decimal("0"), Decimal("-1"), Decimal("-500.00")])
+    def test_non_positive_amount_rejected_before_any_db_access(self, bad):
+        from app.services.parent_payment_service import create_payment_session, PaymentError
+        db = MagicMock()
+        with pytest.raises(PaymentError):
+            create_payment_session(
+                db=db, parent_id="p1", student_id="s1", invoice_id=None,
+                amount=bad, payment_method="chapa", school_id="sch-a",
+            )
+        db.query.assert_not_called()
+        db.add.assert_not_called()
+
+
+class TestExcelPaymentImportPlanning:
+    """F-03 (critical): /payments/import-excel wrote Payment rows directly:
+    no amount check, no idempotency (re-upload doubles money), no invoice
+    balance, no period lock, no journal entry. The plan step must reject
+    any bad row before a single row is written."""
+
+    def _rows(self, **over):
+        base = {
+            "invoice_id": "inv-1", "student_id": "stu-1", "amount": "100.00",
+            "payment_method": "bank", "reference": "BANK-0001", "payment_date": "2026-12-20",
+        }
+        base.update(over)
+        return [base]
+
+    def test_valid_rows_become_payment_creates_with_idempotency_keys(self):
+        from app.services.finance_service import plan_excel_payment_rows
+        planned = plan_excel_payment_rows(self._rows(), school_id="sch-a")
+        assert len(planned) == 1
+        p = planned[0]
+        assert p.amount == Decimal("100.00")
+        assert p.idempotency_key and p.idempotency_key.startswith("xlsx:sch-a:")
+        assert p.reference == "BANK-0001"
+
+    @pytest.mark.parametrize("amount", ["0", "-25", "abc", ""])
+    def test_bad_amount_rejects_whole_file(self, amount):
+        from app.services.finance_service import plan_excel_payment_rows
+        from app.core.exceptions import BadRequestException
+        with pytest.raises(BadRequestException):
+            plan_excel_payment_rows(self._rows(amount=amount), school_id="sch-a")
+
+    def test_missing_reference_rejected_because_it_is_the_idempotency_anchor(self):
+        from app.services.finance_service import plan_excel_payment_rows
+        from app.core.exceptions import BadRequestException
+        with pytest.raises(BadRequestException):
+            plan_excel_payment_rows(self._rows(reference=""), school_id="sch-a")
+
+    def test_bad_date_rejected(self):
+        from app.services.finance_service import plan_excel_payment_rows
+        from app.core.exceptions import BadRequestException
+        with pytest.raises(BadRequestException):
+            plan_excel_payment_rows(self._rows(payment_date="not-a-date"), school_id="sch-a")
+
+    def test_one_bad_row_in_many_rejects_all(self):
+        from app.services.finance_service import plan_excel_payment_rows
+        from app.core.exceptions import BadRequestException
+        rows = self._rows() + self._rows(reference="BANK-0002", amount="-1")
+        with pytest.raises(BadRequestException):
+            plan_excel_payment_rows(rows, school_id="sch-a")

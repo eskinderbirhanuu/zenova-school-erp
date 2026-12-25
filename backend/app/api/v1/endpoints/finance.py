@@ -434,24 +434,20 @@ def import_payments_excel(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    # SECURITY (F-03): validate the whole sheet first, then route each row through
+    # record_payment so period lock, idempotency, invoice balance, school scoping
+    # and the journal entry all apply. Re-uploading the same file is a no-op.
     data = parse_excel(file)
+    planned = finance_service.plan_excel_payment_rows(data, current_user.school_id)
     created = []
-    for row in data:
-        payment = Payment(
-            invoice_id=row.get("invoice_id"),
-            student_id=row.get("student_id"),
-            amount=row.get("amount"),
-            payment_method=row.get("payment_method", "cash"),
-            reference=row.get("reference"),
-            payment_date=row.get("payment_date"),
-            school_id=current_user.school_id,
-            received_by=current_user.id,
-        )
-        db.add(payment)
-        created.append(payment)
-    db.commit()
-    for p in created:
-        db.refresh(p)
+    for pc in planned:
+        if pc.student_id:
+            from app.models.student import Student
+            if not db.query(Student.id).filter(
+                Student.id == pc.student_id, Student.school_id == current_user.school_id,
+            ).first():
+                raise HTTPException(status_code=400, detail=f"Student {pc.student_id} not found in this school")
+        created.append(finance_service.record_payment(db, current_user.school_id, pc, current_user.id))
     return {"message": f"{len(created)} payments imported", "count": len(created)}
 
 

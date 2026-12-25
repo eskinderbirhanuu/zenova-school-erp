@@ -882,3 +882,42 @@ def trial_balance(db: Session, school_id: str):
     total_debit = sum(r["total_debit"] for r in rows)
     total_credit = sum(r["total_credit"] for r in rows)
     return {"rows": rows, "total_debit": total_debit, "total_credit": total_credit}
+
+
+# ─── Excel payment import (F-03) ─────────────────────────────────────
+
+def plan_excel_payment_rows(rows: list[dict], school_id: str):
+    """Validate every row of an uploaded payment sheet BEFORE anything is written.
+
+    Returns a list of PaymentCreate objects, each carrying a deterministic
+    idempotency key derived from the bank/reference, so re-uploading the same
+    file cannot record money twice. Any invalid row rejects the whole file.
+    """
+    from datetime import date as _date
+    from app.schemas.finance import PaymentCreate
+    planned = []
+    for idx, row in enumerate(rows, start=2):  # row 1 is the header
+        ref = (row.get("reference") or "").strip()
+        if not ref:
+            raise BadRequestException(f"Row {idx}: reference is required")
+        try:
+            amount = Decimal(str(row.get("amount") or "").strip())
+        except Exception:
+            raise BadRequestException(f"Row {idx}: amount is not a number")
+        if not amount.is_finite() or amount <= 0:
+            raise BadRequestException(f"Row {idx}: amount must be greater than zero")
+        try:
+            pdate = _date.fromisoformat(str(row.get("payment_date") or "").strip()[:10])
+        except ValueError:
+            raise BadRequestException(f"Row {idx}: payment_date must be YYYY-MM-DD")
+        planned.append(PaymentCreate(
+            invoice_id=(row.get("invoice_id") or None),
+            student_id=(row.get("student_id") or None),
+            amount=amount,
+            payment_method=(row.get("payment_method") or "cash")[:50],
+            reference=ref,
+            payment_date=pdate,
+            idempotency_key=f"xlsx:{school_id}:{ref}",
+        ))
+    return planned
+
