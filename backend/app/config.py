@@ -95,6 +95,13 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.environment == "production"
 
+    @property
+    def docs_enabled(self) -> bool:
+        """API docs are served only when ENVIRONMENT is set explicitly to a development value."""
+        return "environment" in self.model_fields_set and self.environment.lower() in {
+            "development", "dev", "test", "local",
+        }
+
     def validate(self) -> None:
         if self.is_production:
             if self.secret_key in KNOWN_WEAK_KEYS:
@@ -134,7 +141,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 
-os.environ.setdefault("ENVIRONMENT", "development")
+# SECURITY (A-15): the old os.environ.setdefault("ENVIRONMENT", "development") here made
+# "unset" look like "development", which turned the API docs on. The default is still
+# "development" for the Settings object, but docs_enabled below requires an explicit value.
 _settings_instance = None
 
 

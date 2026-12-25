@@ -1,5 +1,6 @@
 x-common-env: &common-env
-  ENVIRONMENT: "${ENVIRONMENT:-development}"
+  # SECURITY (A-15): unset means production (strict). Set ENVIRONMENT=development in .env for local work.
+  ENVIRONMENT: "${ENVIRONMENT:-production}"
 
 services:
   db:
