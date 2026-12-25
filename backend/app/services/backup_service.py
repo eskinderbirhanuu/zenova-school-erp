@@ -122,7 +122,70 @@ def _upload_to_cloud(filepath: str) -> bool:
         return False
 
 
+STATUS_FILE = "last_status.json"
+
+
+def _status_path() -> str:
+    return os.path.join(BACKUP_DIR, STATUS_FILE)
+
+
+def _load_status() -> dict:
+    try:
+        with open(_status_path(), "r") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _record_status(ok: bool, error: Optional[str] = None, filename: Optional[str] = None) -> None:
+    """Persist the outcome of the last backup attempt so failures are visible
+    immediately (admin UI, /health, fleet heartbeat) instead of only after 24 h."""
+    state = _load_status()
+    now = datetime.now(timezone.utc).isoformat()
+    if ok:
+        state["last_success_at"] = now
+        state["last_failure"] = None
+    else:
+        state["last_failure"] = {"at": now, "error": (error or "unknown")[:500], "filename": filename}
+    try:
+        with open(_status_path(), "w") as f:
+            json.dump(state, f, indent=2)
+    except OSError:
+        import logging
+        logging.getLogger(__name__).error("Could not persist backup status file", exc_info=True)
+
+
+def _pg_dump_url(db_url: str) -> str:
+    """Return a pg_dump connection URL with the password removed (it is passed via PGPASSWORD).
+    The port is kept only when present: the old code produced 'host:None' when it was absent."""
+    from urllib.parse import urlparse
+    parsed = urlparse(db_url)
+    host = parsed.hostname or ""
+    netloc = f"{parsed.username}@{host}" if parsed.username else host
+    if parsed.port:
+        netloc += f":{parsed.port}"
+    out = f"{parsed.scheme}://{netloc}{parsed.path}"
+    if parsed.query:
+        out += f"?{parsed.query}"
+    return out
+
+
 def create_backup(encrypt: Optional[bool] = None) -> dict:
+    """Create a backup. Any failure is recorded (see backup_status) and re-raised.
+
+    Never silently downgrades: if encryption was requested and cannot be completed,
+    the plaintext file is removed and the attempt fails.
+    """
+    try:
+        entry = _create_backup_impl(encrypt)
+    except Exception as exc:
+        _record_status(False, error=str(exc), filename=None)
+        raise
+    _record_status(True, filename=entry.get("filename"))
+    return entry
+
+
+def _create_backup_impl(encrypt: Optional[bool] = None) -> dict:
     now = datetime.now(timezone.utc)
     # microseconds: a pre-restore snapshot taken in the same second must NEVER
     # overwrite the backup file that is about to be restored
@@ -138,8 +201,7 @@ def create_backup(encrypt: Optional[bool] = None) -> dict:
             from urllib.parse import urlparse
             parsed = urlparse(db_url)
             pgpassword = parsed.password
-            clean_url = f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}?{parsed.query}" if parsed.query else f"{parsed.scheme}://{parsed.username}@{parsed.hostname}:{parsed.port}{parsed.path}"
-            cmd = cmd_parts + [clean_url]
+            cmd = cmd_parts + [_pg_dump_url(db_url)]
         else:
             cmd = cmd_parts + [db_url]
         env = os.environ.copy()
@@ -157,33 +219,47 @@ def create_backup(encrypt: Optional[bool] = None) -> dict:
         size = os.path.getsize(filepath_safe)
         filepath = filepath_safe
 
-    # Encrypt if requested
+    # Encrypt if requested. SECURITY: never leave a plaintext backup behind when
+    # encryption was requested but could not be completed.
     encrypt = encrypt if encrypt is not None else settings.backup_encrypt_enabled
-    if encrypt and settings.backup_encryption_key:
+    if encrypt:
         original_path = filepath
+        if not settings.backup_encryption_key:
+            if os.path.exists(original_path):
+                os.remove(original_path)
+            raise RuntimeError("Backup encryption requested but BACKUP_ENCRYPTION_KEY is not set; unencrypted backup removed")
         filepath = _encrypt_file(filepath, settings.backup_encryption_key)
-        if filepath != original_path:
-            size = os.path.getsize(filepath)
+        if filepath == original_path:
+            if os.path.exists(original_path):
+                os.remove(original_path)
+            raise RuntimeError("Backup encryption requested but could not be completed (age/gpg unavailable or failed); unencrypted backup removed")
+        size = os.path.getsize(filepath)
 
     entry = {
         "filename": os.path.basename(filepath),
         "created_at": now.isoformat(),
         "size_bytes": size,
         "size_display": _format_size(size),
-        "encrypted": encrypt and settings.backup_encryption_key and filepath.endswith((".age", ".gpg")),
+        "encrypted": bool(encrypt and settings.backup_encryption_key and filepath.endswith((".age", ".gpg"))),
         "format": "json" if filepath.endswith(".json") else "pg_dump",
         "checksum_sha256": _file_checksum(filepath),
+        # None = no cloud target configured; True/False = result of the upload attempt
+        "cloud_uploaded": None,
     }
+
+    # Upload to cloud after a successful local backup. The result is recorded: a
+    # failed upload used to be swallowed, so the admin could never see it.
+    if settings.backup_cloud_url:
+        entry["cloud_uploaded"] = bool(_upload_to_cloud(filepath))
+        if not entry["cloud_uploaded"]:
+            import logging
+            logging.getLogger(__name__).error("Cloud upload of backup %s FAILED", entry["filename"])
 
     manifest = _load_manifest()
     manifest.append(entry)
     _save_manifest(manifest)
 
     entry.pop("size_bytes", None)
-
-    # Upload to cloud after successful backup
-    if settings.backup_cloud_url:
-        _upload_to_cloud(filepath)
 
     _apply_rotation()
 
@@ -444,17 +520,31 @@ def backup_status() -> dict:
     the admin page shows a red warning for that.
     """
     manifest = _load_manifest()
+    state = _load_status()
+    last_failure = state.get("last_failure")
     if not manifest:
-        return {"healthy": False, "reason": "no_backups", "backup_count": 0, "latest": None}
+        reason = "last_backup_failed" if last_failure else "no_backups"
+        return {"healthy": False, "reason": reason, "backup_count": 0, "latest": None,
+                "last_failure": last_failure}
     latest = max(manifest, key=lambda e: e["created_at"])
     latest_dt = datetime.fromisoformat(latest["created_at"])
     age_hours = (datetime.now(timezone.utc) - latest_dt).total_seconds() / 3600
+    failed_after_latest = bool(last_failure) and last_failure.get("at", "") > latest["created_at"]
+    if failed_after_latest:
+        reason = "last_backup_failed"
+    elif latest.get("cloud_uploaded") is False:
+        reason = "cloud_upload_failed"
+    elif age_hours > 24:
+        reason = "stale_over_24h"
+    else:
+        reason = None
     return {
-        "healthy": age_hours <= 24,
-        "reason": None if age_hours <= 24 else "stale_over_24h",
+        "healthy": reason is None,
+        "reason": reason,
         "backup_count": len(manifest),
         "latest": latest,
         "age_hours": round(age_hours, 1),
+        "last_failure": last_failure,
     }
 
 

@@ -154,3 +154,68 @@ class TestExcelPaymentImportPlanning:
         rows = self._rows() + self._rows(reference="BANK-0002", amount="-1")
         with pytest.raises(BadRequestException):
             plan_excel_payment_rows(rows, school_id="sch-a")
+
+
+# ─── F-04 / F-05: backup reliability (fail loudly, never silently downgrade) ───
+
+import json as _json
+from app.services import backup_service as bs
+
+
+@pytest.fixture
+def backup_env(tmp_path, monkeypatch):
+    """Isolated backup dir + a real SQLite DB to dump. No pg_dump, no network."""
+    bdir = tmp_path / "backups"
+    bdir.mkdir()
+    monkeypatch.setattr(bs, "BACKUP_DIR", str(bdir))
+    monkeypatch.setattr(bs, "MANIFEST_PATH", str(bdir / "manifest.json"))
+    dbfile = tmp_path / "src.db"
+    from sqlalchemy import create_engine
+    eng = create_engine(f"sqlite:///{dbfile}")
+    Base.metadata.create_all(eng)
+    eng.dispose()
+    from app.config import settings as cfg
+    monkeypatch.setattr(cfg, "database_url", f"sqlite:///{dbfile}")
+    monkeypatch.setattr(bs.shutil, "which", lambda name: None)  # no pg_dump/age/gpg/rclone
+    monkeypatch.setattr(cfg, "backup_cloud_url", "")
+    monkeypatch.setattr(cfg, "backup_encrypt_enabled", False)
+    monkeypatch.setattr(cfg, "backup_encryption_key", "")
+    return bdir
+
+
+class TestBackupFailsLoudly:
+    def test_success_is_healthy_and_clears_failure(self, backup_env):
+        entry = bs.create_backup()
+        assert entry["filename"].endswith(".json")
+        st = bs.backup_status()
+        assert st["healthy"] is True
+        assert st.get("last_failure") is None
+
+    def test_encryption_requested_but_unavailable_never_leaves_plaintext(self, backup_env, monkeypatch):
+        from app.config import settings as cfg
+        monkeypatch.setattr(cfg, "backup_encrypt_enabled", True)
+        monkeypatch.setattr(cfg, "backup_encryption_key", "age1recipientxyz")
+        with pytest.raises(RuntimeError, match="encryption"):
+            bs.create_backup()
+        leftovers = [p for p in backup_env.iterdir() if p.name != "manifest.json" and p.name != bs.STATUS_FILE]
+        assert leftovers == [], "plaintext backup must not remain on disk"
+        st = bs.backup_status()
+        assert st["healthy"] is False
+        assert st["reason"] == "last_backup_failed"
+        assert "encryption" in (st["last_failure"] or {}).get("error", "")
+
+    def test_cloud_upload_failure_is_visible_not_silent(self, backup_env, monkeypatch):
+        from app.config import settings as cfg
+        monkeypatch.setattr(cfg, "backup_cloud_url", "https://backup.example.invalid/zenova/")
+        monkeypatch.setattr(bs, "_upload_to_cloud", lambda path: False)
+        entry = bs.create_backup()
+        assert entry["cloud_uploaded"] is False
+        st = bs.backup_status()
+        assert st["healthy"] is False
+        assert st["reason"] == "cloud_upload_failed"
+
+    def test_pg_url_without_port_does_not_become_none(self):
+        assert bs._pg_dump_url("postgresql://dbuser:s3cret@db.local/zenova") == "postgresql://dbuser@db.local/zenova"
+        assert bs._pg_dump_url("postgresql://dbuser:s3cret@db.local:6543/zenova") == "postgresql://dbuser@db.local:6543/zenova"
+        assert "None" not in bs._pg_dump_url("postgresql://u:p@h/d")
+        assert "s3cret" not in bs._pg_dump_url("postgresql://dbuser:s3cret@db.local/zenova")
