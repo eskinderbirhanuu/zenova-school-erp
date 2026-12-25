@@ -611,10 +611,16 @@ def upload_student_document(
     if file.content_type and file.content_type not in ALLOWED_MIMETYPES:
         raise HTTPException(status_code=400, detail=f"File type '{file.content_type}' not allowed")
 
-    content = file.file.read()
+    # SECURITY (U-1): read at most one byte past the cap. An unbounded read() loaded the
+    # whole upload into memory before the size check ran.
     MAX_FILE_SIZE = 10 * 1024 * 1024
+    content = file.file.read(MAX_FILE_SIZE + 1)
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="File too large (max 10MB)")
+    # SECURITY (U-2): the content must match the claimed type, not just the name.
+    from app.utils.file_signature import matches_signature
+    if not matches_signature(ext, content[:16]):
+        raise HTTPException(status_code=400, detail="File content does not match its type")
 
     safe_name = f"{uuid.uuid4()}.{ext}"
     upload_dir = f"uploads/students/{student_id}"
