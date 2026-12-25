@@ -131,6 +131,18 @@ export function useMyStudents() {
   return useApiQuery<Student[]>(["teachers", "me", "students"], () => teacherService.getMyStudents())
 }
 
+export function useStudentGuardians(studentId?: string) {
+  return useApiQuery(
+    ["students", "guardians", studentId],
+    () => teacherService.studentGuardians(studentId!),
+    { enabled: !!studentId },
+  )
+}
+
+export function useParentTeachers() {
+  return useApiQuery(["parent", "teachers"], () => parentService.teachers())
+}
+
 // ─── Staff ──────────────────────────────────────────────
 
 export function useStaff(params?: Record<string, unknown>) {

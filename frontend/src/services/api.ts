@@ -146,6 +146,7 @@ export const parentService = {
   link: (id: string, data: { student_id: string; relationship: string }): ApiResponse<void> => api.post(`/parents/${id}/link`, data),
   unlink: (id: string, data: { student_id: string }): ApiResponse<void> => api.delete(`/parents/${id}/unlink`, { params: data }),
   dashboard: (): ApiResponse<Record<string, unknown>> => api.get("/parent-portal/dashboard"),
+  teachers: (): ApiResponse<{ teachers: { teacher_id: string; full_name: string; email: string | null; subjects: string[]; classes: string[] }[] }> => api.get("/parent-portal/teachers"),
 }
 
 export const teacherService = {
@@ -160,6 +161,7 @@ export const teacherService = {
   getMyProfile: (): ApiResponse<Teacher> => api.get("/teachers/me/profile"),
   updateMe: (data: Partial<Teacher>): ApiResponse<Teacher> => api.patch("/teachers/me", data),
   getMyStudents: (): ApiResponse<Student[]> => api.get("/teachers/me/students"),
+  studentGuardians: (studentId: string): ApiResponse<{ student: { id: string; full_name: string }; guardians: { id: string; full_name: string; relationship: string | null; email: string | null }[] }> => api.get(`/students/${studentId}/guardians`),
 }
 
 export const staffService = {

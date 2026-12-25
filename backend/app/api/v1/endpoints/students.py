@@ -158,6 +158,52 @@ def get_student(
     return StudentResponse.model_validate(student)
 
 
+@router.get("/students/{student_id}/guardians")
+def list_student_guardians(
+    student_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = require_permission(Permission.STUDENT_VIEW),
+):
+    """Guardian directory for one student — teacher/director messaging picker.
+
+    Returns names, relationship, and the guardian portal email (if linked).
+    """
+    from app.models.parent import Parent
+    from app.models.parent_student_link import ParentStudentLink
+
+    student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=current_user.can_include_deleted())
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
+
+    links = db.query(ParentStudentLink).filter(
+        ParentStudentLink.student_id == student_id,
+        ParentStudentLink.deleted_at.is_(None),
+    ).all()
+    parent_ids = [l.parent_id for l in links]
+    if not parent_ids:
+        return {"student": {"id": student.id, "full_name": f"{student.first_name} {student.middle_name or ''} {student.last_name}".strip()}, "guardians": []}
+
+    parents = db.query(Parent).filter(Parent.id.in_(parent_ids), Parent.deleted_at.is_(None)).all()
+    rel_map = {l.parent_id: l.relationship for l in links}
+    user_ids = [p.user_id for p in parents if p.user_id]
+    users = {}
+    if user_ids:
+        users = {u.id: u for u in db.query(User).filter(User.id.in_(user_ids)).all()}
+
+    return {
+        "student": {"id": student.id, "full_name": f"{student.first_name} {student.middle_name or ''} {student.last_name}".strip()},
+        "guardians": [
+            {
+                "id": p.id,
+                "full_name": p.full_name,
+                "relationship": rel_map.get(p.id),
+                "email": users[p.user_id].email if p.user_id and p.user_id in users else None,
+            }
+            for p in parents
+        ],
+    }
+
+
 @router.patch("/students/{student_id}", response_model=StudentResponse)
 def update_student(
     student_id: str,

@@ -134,6 +134,84 @@ def parent_portal_dashboard(
     }
 
 
+@router.get("/parent-portal/teachers")
+def parent_portal_teachers(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Directory of the parent's children's teachers for messaging.
+
+    Read-only names/subjects/emails — no phone or address data.
+    """
+    from app.models.teacher_profile import TeacherProfile
+    from app.models.teacher_grade_assignment import TeacherGradeAssignment
+    from app.models.teacher_subject import TeacherSubject
+
+    parent = get_parent_for_user(db, current_user.id, current_user.school_id)
+    if not parent:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User is not linked to a parent profile")
+
+    student_ids = [
+        l.student_id for l in db.query(ParentStudentLink).filter(
+            ParentStudentLink.parent_id == parent.id,
+            ParentStudentLink.deleted_at.is_(None),
+        ).all()
+    ]
+    if not student_ids:
+        return {"teachers": []}
+
+    students = db.query(Student).filter(Student.id.in_(student_ids)).all()
+    class_ids = list({s.class_id for s in students if s.class_id})
+    if not class_ids:
+        return {"teachers": []}
+
+    classes = {c.id: c.name for c in db.query(ClassGrade).filter(ClassGrade.id.in_(class_ids)).all()}
+
+    assignments = db.query(TeacherGradeAssignment).filter(
+        TeacherGradeAssignment.grade_id.in_(class_ids),
+        TeacherGradeAssignment.deleted_at.is_(None),
+    ).all()
+    teacher_ids = list({a.teacher_id for a in assignments})
+    if not teacher_ids:
+        return {"teachers": []}
+
+    profiles = db.query(TeacherProfile).filter(
+        TeacherProfile.id.in_(teacher_ids),
+        TeacherProfile.deleted_at.is_(None),
+    ).all()
+    user_ids = [p.user_id for p in profiles if p.user_id]
+    users = {}
+    if user_ids:
+        from app.models.user import User as UserModel
+        users = {u.id: u for u in db.query(UserModel).filter(UserModel.id.in_(user_ids)).all()}
+
+    subject_rows = db.query(TeacherSubject, Subject).join(
+        Subject, Subject.id == TeacherSubject.subject_id
+    ).filter(
+        TeacherSubject.teacher_profile_id.in_(teacher_ids),
+        TeacherSubject.deleted_at.is_(None),
+    ).all()
+    subjects_by_teacher: dict[str, set[str]] = {}
+    classes_by_teacher: dict[str, set[str]] = {}
+    for ts, subj in subject_rows:
+        subjects_by_teacher.setdefault(ts.teacher_profile_id, set()).add(subj.name)
+    for a in assignments:
+        if a.grade_id in classes:
+            classes_by_teacher.setdefault(a.teacher_id, set()).add(classes[a.grade_id])
+
+    teachers = []
+    for p in profiles:
+        u = users.get(p.user_id)
+        teachers.append({
+            "teacher_id": p.teacher_id,
+            "full_name": u.full_name if u else p.teacher_id,
+            "email": u.email if u else None,
+            "subjects": sorted(subjects_by_teacher.get(p.id, set())),
+            "classes": sorted(classes_by_teacher.get(p.id, set())),
+        })
+    return {"teachers": teachers}
+
+
 def get_linked_student_ids(db: Session, current_user: User) -> list[str]:
     from app.services.parent_service import get_parent_for_user
 
