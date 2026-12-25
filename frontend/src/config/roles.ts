@@ -15,9 +15,9 @@ export const ROLE_DASHBOARD: Record<string, string> = {
   AUDITOR: "/audit/dashboard",
   PARENT: "/parent/dashboard",
   STUDENT: "/student/dashboard",
-  ZENOVA_CORPORATE_ADMIN: "/corporate/dashboard",
-  ZENOVA_CARD_OFFICER: "/corporate/card-printing",
-  ZENOVA_SUPPORT: "/corporate/dashboard",
+  ZENOVA_CORPORATE_ADMIN: "/super-admin/fleet",
+  ZENOVA_CARD_OFFICER: "/super-admin/card-print",
+  ZENOVA_SUPPORT: "/super-admin/support",
 }
 
 /** URL prefixes each role is allowed to access. Mirrors ROUTE_GROUP_ACCESS below (server-side guard). */
@@ -35,9 +35,9 @@ export const ROLE_PREFIXES: Record<string, string[]> = {
   AUDITOR: ["/audit", "/finance"],
   PARENT: ["/parent"],
   STUDENT: ["/student"],
-  ZENOVA_CORPORATE_ADMIN: ["/corporate"],
-  ZENOVA_CARD_OFFICER: ["/corporate"],
-  ZENOVA_SUPPORT: ["/corporate"],
+  ZENOVA_CORPORATE_ADMIN: ["/super-admin/fleet", "/super-admin/revenue"],
+  ZENOVA_CARD_OFFICER: ["/super-admin/card-print"],
+  ZENOVA_SUPPORT: ["/super-admin/support"],
 }
 
 /** Priority order for dashboard selection when user has multiple roles */
@@ -100,7 +100,7 @@ export const ROUTE_GROUP_ACCESS: Record<string, {
   registrar: { allowedRoles: ["SUPER_ADMIN", "ADMIN", "DIRECTOR", "REGISTRAR"], role: "REGISTRAR" },
   student: { allowedRoles: ["STUDENT"], role: "STUDENT" },
   teacher: { allowedRoles: ["SUPER_ADMIN", "ADMIN", "DIRECTOR", "TEACHER"], role: "TEACHER" },
-  "super-admin": { allowedRoles: ["SUPER_ADMIN"], role: "SUPER_ADMIN", bypassPaths: ["/super-admin/login"] },
+  "super-admin": { allowedRoles: ["SUPER_ADMIN", "ZENOVA_CORPORATE_ADMIN", "ZENOVA_CARD_OFFICER", "ZENOVA_SUPPORT"], role: "SUPER_ADMIN", bypassPaths: ["/super-admin/login"] },
 }
 
 export const PUBLIC_ROUTES = [

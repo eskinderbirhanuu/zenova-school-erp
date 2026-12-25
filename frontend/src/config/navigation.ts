@@ -1,4 +1,4 @@
-import {LayoutDashboard, Users, Building2, GitBranch, Key, Shield, FileText, ClipboardList, Settings, UserCog, GraduationCap, UserCheck, DollarSign, Package, UserCircle, BookOpen, Coffee, Upload, ArrowUp, ArrowRightLeft, QrCode, CreditCard, Calendar, ClipboardCheck, FileSpreadsheet, Award, MessageSquare, User, Receipt, Wallet, Notebook, Scale, TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor, Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio, Building, type LucideIcon, Radar} from "lucide-react"
+import {LayoutDashboard, Users, Building2, GitBranch, Key, Shield, FileText, ClipboardList, Settings, UserCog, GraduationCap, UserCheck, DollarSign, Package, UserCircle, BookOpen, Coffee, Upload, ArrowUp, ArrowRightLeft, QrCode, CreditCard, Calendar, ClipboardCheck, FileSpreadsheet, Award, MessageSquare, User, Receipt, Wallet, Notebook, Scale, TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor, Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio, Building, type LucideIcon, Radar, LifeBuoy} from "lucide-react"
 
 import { ROLE_DASHBOARD, ROLE_PREFIXES } from "@/config/roles"
 export { ROLE_DASHBOARD, ROLE_PREFIXES }
@@ -313,6 +313,26 @@ export const ROLE_ACCENT: Record<string, RoleAccent> = {
   DEFAULT: { hue: 220, label: "Blue" },
 }
 
+// ─── ZENOVA CC staff lanes (narrow tooling, not the tenant corporate lane) ───
+export const ZENOVA_CARD_OFFICER_NAV: NavSection[] = [
+  { section: "Card Print", items: [
+    { href: "/super-admin/card-print", label: "Card Print Desk", icon: Printer },
+  ]},
+]
+
+export const ZENOVA_SUPPORT_NAV: NavSection[] = [
+  { section: "Support", items: [
+    { href: "/super-admin/support", label: "Support Center", icon: LifeBuoy },
+  ]},
+]
+
+export const ZENOVA_CORPORATE_ADMIN_NAV: NavSection[] = [
+  { section: "Control Center", items: [
+    { href: "/super-admin/fleet", label: "Fleet Health", icon: Radar },
+    { href: "/super-admin/revenue", label: "Financial Control", icon: DollarSign },
+  ]},
+]
+
 export const ROLE_NAV_MAP: Record<string, NavSection[]> = {
   SUPER_ADMIN: SUPER_ADMIN_NAV,
   ADMIN: ADMIN_NAV,
@@ -327,7 +347,7 @@ export const ROLE_NAV_MAP: Record<string, NavSection[]> = {
   AUDITOR: AUDITOR_NAV,
   PARENT: PARENT_NAV,
   STUDENT: STUDENT_NAV,
-  ZENOVA_CORPORATE_ADMIN: CORPORATE_NAV,
-  ZENOVA_CARD_OFFICER: CORPORATE_NAV,
-  ZENOVA_SUPPORT: CORPORATE_NAV,
+  ZENOVA_CORPORATE_ADMIN: ZENOVA_CORPORATE_ADMIN_NAV,
+  ZENOVA_CARD_OFFICER: ZENOVA_CARD_OFFICER_NAV,
+  ZENOVA_SUPPORT: ZENOVA_SUPPORT_NAV,
 }

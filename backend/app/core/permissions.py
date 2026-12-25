@@ -41,6 +41,10 @@ class Permission:
     CARD_PRINT_ASSIGN = "card.assign"
     CARD_PRINT_REPRINT = "card.reprint"
 
+    # Support desk (CC support lane)
+    SUPPORT_TICKET_VIEW = "support.ticket.view"
+    SUPPORT_TICKET_MANAGE = "support.ticket.manage"
+
     # ZENOVA Corporate Finance
     CORPORATE_FINANCE_VIEW = "corporate.finance.view"
     CORPORATE_SETTINGS_MANAGE = "corporate.settings.manage"
@@ -108,6 +112,7 @@ ROLE_PERMISSIONS = {
     "ZENOVA_SUPPORT": [
         Permission.AUDIT_VIEW, Permission.STUDENT_VIEW,
         Permission.CORPORATE_EMPLOYEE_VIEW, Permission.CORPORATE_DEPARTMENT_VIEW,
+        Permission.SUPPORT_TICKET_VIEW, Permission.SUPPORT_TICKET_MANAGE,
     ],
 }
 
