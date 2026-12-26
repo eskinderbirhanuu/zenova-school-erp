@@ -32,11 +32,16 @@ export const metadata: Metadata = {
   },
 }
 
+// Glass (frosted) is behind NEXT_PUBLIC_ZENOVA_GLASS=1 (see src/lib/themes.ts). The flag is inlined here
+// so a stored Glass choice never paints before the ThemeProvider corrects it.
+const glassEnabled = process.env.NEXT_PUBLIC_ZENOVA_GLASS === "1"
+
 const themeInitScript = `
 (function(){
   try {
     var t = localStorage.getItem("zenova-theme") || "auto";
     if (["auto","light","dark","high-contrast","frosted","paper","graphite","carbon","slate"].indexOf(t) === -1) t = "auto";
+    if (t === "frosted" && !${JSON.stringify(glassEnabled)}) t = "auto";
     var dark = t === "dark" || t === "graphite" || t === "carbon" ||
       (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.setAttribute("data-theme", t);
