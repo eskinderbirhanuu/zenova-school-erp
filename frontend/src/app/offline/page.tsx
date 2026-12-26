@@ -5,11 +5,12 @@ import Link from "next/link"
 import { WifiOff } from "lucide-react"
 
 import { ErrorPage, errorPageActionClass } from "@/components/ui/error-page"
+import { useLang } from "@/lib/i18n"
 
 /*
  * Shown by the service worker when a page is requested with no connection (sw.js precaches /offline).
  * It shows no data of its own: nothing here can be wrong about what is saved on the device.
- * Copy is kept in both languages; the app has no language switch yet, so English renders.
+ * Copy in both languages; the language comes from the stored choice.
  */
 const text = {
   en: {
@@ -28,9 +29,8 @@ const text = {
   },
 } as const
 
-const lang = "en" as const
-
 export default function OfflinePage() {
+  const [lang] = useLang()
   const t = text[lang]
   // Unknown until the browser has been asked, so the first paint assumes offline and corrects itself.
   const [online, setOnline] = useState<boolean | null>(null)

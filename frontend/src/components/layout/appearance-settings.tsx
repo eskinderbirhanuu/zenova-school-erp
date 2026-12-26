@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { availableThemes, type ThemeId } from "@/lib/themes"
 import { useTheme } from "@/services/theme-context"
+import { LanguageSwitch } from "@/components/layout/language-switch"
 import { cn } from "@/lib/utils"
 import { Check, Sparkles, Monitor, Moon, Sun, Contrast, Layers, FileText, CircleDot, Hexagon, CloudFog } from "lucide-react"
 
@@ -70,6 +71,9 @@ export function AppearanceSettings() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <LanguageSwitch />
+      </div>
       <div className="flex items-center gap-2">
         {(["all", "light", "dark"] as const).map((f) => (
           <button

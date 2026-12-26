@@ -1,12 +1,12 @@
+"use client"
+
 import Link from "next/link"
 import { Home } from "lucide-react"
 
 import { ErrorPage, errorPageActionClass } from "@/components/ui/error-page"
+import { useLang } from "@/lib/i18n"
 
-/*
- * Copy is kept in both languages so the app-wide language switch can pick it up later.
- * The app has no language switch yet, so English renders.
- */
+/* Copy in both languages. The language comes from the stored choice (see lib/i18n.ts). */
 const text = {
   en: {
     code: "404",
@@ -22,9 +22,8 @@ const text = {
   },
 } as const
 
-const lang = "en" as const
-
 export default function NotFound() {
+  const [lang] = useLang()
   const t = text[lang]
   return (
     <ErrorPage code={t.code} title={t.title} body={t.body} lang={lang}>

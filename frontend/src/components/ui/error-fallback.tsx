@@ -2,16 +2,14 @@
 
 import { AlertCircle, RefreshCw } from "lucide-react"
 import { ErrorPage, errorPageActionClass } from "@/components/ui/error-page"
+import { useLang, pick } from "@/lib/i18n"
 
 interface ErrorFallbackProps {
   error: Error & { digest?: string }
   reset: () => void
 }
 
-/**
- * Copy for the segment error state. Both languages live here; the renderer uses English until
- * the EN/አማ switch lands (see docs/UI_PORT_REPORT_AM.md, section 9).
- */
+/** Copy for the segment error state, in both languages. */
 export const ERROR_FALLBACK_COPY = {
   en: {
     title: "Something went wrong",
@@ -28,10 +26,12 @@ export const ERROR_FALLBACK_COPY = {
 } as const
 
 export function ErrorFallback({ error, reset }: ErrorFallbackProps) {
-  const t = ERROR_FALLBACK_COPY.en
+  const [lang] = useLang()
+  const t = pick(ERROR_FALLBACK_COPY, lang)
   return (
     <ErrorPage
       as="div"
+      lang={lang}
       className="min-h-[60vh]"
       icon={<AlertCircle aria-hidden="true" />}
       title={t.title}
