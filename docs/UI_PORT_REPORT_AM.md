@@ -148,3 +148,13 @@
 **ማረጋገጫ:** vitest 74/74 ✔ · tsc ✔ · eslint ✔ · `next build` ✔ · ቪዥዋል ቼክ አልተደረገም።
 
 **ቀጣይ:** `/offline` ፍቀድ/ተወው (ውሳኔ)፣ መግቢያ እና shell (ማጽደቅ)፣ ቀሪ ገጾች በቋንቋ።
+
+## 14. `/offline` — ባለቤቱ ፈቅደዋል (ተተግብሯል)
+
+- **ውሳኔ:** «ፍቀድ» — በ`ask_user` ቁልፍ ተመርጧል።
+- **ለውጥ:** `frontend/src/config/roles.ts` → `PUBLIC_ROUTES` ውስጥ `/offline` ተጨምሯል። ሌላ የመግቢያ ሎጂክ አልተነካም።
+- **ውጤት:** ኢንተርኔት ጠፍቶ መግቢያ ያልገባ ተጠቃሚ `/offline` ገጽ ያያል። የ`proxy.ts` የመግቢያ ፍተሻ አልተቀየረም።
+- **ፈተና:** `src/test/offline-route.test.ts` — `/offline` ክፍት ነው፤ `/login` ክፍት ነው፤ `/parent` እና `/student/...` አሁንም የተጠበቁ ናቸው፤ `/offlinex` ክፍት አይደለም።
+- **ማረጋገጫ:** vitest 76/76 ✔ · tsc ✔ · eslint ✔ · `next build` ✔ · በእውነተኛ አሳሽ (ኢንተርኔት ጠፍቶ) አልተፈተነም።
+
+**ቀጣይ:** መግቢያ እና shell (ማጽደቅ ያስፈልገዋል)፣ ከዚያ ገጽ በገጽ።

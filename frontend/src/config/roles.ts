@@ -117,6 +117,7 @@ export const PUBLIC_ROUTES = [
   "/installer/main",
   "/installer/branch",
   "/unauthorized",
+  "/offline",
   "/super-admin/login",
   "/about",
   "/documentation",
