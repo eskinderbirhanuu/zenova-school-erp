@@ -7,6 +7,10 @@ import { Toaster } from "@/components/layout/toaster"
 import { PWARegister } from "@/components/pwa/register-sw"
 import { PWAInstallPrompt } from "@/components/pwa/install-prompt"
 import "./globals.css"
+// Amharic (Ethiopic) font bundled locally from @fontsource (OFL). No CDN.
+import "@fontsource/noto-sans-ethiopic/400.css"
+import "@fontsource/noto-sans-ethiopic/500.css"
+import "@fontsource/noto-sans-ethiopic/700.css"
 
 export const viewport: Viewport = {
   themeColor: "#2563EB",
