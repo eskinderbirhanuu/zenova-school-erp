@@ -109,3 +109,21 @@ not a blocker).
 - Migrate the WebGL/Three.js background to a lite default behind a flag (ARCH_UPDATES §6) —
   separate, performance-focused pass.
 - Command palette exists (`⌘K` in the shell); appearance entry can be added later.
+
+## Approved design tokens (S1–S13 port, stage 1)
+
+- **Web:** `frontend/src/styles/zenova-tokens.css` holds the approved token set (brand, ink, surface,
+  canvas, line, status, type, space, radius, elevation, motion, chrome heights). It is imported from
+  `globals.css`, and the colour subset is mapped into Tailwind as utilities (`bg-surface`,
+  `text-ink-700`, `border-line`, `bg-danger-bg`, …).
+- **Mobile:** `mobile-app/src/theme/tokens.ts` has the same names and values. The test
+  `frontend/src/test/design-tokens.test.ts` fails if the two drift apart.
+- **Where the design files disagreed,** the latest set (S7–S13) wins. Those values pass WCAG AA on the
+  text pairs checked. The existing HSL tokens are unchanged.
+- **Dark:** applies under `.dark`, `[data-theme="dark"]`, `graphite` and `carbon`.
+- **Glass = the `frosted` theme.** Its tokens change only the canvas and the translucent surface. It is
+  behind the build flag `NEXT_PUBLIC_ZENOVA_GLASS=1` (default off). With the flag off, Glass is hidden
+  from the picker, a stored Glass choice falls back to Auto, and the no-flash script does the same.
+- **Shared components added** (presentation only): `Drawer`, `Stepper`, `Timeline`, `QRBlock`,
+  `DigitalCard`, exported from `components/ui`. Their tests are in `src/test/shared-components.test.tsx`.
+- Report and status: `docs/UI_PORT_REPORT_AM.md`.
