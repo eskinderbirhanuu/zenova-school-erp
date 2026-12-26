@@ -8,3 +8,8 @@ export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent }
 export { EmptyState } from "./empty-state"
 export { DataTable } from "./data-table"
 export { Skeleton } from "./skeleton"
+export { Drawer, type DrawerProps, type DrawerSide } from "./drawer"
+export { Stepper, type StepperProps, type StepperStep } from "./stepper"
+export { Timeline, type TimelineProps, type TimelineItem, type TimelineTone } from "./timeline"
+export { QRBlock, type QRBlockProps } from "./qr-block"
+export { DigitalCard, type DigitalCardProps } from "./digital-card"
