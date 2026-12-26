@@ -151,6 +151,14 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
     router.push(role === "SUPER_ADMIN" ? "/super-admin/login" : "/login")
   }
 
+  // Marks the Control Center shell on <body> so print styles can hide its chrome
+  // (sidebar, header). Screen colours follow the user's theme; only the chrome stays dark.
+  useEffect(() => {
+    if (!isOrg) return
+    document.body.classList.add("org-console")
+    return () => document.body.classList.remove("org-console")
+  }, [isOrg])
+
   useEffect(() => {
     if (mobileOpen) {
       previousFocusRef.current = document.activeElement as HTMLElement
@@ -217,7 +225,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
           "hidden lg:flex lg:flex-col lg:border-r lg:h-screen lg:sticky lg:top-0 transition-all duration-300",
           collapsed ? "lg:w-[68px]" : "lg:w-64",
           isOrg
-            ? "org-sidebar bg-[hsl(222_47%_7%)] border-r border-border"
+            ? "org-sidebar bg-background border-r border-border"
             : "glass"
         )}
         style={{ borderLeftColor: `hsl(${accent.hue}, 70%, 55%)` } as React.CSSProperties}
@@ -286,7 +294,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             aria-label="Navigation menu"
             className={cn(
               "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r",
-              isOrg ? "org-sidebar bg-[hsl(222_47%_7%)] border-r border-border" : "glass"
+              isOrg ? "org-sidebar bg-background border-r border-border" : "glass"
             )}
           >
             <div className="flex h-14 items-center justify-between border-b border-border px-6">

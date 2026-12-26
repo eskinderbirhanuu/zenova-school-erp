@@ -190,7 +190,7 @@ export default function AdminTelegram() {
             <li>A Telegram message (only if the parent linked Telegram and turned it on)</li>
             <li>An email (only if the parent turned email on)</li>
           </ol>
-          <p className="pt-2">A Telegram outage never stops attendance from being saved. Failed messages are logged for the school administrator.</p>
+          <p className="pt-2">A Telegram outage never stops attendance from being saved. Failed messages are written to the server log; they are not shown here.</p>
           <p className="pt-2 text-xs">SMS is not available yet and is planned for a later release.</p>
         </CardContent>
       </Card>
