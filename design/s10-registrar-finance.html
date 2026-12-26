@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENOVA — Registrar and finance desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS (same family as S1–S6) ===== */
+:root {
+  --brand-50:#ecf6f3; --brand-100:#cfe9e2; --brand-500:#11705e; --brand-600:#0d5b4c; --brand-700:#094539;
+  --ink-900:#14201d; --ink-700:#3b4a46; --ink-500:#66736f; --ink-300:#b9c4c1;
+  --surface:#ffffff; --canvas:#f7f6f2; --line:#e4e6e1; --hover:#f0f2ee;
+  --success:#1f7a4d; --success-bg:#e6f4ec;
+  --warning:#8f5b00; --warning-bg:#fdf3dc;
+  --danger:#b3261e;  --danger-bg:#fbe9e7;
+  --info:#1d5fa8;    --info-bg:#e7f0fb;
+  --focus:#2f7fd1;
+  --money:#17663f;
+  --font-latin:"Inter", system-ui, sans-serif;
+  --font-ge:"Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px; --fs-32:32px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow-float:0 12px 32px rgba(20,32,29,.12);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --topbar-h:56px; --tabbar-h:64px;
+}
+[data-theme="dark"] {
+  --brand-50:#0f2a25; --brand-100:#143a33; --brand-500:#4fc3a8; --brand-600:#6fd6bc; --brand-700:#9ae6d4;
+  --ink-900:#eef3f1; --ink-700:#c5d0cc; --ink-500:#9aa8a4; --ink-300:#3a4744;
+  --surface:#18201e; --canvas:#101614; --line:#2a3532; --hover:#1d2725;
+  --success:#7fd8a6; --success-bg:#16301f; --warning:#f2c46b; --warning-bg:#33280f;
+  --danger:#ff9b92; --danger-bg:#3a1c1a; --info:#8ec1ff; --info-bg:#172a40; --focus:#8ec1ff;
+  --money:#7fd8a6;
+  --shadow-float:0 12px 32px rgba(0,0,0,.5);
+}
+[data-theme="glass"] { --surface:rgba(255,255,255,.66); --canvas:linear-gradient(160deg,#e9f3ef,#f7f6f2 60%); --line:rgba(20,32,29,.10); }
+
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font-family:var(--font-latin); color:var(--ink-900); background:var(--canvas); font-size:var(--fs-14); line-height:1.5; }
+body[lang="am"] { font-family:var(--font-ge); line-height:1.65; }
+button, input, select, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+a { color:inherit; text-decoration:none; }
+.hidden { display:none !important; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.tab-num { font-variant-numeric:tabular-nums; }
+.muted { color:var(--ink-500); font-size:var(--fs-13); }
+
+/* Review controls (design review only) */
+.review { position:fixed; right:12px; top:12px; z-index:90; display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100vw - 24px);
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:6px; box-shadow:var(--shadow-float); font-size:12px; }
+.review .grp { display:flex; gap:2px; flex-wrap:wrap; }
+.review button { border:0; background:transparent; padding:6px 8px; border-radius:999px; min-height:32px; color:var(--ink-700); }
+.review button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .review button[aria-pressed="true"] { color:#06201a; }
+.stage { min-height:100%; display:flex; justify-content:center; background:#e6e8e3; }
+[data-theme="dark"] .stage { background:#0b100e; }
+.frame { width:100%; height:100vh; background:var(--canvas); overflow:auto; border-inline:1px solid var(--line); margin:0 auto; display:flex; flex-direction:column; position:relative; transition:max-width 220ms var(--ease); }
+body.width-360 .frame { max-width:360px; }
+body.width-768 .frame { max-width:768px; }
+body.width-1280 .frame { max-width:1280px; }
+.frame > * { flex:none; }
+
+/* Top bar */
+.topbar { height:var(--topbar-h); display:flex; align-items:center; gap:10px; padding:0 var(--sp-4); background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+.school { font-weight:600; font-size:var(--fs-14); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.school small { display:block; font-weight:400; color:var(--ink-500); font-size:var(--fs-12); }
+.iconbtn { width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; color:var(--ink-700); position:relative; flex:none; }
+.iconbtn:hover { background:var(--hover); }
+.dot { position:absolute; top:9px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--danger); border:2px solid var(--surface); }
+.avatar { width:34px; height:34px; border-radius:50%; background:var(--brand-100); color:var(--brand-700); display:grid; place-items:center; font-weight:600; font-size:13px; flex:none; }
+.grow { flex:1; min-width:0; }
+
+/* Offline / banners */
+.banner { display:flex; gap:var(--sp-3); align-items:flex-start; padding:12px var(--sp-4); font-size:var(--fs-13); border-bottom:1px solid var(--line); }
+.banner.offline { background:var(--warning-bg); color:var(--warning); }
+.banner.error { background:var(--danger-bg); color:var(--danger); }
+.banner button { margin-inline-start:auto; border:1px solid currentColor; background:transparent; border-radius:999px; padding:4px 12px; min-height:32px; white-space:nowrap; color:inherit; }
+
+/* Content */
+.main { padding:var(--sp-4); display:grid; gap:var(--sp-4); }
+body.width-768 .main, body.width-1280 .main { grid-template-columns:repeat(2,minmax(0,1fr)); padding:var(--sp-5); }
+body.width-768 .main > .full, body.width-1280 .main > .full { grid-column:1 / -1; }
+body.width-1280 .main { max-width:1120px; margin:0 auto; width:100%; }
+
+/* Child switcher */
+.kids { display:flex; gap:var(--sp-2); overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none; }
+.kids::-webkit-scrollbar { display:none; }
+.kid { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 14px 6px 6px; border:1px solid var(--line); background:var(--surface); border-radius:999px; flex:none; text-align:start; }
+.kid .avatar { width:40px; height:40px; font-size:14px; }
+.kid strong { display:block; font-weight:600; font-size:var(--fs-14); }
+.kid small { display:block; color:var(--ink-500); font-size:var(--fs-12); }
+.kid[aria-pressed="true"] { border-color:var(--brand-500); box-shadow:inset 0 0 0 1px var(--brand-500); background:var(--brand-50); }
+.kid[aria-pressed="true"] .avatar { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .kid[aria-pressed="true"] .avatar { color:#06201a; }
+.kid-add { color:var(--ink-500); border-style:dashed; font-size:var(--fs-13); }
+
+/* Mini digital card */
+.mini { position:relative; border-radius:var(--r-lg); padding:var(--sp-4); color:#fff; overflow:hidden; min-height:148px; aspect-ratio:85.6/53.98; max-width:100%;
+  background:linear-gradient(135deg,#0d5b4c 0%,#11705e 55%,#1d8a74 100%); box-shadow:0 1px 0 rgba(255,255,255,.2) inset; }
+.mini::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 1px,transparent 1px 9px); pointer-events:none; }
+.mini .top { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--sp-2); position:relative; }
+.mini .sch { font-size:11px; letter-spacing:.02em; opacity:.85; max-width:70%; }
+.mini .chip { width:28px; height:21px; border-radius:5px; background:linear-gradient(135deg,#f2d98b,#c9a54b); border:1px solid rgba(0,0,0,.15); }
+.mini .who { position:absolute; left:var(--sp-4); bottom:var(--sp-4); right:var(--sp-4); display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-2); }
+.mini .nm { font-weight:600; font-size:16px; line-height:1.2; }
+.mini .no { font-variant-numeric:tabular-nums; font-size:12px; opacity:.9; letter-spacing:.06em; margin-top:4px; }
+.mini .qr { width:46px; height:46px; background:#fff; border-radius:6px; padding:4px; flex:none; }
+.mini .qr svg { width:100%; height:100%; display:block; }
+body[lang="am"] .mini .sch { letter-spacing:0; }
+
+/* Cards */
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
+.card-h { display:flex; align-items:center; gap:var(--sp-2); }
+.card-h h2 { font-size:var(--fs-16); font-weight:600; margin:0; }
+.card-h .link { margin-inline-start:auto; font-size:var(--fs-13); color:var(--brand-600); background:none; border:0; padding:8px 0; min-height:44px; }
+[data-theme="dark"] .card-h .link { color:var(--brand-600); }
+.big { font-size:var(--fs-24); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; line-height:1.2; }
+.label { font-size:var(--fs-12); color:var(--ink-500); text-transform:none; }
+
+/* Badges */
+.badge { display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-12); font-weight:500; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+.badge .icon { width:14px; height:14px; stroke-width:2; }
+.b-ok { background:var(--success-bg); color:var(--success); }
+.b-warn { background:var(--warning-bg); color:var(--warning); }
+.b-bad { background:var(--danger-bg); color:var(--danger); }
+.b-info { background:var(--info-bg); color:var(--info); }
+.b-mute { background:var(--hover); color:var(--ink-700); }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--surface); font-weight:500; white-space:nowrap; transition:background var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.btn:hover { background:var(--hover); }
+.btn:active { transform:scale(.98); }
+.btn:disabled { opacity:.6; cursor:default; transform:none; }
+.btn-primary { background:var(--brand-600); border-color:var(--brand-600); color:#fff; }
+.btn-primary:hover { background:var(--brand-700); }
+[data-theme="dark"] .btn-primary { color:#06201a; }
+[data-theme="dark"] .btn-primary:hover { background:var(--brand-700); }
+.btn-block { width:100%; }
+.btn-sm { min-height:36px; padding:6px 12px; font-size:var(--fs-13); }
+
+/* Progress */
+.bar { height:8px; border-radius:999px; background:var(--hover); overflow:hidden; border:1px solid var(--line); }
+.bar > span { display:block; height:100%; background:var(--brand-500); border-radius:999px; transition:width 400ms var(--ease); }
+.stops { display:flex; justify-content:space-between; font-size:var(--fs-12); color:var(--ink-500); }
+
+/* Lists */
+.rows { display:flex; flex-direction:column; }
+.row { display:flex; align-items:center; gap:var(--sp-3); padding:12px 0; border-top:1px solid var(--line); min-height:44px; }
+.row:first-child { border-top:0; padding-top:0; }
+.row .time { width:52px; font-size:var(--fs-13); color:var(--ink-500); font-variant-numeric:tabular-nums; flex:none; }
+.row .t { font-weight:500; min-width:0; }
+.row .s { font-size:var(--fs-13); color:var(--ink-500); }
+.row .end { margin-inline-start:auto; text-align:end; font-variant-numeric:tabular-nums; flex:none; }
+.score { font-weight:600; font-variant-numeric:tabular-nums; }
+.timeline { position:relative; padding-inline-start:18px; display:flex; flex-direction:column; gap:var(--sp-3); }
+.timeline::before { content:""; position:absolute; left:5px; top:6px; bottom:6px; width:2px; background:var(--line); }
+.timeline .ev { position:relative; font-size:var(--fs-13); }
+.timeline .ev::before { content:""; position:absolute; left:-18px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--surface); border:2px solid var(--brand-500); }
+.timeline .ev.now::before { background:var(--brand-500); }
+
+/* Skeleton and empty states */
+.skel { background:linear-gradient(90deg,var(--hover) 25%,var(--line) 50%,var(--hover) 75%); background-size:200% 100%; border-radius:var(--r-sm); animation:shim 1.2s linear infinite; }
+@keyframes shim { from { background-position:200% 0 } to { background-position:-200% 0 } }
+.sk-line { height:14px; margin:8px 0; }
+.sk-big { height:34px; width:60%; }
+.empty { text-align:center; padding:var(--sp-5) var(--sp-3); color:var(--ink-500); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); }
+.empty svg { width:56px; height:56px; stroke:var(--ink-300); fill:none; stroke-width:1.5; }
+.empty strong { color:var(--ink-900); font-weight:600; }
+
+/* Privacy note */
+.note { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:flex-start; }
+.note .icon { width:14px; height:14px; margin-top:2px; }
+
+/* Bottom tab bar (phone) / top tab bar (desktop) */
+.tabbar { order:99; position:sticky; bottom:0; z-index:15; height:var(--tabbar-h); display:grid; grid-template-columns:repeat(5,1fr); background:var(--surface); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+.tab { border:0; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; color:var(--ink-500); min-height:44px; position:relative; }
+.tab .icon { width:22px; height:22px; }
+.tab[aria-current="page"] { color:var(--brand-600); font-weight:600; }
+[data-theme="dark"] .tab[aria-current="page"] { color:var(--brand-600); }
+.tab[aria-current="page"]::before { content:""; position:absolute; top:0; width:28px; height:3px; border-radius:0 0 3px 3px; background:var(--brand-500); }
+.tab .badge-n { position:absolute; top:6px; left:calc(50% + 6px); min-width:16px; height:16px; border-radius:999px; background:var(--danger); color:#fff; font-size:10px; display:grid; place-items:center; padding:0 4px; }
+body.width-1280 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-5); border-top:0; border-bottom:1px solid var(--line); }
+body.width-1280 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-1280 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-1280 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-768 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-4); border-top:0; border-bottom:1px solid var(--line); }
+body.width-768 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-768 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-768 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-360 .tabbar { order:99; }
+
+/* Sheets / dialogs */
+.scrim { position:fixed; inset:0; background:rgba(12,20,18,.42); z-index:60; display:flex; align-items:flex-end; justify-content:center; }
+.sheet { width:100%; max-width:360px; max-height:92%; overflow:auto; background:var(--surface); border-radius:var(--r-lg) var(--r-lg) 0 0; padding:var(--sp-4) var(--sp-4) var(--sp-5); box-shadow:var(--shadow-float); display:flex; flex-direction:column; gap:var(--sp-4); animation:up 200ms var(--ease); }
+@keyframes up { from { transform:translateY(24px); opacity:0 } to { transform:none; opacity:1 } }
+.sheet-h { display:flex; align-items:center; gap:var(--sp-2); }
+.sheet-h h3 { margin:0; font-size:var(--fs-16); font-weight:600; }
+.sheet-h .close { margin-inline-start:auto; width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; }
+.sheet-h .close:hover { background:var(--hover); }
+.grab { width:40px; height:4px; border-radius:999px; background:var(--line); margin:-4px auto 0; }
+body.width-768 .scrim, body.width-1280 .scrim { align-items:center; }
+body.width-768 .sheet, body.width-1280 .sheet { border-radius:var(--r-lg); max-width:440px; }
+body.width-768 .grab, body.width-1280 .grab { display:none; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field label, .field .lbl { font-size:var(--fs-13); font-weight:500; color:var(--ink-700); }
+.input, .select { min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); width:100%; }
+.input:focus, .select:focus { border-color:var(--focus); outline:2px solid transparent; box-shadow:0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+.input[aria-invalid="true"] { border-color:var(--danger); }
+.err { color:var(--danger); font-size:var(--fs-12); display:flex; gap:6px; align-items:center; }
+.err .icon { width:14px; height:14px; }
+.chips { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.chips label { position:relative; }
+.chips input { position:absolute; opacity:0; pointer-events:none; }
+.chips span { display:inline-flex; align-items:center; min-height:40px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); cursor:pointer; }
+.chips input:checked + span { border-color:var(--brand-500); background:var(--brand-50); color:var(--brand-700); font-weight:500; }
+[data-theme="dark"] .chips input:checked + span { color:var(--brand-600); }
+.chips input:focus-visible + span { outline:2px solid var(--focus); outline-offset:2px; }
+.methods { display:flex; flex-direction:column; gap:var(--sp-2); }
+.methods label { display:flex; align-items:center; gap:var(--sp-3); min-height:52px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); cursor:pointer; }
+.methods input { accent-color:var(--brand-600); width:18px; height:18px; margin:0; }
+.methods label:has(input:checked) { border-color:var(--brand-500); background:var(--brand-50); }
+.methods .s { font-size:var(--fs-12); color:var(--ink-500); }
+.amount { font-size:var(--fs-32); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+
+/* Pay success */
+.ok-wrap { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); text-align:center; padding:var(--sp-2) 0; }
+.ok-ring { width:72px; height:72px; border-radius:50%; background:var(--success-bg); display:grid; place-items:center; }
+.ok-ring svg { width:40px; height:40px; fill:none; stroke:var(--success); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; }
+.ok-ring.play svg { animation:draw 480ms var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset:0 } }
+.receipt { width:100%; border:1px dashed var(--line); border-radius:var(--r-sm); padding:var(--sp-3); font-size:var(--fs-13); display:grid; grid-template-columns:auto 1fr; gap:6px 12px; text-align:start; }
+.receipt dt { color:var(--ink-500); }
+.receipt dd { margin:0; text-align:end; font-variant-numeric:tabular-nums; }
+.pulse { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--brand-500); margin-inline-end:6px; animation:pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity:.25 } }
+
+/* QR */
+.qr-big { width:216px; height:216px; margin:0 auto; background:#fff; border-radius:var(--r-md); padding:14px; border:1px solid var(--line); }
+.qr-big svg { width:100%; height:100%; display:block; }
+.people { display:flex; flex-direction:column; gap:var(--sp-2); }
+.people div { display:flex; align-items:center; gap:10px; font-size:var(--fs-13); }
+.people .avatar { width:32px; height:32px; font-size:12px; }
+
+.toasts { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h) + 16px); z-index:80; display:flex; flex-direction:column; gap:8px; align-items:center; width:min(92vw,400px); pointer-events:none; }
+body.width-768 .toasts, body.width-1280 .toasts { bottom:24px; }
+.toast { background:var(--ink-900); color:var(--surface); padding:12px 16px; border-radius:var(--r-sm); box-shadow:var(--shadow-float); font-size:var(--fs-13); animation:up 200ms var(--ease); max-width:100%; }
+[data-theme="dark"] .toast { background:#eef3f1; color:#101614; }
+
+
+/* ===== S10 specific ===== */
+.desk-sw { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:3px; background:var(--surface); flex:none; }
+.desk-sw button { border:0; background:transparent; min-height:36px; padding:6px 14px; border-radius:999px; color:var(--ink-700); font-weight:500; white-space:nowrap; }
+.desk-sw button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .desk-sw button[aria-pressed="true"] { color:#06201a; }
+.subtabs { position:sticky; top:var(--topbar-h); z-index:14; display:flex; gap:4px; overflow-x:auto; background:var(--surface); border-bottom:1px solid var(--line); padding:0 var(--sp-4); scrollbar-width:none; }
+.subtabs::-webkit-scrollbar { display:none; }
+.subtabs button { flex:none; min-height:48px; padding:0 12px; border:0; background:none; color:var(--ink-500); border-bottom:2px solid transparent; font-weight:500; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+.subtabs button[aria-selected="true"] { color:var(--brand-600); border-bottom-color:var(--brand-500); }
+.subtabs .n { font-size:11px; font-variant-numeric:tabular-nums; background:var(--hover); color:var(--ink-700); border-radius:999px; padding:1px 7px; }
+.subtabs button[aria-selected="true"] .n { background:var(--brand-100); color:var(--brand-700); }
+
+.panel { display:none; flex-direction:column; gap:var(--sp-4); padding:var(--sp-4); }
+.panel.on { display:flex; }
+body.width-768 .panel, body.width-1280 .panel { padding:var(--sp-5); }
+body.width-1280 .panel { max-width:1200px; margin:0 auto; width:100%; }
+.pgrid { display:grid; gap:var(--sp-4); grid-template-columns:minmax(0,1fr); }
+body.width-768 .pgrid, body.width-1280 .pgrid { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+body.width-768 .pgrid.even, body.width-1280 .pgrid.even { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-2); }
+body.width-768 .kpis, body.width-1280 .kpis { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.kpi { border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); padding:12px 14px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.kpi .l { font-size:var(--fs-12); color:var(--ink-500); }
+.kpi .v { font-size:var(--fs-20); font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2; }
+.kpi .d { font-size:var(--fs-12); color:var(--ink-700); }
+.kpi.warn .v { color:var(--warning); }
+.kpi.bad .v { color:var(--danger); }
+.kpi.ok .v { color:var(--success); }
+
+.toolbar { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; }
+.toolbar .grow-s { flex:1 1 220px; min-width:0; }
+.seg { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.seg label { position:relative; display:inline-flex; }
+.seg input { position:absolute; opacity:0; pointer-events:none; }
+.seg span { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:4px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); cursor:pointer; white-space:nowrap; }
+.seg input:checked + span { border-color:var(--brand-500); background:var(--brand-50); color:var(--brand-700); font-weight:500; }
+[data-theme="dark"] .seg input:checked + span { color:var(--brand-600); }
+.seg input:focus-visible + span { outline:2px solid var(--focus); outline-offset:2px; }
+.views { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.views button { min-height:32px; padding:4px 10px; border-radius:var(--r-sm); border:1px dashed var(--line); background:transparent; font-size:var(--fs-12); color:var(--ink-700); }
+.views button[aria-pressed="true"] { border-style:solid; border-color:var(--brand-500); color:var(--brand-700); background:var(--brand-50); }
+[data-theme="dark"] .views button[aria-pressed="true"] { color:var(--brand-600); }
+
+.tbl-wrap { overflow:auto; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); max-height:64vh; }
+table.t { border-collapse:separate; border-spacing:0; width:100%; min-width:680px; font-size:var(--fs-13); }
+table.t th, table.t td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:start; white-space:nowrap; background:var(--surface); vertical-align:middle; }
+table.t th { position:sticky; top:0; z-index:2; font-weight:600; color:var(--ink-700); font-size:var(--fs-12); }
+table.t tbody tr:hover td { background:var(--hover); }
+table.t .n { text-align:end; font-variant-numeric:tabular-nums; }
+table.t tfoot td { font-weight:600; background:var(--hover); }
+table.t .who small { display:block; color:var(--ink-500); font-size:11px; }
+table.t.dense th, table.t.dense td { padding:6px 10px; }
+table.t input[type="checkbox"] { width:18px; height:18px; accent-color:var(--brand-600); margin:0; vertical-align:middle; }
+table.t td.wrapc { white-space:normal; min-width:200px; }
+mark { background:var(--warning-bg); color:inherit; border-radius:3px; padding:0 2px; }
+.bulk { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; border:1px solid var(--brand-100); background:var(--brand-50); color:var(--brand-700); border-radius:var(--r-sm); padding:8px 12px; font-size:var(--fs-13); }
+[data-theme="dark"] .bulk { color:var(--brand-600); }
+.bulk[hidden] { display:none; }
+.mini-act { min-height:36px; padding:4px 10px; font-size:var(--fs-12); }
+
+/* Cards and lists */
+.lcard { border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); padding:var(--sp-4); display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
+.lcard .top { display:flex; gap:var(--sp-2); align-items:flex-start; flex-wrap:wrap; }
+.lcard .top .t { font-weight:600; flex:1 1 200px; min-width:0; }
+.lcard .meta { font-size:var(--fs-13); color:var(--ink-700); }
+.lcard .acts { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.checks { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; font-size:var(--fs-13); }
+.checks li { display:flex; gap:8px; align-items:flex-start; }
+.checks .icon { width:16px; height:16px; margin-top:2px; stroke-width:2.2; }
+.checks .ok .icon { color:var(--success); }
+.checks .no .icon { color:var(--danger); }
+.checks .wait .icon { color:var(--warning); }
+.note-s { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:flex-start; }
+.note-s .icon { width:14px; height:14px; margin-top:2px; }
+.field-s { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.field-s label, .field-s .lbl { font-size:var(--fs-13); font-weight:500; color:var(--ink-700); }
+.input-n { text-align:end; font-variant-numeric:tabular-nums; }
+
+/* Finance charts */
+.barchart { display:flex; align-items:flex-end; gap:8px; height:150px; padding-top:8px; border-bottom:1px solid var(--line); }
+.barchart > div { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; height:100%; }
+.barchart i { display:block; width:100%; max-width:44px; background:var(--brand-500); border-radius:6px 6px 2px 2px; min-height:4px; }
+.barchart > div.today i { background:var(--brand-700); }
+[data-theme="dark"] .barchart > div.today i { background:var(--brand-600); }
+.barchart .v { font-size:11px; font-variant-numeric:tabular-nums; color:var(--ink-700); }
+.barchart .d { font-size:11px; color:var(--ink-500); }
+.hbar { display:grid; grid-template-columns:minmax(90px,1fr) minmax(0,2fr) auto; gap:var(--sp-3); align-items:center; font-size:var(--fs-13); }
+.hbar .track { height:10px; background:var(--hover); border-radius:999px; overflow:hidden; border:1px solid var(--line); }
+.hbar .track span { display:block; height:100%; background:var(--brand-500); border-radius:999px; }
+.hbar .num { font-variant-numeric:tabular-nums; text-align:end; white-space:nowrap; }
+.feed { display:flex; flex-direction:column; gap:0; }
+.feed > div { display:flex; gap:var(--sp-3); align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); font-size:var(--fs-13); }
+.feed > div:first-child { border-top:0; padding-top:0; }
+.feed .tm { width:48px; color:var(--ink-500); font-variant-numeric:tabular-nums; flex:none; }
+.feed .amt { margin-inline-start:auto; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; }
+
+/* Cash-up */
+.cash { width:100%; border-collapse:separate; border-spacing:0; font-size:var(--fs-13); }
+.cash th, .cash td { padding:10px 8px; border-bottom:1px solid var(--line); text-align:start; }
+.cash th { font-size:var(--fs-12); color:var(--ink-500); font-weight:600; }
+.cash .n { text-align:end; font-variant-numeric:tabular-nums; }
+.cash input { width:120px; min-height:40px; text-align:end; font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:var(--r-sm); padding:6px 8px; background:var(--surface); }
+.cash input[aria-invalid="true"] { border-color:var(--danger); }
+.cash tfoot td { font-weight:600; }
+.diff-ok { color:var(--success); }
+.diff-bad { color:var(--warning); font-weight:600; }
+
+/* Certificate paper (light in every theme, like the S8 receipt) */
+.paper { position:relative; background:#fdfdfb; color:#14201d; border:1px solid #e4e6e1; border-radius:var(--r-sm); padding:var(--sp-5) var(--sp-4); text-align:center; }
+.paper .sc { font-weight:600; color:#0d5b4c; font-size:15px; }
+.paper .sub { font-size:12px; color:#5f6d69; }
+.paper h3 { font-size:18px; letter-spacing:.04em; margin:16px 0 8px; font-weight:600; }
+.paper p { font-size:13px; line-height:1.6; margin:0 auto; max-width:420px; text-align:start; }
+.paper .sig { display:flex; justify-content:space-between; gap:var(--sp-3); margin-top:24px; font-size:12px; color:#5f6d69; }
+.paper .sig div { border-top:1px solid #b9c4c1; padding-top:4px; flex:1; }
+.paper .no { position:absolute; top:10px; right:12px; font-size:11px; color:#5f6d69; font-variant-numeric:tabular-nums; }
+.paper .seal { width:56px; height:56px; border-radius:50%; border:2px solid #0d5b4c; color:#0d5b4c; display:grid; place-items:center; margin:12px auto 0; font-size:10px; font-weight:600; }
+
+/* Reports */
+.rep { display:flex; flex-direction:column; gap:var(--sp-3); }
+.rep .exp { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.rep .exp .btn { min-height:36px; padding:6px 12px; font-size:var(--fs-13); }
+.aging { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-2); }
+body.width-1280 .aging { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.aging .kpi .v { font-size:var(--fs-16); }
+
+/* Drawer on wide screens */
+body.width-1280 .sheet, body.width-768 .sheet { max-width:520px; }
+
+/* State visibility */
+.real { display:contents; }
+.skelwrap { display:none; flex-direction:column; gap:var(--sp-4); padding:var(--sp-4); }
+body[data-state="loading"] .skelwrap { display:flex; }
+.pbody { display:flex; flex-direction:column; gap:var(--sp-4); }
+.rec-ok { display:flex; flex-direction:column; gap:var(--sp-4); }
+.emp-p, .err-p, .offline-b, .err-b { display:none; }
+.emp-p { flex-direction:column; align-items:center; text-align:center; gap:var(--sp-2); padding:var(--sp-5) var(--sp-3); color:var(--ink-500); }
+.emp-p svg { width:56px; height:56px; stroke:var(--ink-300); fill:none; stroke-width:1.5; }
+.emp-p strong { color:var(--ink-900); font-weight:600; }
+body[data-state="loading"] .real { display:none; }
+body[data-state="empty"] .pbody { display:none; }
+body[data-state="empty"] .emp-p { display:flex; }
+body[data-state="error"] .err-b { display:flex; }
+body[data-state="error"] .err-p { display:flex; }
+body[data-state="error"] .rec-ok { display:none; }
+body[data-state="offline"] .offline-b { display:flex; }
+body[data-state="offline"] .lock-off { pointer-events:none; opacity:.6; }
+.err-p { align-items:center; gap:8px; }
+</style>
+</head>
+<body lang="en" class="width-360" data-state="normal">
+
+<!-- Design review controls (not part of the app) -->
+<div class="review" role="toolbar" aria-label="Design review controls">
+  <div class="grp" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">EN</button><button data-lang="am" aria-pressed="false">አማ</button>
+  </div>
+  <div class="grp" role="group" aria-label="Theme">
+    <button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="glass" aria-pressed="false">Glass</button>
+  </div>
+  <div class="grp" role="group" aria-label="Device width">
+    <button data-width="360" aria-pressed="true">360</button><button data-width="768" aria-pressed="false">768</button><button data-width="1280" aria-pressed="false">1280</button>
+  </div>
+  <div class="grp" role="group" aria-label="Data state">
+    <button data-state-set="normal" aria-pressed="true">Normal</button><button data-state-set="loading" aria-pressed="false">Loading</button><button data-state-set="empty" aria-pressed="false">Empty</button><button data-state-set="error" aria-pressed="false">Error</button><button data-state-set="offline" aria-pressed="false">Offline</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame" id="frame">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="school" style="min-width:0">
+      <span data-en="Bright Future Academy" data-am="ብራይት ፊውቸር አካዳሚ">Bright Future Academy</span>
+      <small data-en="Registrar and finance desk · Term 2 2026/27" data-am="ሬጅስትራር እና ፋይናንስ ዴስክ · ሁለተኛ ሴሚስተር 2026/27">Registrar and finance desk · Term 2 2026/27</small>
+    </div>
+    <div class="desk-sw" role="group" aria-label="Desk" data-en-label="Desk" data-am-label="ዴስክ" style="margin-inline-start:auto">
+      <button data-desk="reg" aria-pressed="true" data-en="Registrar" data-am="ሬጅስትራር">Registrar</button>
+      <button data-desk="fin" aria-pressed="false" data-en="Finance" data-am="ፋይናንስ">Finance</button>
+    </div>
+    <button class="avatar" aria-label="Profile" data-en-label="Profile" data-am-label="መገለጫ">TD</button>
+  </header>
+
+  <div class="banner offline offline-b" role="status">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M1 1l22 22"/><path d="M16.7 11A10 10 0 0 1 22 13"/><path d="M5 12.6A10 10 0 0 1 12 10"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><path d="M2 8.8A15 15 0 0 1 6 6.2"/><circle cx="12" cy="20" r="1"/></svg>
+    <span class="grow" data-en="You are offline. Showing data from 07:40. Money actions are paused until the connection returns." data-am="ከኢንተርኔት ውጭ ነዎት። ከ07:40 ጀምሮ ያለውን መረጃ እያዩ ነው። የገንዘብ ድርጊቶች ኢንተርኔት እስኪመለስ ቆመዋል።">You are offline. Showing data from 07:40. Money actions are paused until the connection returns.</span>
+  </div>
+  <div class="banner error err-b" role="alert">
+    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span class="grow" data-en="Some data did not load. Check the connection and try again." data-am="አንዳንድ መረጃዎች አልተጫኑም። ግንኙነቱን ያረጋግጡና እንደገና ይሞክሩ።">Some data did not load. Check the connection and try again.</span>
+    <button id="retryAll" data-en="Retry" data-am="እንደገና ሞክር">Retry</button>
+  </div>
+
+  <!-- Sub-navigation -->
+  <nav class="subtabs" aria-label="Desk sections">
+    <div data-group="reg" style="display:flex;gap:4px">
+      <button data-p="reg-stu" aria-selected="true"><span data-en="Students" data-am="ተማሪዎች">Students</span></button>
+      <button data-p="reg-tr" aria-selected="false"><span data-en="Transfers" data-am="ዝውውሮች">Transfers</span><span class="n" id="nTr">2</span></button>
+      <button data-p="reg-cert" aria-selected="false"><span data-en="Certificates" data-am="ሰርተፊኬቶች">Certificates</span><span class="n" id="nCert">3</span></button>
+      <button data-p="reg-id" aria-selected="false"><span data-en="ID requests" data-am="የመታወቂያ ጥያቄዎች">ID requests</span><span class="n" id="nId">3</span></button>
+    </div>
+    <div data-group="fin" style="display:none;gap:4px">
+      <button data-p="fin-inv" aria-selected="false"><span data-en="Invoices" data-am="ደረሰኞች">Invoices</span></button>
+      <button data-p="fin-col" aria-selected="false"><span data-en="Collections" data-am="ክፍያ መሰብሰብ">Collections</span></button>
+      <button data-p="fin-cash" aria-selected="false"><span data-en="Cash-up" data-am="የቀን ገንዘብ ቆጠራ">Cash-up</span></button>
+      <button data-p="fin-appr" aria-selected="false"><span data-en="Approvals" data-am="ማጽደቂያዎች">Approvals</span><span class="n" id="nAp">2</span></button>
+      <button data-p="fin-rec" aria-selected="false"><span data-en="Reconciliation" data-am="ማስታረቅ">Reconciliation</span><span class="n" id="nRec">1</span></button>
+      <button data-p="fin-rep" aria-selected="false"><span data-en="Reports" data-am="ሪፖርቶች">Reports</span></button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="skelwrap" aria-hidden="true">
+      <div class="card"><div class="skel sk-line" style="width:35%"></div><div class="skel sk-big"></div><div class="skel sk-line"></div></div>
+      <div class="card"><div class="skel sk-line" style="width:50%"></div><div class="skel sk-line"></div><div class="skel sk-line"></div><div class="skel sk-line" style="width:80%"></div></div>
+    </div>
+
+    <div class="real">
+
+      <!-- ===== REGISTRAR: STUDENTS ===== -->
+      <section class="panel on" data-panel="reg-stu" aria-label="Students">
+        <div class="pbody">
+          <div class="kpis">
+            <div class="kpi"><span class="l" data-en="Active students" data-am="ንቁ ተማሪዎች">Active students</span><span class="v">412</span><span class="d" data-en="Term 2 · 14 classes" data-am="ሁለተኛ ሴሚስተር · 14 ክፍሎች">Term 2 · 14 classes</span></div>
+            <div class="kpi warn"><span class="l" data-en="Pending registration" data-am="ምዝገባ በመጠባበቅ ላይ">Pending registration</span><span class="v">7</span><span class="d" data-en="3 missing documents" data-am="3 ሰነድ ይጎድላል">3 missing documents</span></div>
+            <div class="kpi"><span class="l" data-en="Transfers this month" data-am="በዚህ ወር ዝውውሮች">Transfers this month</span><span class="v">4</span><span class="d" data-en="2 waiting for approval" data-am="2 ማጽደቅ ይጠብቃሉ">2 waiting for approval</span></div>
+            <div class="kpi bad"><span class="l" data-en="Missing photos" data-am="ፎቶ የሌላቸው">Missing photos</span><span class="v">5</span><span class="d" data-en="Blocks ID printing" data-am="የመታወቂያ ህትመትን ያግዳል">Blocks ID printing</span></div>
+          </div>
+
+          <div class="card" style="gap:var(--sp-3)">
+            <div class="toolbar">
+              <label class="grow-s" style="position:relative">
+                <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" data-en="Search students" data-am="ተማሪዎችን ፈልግ">Search students</span>
+                <input class="input" id="stuQ" type="search" style="min-height:40px" data-en-ph="Search name, student number or guardian" data-am-ph="ስም፣ የተማሪ ቁጥር ወይም ወላጅ ፈልግ" placeholder="Search name, student number or guardian">
+              </label>
+              <button class="btn btn-primary" id="enrolBtn" data-en="Start registration" data-am="ምዝገባ ጀምር">Start registration</button>
+            </div>
+            <div class="toolbar" style="justify-content:space-between">
+              <div class="seg" role="radiogroup" aria-label="Grade" data-en-label="Grade" data-am-label="ክፍል">
+                <label><input type="radio" name="gr" value="all" checked><span data-en="All grades" data-am="ሁሉም ክፍሎች">All grades</span></label>
+                <label><input type="radio" name="gr" value="5"><span>5</span></label>
+                <label><input type="radio" name="gr" value="4"><span>4</span></label>
+                <label><input type="radio" name="gr" value="3"><span>3</span></label>
+                <label><input type="radio" name="gr" value="2"><span>2</span></label>
+                <label><input type="radio" name="gr" value="1"><span>1</span></label>
+                <label><input type="radio" name="gr" value="6"><span>6</span></label>
+              </div>
+              <div class="seg" role="radiogroup" aria-label="Status" data-en-label="Status" data-am-label="ሁኔታ">
+                <label><input type="radio" name="st" value="all" checked><span data-en="Any status" data-am="ማንኛውም">Any status</span></label>
+                <label><input type="radio" name="st" value="active"><span data-en="Active" data-am="ንቁ">Active</span></label>
+                <label><input type="radio" name="st" value="pending"><span data-en="Pending" data-am="በመጠባበቅ">Pending</span></label>
+                <label><input type="radio" name="st" value="transferred out"><span data-en="Transferred" data-am="ተዛውሯል">Transferred</span></label>
+              </div>
+            </div>
+            <div class="views" role="group" aria-label="Saved views" data-en-label="Saved views" data-am-label="የተቀመጡ እይታዎች">
+              <span class="muted" style="font-size:var(--fs-12);margin-inline-end:4px" data-en="Saved views:" data-am="የተቀመጡ እይታዎች፦">Saved views:</span>
+              <button data-view="g5" aria-pressed="false" data-en="Grade 5 active" data-am="5ኛ ክፍል ንቁ">Grade 5 active</button>
+              <button data-view="pend" aria-pressed="false" data-en="Missing documents" data-am="ሰነድ ይጎድላል">Missing documents</button>
+              <button data-view="photo" aria-pressed="false" data-en="Missing photo" data-am="ፎቶ ይጎድላል">Missing photo</button>
+            </div>
+            <div class="bulk" id="stuBulk" hidden>
+              <span id="stuSel">0 selected</span>
+              <button class="btn btn-sm" data-bulk="msg" data-en="Message guardians" data-am="ለወላጆች መልዕክት">Message guardians</button>
+              <button class="btn btn-sm" data-bulk="print" data-en="Print ID cards" data-am="የመታወቂያ ካርድ አትም">Print ID cards</button>
+              <button class="btn btn-sm" data-bulk="exp" data-en="Export list" data-am="ዝርዝር ላክ">Export list</button>
+              <button class="btn btn-sm" style="margin-inline-start:auto" data-bulk="clear" data-en="Clear" data-am="አጽዳ">Clear</button>
+            </div>
+            <div class="muted" id="stuCount"></div>
+          </div>
+
+          <div class="tbl-wrap" id="stuWrap">
+            <table class="t" aria-label="Students">
+              <thead><tr>
+                <th style="width:40px"><input type="checkbox" id="stuAll" aria-label="Select all"></th>
+                <th data-en="Student" data-am="ተማሪ">Student</th>
+                <th data-en="Number" data-am="ቁጥር">Number</th>
+                <th data-en="Grade" data-am="ክፍል">Grade</th>
+                <th data-en="Status" data-am="ሁኔታ">Status</th>
+                <th data-en="Guardian" data-am="ወላጅ">Guardian</th>
+                <th data-en="Documents" data-am="ሰነዶች">Documents</th>
+              </tr></thead>
+              <tbody id="stuBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/></svg>
+          <strong data-en="No students yet" data-am="እስካሁን ተማሪ የለም">No students yet</strong>
+          <span data-en="Start a registration to add the first student for this term." data-am="ለዚህ ሴሚስተር የመጀመሪያውን ተማሪ ለመመዝገብ ምዝገባ ጀምር።">Start a registration to add the first student for this term.</span>
+          <button class="btn btn-primary btn-sm" data-en="Start registration" data-am="ምዝገባ ጀምር">Start registration</button>
+        </div>
+      </section>
+
+      <!-- ===== REGISTRAR: TRANSFERS ===== -->
+      <section class="panel" data-panel="reg-tr" aria-label="Transfers">
+        <div class="pbody">
+          <div class="note-s"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg><span data-en="A transfer out needs fee clearance and a second approver. The person who starts it cannot approve it." data-am="ተማሪን ማዛወር የክፍያ ማጣራት እና ሁለተኛ ማጽደቂያ ይፈልጋል። የጀመረው ሰው ማጽደቅ አይችልም።">A transfer out needs fee clearance and a second approver. The person who starts it cannot approve it.</span></div>
+          <div id="trList" style="display:flex;flex-direction:column;gap:var(--sp-3)"></div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><path d="M4 7h13M14 3l4 4-4 4M20 17H7M10 13l-4 4 4 4"/></svg>
+          <strong data-en="No transfers waiting" data-am="የሚጠብቅ ዝውውር የለም">No transfers waiting</strong>
+          <span data-en="Transfer requests from other schools and to other schools appear here." data-am="ከሌላ ትምህርት ቤቶች እና ወደ ሌላ ትምህርት ቤቶች የዝውውር ጥያቄዎች እዚህ ይታያሉ።">Transfer requests from other schools and to other schools appear here.</span>
+        </div>
+      </section>
+
+      <!-- ===== REGISTRAR: CERTIFICATES ===== -->
+      <section class="panel" data-panel="reg-cert" aria-label="Certificates">
+        <div class="pbody">
+          <div class="toolbar">
+            <div class="seg" role="radiogroup" aria-label="Certificate type" data-en-label="Certificate type" data-am-label="የሰርተፊኬት አይነት">
+              <label><input type="radio" name="ct" value="all" checked><span data-en="All" data-am="ሁሉም">All</span></label>
+              <label><input type="radio" name="ct" value="Enrolment letter"><span data-en="Enrolment letter" data-am="የምዝገባ ደብዳቤ">Enrolment letter</span></label>
+              <label><input type="radio" name="ct" value="Transcript"><span data-en="Transcript" data-am="ትራንስክሪፕት">Transcript</span></label>
+              <label><input type="radio" name="ct" value="Completion"><span data-en="Completion" data-am="የትምህርት ማጠናቀቂያ">Completion</span></label>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="t" aria-label="Certificate requests">
+              <thead><tr>
+                <th data-en="Request" data-am="ጥያቄ">Request</th>
+                <th data-en="Student" data-am="ተማሪ">Student</th>
+                <th data-en="Type" data-am="አይነት">Type</th>
+                <th data-en="Requested" data-am="የተጠየቀው">Requested</th>
+                <th data-en="Status" data-am="ሁኔታ">Status</th>
+                <th data-en="Delivery" data-am="ማድረሻ">Delivery</th>
+                <th></th>
+              </tr></thead>
+              <tbody id="certBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+          <strong data-en="No certificate requests" data-am="የሰርተፊኬት ጥያቄ የለም">No certificate requests</strong>
+          <span data-en="Requests from parents and students show up here." data-am="ከወላጆች እና ከተማሪዎች የሚመጡ ጥያቄዎች እዚህ ይታያሉ።">Requests from parents and students show up here.</span>
+        </div>
+      </section>
+
+      <!-- ===== REGISTRAR: ID REQUESTS ===== -->
+      <section class="panel" data-panel="reg-id" aria-label="ID requests">
+        <div class="pbody">
+          <div class="note-s"><svg class="icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-en="A new card is printed only when the photo is on file and the reissue fee is paid. Rejections need a reason." data-am="አዲስ ካርድ የሚታተመው ፎቶ ሲኖር እና የመተኪያ ክፍያ ሲከፈል ብቻ ነው። ውድቅ ሲደረግ ምክንያት ያስፈልጋል።">A new card is printed only when the photo is on file and the reissue fee is paid. Rejections need a reason.</span></div>
+          <div id="idList" style="display:flex;flex-direction:column;gap:var(--sp-3)"></div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="9" cy="12" r="2"/></svg>
+          <strong data-en="No ID requests" data-am="የመታወቂያ ጥያቄ የለም">No ID requests</strong>
+          <span data-en="Lost, damaged or corrected cards appear here." data-am="የጠፋ፣ የተበላሸ ወይም የተስተካከለ ካርድ እዚህ ይታያል።">Lost, damaged or corrected cards appear here.</span>
+        </div>
+      </section>
+
+      <!-- ===== FINANCE: INVOICES ===== -->
+      <section class="panel" data-panel="fin-inv" aria-label="Invoices">
+        <div class="pbody">
+          <div class="kpis">
+            <div class="kpi"><span class="l" data-en="Billed this term" data-am="በዚህ ሴሚስተር የታሰበ">Billed this term</span><span class="v" id="kBill">ETB 56,400</span><span class="d" data-en="5 invoices shown" data-am="5 ደረሰኞች">5 invoices shown</span></div>
+            <div class="kpi ok"><span class="l" data-en="Collected" data-am="የተሰበሰበ">Collected</span><span class="v" id="kPaid">ETB 31,225</span><span class="d">55%</span></div>
+            <div class="kpi warn"><span class="l" data-en="Outstanding" data-am="ያልተከፈለ">Outstanding</span><span class="v" id="kBal">ETB 25,175</span><span class="d" id="kBalD"></span></div>
+            <div class="kpi bad"><span class="l" data-en="Overdue" data-am="የዘገየ">Overdue</span><span class="v" id="kOver">ETB 1,800</span><span class="d" data-en="1 family" data-am="1 ቤተሰብ">1 family</span></div>
+          </div>
+          <div class="toolbar">
+            <div class="seg" role="radiogroup" aria-label="Invoice status" data-en-label="Invoice status" data-am-label="የደረሰኝ ሁኔታ">
+              <label><input type="radio" name="is" value="all" checked><span data-en="All" data-am="ሁሉም">All</span></label>
+              <label><input type="radio" name="is" value="Overdue"><span data-en="Overdue" data-am="የዘገዩ">Overdue</span></label>
+              <label><input type="radio" name="is" value="Due"><span data-en="Due" data-am="የሚከፈሉ">Due</span></label>
+              <label><input type="radio" name="is" value="Paid"><span data-en="Paid" data-am="የተከፈሉ">Paid</span></label>
+            </div>
+            <button class="btn btn-sm lock-off" id="remBtn" style="margin-inline-start:auto" data-en="Send reminders" data-am="አስታዋሽ ላክ">Send reminders</button>
+            <button class="btn btn-sm" id="genBtn" data-en="Create invoices for a grade" data-am="ለክፍል ደረሰኞች ፍጠር">Create invoices for a grade</button>
+          </div>
+          <div class="bulk" id="invBulk" hidden>
+            <span id="invSel">0 selected</span>
+            <button class="btn btn-sm" data-ibulk="rem" data-en="Send reminder" data-am="አስታዋሽ ላክ">Send reminder</button>
+            <button class="btn btn-sm" data-ibulk="exp" data-en="Export" data-am="ላክ">Export</button>
+          </div>
+          <div class="tbl-wrap">
+            <table class="t" aria-label="Invoices">
+              <thead><tr>
+                <th style="width:40px"><input type="checkbox" id="invAll" aria-label="Select all invoices"></th>
+                <th data-en="Invoice" data-am="ደረሰኝ">Invoice</th>
+                <th data-en="Student" data-am="ተማሪ">Student</th>
+                <th class="n" data-en="Total" data-am="ጠቅላላ">Total</th>
+                <th class="n" data-en="Paid" data-am="የተከፈለ">Paid</th>
+                <th class="n" data-en="Balance" data-am="ቀሪ">Balance</th>
+                <th data-en="Due" data-am="የሚከፈልበት">Due</th>
+                <th data-en="Status" data-am="ሁኔታ">Status</th>
+              </tr></thead>
+              <tbody id="invBody"></tbody>
+              <tfoot id="invFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+          <strong data-en="No invoices for this term" data-am="ለዚህ ሴሚስተር ደረሰኝ የለም">No invoices for this term</strong>
+          <span data-en="Create invoices for a grade once the fee plan is set." data-am="የክፍያ እቅዱ ሲዘጋጅ ለክፍል ደረሰኞችን ይፍጠሩ።">Create invoices for a grade once the fee plan is set.</span>
+        </div>
+      </section>
+
+      <!-- ===== FINANCE: COLLECTIONS ===== -->
+      <section class="panel" data-panel="fin-col" aria-label="Collections">
+        <div class="pbody">
+          <div class="kpis">
+            <div class="kpi"><span class="l" data-en="Today" data-am="ዛሬ">Today</span><span class="v">ETB 14,850</span><span class="d" data-en="Target ETB 20,000 · 74%" data-am="ግብ ብር 20,000 · 74%">Target ETB 20,000 · 74%</span></div>
+            <div class="kpi"><span class="l" data-en="Receipts today" data-am="የዛሬ ደረሰኞች">Receipts today</span><span class="v">20</span><span class="d" data-en="Confirmed by bank or provider" data-am="በባንክ ወይም በአቅራቢው የተረጋገጡ">Confirmed by bank or provider</span></div>
+            <div class="kpi warn"><span class="l" data-en="Pending" data-am="በመጠባበቅ ላይ">Pending</span><span class="v">ETB 500</span><span class="d" data-en="1 receipt waiting" data-am="1 ደረሰኝ ይጠብቃል">1 receipt waiting</span></div>
+            <div class="kpi"><span class="l" data-en="Weekly average" data-am="የሳምንት አማካይ">Weekly average</span><span class="v">ETB 11,670</span><span class="d" data-en="Last 5 school days" data-am="ያለፉ 5 የትምህርት ቀናት">Last 5 school days</span></div>
+          </div>
+          <div class="pgrid">
+            <div class="lcard">
+              <div class="top"><div class="t" data-en="Collected per day" data-am="በቀን የተሰበሰበ">Collected per day</div><span class="muted" style="margin-inline-start:auto" data-en="Mon 21 – Fri 25 Dec" data-am="ሰኞ 21 – አርብ 25 ዲሴምበር">Mon 21 – Fri 25 Dec</span></div>
+              <div class="barchart" id="bars" role="img" aria-label="Collected per day, Monday to Friday"></div>
+            </div>
+            <div class="lcard">
+              <div class="top"><div class="t" data-en="Today by method" data-am="ዛሬ በዘዴ">Today by method</div></div>
+              <div id="hbars" style="display:flex;flex-direction:column;gap:var(--sp-3)"></div>
+            </div>
+          </div>
+          <div class="lcard">
+            <div class="top"><div class="t" data-en="Latest receipts" data-am="የቅርብ ደረሰኞች">Latest receipts</div><span class="muted" style="margin-inline-start:auto" data-en="Live" data-am="ቀጥታ">Live</span></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/></svg>
+          <strong data-en="No payments today yet" data-am="ዛሬ እስካሁን ክፍያ የለም">No payments today yet</strong>
+          <span data-en="Receipts appear here as soon as the bank or provider confirms them." data-am="ባንኩ ወይም አቅራቢው ሲያረጋግጡ ደረሰኞች እዚህ ይታያሉ።">Receipts appear here as soon as the bank or provider confirms them.</span>
+        </div>
+      </section>
+
+      <!-- ===== FINANCE: CASH-UP ===== -->
+      <section class="panel" data-panel="fin-cash" aria-label="Cash-up">
+        <div class="pbody">
+          <div class="pgrid">
+            <div class="lcard">
+              <div class="top">
+                <div class="t" data-en="Cash-up · Fri 25 Dec" data-am="የቀን ገንዘብ ቆጠራ · አርብ 25 ዲሴምበር">Cash-up · Fri 25 Dec</div>
+                <span class="badge b-warn" id="cashBadge"></span>
+              </div>
+              <div class="note-s"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg><span data-en="Only cash is counted by hand. Mobile money, bank and card are confirmed by the provider and cannot be edited." data-am="በእጅ የሚቆጠረው ጥሬ ገንዘብ ብቻ ነው። የሞባይል፣ የባንክ እና የካርድ ክፍያ በአቅራቢው ስለሚረጋገጥ መቀየር አይቻልም።">Only cash is counted by hand. Mobile money, bank and card are confirmed by the provider and cannot be edited.</span></div>
+              <div class="tbl-wrap" style="max-height:none;border:0">
+                <table class="cash" id="cashTbl" aria-label="Cash-up by method">
+                  <thead><tr>
+                    <th data-en="Method" data-am="ዘዴ">Method</th>
+                    <th class="n" data-en="Receipts" data-am="ደረሰኞች">Receipts</th>
+                    <th class="n" data-en="System" data-am="በሲስተም">System</th>
+                    <th class="n" data-en="Counted" data-am="የተቆጠረ">Counted</th>
+                    <th class="n" data-en="Difference" data-am="ልዩነት">Difference</th>
+                  </tr></thead>
+                  <tbody id="cashBody"></tbody>
+                  <tfoot id="cashFoot"></tfoot>
+                </table>
+              </div>
+              <div class="field-s hidden" id="cashNoteW">
+                <label for="cashNote" data-en="Why does the cash differ? (required)" data-am="ገንዘቡ ለምን ተለየ? (ግዴታ)">Why does the cash differ? (required)</label>
+                <textarea class="input" id="cashNote" rows="2" style="resize:vertical" data-en-ph="For example: 2 notes given as change twice." data-am-ph="ለምሳሌ፦ 2 ብር ሁለት ጊዜ ለሰጠ ሰው በሰሜን።" placeholder="For example: change given twice."></textarea>
+                <div class="err hidden" id="cashErr" role="alert"><span data-en="Enter the reason for the difference before you close the day." data-am="ቀኑን ከመዝጋትዎ በፊት የልዩነቱን ምክንያት ያስገቡ።">Enter the reason for the difference before you close the day.</span></div>
+              </div>
+              <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap;justify-content:flex-end" class="lock-off">
+                <button class="btn" id="cashCount" data-en="Confirm counted cash" data-am="የተቆጠረውን ገንዘብ አረጋግጥ">Confirm counted cash</button>
+                <button class="btn btn-primary" id="cashClose" disabled data-en="Close the day" data-am="ቀኑን ዝጋ">Close the day</button>
+              </div>
+            </div>
+            <div class="lcard">
+              <div class="top"><div class="t" data-en="Day summary" data-am="የቀኑ ማጠቃለያ">Day summary</div></div>
+              <ul class="checks" id="cashChecks"></ul>
+            </div>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+          <strong data-en="Nothing to close yet" data-am="ገና የሚዘጋ ነገር የለም">Nothing to close yet</strong>
+          <span data-en="The cash-up opens after the first receipt of the day." data-am="የቀን ቆጠራው የሚከፈተው የመጀመሪያው ደረሰኝ ከተመዘገበ በኋላ ነው።">The cash-up opens after the first receipt of the day.</span>
+        </div>
+      </section>
+
+      <!-- ===== FINANCE: APPROVALS ===== -->
+      <section class="panel" data-panel="fin-appr" aria-label="Approvals">
+        <div class="pbody">
+          <div class="note-s"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg><span data-en="Discounts and scholarships change what a family pays, so they need another person to approve. You cannot approve a request you created." data-am="ቅናሽ እና ስኮላርሺፕ ቤተሰብ የሚከፍለውን ስለሚቀይሩ ሌላ ሰው ማጽደቅ አለበት። የፈጠሩትን ጥያቄ ማጽደቅ አይችሉም።">Discounts and scholarships change what a family pays, so they need another person to approve. You cannot approve a request you created.</span></div>
+          <div id="apList" style="display:flex;flex-direction:column;gap:var(--sp-3)"></div>
+          <div class="lcard">
+            <div class="top"><div class="t" data-en="Decided this week" data-am="በዚህ ሳምንት የተወሰነ">Decided this week</div></div>
+            <ul class="checks" id="apDone"></ul>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>
+          <strong data-en="Nothing waiting for approval" data-am="ለማጽደቅ የሚጠብቅ የለም">Nothing waiting for approval</strong>
+          <span data-en="Discounts and scholarships you need to approve appear here." data-am="ማጽደቅ ያለብዎት ቅናሽ እና ስኮላርሺፕ እዚህ ይታያሉ።">Discounts and scholarships you need to approve appear here.</span>
+        </div>
+      </section>
+
+      <!-- ===== FINANCE: RECONCILIATION ===== -->
+      <section class="panel" data-panel="fin-rec" aria-label="Reconciliation">
+        <div class="pbody">
+          <div class="err-p" role="alert">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <span class="grow" data-en="The bank statement did not load. Last import: 24 Dec 18:02." data-am="የባንክ መግለጫው አልተጫነም። የመጨረሻው ማስገቢያ፦ ታህሳስ 15 18:02።">The bank statement did not load. Last import: 24 Dec 18:02.</span>
+            <button class="btn btn-sm" id="retryRec" data-en="Retry" data-am="እንደገና ሞክር">Retry</button>
+          </div>
+          <div class="rec-ok">
+            <div class="kpis">
+              <div class="kpi"><span class="l" data-en="Bank credits" data-am="ገቢ የባንክ ገንዘብ">Bank credits</span><span class="v">ETB 8,050</span></div>
+              <div class="kpi ok"><span class="l" data-en="Matched" data-am="የተጣጣመ">Matched</span><span class="v" id="rMatch">ETB 6,050</span></div>
+              <div class="kpi warn"><span class="l" data-en="Unmatched" data-am="ያልተጣጣመ">Unmatched</span><span class="v" id="rUn">ETB 2,000</span></div>
+              <div class="kpi"><span class="l" data-en="Bank fees" data-am="የባንክ ክፍያ">Bank fees</span><span class="v">ETB 350</span></div>
+            </div>
+            <div class="tbl-wrap">
+              <table class="t" aria-label="Bank statement lines">
+                <thead><tr>
+                  <th data-en="Date" data-am="ቀን">Date</th>
+                  <th data-en="Description" data-am="መግለጫ">Description</th>
+                  <th data-en="Reference" data-am="ማጣቀሻ">Reference</th>
+                  <th class="n" data-en="Amount" data-am="መጠን">Amount</th>
+                  <th data-en="Match" data-am="ማጣጣም">Match</th>
+                </tr></thead>
+                <tbody id="recBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>
+          <strong data-en="No bank lines yet" data-am="እስካሁን የባንክ መስመር የለም">No bank lines yet</strong>
+          <span data-en="Import the bank statement to match it with receipts." data-am="ከደረሰኞች ጋር ለማጣጣም የባንክ መግለጫውን ያስገቡ።">Import the bank statement to match it with receipts.</span>
+        </div>
+      </section>
+
+      <!-- ===== FINANCE: REPORTS ===== -->
+      <section class="panel" data-panel="fin-rep" aria-label="Reports">
+        <div class="pbody">
+          <div class="toolbar">
+            <div class="seg" role="radiogroup" aria-label="Period" data-en-label="Period" data-am-label="ጊዜ">
+              <label><input type="radio" name="rp" value="today"><span data-en="Today" data-am="ዛሬ">Today</span></label>
+              <label><input type="radio" name="rp" value="week"><span data-en="This week" data-am="በዚህ ሳምንት">This week</span></label>
+              <label><input type="radio" name="rp" value="term" checked><span data-en="Term 2" data-am="ሁለተኛ ሴሚስተር">Term 2</span></label>
+            </div>
+            <span class="muted" id="rpLabel" style="margin-inline-start:auto"></span>
+          </div>
+          <div class="pgrid even">
+            <div class="lcard rep">
+              <div class="t" data-en="Collection report" data-am="የክፍያ መሰብሰቢያ ሪፖርት">Collection report</div>
+              <div class="muted" data-en="Receipts by method, class and day, with bank references." data-am="ደረሰኞች በዘዴ፣ በክፍል እና በቀን፣ ከባንክ ማጣቀሻዎች ጋር።">Receipts by method, class and day, with bank references.</div>
+              <div class="exp"><button class="btn" data-exp="Collection report" data-fmt="Excel" data-en="Excel" data-am="Excel">Excel</button><button class="btn" data-exp="Collection report" data-fmt="CSV" data-en="CSV" data-am="CSV">CSV</button><button class="btn" data-exp="Collection report" data-fmt="PDF" data-en="PDF" data-am="PDF">PDF</button></div>
+            </div>
+            <div class="lcard rep">
+              <div class="t" data-en="Daily cash-up summary" data-am="የቀን ገንዘብ ቆጠራ ማጠቃለያ">Daily cash-up summary</div>
+              <div class="muted" data-en="One line per day: system total, counted cash and the reason for any difference." data-am="በቀን አንድ መስመር፦ የሲስተም ጠቅላላ፣ የተቆጠረ ገንዘብ እና የልዩነት ምክንያት።">One line per day: system total, counted cash and the reason for any difference.</div>
+              <div class="exp"><button class="btn" data-exp="Cash-up summary" data-fmt="Excel" data-en="Excel" data-am="Excel">Excel</button><button class="btn" data-exp="Cash-up summary" data-fmt="PDF" data-en="PDF" data-am="PDF">PDF</button></div>
+            </div>
+          </div>
+          <div class="lcard">
+            <div class="top"><div class="t" data-en="Aged debtors" data-am="ያረጁ ዕዳዎች">Aged debtors</div><span class="muted" style="margin-inline-start:auto" data-en="Outstanding balance by age" data-am="ያልተከፈለ ቀሪ በዕድሜ">Outstanding balance by age</span></div>
+            <div class="aging">
+              <div class="kpi"><span class="l" data-en="0–30 days" data-am="0–30 ቀን">0–30 days</span><span class="v">ETB 13,625</span></div>
+              <div class="kpi warn"><span class="l" data-en="31–60 days" data-am="31–60 ቀን">31–60 days</span><span class="v">ETB 8,500</span></div>
+              <div class="kpi bad"><span class="l" data-en="61–90 days" data-am="61–90 ቀን">61–90 days</span><span class="v">ETB 3,050</span></div>
+              <div class="kpi"><span class="l" data-en="Over 90 days" data-am="ከ90 ቀን በላይ">Over 90 days</span><span class="v">ETB 0</span></div>
+            </div>
+            <div class="exp" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm" data-exp="Aged debtors" data-fmt="Excel" data-en="Excel" data-am="Excel">Excel</button><button class="btn btn-sm" data-exp="Aged debtors" data-fmt="PDF" data-en="PDF" data-am="PDF">PDF</button></div>
+          </div>
+          <div class="pgrid even">
+            <div class="lcard rep">
+              <div class="t" data-en="Scholarships and discounts" data-am="ስኮላርሺፕ እና ቅናሽ">Scholarships and discounts</div>
+              <div class="muted" data-en="Approved, pending and rejected, with who requested and who approved." data-am="የጸደቁ፣ በመጠባበቅ ላይ ያሉ እና ውድቅ የተደረጉ፣ ጠያቂ እና አጽዳቂ ጋር።">Approved, pending and rejected, with who requested and who approved.</div>
+              <div class="exp"><button class="btn" data-exp="Scholarships" data-fmt="Excel" data-en="Excel" data-am="Excel">Excel</button><button class="btn" data-exp="Scholarships" data-fmt="PDF" data-en="PDF" data-am="PDF">PDF</button></div>
+            </div>
+            <div class="lcard rep">
+              <div class="t" data-en="Registrations and transfers" data-am="ምዝገባ እና ዝውውር">Registrations and transfers</div>
+              <div class="muted" data-en="New, transferred out, and documents still missing by grade." data-am="አዲስ፣ የተዛወሩ እና ሰነድ የሚጎድላቸው በክፍል።">New, transferred out, and documents still missing by grade.</div>
+              <div class="exp"><button class="btn" data-exp="Registrations" data-fmt="Excel" data-en="Excel" data-am="Excel">Excel</button><button class="btn" data-exp="Registrations" data-fmt="CSV" data-en="CSV" data-am="CSV">CSV</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="emp-p" role="status">
+          <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>
+          <strong data-en="No reports for this period" data-am="ለዚህ ጊዜ ሪፖርት የለም">No reports for this period</strong>
+          <span data-en="Pick a longer period, or wait for the first receipts." data-am="ረዘም ያለ ጊዜ ይምረጡ ወይም የመጀመሪያ ደረሰኞችን ይጠብቁ።">Pick a longer period, or wait for the first receipts.</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+</div>
+
+<!-- Certificate preview -->
+<div class="scrim hidden" id="certDlg" role="dialog" aria-modal="true" aria-labelledby="certTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h">
+      <h3 id="certTitle" data-en="Certificate preview" data-am="የሰርተፊኬት ቅድመ-እይታ">Certificate preview</h3>
+      <button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="paper" id="certPaper"></div>
+    <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
+      <button class="btn" style="flex:1" id="certPrint" data-en="Print" data-am="አትም">Print</button>
+      <button class="btn btn-primary" style="flex:1" id="certSend" data-en="Send by Telegram" data-am="በቴሌግራም ላክ">Send by Telegram</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approval reject sheet -->
+<div class="scrim hidden" id="rejDlg" role="dialog" aria-modal="true" aria-labelledby="rejTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h">
+      <h3 id="rejTitle" data-en="Reason for rejecting" data-am="ውድቅ የሚደረግበት ምክንያት">Reason for rejecting</h3>
+      <button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="field-s">
+      <label for="rejR" data-en="Reason (required, at least 10 characters)" data-am="ምክንያት (ግዴታ፣ ቢያንስ 10 ፊደላት)">Reason (required, at least 10 characters)</label>
+      <textarea class="input" id="rejR" rows="3" style="resize:vertical;min-height:88px"></textarea>
+      <div class="err hidden" id="rejErr" role="alert"><span data-en="Write a short reason so the requester knows what to fix." data-am="ጠያቂው ምን ማስተካከል እንዳለበት እንዲያውቅ አጭር ምክንያት ይጻፉ።">Write a short reason so the requester knows what to fix.</span></div>
+    </div>
+    <button class="btn btn-primary btn-block" id="rejSend" data-en="Reject request" data-am="ጥያቄውን ውድቅ አድርግ">Reject request</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const html = document.documentElement, body = document.body;
+  let lang = 'en';
+  let desk = 'reg';
+  let pane = 'reg-stu';
+  let offlineMode = false;
+  let rejectTarget = null;
+  let certCur = null;
+
+  const T = (o) => (typeof o === 'string' ? o : o[lang]);
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hl = (text, q) => {
+    if (!q) return esc(text);
+    const i = text.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return esc(text);
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+  };
+  const etb = (n) => (lang === 'am' ? 'ብር ' : 'ETB ') + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ===== Fake data =====
+  const STU = [
+    { en: 'Hana Tesfaye', am: 'ሃና ተስፋዬ', no: 'ST-2026-0412', g: '5', grade: '5-B', st: 'active', guard: 'Almaz Tesfaye (mother)', docs: 'complete', photo: true },
+    { en: 'Yonas Tesfaye', am: 'ዮናስ ተስፋዬ', no: 'ST-2026-0877', g: '2', grade: '2-A', st: 'active', guard: 'Almaz Tesfaye (mother)', docs: 'complete', photo: true },
+    { en: 'Eden Yilma', am: 'ኤደን ይልማ', no: 'ST-2026-0931', g: '5', grade: '5-B', st: 'active', guard: 'Yilma Geta (father)', docs: 'birth certificate missing', photo: true },
+    { en: 'Liya Bekele', am: 'ልያ በቀለ', no: 'ST-2026-1002', g: '3', grade: '3-C', st: 'pending', guard: 'Bekele Dinku (father)', docs: 'pending review', photo: false },
+    { en: 'Kaleb Alemu', am: 'ካሌብ አለሙ', no: 'ST-2026-0745', g: '5', grade: '5-B', st: 'active', guard: 'Alemu Gebre (father)', docs: 'complete', photo: true },
+    { en: 'Samuel Haile', am: 'ሳሙኤል ኃይሌ', no: 'ST-2026-0688', g: '6', grade: '6-A', st: 'transferred out', guard: 'Haile Mesfin (father)', docs: 'complete', photo: true },
+    { en: 'Nahom Tadesse', am: 'ናሆም ታደሰ', no: 'ST-2026-1011', g: '1', grade: '1-A', st: 'pending', guard: 'Tadesse Wolde (father)', docs: 'pending review', photo: false },
+    { en: 'Bethlehem Worku', am: 'ቤተልሔም ወርቁ', no: 'ST-2026-0523', g: '4', grade: '4-B', st: 'active', guard: 'Worku Tafere (father)', docs: 'complete', photo: true },
+  ];
+  const DOCS_OK = 'complete';
+  const STLBL = { active: { en: 'Active', am: 'ንቁ' }, pending: { en: 'Pending', am: 'በመጠባበቅ' }, 'transferred out': { en: 'Transferred', am: 'ተዛውሯል' } };
+  const STCLS = { active: 'b-ok', pending: 'b-warn', 'transferred out': 'b-mute' };
+  let stuSel = new Set();
+  let stuView = null;
+
+  let TR = [
+    { id: 'TR-2026-014', dir: 'out', en: 'Samuel Haile', am: 'ሳሙኤል ኃይሌ', school: { en: 'Transfer to a school in Addis Ababa', am: 'ወደ አዲስ አበባ ትምህርት ቤት' }, checks: [['ok', { en: 'Fees cleared (ETB 0.00 balance)', am: 'ክፍያ ተጣርቷል (ቀሪ 0.00)' }], ['ok', { en: 'Records ready to send', am: 'መዝገብ ለመላክ ዝግጁ ነው' }], ['ok', { en: 'Transfer letter signed by registrar', am: 'የዝውውር ደብዳቤ በሬጅስትራር ተፈርሟል' }], ['no', { en: 'Second approval (not yet)', am: 'ሁለተኛ ማጽደቅ (ገና)' }]], needSecond: true, status: 'waiting' },
+    { id: 'TR-2026-015', dir: 'in', en: 'Nahom Tadesse', am: 'ናሆም ታደሰ', school: { en: 'From a school in Hawassa', am: 'ከሐዋሳ ትምህርት ቤት' }, checks: [['wait', { en: 'Previous school record: waiting', am: 'የቀድሞ ትምህርት ቤት መዝገብ፦ በመጠባበቅ' }], ['no', { en: 'Birth certificate copy: missing', am: 'የልደት ሰርተፊኬት ቅጅ፦ ጎድሏል' }], ['ok', { en: 'Fee plan agreed', am: 'የክፍያ እቅድ ተስማምቷል' }]], needSecond: false, status: 'docs' },
+  ];
+  const TRSTL = { waiting: { en: 'Waiting for second approval', am: 'ሁለተኛ ማጽደቅ በመጠበቅ ላይ' }, docs: { en: 'Waiting for documents', am: 'ሰነድ በመጠበቅ ላይ' }, approved: { en: 'Approved', am: 'ጸድቋል' } };
+
+  let CERT = [
+    { id: 'CERT-0412', en: 'Hana Tesfaye', am: 'ሃና ተስፋዬ', type: 'Enrolment letter', tAm: 'የምዝገባ ደብዳቤ', req: { en: 'Today 09:10', am: 'ዛሬ 09:10' }, st: 'ready', del: { en: 'Telegram to parent', am: 'ለወላጅ በቴሌግራም' } },
+    { id: 'CERT-0415', en: 'Kaleb Alemu', am: 'ካሌብ አለሙ', type: 'Transcript', tAm: 'ትራንስክሪፕት', req: { en: 'Yesterday', am: 'ትላንት' }, st: 'waiting', del: { en: 'Pickup at office', am: 'ቢሮ ውስጥ ይወሰዳል' } },
+    { id: 'CERT-0419', en: 'Bethlehem Worku', am: 'ቤተልሔም ወርቁ', type: 'Completion', tAm: 'የትምህርት ማጠናቀቂያ', req: { en: '22 Dec', am: 'ዲሴምበር 22' }, st: 'ready', del: { en: 'Print at office', am: 'ቢሮ ውስጥ ይታተማል' } },
+  ];
+  const CERTSTL = { ready: { en: 'Ready', am: 'ዝግጁ', c: 'b-ok' }, waiting: { en: 'Waiting for marks', am: 'ውጤት በመጠባበቅ', c: 'b-warn' } };
+
+  let IDR = [
+    { id: 'IDR-021', en: 'Eden Yilma', am: 'ኤደን ይልማ', reason: { en: 'Lost card', am: 'ካርዱ ጠፍቷል' }, photo: true, fee: false, st: 'open' },
+    { id: 'IDR-022', en: 'Liya Bekele', am: 'ልያ በቀለ', reason: { en: 'Name spelling correction', am: 'የስም ፊደል ማስተካከያ' }, photo: false, fee: true, st: 'open' },
+    { id: 'IDR-023', en: 'Kaleb Alemu', am: 'ካሌብ አለሙ', reason: { en: 'Damaged card', am: 'ካርዱ ተበላሽቷል' }, photo: true, fee: true, st: 'open' },
+  ];
+
+  let INV = [
+    { no: 'INV-26-0412', en: 'Hana Tesfaye', am: 'ሃና ተስፋዬ', grade: '5-B', total: 12750, paid: 8500, due: '10 Jan 2027', dueDate: 'Jan 10', st: 'Due' },
+    { no: 'INV-26-0877', en: 'Yonas Tesfaye', am: 'ዮናስ ተስፋዬ', grade: '2-A', total: 5400, paid: 3600, due: '22 Dec 2026', dueDate: 'Dec 22', st: 'Overdue' },
+    { no: 'INV-26-0931', en: 'Eden Yilma', am: 'ኤደን ይልማ', grade: '5-B', total: 12750, paid: 12750, due: '10 Jan 2027', dueDate: 'Jan 10', st: 'Paid' },
+    { no: 'INV-26-1002', en: 'Liya Bekele', am: 'ልያ በቀለ', grade: '3-C', total: 12750, paid: 0, due: '10 Jan 2027', dueDate: 'Jan 10', st: 'Due' },
+    { no: 'INV-26-0745', en: 'Kaleb Alemu', am: 'ካሌብ አለሙ', grade: '5-B', total: 12750, paid: 6375, due: '10 Jan 2027', dueDate: 'Jan 10', st: 'Due' },
+  ];
+  const INVLBL = { Overdue: { en: 'Overdue', am: 'የዘገየ', c: 'b-bad' }, Due: { en: 'Due', am: 'የሚከፈል', c: 'b-warn' }, Paid: { en: 'Paid', am: 'ተከፍሏል', c: 'b-ok' } };
+  let invSel = new Set();
+  let invFilter = 'all';
+
+  let CASH = { mm: { n: 14, sys: 9600 }, bank: { n: 3, sys: 3250 }, card: { n: 1, sys: 1000 }, cash: { n: 2, sys: 1000 } };
+  const METHL = { mm: { en: 'Mobile money', am: 'የሞባይል ገንዘብ' }, bank: { en: 'Bank transfer', am: 'የባንክ ዝውውር' }, card: { en: 'Bank card', am: 'የባንክ ካርድ' }, cash: { en: 'Cash', am: 'ጥሬ ገንዘብ' } };
+  let counted = null;
+  let dayClosed = false;
+
+  let AP = [
+    { id: 'DSC-0412', en: 'Eden Yilma', am: 'ኤደን ይልማ', kind: { en: 'Scholarship, 50% of tuition', am: 'ስኮላርሺፕ፣ 50% የትምህርት ክፍያ' }, amt: 6375, by: { en: 'Tigist Alemu (Registrar)', am: 'ትግስት አለሙ (ሬጅስትራር)' }, byMe: false, why: { en: 'Family in difficulty. Social worker letter attached.', am: 'ቤተሰቡ በችግር ላይ ነው። የማህበራዊ ሰራተኛ ደብዳቤ ተያይዟል።' }, st: 'pending' },
+    { id: 'DSC-0455', en: 'Liya Bekele', am: 'ልያ በቀለ', kind: { en: 'Sibling discount, 10%', am: 'የወንድም/እህት ቅናሽ፣ 10%' }, amt: 1275, by: { en: 'You (Finance officer)', am: 'እርስዎ (የፋይናንስ ኦፊሰር)' }, byMe: true, why: { en: 'Second child at the school this term.', am: 'በዚህ ሴሚስተር ሁለተኛ ልጅ በትምህርት ቤቱ።' }, st: 'pending' },
+  ];
+  let APDONE = [
+    { en: { en: 'Hana Tesfaye · sibling discount 5%', am: 'ሃና ተስፋዬ · የወንድም/እህት ቅናሽ 5%' }, st: 'approved', by: { en: 'Approved by Director', am: 'በዳይሬክተሩ ጸድቋል' } },
+    { en: { en: 'Yonas Tesfaye · late fee waiver', am: 'ዮናስ ተስፋዬ · የዘገየ ክፍያ ይቅርታ' }, st: 'rejected', by: { en: 'Rejected: no reason on file', am: 'ውድቅ ሆኗል፦ ምክንያት የለም' } },
+  ];
+
+  let REC = [
+    { d: '24 Dec 10:58', desc: { en: 'Transfer in', am: 'ገቢ ዝውውር' }, ref: 'TXN-7H2K-9041', amt: 4250, st: 'matched', to: 'RCP-2026-003990' },
+    { d: '24 Dec 14:02', desc: { en: 'Transfer in', am: 'ገቢ ዝውውር' }, ref: 'TXN-7H2K-9038', amt: 1800, st: 'matched', to: 'RCP-2026-003988' },
+    { d: '24 Dec 16:30', desc: { en: 'Transfer in', am: 'ገቢ ዝውውር' }, ref: 'REF 88 2231', amt: 2000, st: 'open', sug: { en: 'Possible: Kaleb Alemu, part payment', am: 'ሊሆን ይችላል፦ ካሌብ አለሙ፣ በከፊል ክፍያ' } },
+    { d: '25 Dec 08:12', desc: { en: 'Bank fee', am: 'የባንክ ክፍያ' }, ref: 'FEE 25DEC', amt: -350, st: 'open', fee: true },
+  ];
+
+  // ===== Registrar: students =====
+  function renderStu() {
+    const q = document.getElementById('stuQ').value.trim();
+    const g = document.querySelector('input[name="gr"]:checked').value;
+    const s = document.querySelector('input[name="st"]:checked').value;
+    const rows = STU.map((x, i) => ({ x, i })).filter(({ x }) => {
+      if (stuView === 'g5' && !(x.g === '5' && x.st === 'active')) return false;
+      if (stuView === 'pend' && x.docs === DOCS_OK) return false;
+      if (stuView === 'photo' && x.photo) return false;
+      if (g !== 'all' && x.g !== g) return false;
+      if (s !== 'all' && x.st !== s) return false;
+      if (q) {
+        const hay = (x.en + ' ' + x.am + ' ' + x.no + ' ' + x.guard).toLowerCase();
+        if (!hay.includes(q.toLowerCase())) return false;
+      }
+      return true;
+    });
+    document.getElementById('stuBody').innerHTML = rows.map(({ x, i }) => `
+      <tr>
+        <td><input type="checkbox" data-stu="${i}" ${stuSel.has(i) ? 'checked' : ''} aria-label="Select ${esc(x.en)}"></td>
+        <td><div class="who"><div>${hl(lang === 'am' ? x.am : x.en, q)}</div><small>${esc(lang === 'am' ? x.en : x.am)}</small></div></td>
+        <td style="font-variant-numeric:tabular-nums">${esc(x.no)}</td>
+        <td>${esc(x.grade)}</td>
+        <td><span class="badge ${STCLS[x.st]}">${esc(T(STLBL[x.st]))}</span></td>
+        <td>${esc(x.guard)}</td>
+        <td>${x.docs === DOCS_OK ? `<span class="badge b-ok">${T({ en: 'Complete', am: 'ተሟልቷል' })}</span>` : `<span class="badge b-warn">${esc(x.docs)}</span>`}${x.photo ? '' : ` <span class="badge b-bad">${T({ en: 'No photo', am: 'ፎቶ የለም' })}</span>`}</td>
+      </tr>`).join('');
+    const empty = rows.length === 0 && !q && !stuView && g === 'all' && s === 'all';
+    document.getElementById('stuCount').textContent = T({ en: `${rows.length} of ${STU.length} students`, am: `${rows.length} ከ${STU.length} ተማሪዎች` });
+    document.getElementById('stuAll').checked = rows.length > 0 && rows.every(({ i }) => stuSel.has(i));
+    renderStuBulk();
+    return rows.length;
+  }
+  function renderStuBulk() {
+    const n = stuSel.size;
+    document.getElementById('stuBulk').hidden = n === 0;
+    document.getElementById('stuSel').textContent = T({ en: `${n} selected`, am: `${n} ተመርጠዋል` });
+  }
+  document.getElementById('stuBody').addEventListener('change', e => {
+    const i = Number(e.target.dataset.stu); if (isNaN(i)) return;
+    e.target.checked ? stuSel.add(i) : stuSel.delete(i);
+    renderStuBulk();
+    document.getElementById('stuAll').checked = false;
+  });
+  document.getElementById('stuAll').addEventListener('change', e => {
+    document.querySelectorAll('#stuBody input[data-stu]').forEach(cb => {
+      const i = Number(cb.dataset.stu);
+      cb.checked = e.target.checked; e.target.checked ? stuSel.add(i) : stuSel.delete(i);
+    });
+    renderStuBulk();
+  });
+  document.getElementById('stuQ').addEventListener('input', renderStu);
+  document.querySelectorAll('input[name="gr"], input[name="st"]').forEach(r => r.addEventListener('change', renderStu));
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.view;
+    stuView = stuView === v ? null : v;
+    document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.view === stuView)));
+    renderStu();
+  }));
+  document.querySelectorAll('[data-bulk]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.bulk;
+    if (k === 'clear') { stuSel.clear(); renderStu(); return; }
+    toast(k === 'msg' ? T({ en: `Message drafted for ${stuSel.size} guardians. Send from Messages.`, am: `ለ${stuSel.size} ወላጆች መልዕክት ተዘጋጅቷል። ከመልዕክቶች ላክ።` })
+      : k === 'print' ? T({ en: `${stuSel.size} cards queued. Each one needs a photo and paid fee.`, am: `${stuSel.size} ካርዶች ለህትመት ተሰልፈዋል። እያንዳንዱ ፎቶ እና የተከፈለ ክፍያ ይፈልጋል።` })
+      : T({ en: `Export of ${stuSel.size} rows is ready as Excel.`, am: `የ${stuSel.size} መስመሮች ዝርዝር በExcel ዝግጁ ነው።` }));
+  }));
+  document.getElementById('enrolBtn').addEventListener('click', () => toast(T({ en: 'Opens the registration wizard (S6).', am: 'የምዝገባ አዋቂውን (S6) ይከፍታል።' })));
+
+  // ===== Registrar: transfers =====
+  function renderTr() {
+    document.getElementById('trList').innerHTML = TR.map(t => {
+      const approved = t.status === 'approved';
+      const canApprove = !t.needSecond ? true : false;
+      const allOk = t.checks.every(c => c[0] === 'ok');
+      return `<article class="lcard">
+        <div class="top">
+          <div class="t">${esc(T(t.school))} · ${esc(lang === 'am' ? t.am : t.en)}</div>
+          <span class="badge ${approved ? 'b-ok' : 'b-warn'}">${esc(T(TRSTL[t.status]))}</span>
+        </div>
+        <div class="meta">${t.id} · ${t.dir === 'out' ? T({ en: 'Transfer out', am: 'ወደ ውጭ ዝውውር' }) : T({ en: 'Transfer in', am: 'ወደ ውስጥ ዝውውር' })}</div>
+        <ul class="checks">${t.checks.map(c => `<li class="${c[0]}"><svg class="icon" viewBox="0 0 24 24">${c[0] === 'ok' ? '<path d="M5 12.5 10 17 19 7"/>' : c[0] === 'no' ? '<path d="M6 6l12 12M18 6 6 18"/>' : '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/>'}</svg><span>${esc(T(c[1]))}</span></li>`).join('')}</ul>
+        <div class="acts">
+          ${approved ? '' : `<button class="btn btn-primary btn-sm lock-off" data-tr="${t.id}" ${(!t.needSecond && allOk) ? '' : 'disabled'}>${(t.needSecond) ? T({ en: 'Needs a second approver', am: 'ሁለተኛ አጽዳቂ ያስፈልጋል' }) : (allOk ? T({ en: 'Approve transfer', am: 'ዝውውሩን አጽድቅ' }) : T({ en: 'Waiting for documents', am: 'ሰነድ በመጠበቅ ላይ' }))}</button>`}
+          <button class="btn btn-sm" data-trinfo="${t.id}" data-en="Request information" data-am="መረጃ ጠይቅ">Request information</button>
+        </div>
+      </article>`;
+    }).join('');
+    document.getElementById('nTr').textContent = String(TR.filter(t => t.status !== 'approved').length);
+  }
+  document.getElementById('trList').addEventListener('click', e => {
+    const a = e.target.closest('[data-tr]');
+    if (a && !a.disabled) {
+      const t = TR.find(x => x.id === a.dataset.tr); t.status = 'approved';
+      renderTr(); toast(T({ en: 'Transfer approved. Records will be sent.', am: 'ዝውውሩ ጸድቋል። መዝገቡ ይላካል።' }));
+      return;
+    }
+    const b = e.target.closest('[data-trinfo]');
+    if (b) toast(T({ en: 'Request sent to the school. You will see the reply here.', am: 'ጥያቄው ለትምህርት ቤቱ ተልኳል። መልሱ እዚህ ይታያል።' }));
+  });
+
+  // ===== Registrar: certificates =====
+  function renderCert() {
+    const ct = document.querySelector('input[name="ct"]:checked').value;
+    const rows = CERT.filter(c => ct === 'all' || c.type === ct);
+    document.getElementById('certBody').innerHTML = rows.map(c => {
+      const s = CERTSTL[c.st];
+      return `<tr>
+        <td style="font-variant-numeric:tabular-nums">${c.id}</td>
+        <td>${esc(lang === 'am' ? c.am : c.en)}</td>
+        <td>${esc(lang === 'am' ? c.tAm : c.type)}</td>
+        <td>${esc(T(c.req))}</td>
+        <td><span class="badge ${s.c}">${esc(T(s))}</span></td>
+        <td>${esc(T(c.del))}</td>
+        <td style="text-align:end"><button class="btn btn-sm" data-cert="${c.id}">${T({ en: 'Preview', am: 'ቅድመ-እይታ' })}</button></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('nCert').textContent = String(CERT.filter(c => c.st !== 'ready').length);
+  }
+  document.querySelectorAll('input[name="ct"]').forEach(r => r.addEventListener('change', renderCert));
+  document.getElementById('certBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-cert]'); if (!b) return;
+    certCur = CERT.find(c => c.id === b.dataset.cert);
+    const paper = document.getElementById('certPaper');
+    const isEnrol = certCur.type === 'Enrolment letter';
+    const body = isEnrol
+      ? T({ en: `This letter confirms that ${certCur.en} is enrolled in Grade 5-B for the academic year 2026/27 at Bright Future Academy.`, am: `ይህ ደብዳቤ ${certCur.am} በ2026/27 የትምህርት ዘመን በብራይት ፊውቸር አካዳሚ በ5ኛ ክፍል ቢ መመዝገቡን ያረጋግጣል።` })
+      : T({ en: `This certifies that ${certCur.en} has completed the requirements of ${certCur.type.toLowerCase()} for the academic year 2026/27.`, am: `ይህ ${certCur.am} የ2026/27 ዓመት የ${certCur.tAm} መስፈርቶችን ማጠናቀቁን ያረጋግጣል።` });
+    paper.innerHTML = `
+      <div class="no">${certCur.id}</div>
+      <div class="sc">Bright Future Academy</div>
+      <div class="sub">${T({ en: 'Addis Ababa · Registrar office', am: 'አዲስ አበባ · የሬጅስትራር ቢሮ' })}</div>
+      <h3>${esc(T(isEnrol ? { en: 'ENROLMENT LETTER', am: 'የምዝገባ ደብዳቤ' } : { en: certCur.type.toUpperCase(), am: certCur.tAm }))}</h3>
+      <p>${esc(body)}</p>
+      <div class="seal">SCHOOL<br>SEAL</div>
+      <div class="sig"><div>${T({ en: 'Registrar', am: 'ሬጅስትራር' })}</div><div>${T({ en: 'Director', am: 'ዳይሬክተር' })}</div></div>`;
+    document.getElementById('certSend').disabled = certCur.st !== 'ready';
+    document.getElementById('certSend').textContent = certCur.st !== 'ready' ? T({ en: 'Waiting for marks', am: 'ውጤት በመጠባበቅ ላይ' }) : T({ en: 'Send by Telegram', am: 'በቴሌግራም ላክ' });
+    openSheet(document.getElementById('certDlg'));
+  });
+  document.getElementById('certPrint').addEventListener('click', () => toast(T({ en: 'Print preview opened at A4.', am: 'የህትመት ቅድመ-እይታ በA4 ተከፈተ።' })));
+  document.getElementById('certSend').addEventListener('click', () => {
+    if (certCur.st !== 'ready') return;
+    closeSheet(document.getElementById('certDlg'));
+    toast(T({ en: 'Sent to the parent by Telegram.', am: 'ለወላጅ በቴሌግራም ተልኳል።' }));
+  });
+
+  // ===== Registrar: ID requests =====
+  function renderId() {
+    document.getElementById('idList').innerHTML = IDR.map(r => {
+      const can = r.photo && r.fee && r.st === 'open';
+      const why = !r.fee ? T({ en: 'Reissue fee not paid yet', am: 'የመተኪያ ክፍያ ገና አልተከፈለም' })
+        : !r.photo ? T({ en: 'Photo missing. Upload first', am: 'ፎቶ ይጎድላል። በመጀመሪያ ይጫኑ' }) : '';
+      return `<article class="lcard lock-off" data-idr="${r.id}">
+        <div class="top"><div class="t">${esc(lang === 'am' ? r.am : r.en)} · ${r.id}</div>
+          <span class="badge ${r.st === 'approved' ? 'b-ok' : r.st === 'rejected' ? 'b-bad' : 'b-info'}">${esc(r.st === 'approved' ? T({ en: 'Approved · in print batch', am: 'ጸድቋል · ለህትመት ተሰልፏል' }) : r.st === 'rejected' ? T({ en: 'Rejected', am: 'ውድቅ' }) : T({ en: 'Open', am: 'ክፍት' }))}</span></div>
+        <div class="meta">${esc(T(r.reason))}</div>
+        <ul class="checks">
+          <li class="${r.photo ? 'ok' : 'no'}"><svg class="icon" viewBox="0 0 24 24">${r.photo ? '<path d="M5 12.5 10 17 19 7"/>' : '<path d="M6 6l12 12M18 6 6 18"/>'}</svg><span>${T({ en: r.photo ? 'Photo on file' : 'No photo on file', am: r.photo ? 'ፎቶ አለ' : 'ፎቶ የለም' })}</span></li>
+          <li class="${r.fee ? 'ok' : 'no'}"><svg class="icon" viewBox="0 0 24 24">${r.fee ? '<path d="M5 12.5 10 17 19 7"/>' : '<path d="M6 6l12 12M18 6 6 18"/>'}</svg><span>${T({ en: r.fee ? 'Reissue fee paid (ETB 50.00)' : 'Reissue fee due (ETB 50.00)', am: r.fee ? 'የመተኪያ ክፍያ ተከፍሏል (ብር 50.00)' : 'የመተኪያ ክፍያ ይጠበቃል (ብር 50.00)' })}</span></li>
+        </ul>
+        ${r.st === 'open' ? `<div class="acts">
+          <button class="btn btn-primary btn-sm" data-idap="${r.id}" ${can ? '' : 'disabled'}>${can ? T({ en: 'Approve and queue print', am: 'አጽድቅ እና ለህትመት ጨምር' }) : T({ en: 'Cannot approve yet', am: 'ገና ማጽደቅ አይቻልም' })}</button>
+          <button class="btn btn-sm" data-idrj="${r.id}">${T({ en: 'Reject', am: 'ውድቅ አድርግ' })}</button>
+        </div>${why ? `<div class="note-s"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg><span>${esc(why)}</span></div>` : ''}` : (r.st === 'approved' ? `<div class="acts"><a class="btn btn-sm" href="#" data-open-print="1">${T({ en: 'Open print preview (S5)', am: 'የህትመት ቅድመ-እይታ (S5) ክፈት' })}</a></div>` : '')}
+      </article>`;
+    }).join('');
+    document.getElementById('nId').textContent = String(IDR.filter(r => r.st === 'open').length);
+  }
+  document.getElementById('idList').addEventListener('click', e => {
+    const ap = e.target.closest('[data-idap]');
+    if (ap && !ap.disabled) {
+      const r = IDR.find(x => x.id === ap.dataset.idap); r.st = 'approved';
+      renderId(); toast(T({ en: 'Approved. The card is in the next print batch.', am: 'ጸድቋል። ካርዱ በሚቀጥለው የህትመት ስብስብ ውስጥ ነው።' })); return;
+    }
+    const rj = e.target.closest('[data-idrj]');
+    if (rj) { rejectTarget = { kind: 'id', id: rj.dataset.idrj }; openReject(); return; }
+    if (e.target.closest('[data-open-print]')) { e.preventDefault(); toast(T({ en: 'Opens the ID print preview (S5).', am: 'የመታወቂያ ህትመት ቅድመ-እይታን (S5) ይከፍታል።' })); }
+  });
+
+  // ===== Reject sheet (ID requests and approvals share it) =====
+  function openReject() {
+    document.getElementById('rejR').value = '';
+    document.getElementById('rejErr').classList.add('hidden');
+    openSheet(document.getElementById('rejDlg'));
+  }
+  document.getElementById('rejSend').addEventListener('click', () => {
+    const v = document.getElementById('rejR').value.trim();
+    if (v.length < 10) { document.getElementById('rejErr').classList.remove('hidden'); document.getElementById('rejR').focus(); return; }
+    if (rejectTarget.kind === 'id') {
+      const r = IDR.find(x => x.id === rejectTarget.id); r.st = 'rejected'; renderId();
+    } else if (rejectTarget.kind === 'ap') {
+      const a = AP.find(x => x.id === rejectTarget.id);
+      APDONE.unshift({ en: { en: `${a.en} · ${a.kind.en}`, am: `${a.am} · ${a.kind.am}` }, st: 'rejected', by: { en: 'Rejected: ' + v, am: 'ውድቅ ሆኗል፦ ' + v } });
+      AP = AP.filter(x => x.id !== a.id); renderAp();
+    }
+    closeSheet(document.getElementById('rejDlg'));
+    toast(T({ en: 'Rejected. The requester sees your reason.', am: 'ውድቅ ተደርጓል። ጠያቂው ምክንያቱን ያያል።' }));
+  });
+
+  // ===== Finance: invoices =====
+  function renderInv() {
+    const rows = INV.filter(x => invFilter === 'all' || x.st === invFilter);
+    document.getElementById('invBody').innerHTML = rows.map(x => {
+      const i = INV.indexOf(x);
+      const bal = x.total - x.paid;
+      const l = INVLBL[x.st];
+      return `<tr>
+        <td><input type="checkbox" data-inv="${i}" ${invSel.has(i) ? 'checked' : ''} aria-label="Select ${x.no}"></td>
+        <td style="font-variant-numeric:tabular-nums">${x.no}</td>
+        <td><div class="who"><div>${esc(lang === 'am' ? x.am : x.en)}</div><small>${x.grade}</small></div></td>
+        <td class="n">${num(x.total)}</td>
+        <td class="n">${num(x.paid)}</td>
+        <td class="n">${num(bal)}</td>
+        <td>${esc(x.due)}</td>
+        <td><span class="badge ${l.c}">${esc(T(l))}</span></td>
+      </tr>`;
+    }).join('');
+    const tot = rows.reduce((a, x) => ({ t: a.t + x.total, p: a.p + x.paid }), { t: 0, p: 0 });
+    document.getElementById('invFoot').innerHTML = `<tr><td></td><td colspan="2">${T({ en: `Total (${rows.length})`, am: `ጠቅላላ (${rows.length})` })}</td><td class="n">${num(tot.t)}</td><td class="n">${num(tot.p)}</td><td class="n">${num(tot.t - tot.p)}</td><td colspan="2"></td></tr>`;
+    const overdue = INV.filter(x => x.st === 'Overdue');
+    const bal = INV.reduce((a, x) => a + (x.total - x.paid), 0);
+    const paid = INV.reduce((a, x) => a + x.paid, 0);
+    const billed = INV.reduce((a, x) => a + x.total, 0);
+    document.getElementById('kBill').textContent = etb(billed);
+    document.getElementById('kPaid').textContent = etb(paid);
+    document.getElementById('kBal').textContent = etb(bal);
+    document.getElementById('kOver').textContent = etb(overdue.reduce((a, x) => a + (x.total - x.paid), 0));
+    document.getElementById('kBalD').textContent = T({ en: `${Math.round(bal / billed * 100)}% of billed`, am: `${Math.round(bal / billed * 100)}% ከታሰበው` });
+    document.getElementById('remBtn').textContent = T({ en: `Send reminders (${overdue.length} overdue)`, am: `አስታዋሽ ላክ (${overdue.length} ዘግይቷል)` });
+    document.getElementById('invBulk').hidden = invSel.size === 0;
+    document.getElementById('invSel').textContent = T({ en: `${invSel.size} selected`, am: `${invSel.size} ተመርጠዋል` });
+    const nn = INV.filter(x => x.st !== 'Paid').length;
+    document.getElementById('invAll').checked = rows.length > 0 && rows.every(x => invSel.has(INV.indexOf(x)));
+    void nn;
+  }
+  document.getElementById('invBody').addEventListener('change', e => {
+    const i = Number(e.target.dataset.inv); if (isNaN(i)) return;
+    e.target.checked ? invSel.add(i) : invSel.delete(i);
+    renderInv();
+  });
+  document.getElementById('invAll').addEventListener('change', e => {
+    INV.forEach((x, i) => { if (invFilter === 'all' || x.st === invFilter) { e.target.checked ? invSel.add(i) : invSel.delete(i); } });
+    renderInv();
+  });
+  document.querySelectorAll('input[name="is"]').forEach(r => r.addEventListener('change', () => { invFilter = r.value; renderInv(); }));
+  document.getElementById('remBtn').addEventListener('click', () => {
+    const n = INV.filter(x => x.st === 'Overdue').length;
+    toast(T({ en: `Reminder sent to ${n} family by Telegram.`, am: `ለ${n} ቤተሰብ በቴሌግራም አስታዋሽ ተልኳል።` }));
+  });
+  document.querySelectorAll('[data-ibulk]').forEach(b => b.addEventListener('click', () => {
+    toast(b.dataset.ibulk === 'rem' ? T({ en: `Reminder sent to ${invSel.size} families.`, am: `ለ${invSel.size} ቤተሰቦች አስታዋሽ ተልኳል።` }) : T({ en: `Export of ${invSel.size} invoices is ready.`, am: `የ${invSel.size} ደረሰኞች ዝርዝር ዝግጁ ነው።` }));
+  }));
+  document.getElementById('genBtn').addEventListener('click', () => toast(T({ en: 'Pick a grade. The preview shows how many invoices will be created.', am: 'ክፍል ይምረጡ። ቅድመ-እይታው ስንት ደረሰኝ እንደሚፈጠር ያሳያል።' })));
+
+  // ===== Finance: collections =====
+  function renderCol() {
+    const days = [['Mon 21', 8700], ['Tue 22', 15300], ['Wed 23', 11800], ['Thu 24', 13450], ['Fri 25', 14850]];
+    const max = Math.max(...days.map(d => d[1]));
+    document.getElementById('bars').innerHTML = days.map((d, i) => `
+      <div class="${i === days.length - 1 ? 'today' : ''}" title="${d[0]}: ${num(d[1])}">
+        <span class="v">${num(d[1]).replace('.00', '')}</span>
+        <i style="height:${Math.round(d[1] / max * 100)}%"></i>
+        <span class="d">${d[0]}</span>
+      </div>`).join('');
+    const mm = [['mm', 9600, 14], ['bank', 3250, 3], ['card', 1000, 1], ['cash', 1000, 2]];
+    const tot = mm.reduce((a, m) => a + m[1], 0);
+    document.getElementById('hbars').innerHTML = mm.map(m => `
+      <div class="hbar">
+        <span>${esc(T(METHL[m[0]]))} · ${m[2]}</span>
+        <div class="track"><span style="width:${Math.round(m[1] / tot * 100)}%"></span></div>
+        <span class="num">${num(m[1])}</span>
+      </div>`).join('');
+    const feed = [
+      { t: '11:20', who: { en: 'Yonas Tesfaye · part payment', am: 'ዮናስ ተስፋዬ · በከፊል' }, amt: 500, st: 'pending' },
+      { t: '10:58', who: { en: 'Hana Tesfaye · term instalment', am: 'ሃና ተስፋዬ · የሴሚስተር ክፍያ' }, amt: 4250, st: 'ok' },
+      { t: '09:33', who: { en: 'Bethlehem Worku · cash at office', am: 'ቤተልሔም ወርቁ · በቢሮ በጥሬ' }, amt: 1275, st: 'ok' },
+      { t: '08:50', who: { en: 'Dawit Assefa · bank transfer', am: 'ዳዊት አሰፋ · በባንክ ዝውውር' }, amt: 3000, st: 'ok' },
+    ];
+    document.getElementById('feed').innerHTML = feed.map(f => `
+      <div>
+        <span class="tm">${f.t}</span>
+        <div style="min-width:0"><div>${esc(T(f.who))}</div>
+          <span class="badge ${f.st === 'ok' ? 'b-ok' : 'b-warn'}" style="margin-top:4px">${f.st === 'ok' ? T({ en: 'Confirmed', am: 'ተረጋግጧል' }) : T({ en: 'Pending', am: 'በመጠባበቅ ላይ' })}</span></div>
+        <span class="amt">${num(f.amt)}</span>
+      </div>`).join('');
+  }
+
+  // ===== Finance: cash-up =====
+  function renderCash() {
+    const rows = ['mm', 'bank', 'card', 'cash'];
+    let sysTot = 0, cnt = 0, diffTot = 0;
+    document.getElementById('cashBody').innerHTML = rows.map(k => {
+      const c = CASH[k]; sysTot += c.sys; cnt += c.n;
+      if (k === 'cash') {
+        const v = counted;
+        const diff = v === null ? null : v - c.sys;
+        if (diff !== null) diffTot += diff;
+        const cell = dayClosed
+          ? `<td class="n">${v === null ? '—' : num(v)}</td>`
+          : `<td class="n"><input inputmode="decimal" id="cashIn" aria-label="${T({ en: 'Counted cash', am: 'የተቆጠረ ጥሬ ገንዘብ' })}" value="${v === null ? '' : num(v)}"></td>`;
+        const dtxt = diff === null ? '—' : (diff === 0 ? `0.00 ✓` : `${diff > 0 ? '+' : '−'}${num(Math.abs(diff))}`);
+        const dcls = diff === null ? '' : (diff === 0 ? 'diff-ok' : 'diff-bad');
+        return `<tr><td>${esc(T(METHL[k]))}</td><td class="n">${c.n}</td><td class="n">${num(c.sys)}</td>${cell}<td class="n ${dcls}">${dtxt}</td></tr>`;
+      }
+      return `<tr><td>${esc(T(METHL[k]))} <span class="badge b-ok" style="margin-inline-start:4px">${T({ en: 'Provider', am: 'አቅራቢ' })}</span></td><td class="n">${c.n}</td><td class="n">${num(c.sys)}</td><td class="n">${num(c.sys)}</td><td class="n diff-ok">0.00 ✓</td></tr>`;
+    }).join('');
+    document.getElementById('cashFoot').innerHTML = `<tr><td>${T({ en: 'Total', am: 'ጠቅላላ' })}</td><td class="n">${cnt}</td><td class="n">${num(sysTot)}</td><td class="n">${counted === null ? '—' : num(sysTot - CASH.cash.sys + counted)}</td><td class="n ${diffTot === 0 ? 'diff-ok' : 'diff-bad'}">${diffTot === 0 ? '0.00 ✓' : (diffTot > 0 ? '+' : '−') + num(Math.abs(diffTot))}</td></tr>`;
+    const needNote = counted !== null && counted !== CASH.cash.sys;
+    document.getElementById('cashNoteW').classList.toggle('hidden', !needNote || dayClosed);
+    const badge = document.getElementById('cashBadge');
+    badge.className = 'badge ' + (dayClosed ? 'b-ok' : 'b-warn');
+    badge.textContent = dayClosed ? T({ en: 'Closed · 16:40', am: 'ተዘግቷል · 16:40' }) : T({ en: 'Open', am: 'ክፍት' });
+    document.getElementById('cashCount').disabled = dayClosed;
+    document.getElementById('cashClose').disabled = dayClosed || counted === null;
+    document.getElementById('cashClose').textContent = dayClosed ? T({ en: 'Day closed', am: 'ቀን ተዘግቷል' }) : T({ en: 'Close the day', am: 'ቀኑን ዝጋ' });
+    document.getElementById('cashChecks').innerHTML = [
+      ['ok', { en: `${cnt} receipts recorded today`, am: `ዛሬ ${cnt} ደረሰኞች ተመዝግበዋል` }],
+      ['ok', { en: 'Provider totals match the system (mobile, bank, card)', am: 'የአቅራቢ ድምሮች ከሲስተሙ ጋር ይጣጣማሉ (ሞባይል፣ ባንክ፣ ካርድ)' }],
+      [counted === null ? 'wait' : (counted === CASH.cash.sys ? 'ok' : 'no'), counted === null ? { en: 'Cash not counted yet', am: 'ጥሬ ገንዘብ ገና አልተቆጠረም' } : (counted === CASH.cash.sys ? { en: 'Cash matches the system', am: 'ጥሬ ገንዘቡ ከሲስተሙ ጋር ይጣጣማል' } : { en: `Cash differs by ${num(Math.abs(counted - CASH.cash.sys))}. Give a reason to close.`, am: `ጥሬ ገንዘቡ በ${num(Math.abs(counted - CASH.cash.sys))} ተለይቷል። ለመዝጋት ምክንያት ይስጡ።` })],
+    ].map(c => `<li class="${c[0]}"><svg class="icon" viewBox="0 0 24 24">${c[0] === 'ok' ? '<path d="M5 12.5 10 17 19 7"/>' : c[0] === 'no' ? '<path d="M6 6l12 12M18 6 6 18"/>' : '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/>'}</svg><span>${esc(T(c[1]))}</span></li>`).join('');
+  }
+  document.getElementById('cashBody').addEventListener('input', e => {
+    if (e.target.id !== 'cashIn') return;
+    const raw = e.target.value.trim();
+    const n = Number(raw.replace(/,/g, ''));
+    if (raw === '') { counted = null; }
+    else if (Number.isFinite(n) && n >= 0) { counted = n; }
+  });
+  document.getElementById('cashCount').addEventListener('click', () => {
+    const inp = document.getElementById('cashIn');
+    const raw = inp ? inp.value.trim() : '';
+    if (raw === '') { toast(T({ en: 'Count the cash in the drawer and enter the amount first.', am: 'በመሳቢያው ያለውን ገንዘብ ቆጥረው መጠኑን ያስገቡ።' })); return; }
+    counted = Number(raw.replace(/,/g, ''));
+    if (!Number.isFinite(counted) || counted < 0) { counted = null; toast(T({ en: 'Enter a valid amount.', am: 'ትክክለኛ መጠን ያስገቡ።' })); return; }
+    renderCash();
+    toast(T({ en: 'Counted cash saved.', am: 'የተቆጠረው ገንዘብ ተቀምጧል።' }));
+  });
+  document.getElementById('cashClose').addEventListener('click', () => {
+    const needNote = counted !== null && counted !== CASH.cash.sys;
+    if (needNote && document.getElementById('cashNote').value.trim().length < 5) {
+      document.getElementById('cashErr').classList.remove('hidden');
+      document.getElementById('cashNote').setAttribute('aria-invalid', 'true');
+      document.getElementById('cashNote').focus(); return;
+    }
+    dayClosed = true; renderCash();
+    toast(T({ en: 'Day closed. The cash-up is locked and in the daily summary.', am: 'ቀኑ ተዘግቷል። የቀን ቆጠራው ተቆልፏል እና በቀን ማጠቃለያው ውስጥ ነው።' }));
+  });
+  document.getElementById('cashNote').addEventListener('input', () => {
+    document.getElementById('cashErr').classList.add('hidden');
+    document.getElementById('cashNote').removeAttribute('aria-invalid');
+  });
+
+  // ===== Finance: approvals =====
+  function renderAp() {
+    document.getElementById('apList').innerHTML = AP.map(a => `
+      <article class="lcard lock-off">
+        <div class="top"><div class="t">${esc(lang === 'am' ? a.am : a.en)} · ${esc(T(a.kind))}</div><span class="badge b-info">${esc(etb(a.amt))}</span></div>
+        <div class="meta">${T({ en: 'Requested by', am: 'የጠየቀው' })}: ${esc(T(a.by))}</div>
+        <div class="meta">${esc(T(a.why))}</div>
+        <div class="acts">
+          <button class="btn btn-primary btn-sm" data-ap="${a.id}" ${a.byMe ? 'disabled' : ''}>${a.byMe ? T({ en: 'You created this. Another person must approve.', am: 'እርስዎ ፈጥረውታል። ሌላ ሰው ማጽደቅ አለበት።' }) : T({ en: 'Approve', am: 'አጽድቅ' })}</button>
+          <button class="btn btn-sm" data-apr="${a.id}">${T({ en: 'Reject', am: 'ውድቅ አድርግ' })}</button>
+        </div>
+      </article>`).join('');
+    document.getElementById('nAp').textContent = String(AP.length);
+    document.getElementById('apDone').innerHTML = APDONE.map(d => `<li class="${d.st === 'approved' ? 'ok' : 'no'}"><svg class="icon" viewBox="0 0 24 24">${d.st === 'approved' ? '<path d="M5 12.5 10 17 19 7"/>' : '<path d="M6 6l12 12M18 6 6 18"/>'}</svg><span>${esc(T(d.en))} · ${esc(T(d.by))}</span></li>`).join('');
+  }
+  document.getElementById('apList').addEventListener('click', e => {
+    const ok = e.target.closest('[data-ap]');
+    if (ok && !ok.disabled) {
+      const a = AP.find(x => x.id === ok.dataset.ap);
+      APDONE.unshift({ en: { en: `${a.en} · ${a.kind.en}`, am: `${a.am} · ${a.kind.am}` }, st: 'approved', by: { en: 'Approved by you', am: 'በእርስዎ ጸድቋል' } });
+      AP = AP.filter(x => x.id !== a.id); renderAp();
+      toast(T({ en: 'Approved. The new amount applies to the next invoice run.', am: 'ጸድቋል። አዲሱ መጠን ለቀጣዩ የደረሰኝ ሂደት ይሠራል።' }));
+      return;
+    }
+    const rj = e.target.closest('[data-apr]');
+    if (rj) { rejectTarget = { kind: 'ap', id: rj.dataset.apr }; openReject(); }
+  });
+
+  // ===== Finance: reconciliation =====
+  function renderRec() {
+    const rowsHtml = REC.map((r, i) => {
+      const amt = r.amt < 0 ? '−' + num(Math.abs(r.amt)) : '+' + num(r.amt);
+      let match;
+      if (r.st === 'matched') match = `<span class="badge b-ok">${T({ en: 'Matched to', am: 'ተጣጥሟል ከ' })} ${r.to}</span>`;
+      else if (r.fee && r.st === 'posted') match = `<span class="badge b-ok">${T({ en: 'Posted as expense', am: 'እንደ ወጪ ተመዝግቧል' })}</span>`;
+      else if (r.fee) match = `<button class="btn btn-sm lock-off" data-rec="${i}">${T({ en: 'Post as expense', am: 'እንደ ወጪ መዝግብ' })}</button>`;
+      else if (r.st === 'matched2') match = `<span class="badge b-ok">${T({ en: 'Matched', am: 'ተጣጥሟል' })}</span>`;
+      else match = `<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span class="badge b-warn">${T({ en: 'Not matched', am: 'አልተጣጣመም' })}</span><span class="muted" style="font-size:12px">${esc(T(r.sug))}</span><button class="btn btn-sm lock-off" data-rec="${i}">${T({ en: 'Match', am: 'አጣጥም' })}</button></div>`;
+      return `<tr><td>${r.d}</td><td>${esc(T(r.desc))}</td><td style="font-variant-numeric:tabular-nums">${r.ref}</td><td class="n" style="font-variant-numeric:tabular-nums">${amt}</td><td>${match}</td></tr>`;
+    }).join('');
+    document.getElementById('recBody').innerHTML = rowsHtml;
+    const matched = REC.filter(r => r.st === 'matched' || r.st === 'matched2').reduce((a, r) => a + r.amt, 0);
+    const un = REC.filter(r => r.st === 'open' && !r.fee).reduce((a, r) => a + r.amt, 0);
+    document.getElementById('rMatch').textContent = etb(matched);
+    document.getElementById('rUn').textContent = etb(un);
+    document.getElementById('nRec').textContent = String(REC.filter(r => r.st === 'open').length);
+  }
+  document.getElementById('recBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-rec]'); if (!b) return;
+    const r = REC[Number(b.dataset.rec)];
+    if (r.fee) { r.st = 'posted'; toast(T({ en: 'Bank fee posted as an expense.', am: 'የባንክ ክፍያ እንደ ወጪ ተመዝግቧል።' })); }
+    else { r.st = 'matched2'; toast(T({ en: 'Matched to Kaleb Alemu. Check the receipt is posted.', am: 'ከካሌብ አለሙ ጋር ተጣጥሟል። ደረሰኙ መለጠፉን ያረጋግጡ።' })); }
+    renderRec();
+  });
+  document.getElementById('retryRec').addEventListener('click', () => setState('loading'));
+
+  // ===== Finance: reports =====
+  function renderRep() {
+    const v = document.querySelector('input[name="rp"]:checked').value;
+    document.getElementById('rpLabel').textContent = T({
+      today: { en: 'Fri 25 Dec 2026', am: 'አርብ 25 ዲሴምበር 2026' },
+      week: { en: 'Mon 21 – Fri 25 Dec 2026', am: 'ሰኞ 21 – አርብ 25 ዲሴምበር 2026' },
+      term: { en: 'Term 2 · 2026/27', am: 'ሁለተኛ ሴሚስተር · 2026/27' },
+    }[v]);
+  }
+  document.querySelectorAll('input[name="rp"]').forEach(r => r.addEventListener('change', renderRep));
+  document.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', () => {
+    toast(T({ en: `${b.dataset.exp} (${b.dataset.fmt}) is ready. Download starts now.`, am: `${b.dataset.exp} (${b.dataset.fmt}) ዝግጁ ነው። ማውረድ ይጀምራል።` }));
+  }));
+
+  // ===== Desks and panels =====
+  function setPane(p) {
+    pane = p;
+    const want = p.startsWith('fin') ? 'fin' : 'reg';
+    if (want !== desk) { desk = want; document.querySelectorAll('[data-desk]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.desk === want))); }
+    document.querySelectorAll('[data-panel]').forEach(s => s.classList.toggle('on', s.dataset.panel === p));
+    document.querySelectorAll('.subtabs [data-p]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === p)));
+    document.querySelectorAll('[data-group]').forEach(g => {
+      const on = g.dataset.group === desk;
+      g.style.display = on ? 'flex' : 'none';
+    });
+  }
+  function setDesk(d) {
+    desk = d;
+    document.querySelectorAll('[data-desk]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.desk === d)));
+    setPane(d === 'reg' ? 'reg-stu' : 'fin-inv');
+  }
+  document.querySelectorAll('.subtabs [data-p]').forEach(b => b.addEventListener('click', () => setPane(b.dataset.p)));
+  document.querySelectorAll('[data-desk]').forEach(b => b.addEventListener('click', () => setDesk(b.dataset.desk)));
+
+  function renderAll() {
+    renderStu(); renderTr(); renderCert(); renderId();
+    renderInv(); renderCol(); renderCash(); renderAp(); renderRec(); renderRep();
+    document.getElementById('nAp').textContent = String(AP.length);
+  }
+  function applyLang(l) {
+    lang = l; body.lang = l; html.lang = l;
+    document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset[l === 'am' ? 'am' : 'en'] ?? el.textContent; });
+    document.querySelectorAll('[data-en-label]').forEach(el => el.setAttribute('aria-label', el.dataset[l === 'am' ? 'amLabel' : 'enLabel']));
+    document.querySelectorAll('[data-en-ph]').forEach(el => el.placeholder = el.dataset[l === 'am' ? 'amPh' : 'enPh']);
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    renderAll();
+  }
+  function setTheme(m) {
+    html.setAttribute('data-theme', m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m);
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+  }
+  function setWidth(w) {
+    body.className = 'width-' + w;
+    document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+  }
+  function setState(s) {
+    body.dataset.state = s;
+    offlineMode = (s === 'offline');
+    document.querySelectorAll('[data-state-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stateSet === s)));
+    if (s === 'loading') setTimeout(() => { if (body.dataset.state === 'loading') setState('normal'); }, 1200);
+    renderAll();
+  }
+  function toast(msg) {
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    el.textContent = msg; document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+  }
+  function openSheet(el) { el.classList.remove('hidden'); const f = el.querySelector('button:not([data-close]), input, textarea'); if (f) f.focus(); }
+  function closeSheet(el) { el.classList.add('hidden'); }
+  document.querySelectorAll('.scrim').forEach(s => {
+    s.addEventListener('click', e => { if (e.target === s) closeSheet(s); });
+    s.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSheet(s)));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.scrim:not(.hidden)').forEach(s => closeSheet(s));
+  });
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => setWidth(b.dataset.width)));
+  document.querySelectorAll('[data-state-set]').forEach(b => b.addEventListener('click', () => setState(b.dataset.stateSet)));
+  document.getElementById('retryAll').addEventListener('click', () => setState('loading'));
+
+  applyLang('en'); setTheme('auto'); setWidth('360'); setState('normal'); setDesk('reg');
+})();
+</script>
+</body>
+</html>
