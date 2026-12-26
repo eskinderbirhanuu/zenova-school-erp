@@ -90,4 +90,80 @@ on every reload, and a luminance parser that did not read `oklab()` colours).
 
 - `axe` accessibility scan, Lighthouse, Playwright screenshot matrix at 360/768/1280 and Amharic
   text clipping checks — listed in `docs/UI_REVIEW/BACKLOG.md`.
-- The standalone server path (`node .next/standalone/server.js`) was not exercised this round.
+- The standalone server path was exercised in the next round (see below).
+
+## Standalone server + real backend login check (2026-12-26, third round)
+
+No mocked API calls in this round. The built org-mode console was served by the standalone server
+and signed in to a real local backend through the real login form.
+
+### Setup
+
+- Build: same production build (`npm run build`, exit 0, 243 pages).
+- Standalone folder: copied `.next/static` and `public` into `.next/standalone/` (build output only,
+  not tracked). In the standalone copy of `public/runtime-config.js` only, `APP_MODE` is `"org"`
+  (`API_URL` stays `"/api/v1"`). Started with
+  `PORT=3101 HOSTNAME=127.0.0.1 ZENOVA_APP_MODE=org node .next/standalone/server.js`
+  — no "next start does not work with output standalone" warning; served in org mode
+  (`/super-admin/card-print` → 307 to `/super-admin/login?redirect=…` without a session).
+- nginx stand-in: a small local Node proxy on `127.0.0.1:3100` forwarded `/api/*` to the backend
+  on `127.0.0.1:8010` and everything else to the standalone server on `127.0.0.1:3101`, the same
+  split production nginx does. Reason: `api.ts` reads `getApiUrl()` once when the module loads and
+  in the standalone page the runtime-config script ran after that, so the browser used
+  same-origin `/api/v1` (not an absolute URL). No app code was changed for this.
+- Real backend: `backend/` from this branch on W Python 3.14, `uvicorn app.main:app` on
+  `127.0.0.1:8010`, against a fresh SQLite demo DB in a system temp folder built by
+  `backend/scripts/rebuild_demo_db.py --target <temp>/org-console.db --no-backup`
+  (schema from models, `alembic stamp head`, demo school/data, `SUPER001`, CC staff). Env:
+  random `SECRET_KEY`, `ENVIRONMENT=development`, `ALLOWED_ORIGINS=http://127.0.0.1:3100`,
+  `REDIS_URL=redis://127.0.0.1:6390/0` pointing at a local `fakeredis` TCP server (login rate
+  limits fail closed without Redis), high rate limits for the run. No `.env` values were read.
+  The temp DB and all local servers were stopped and deleted after the check.
+- Login: real form on `/super-admin/login` with the seeded demo SUPER_ADMIN account
+  (`SUPER001`, credential `<redacted>`). No cookies were pre-set and no routes were intercepted.
+
+### Real login flow observed (all real HTTP responses)
+
+| Step | Request | Status |
+|---|---|---|
+| Unauthenticated probe | `GET /api/v1/auth/me` | 401 |
+| Password login | `POST /api/v1/auth/login` | 200 (MFA required, first-time setup) |
+| MFA bootstrap setup | `POST /api/v1/auth/mfa/bootstrap/setup` | 200 (secret) |
+| TOTP verify (code computed by the test script) | `POST /api/v1/auth/mfa/bootstrap/verify` | 200 (10 backup codes) |
+| Complete sign-in | `POST /api/v1/auth/mfa/login` | 200 (session cookies set) |
+| Session | `GET /api/v1/auth/me` | 200 |
+| Page data | `GET /api/v1/nfc/print-requests`, `/schools/lookup`, `/notifications` | 200 each |
+
+### Results — 29/29 checks passed
+
+Script: `docs/ui/org-console-standalone-2026-12-26/check.mjs` (Playwright Chromium, headless,
+1440×900). Evidence: `docs/ui/org-console-standalone-2026-12-26/` — `card-print-light.png`,
+`card-print-dark.png`, `card-print-print-media-dark-theme.png`, `check-result.json`.
+
+| Check | Result |
+|---|---|
+| Standalone org-mode redirect without a session | PASS |
+| Real login + MFA setup + `/super-admin/dashboard` reached | PASS |
+| `/super-admin/card-print` 200 with the real session; sidebar shows the signed-in `SUPER_ADMIN` | PASS |
+| `body.org-console` present | PASS |
+| Light theme: sidebar `rgb(10, 11, 16)`, header `rgba(12, 13, 19, 0.92)`, sidebar text `rgb(243, 244, 247)` | PASS |
+| Light theme: content follows the user theme — body `rgb(245, 247, 250)`, cards white | PASS |
+| Dark theme (real reload keeps the session): `html.dark` + `data-theme="dark"`, card dark (`oklab(0.214 …)`), text `rgb(242, 245, 248)`, sidebar still dark with light text | PASS |
+| Print media with dark theme active: `:root --background` = `0 0% 100%`, body `rgb(255, 255, 255)`, text `rgb(15, 23, 41)`, sidebar/header `display: none`, main visible with `padding: 0` | PASS |
+| Print media with light theme: same light tokens, chrome hidden | PASS |
+| Card-print tiles: 4 tiles (258×209), 4 distinct `--tier-*` gradients, white text | PASS |
+| `--tier-*` tokens on `:root` | PASS |
+| Post-login API calls: 12 calls, all 200 (`/auth/me`, `/schools/lookup`, `/nfc/print-requests`, `/notifications`) | PASS |
+| Uncaught page errors / console errors after login | 0 / 0 |
+
+- The single console message in the whole run is the expected 401 from the unauthenticated
+  `/auth/me` probe before login.
+- No CSS problem was found in this round. First run scored 28/29 because the check script
+  truncated the sidebar text before looking for `SUPER_ADMIN`; that was a script bug, fixed in the
+  script (not product code). A second run showed 2 aborted dashboard requests when navigating
+  away mid-load; the script now waits for network idle, and the final run has 0 failed requests.
+
+### Still not checked
+
+- Standalone behind real nginx/TLS on U; the production Control Center stack on U was not changed.
+- `axe`, Lighthouse, 360/768/1280 matrix, Amharic clipping checks.

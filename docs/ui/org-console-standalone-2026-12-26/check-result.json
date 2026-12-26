@@ -1,0 +1,571 @@
+{
+  "base": "http://127.0.0.1:3100",
+  "apiOrigin": "http://127.0.0.1:8010",
+  "note": "Real local backend on 127.0.0.1:8010 with a fresh SQLite demo DB; no mocked API calls. The seeded SUPER_ADMIN account completed first-time TOTP setup through the login form.",
+  "results": [
+    {
+      "name": "standalone: /super-admin/card-print redirects to /super-admin/login (org mode, no session)",
+      "pass": true,
+      "detail": "status=200 url=http://127.0.0.1:3100/super-admin/login?redirect=%2Fsuper-admin%2Fcard-print"
+    },
+    {
+      "name": "real login: password accepted, MFA bootstrap setup card shown",
+      "pass": true,
+      "detail": "Set up two-factor authentication"
+    },
+    {
+      "name": "real login: backend returned a TOTP secret for first-time MFA setup",
+      "pass": true,
+      "detail": "length=32"
+    },
+    {
+      "name": "real login: TOTP code accepted, backup codes issued",
+      "pass": true,
+      "detail": "backup_codes=10"
+    },
+    {
+      "name": "real login: session completed, landed on /super-admin/dashboard",
+      "pass": true,
+      "detail": "http://127.0.0.1:3100/super-admin/dashboard"
+    },
+    {
+      "name": "real backend: /auth/me returned 200 with a real session",
+      "pass": true,
+      "detail": "GET /api/v1/auth/me 200"
+    },
+    {
+      "name": "standalone: /super-admin/card-print loads with the real session (no redirect)",
+      "pass": true,
+      "detail": "status=200 url=http://127.0.0.1:3100/super-admin/card-print"
+    },
+    {
+      "name": "org-console body class present",
+      "pass": true,
+      "detail": "body.className=\"org-console\""
+    },
+    {
+      "name": "real session: sidebar shows the signed-in SUPER_ADMIN",
+      "pass": true,
+      "detail": " Platform Services SYSTEM Settings Backups Eskinder Birhanu SUPER_ADMIN Sign Out"
+    },
+    {
+      "name": "light theme: html has no .dark",
+      "pass": true,
+      "detail": "data-theme=light class=\"__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat\""
+    },
+    {
+      "name": "light theme: sidebar is dark (bg luminance < 0.2)",
+      "pass": true,
+      "detail": "aside bg=rgb(10, 11, 16) token=230 24% 5%"
+    },
+    {
+      "name": "sidebar text is light (luminance > 0.7)",
+      "pass": true,
+      "detail": "aside color=rgb(243, 244, 247)"
+    },
+    {
+      "name": "header (org-sidebar) is dark",
+      "pass": true,
+      "detail": "header bg=rgba(12, 13, 19, 0.92)"
+    },
+    {
+      "name": "light theme: page content follows user theme (body bg light)",
+      "pass": true,
+      "detail": "body bg=rgb(245, 247, 250)"
+    },
+    {
+      "name": "light theme: content card is light",
+      "pass": true,
+      "detail": "card bg=oklab(0.999994 0.0000455677 0.0000200868 / 0.8)"
+    },
+    {
+      "name": "light theme: --tier-* tokens defined on :root",
+      "pass": true,
+      "detail": "[[\"--tier-student\",\"214 70% 46%\"],[\"--tier-parent\",\"160 55% 36%\"],[\"--tier-staff\",\"32 80% 48%\"],[\"--tier-employee\",\"262 60% 50%\"]]"
+    },
+    {
+      "name": "card-print tiles: 4 tiles with 4 distinct --tier-* gradients and white text",
+      "pass": true,
+      "detail": "Student Card 258x209, Parent Card 258x209, Teacher / Staff Card 258x209, ZENOVA Employee Card 258x209"
+    },
+    {
+      "name": "dark theme: reload keeps the real session (still card-print, no login redirect)",
+      "pass": true,
+      "detail": "http://127.0.0.1:3100/super-admin/card-print"
+    },
+    {
+      "name": "dark theme: html has .dark + data-theme=dark",
+      "pass": true,
+      "detail": "class=\"__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark\" data-theme=dark"
+    },
+    {
+      "name": "dark theme: content follows theme (dark card)",
+      "pass": true,
+      "detail": "card bg=oklab(0.214024 -0.0013311 -0.0221016 / 0.8) body bg=rgb(12, 16, 24)"
+    },
+    {
+      "name": "dark theme: content text is light",
+      "pass": true,
+      "detail": "main color=rgb(242, 245, 248)"
+    },
+    {
+      "name": "dark theme: sidebar still dark with light text",
+      "pass": true,
+      "detail": "aside bg=rgb(10, 11, 16) color=rgb(243, 244, 247)"
+    },
+    {
+      "name": "print (dark theme active): :root --background forced light",
+      "pass": true,
+      "detail": "--background=0 0% 100% --card=0 0% 100%"
+    },
+    {
+      "name": "print (dark theme active): body white, text dark",
+      "pass": true,
+      "detail": "bg=rgb(255, 255, 255) color=rgb(15, 23, 41)"
+    },
+    {
+      "name": "print: sidebar and header hidden, main visible",
+      "pass": true,
+      "detail": "aside=none header=none main=block padding=0px"
+    },
+    {
+      "name": "print (light theme): body white, text dark, chrome hidden",
+      "pass": true,
+      "detail": "bg=rgb(255, 255, 255) color=rgb(15, 23, 41) aside=none header=none"
+    },
+    {
+      "name": "real backend: post-login API calls all succeeded",
+      "pass": true,
+      "detail": "12 calls: GET /api/v1/auth/me 200 | GET /api/v1/schools/lookup 200 | GET /api/v1/nfc/print-requests 200 | GET /api/v1/notifications 200"
+    },
+    {
+      "name": "no uncaught page errors after login",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "name": "browser console errors after login = 0",
+      "pass": true,
+      "detail": "none"
+    }
+  ],
+  "apiCalls": [
+    {
+      "phase": "pre-login",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 401
+    },
+    {
+      "phase": "pre-login",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 200
+    },
+    {
+      "phase": "pre-login",
+      "method": "POST",
+      "path": "/api/v1/auth/mfa/bootstrap/setup",
+      "status": 200
+    },
+    {
+      "phase": "pre-login",
+      "method": "POST",
+      "path": "/api/v1/auth/mfa/bootstrap/verify",
+      "status": 200
+    },
+    {
+      "phase": "login-finish",
+      "method": "POST",
+      "path": "/api/v1/auth/mfa/login",
+      "status": 200
+    },
+    {
+      "phase": "login-finish",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "phase": "login-finish",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "status": 200
+    },
+    {
+      "phase": "login-finish",
+      "method": "GET",
+      "path": "/api/v1/audit-logs",
+      "status": 200
+    },
+    {
+      "phase": "login-finish",
+      "method": "GET",
+      "path": "/api/v1/platform/admin/dashboard",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/schools/lookup",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/nfc/print-requests",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/nfc/print-requests",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/schools/lookup",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/nfc/print-requests",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/schools/lookup",
+      "status": 200
+    },
+    {
+      "phase": "post-login",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "status": 200
+    }
+  ],
+  "consoleErrors": [
+    {
+      "phase": "pre-login",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "pageErrors": [],
+  "light": {
+    "url": "http://127.0.0.1:3100/super-admin/card-print",
+    "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+    "dataTheme": "light",
+    "bodyClass": "org-console",
+    "bodyBg": "rgb(245, 247, 250)",
+    "bodyColor": "rgb(24, 32, 42)",
+    "asideBg": "rgb(10, 11, 16)",
+    "asideColor": "rgb(243, 244, 247)",
+    "asideTokenBg": "230 24% 5%",
+    "headerBg": "rgba(12, 13, 19, 0.92)",
+    "headerColor": "rgb(243, 244, 247)",
+    "headerDisplay": "flex",
+    "asideDisplay": "flex",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "mainColor": "rgb(24, 32, 42)",
+    "mainDisplay": "block",
+    "mainPadding": "32px",
+    "cardBg": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+    "rootBgToken": "214 30% 97%",
+    "rootCardToken": "0 0% 100%",
+    "tierTokens": [
+      [
+        "--tier-student",
+        "214 70% 46%"
+      ],
+      [
+        "--tier-parent",
+        "160 55% 36%"
+      ],
+      [
+        "--tier-staff",
+        "32 80% 48%"
+      ],
+      [
+        "--tier-employee",
+        "262 60% 50%"
+      ]
+    ],
+    "sidebarText": "Z\nZENOVA\nCONTROL CENTER\nMAIN\nDashboard\nOPERATIONS\nAll Schools\nNew School\nFleet Health\nLICENSING\nLicense Keys\nGenerate License\nDevice Changes\nPRODUCTION\nCard Printing\nFINANCE\nFinancial Control\nUSERS\nSchool Admins\nInternal Staff\nENGAGEMENT\nSupport Center\nDEVELOPER TOOLS\nSystem Health\nBackup Manager\nReports\nAudit Center\nPLATFORM\nPlatform Revenue\nPlatform Services\nSYSTEM\nSettings\nBackups\n\nEskinder Birhanu\n\nSUPER_ADMIN\n\nSign Out",
+    "tiles": [
+      {
+        "label": "Student Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(35, 106, 199, 0.95) 0%, rgba(35, 106, 199, 0.72) 50%, rgba(35, 106, 199, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      },
+      {
+        "label": "Parent Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(41, 142, 109, 0.95) 0%, rgba(41, 142, 109, 0.72) 50%, rgba(41, 142, 109, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      },
+      {
+        "label": "Teacher / Staff Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(220, 129, 24, 0.95) 0%, rgba(220, 129, 24, 0.72) 50%, rgba(220, 129, 24, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      },
+      {
+        "label": "ZENOVA Employee Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(107, 51, 204, 0.95) 0%, rgba(107, 51, 204, 0.72) 50%, rgba(107, 51, 204, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      }
+    ]
+  },
+  "dark": {
+    "url": "http://127.0.0.1:3100/super-admin/card-print",
+    "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+    "dataTheme": "dark",
+    "bodyClass": "org-console",
+    "bodyBg": "rgb(12, 16, 24)",
+    "bodyColor": "rgb(242, 245, 248)",
+    "asideBg": "rgb(10, 11, 16)",
+    "asideColor": "rgb(243, 244, 247)",
+    "asideTokenBg": "230 24% 5%",
+    "headerBg": "rgba(12, 13, 19, 0.92)",
+    "headerColor": "rgb(243, 244, 247)",
+    "headerDisplay": "flex",
+    "asideDisplay": "flex",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "mainColor": "rgb(242, 245, 248)",
+    "mainDisplay": "block",
+    "mainPadding": "32px",
+    "cardBg": "oklab(0.214024 -0.0013311 -0.0221016 / 0.8)",
+    "rootBgToken": "222 32% 7%",
+    "rootCardToken": "222 27% 11%",
+    "tierTokens": [
+      [
+        "--tier-student",
+        "214 70% 46%"
+      ],
+      [
+        "--tier-parent",
+        "160 55% 36%"
+      ],
+      [
+        "--tier-staff",
+        "32 80% 48%"
+      ],
+      [
+        "--tier-employee",
+        "262 60% 50%"
+      ]
+    ],
+    "sidebarText": "Z\nZENOVA\nCONTROL CENTER\nMAIN\nDashboard\nOPERATIONS\nAll Schools\nNew School\nFleet Health\nLICENSING\nLicense Keys\nGenerate License\nDevice Changes\nPRODUCTION\nCard Printing\nFINANCE\nFinancial Control\nUSERS\nSchool Admins\nInternal Staff\nENGAGEMENT\nSupport Center\nDEVELOPER TOOLS\nSystem Health\nBackup Manager\nReports\nAudit Center\nPLATFORM\nPlatform Revenue\nPlatform Services\nSYSTEM\nSettings\nBackups\n\nEskinder Birhanu\n\nSUPER_ADMIN\n\nSign Out",
+    "tiles": [
+      {
+        "label": "Student Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(35, 106, 199, 0.95) 0%, rgba(35, 106, 199, 0.72) 50%, rgba(35, 106, 199, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      },
+      {
+        "label": "Parent Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(41, 142, 109, 0.95) 0%, rgba(41, 142, 109, 0.72) 50%, rgba(41, 142, 109, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      },
+      {
+        "label": "Teacher / Staff Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(220, 129, 24, 0.95) 0%, rgba(220, 129, 24, 0.72) 50%, rgba(220, 129, 24, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      },
+      {
+        "label": "ZENOVA Employee Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(107, 51, 204, 0.95) 0%, rgba(107, 51, 204, 0.72) 50%, rgba(107, 51, 204, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 258,
+        "height": 209
+      }
+    ]
+  },
+  "printDark": {
+    "url": "http://127.0.0.1:3100/super-admin/card-print",
+    "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+    "dataTheme": "dark",
+    "bodyClass": "org-console",
+    "bodyBg": "rgb(255, 255, 255)",
+    "bodyColor": "rgb(15, 23, 41)",
+    "asideBg": "rgb(10, 11, 16)",
+    "asideColor": "rgb(243, 244, 247)",
+    "asideTokenBg": "230 24% 5%",
+    "headerBg": "rgb(10, 11, 16)",
+    "headerColor": "rgb(243, 244, 247)",
+    "headerDisplay": "none",
+    "asideDisplay": "none",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "mainColor": "rgb(15, 23, 41)",
+    "mainDisplay": "block",
+    "mainPadding": "0px",
+    "cardBg": "oklab(0.991933 0.0000314482 -0.000206801 / 0.8)",
+    "rootBgToken": "0 0% 100%",
+    "rootCardToken": "0 0% 100%",
+    "tierTokens": [
+      [
+        "--tier-student",
+        "214 70% 46%"
+      ],
+      [
+        "--tier-parent",
+        "160 55% 36%"
+      ],
+      [
+        "--tier-staff",
+        "32 80% 48%"
+      ],
+      [
+        "--tier-employee",
+        "262 60% 50%"
+      ]
+    ],
+    "sidebarText": "ZZENOVAControl CenterMainDashboardOperationsAll SchoolsNew SchoolFleet HealthLicensingLicense KeysGenerate LicenseDevice ChangesProductionCard PrintingFinanceFinancial ControlUsersSchool AdminsInternal StaffEngagementSupport CenterDeveloper ToolsSystem HealthBackup ManagerReportsAudit CenterPlatformPlatform RevenuePlatform ServicesSystemSettingsBackupsEskinder BirhanuSUPER_ADMINSign Out",
+    "tiles": [
+      {
+        "label": "Student Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(35, 106, 199, 0.95) 0%, rgba(35, 106, 199, 0.72) 50%, rgba(35, 106, 199, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      },
+      {
+        "label": "Parent Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(41, 142, 109, 0.95) 0%, rgba(41, 142, 109, 0.72) 50%, rgba(41, 142, 109, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      },
+      {
+        "label": "Teacher / Staff Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(220, 129, 24, 0.95) 0%, rgba(220, 129, 24, 0.72) 50%, rgba(220, 129, 24, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      },
+      {
+        "label": "ZENOVA Employee Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(107, 51, 204, 0.95) 0%, rgba(107, 51, 204, 0.72) 50%, rgba(107, 51, 204, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      }
+    ]
+  },
+  "printLight": {
+    "url": "http://127.0.0.1:3100/super-admin/card-print",
+    "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+    "dataTheme": "light",
+    "bodyClass": "org-console",
+    "bodyBg": "rgb(255, 255, 255)",
+    "bodyColor": "rgb(15, 23, 41)",
+    "asideBg": "rgb(10, 11, 16)",
+    "asideColor": "rgb(243, 244, 247)",
+    "asideTokenBg": "230 24% 5%",
+    "headerBg": "rgb(10, 11, 16)",
+    "headerColor": "rgb(243, 244, 247)",
+    "headerDisplay": "none",
+    "asideDisplay": "none",
+    "mainBg": "rgba(0, 0, 0, 0)",
+    "mainColor": "rgb(15, 23, 41)",
+    "mainDisplay": "block",
+    "mainPadding": "0px",
+    "cardBg": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+    "rootBgToken": "0 0% 100%",
+    "rootCardToken": "0 0% 100%",
+    "tierTokens": [
+      [
+        "--tier-student",
+        "214 70% 46%"
+      ],
+      [
+        "--tier-parent",
+        "160 55% 36%"
+      ],
+      [
+        "--tier-staff",
+        "32 80% 48%"
+      ],
+      [
+        "--tier-employee",
+        "262 60% 50%"
+      ]
+    ],
+    "sidebarText": "ZZENOVAControl CenterMainDashboardOperationsAll SchoolsNew SchoolFleet HealthLicensingLicense KeysGenerate LicenseDevice ChangesProductionCard PrintingFinanceFinancial ControlUsersSchool AdminsInternal StaffEngagementSupport CenterDeveloper ToolsSystem HealthBackup ManagerReportsAudit CenterPlatformPlatform RevenuePlatform ServicesSystemSettingsBackupsEskinder BirhanuSUPER_ADMINSign Out",
+    "tiles": [
+      {
+        "label": "Student Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(35, 106, 199, 0.95) 0%, rgba(35, 106, 199, 0.72) 50%, rgba(35, 106, 199, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      },
+      {
+        "label": "Parent Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(41, 142, 109, 0.95) 0%, rgba(41, 142, 109, 0.72) 50%, rgba(41, 142, 109, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      },
+      {
+        "label": "Teacher / Staff Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(220, 129, 24, 0.95) 0%, rgba(220, 129, 24, 0.72) 50%, rgba(220, 129, 24, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      },
+      {
+        "label": "ZENOVA Employee Card",
+        "backgroundImage": "linear-gradient(155deg, rgba(107, 51, 204, 0.95) 0%, rgba(107, 51, 204, 0.72) 50%, rgba(107, 51, 204, 0.5) 100%)",
+        "color": "rgb(255, 255, 255)",
+        "width": 338,
+        "height": 194
+      }
+    ]
+  }
+}

@@ -14,6 +14,8 @@ Branch: `feature/ui-integration-2026-12-26` in `C:/Users/john/Pictures/ZENOVA-ui
   (same set as baseline, 5 files). Production build `npm run build` exit 0 (243 pages).
   Org-mode console checked in Playwright: 25/25 PASS after fixing `.org-sidebar` text
   colour in `frontend/src/app/globals.css`; evidence `docs/ui/org-console-2026-12-26/`.
+  Standalone server + real backend login (temp SQLite demo DB, real TOTP setup): 29/29 PASS,
+  no CSS problem; evidence `docs/ui/org-console-standalone-2026-12-26/`.
 - Verified U read-only: CC stack healthy, images `p1-20261225`, `:8080` 200.
   No Control Center UI change in branch → nothing deployed/switched on U.
 
