@@ -325,15 +325,14 @@ async function matrix() {
   rec("1", "Control Center /health/live 200 {status:ok}", health.status === 200 && health.body.status === "ok", JSON.stringify(health.body));
   const ready = await ccReq("GET", "/health/ready");
   rec("1b", "Control Center /health/ready database ok", ready.status === 200 && ready.body.database === "ok", JSON.stringify(ready.body));
-  const svc = await ccReq("GET", "/health/services");
-  rec("1c", "Service health: license server reachable", svc.status === 200 && svc.body.license_server?.reachable === true, `database=${svc.body.database} ls_reachable=${svc.body.license_server?.reachable}`);
-
   // CC auth
   const wrongPw = await ccLogin("Wrong-" + randomBytes(4).toString("hex"), null);
   rec("2a", "CC login with a wrong password is refused (401)", wrongPw.status === 401, `status ${wrongPw.status}`);
   const wrongTotp = await ccLogin(CC_CREDS.password, "000000");
   rec("2b", "CC login with a wrong authenticator code is refused (401)", wrongTotp.status === 401, `status ${wrongTotp.status}`);
   const token = await ccToken();
+  const svc = await ccReq("GET", "/health/services", undefined, token);
+  rec("1c", "Service health: license server reachable", svc.status === 200 && svc.body.license_server?.reachable === true, `database=${svc.body.database} ls_reachable=${svc.body.license_server?.reachable}`);
   const me = await ccReq("GET", "/auth/me", undefined, token);
   rec("2c", "CC admin login with password + TOTP code works", me.status === 200 && me.body.mfa_enabled === true, `mfa_enabled=${me.body.mfa_enabled} recovery_left=${me.body.recovery_codes_remaining}`);
   const noTok = await ccReq("GET", "/customers", undefined, null);
@@ -347,7 +346,7 @@ async function matrix() {
   const st0 = await schApi("GET", "/licenses/status/current", undefined, schTok);
   const chk0 = sCheck();
   rec("3b", "School licence status: active, not expired; QR allowed, NFC not included", st0.status === 200 && st0.body.status === "active" && st0.body.is_expired === false && chk0.valid === true && chk0.features?.qr === true && chk0.features?.nfc === false, `api_status=${st0.body.status} is_expired=${st0.body.is_expired} features=${JSON.stringify(chk0.features)}`);
-  rec("3c", "School licence status response does not contain the licence key", !JSON.stringify(st0.body).includes(LICENSE_KEY), `keys=${Object.keys(st0.body).slice(0, 12).join(",")}`);
+  rec("3c", "School licence status response does not contain the licence key", !("key" in st0.body) && !JSON.stringify(st0.body).includes(LICENSE_KEY), `keys=${Object.keys(st0.body).slice(0, 12).join(",")}`);
 
   // NFC gate (nfc=false)
   const nfc1 = await schApi("GET", "/nfc/card/PI-NOPE-0001", undefined, schTok);
@@ -405,6 +404,8 @@ async function matrix() {
   const hb3 = sHeartbeat();
   const chk6 = sCheck();
   rec("6d", "After expiry the school is restricted with a clear message", chk6.valid === false && /expir/i.test(String(chk6.message)), `valid=${chk6.valid} msg=${String(chk6.message).slice(0, 90)} hb_suspend=${JSON.stringify(hb3.control?.suspend)}`);
+  const stuExp = await schApi("POST", "/students", { first_name: "Blocked", last_name: "Expired", gender: "male", date_of_birth: "2011-01-01" }, schTok);
+  rec("6d2", "Expired licence blocks writes with 403 and a clear message", stuExp.status === 403 && /view only|expir/i.test(JSON.stringify(stuExp.body)), `status ${stuExp.status} msg=${(stuExp.body.detail || stuExp.body.message || "").slice(0, 110)}`);
   const renewBack = await ccReq("POST", `/licenses/${LICENSE_ID}/renew`, { expires_at: "2028-06-30T23:59:59Z" }, token);
   sHeartbeat();
   const chk7 = sCheck();
@@ -434,6 +435,12 @@ async function matrix() {
   rec("8a", "Audit log records who/when for licence actions", missing.length === 0 && hasWhoWhen, `events=${events.length} actions=${[...actions].filter((a) => a.startsWith("license") || a.startsWith("school")).join(",")}`);
   const auditText = JSON.stringify(events);
   rec("8b", "Audit log does not expose the licence key", !auditText.includes(LICENSE_KEY), `events=${events.length}`);
+  rec("8c", "Audit log contains no full licence key at all (old rows redacted too)", !/ZNV-[A-Za-z0-9-]{20,}/.test(auditText), `RAWKEY_MATCHES=${((auditText.match(/ZNV-[A-Za-z0-9-]{20,}/g) || []).length)}`);
+  const ccList = await ccReq("GET", "/licenses?limit=200", undefined, token);
+  const myRow = (ccList.body.items || []).find((x) => x.id === LICENSE_ID);
+  rec("8d", "CC licence list returns a masked key, not the raw key", ccList.status === 200 && !!myRow && myRow.license_key.includes("…") && !JSON.stringify(ccList.body).includes(LICENSE_KEY), `status ${ccList.status} key=${myRow?.license_key || "missing"}`);
+  const ccDet = await ccReq("GET", `/licenses/${LICENSE_ID}`, undefined, token);
+  rec("8e", "CC licence detail returns a masked key, not the raw key", ccDet.status === 200 && String(ccDet.body.license_key || "").includes("…") && !JSON.stringify(ccDet.body).includes(LICENSE_KEY), `status ${ccDet.status} key=${ccDet.body.license_key}`);
 
   // Secrets in school logs
   const logs = sLogs(600);
@@ -459,8 +466,9 @@ async function postChecks() {
   rec("p1", "School admin login still works after revoke (reads allowed)", admin.status === 200 && !!tok, `status ${admin.status}`);
   const st = await schApi("GET", "/licenses/status/current", undefined, tok);
   rec("p2", "Status payload shape: status / is_expired / valid_until present", st.status === 200 && "status" in st.body && "is_expired" in st.body && "valid_until" in st.body, `keys=${Object.keys(st.body).slice(0, 10).join(",")} status=${st.body.status} is_expired=${st.body.is_expired}`);
-  const exposesKey = JSON.stringify(st.body).includes(LICENSE_KEY);
-  rec("p3", "Status payload does NOT expose the raw licence key (finding)", !exposesKey, exposesKey ? "FINDING: /licenses/status/current returns the raw licence key to an authenticated user" : "no key in payload");
+  const exposesKey = "key" in st.body || JSON.stringify(st.body).includes(LICENSE_KEY);
+  rec("p3", "Status payload does NOT expose the raw licence key (P1 fixed)", !exposesKey, exposesKey ? "FINDING: /licenses/status/current returns the raw licence key to an authenticated user" : "no key in payload");
+  rec("p2b", "Revoked licence: status API reports the live state, not the stale local row", st.body.status === "revoked" && st.body.valid === false && /revoke/i.test(String(st.body.message || "").toLowerCase()), `status=${st.body.status} valid=${st.body.valid} msg=${String(st.body.message || "").slice(0, 80)}`);
   const chk = sCheck();
   rec("p4", "Revoked licence: school invalid, message names the revoke", chk.valid === false && /revoke/i.test(String(chk.message)), `valid=${chk.valid} msg=${String(chk.message).slice(0, 80)}`);
   const write = await schApi("POST", "/students", { first_name: "Blocked", last_name: "Write", gender: "male", date_of_birth: "2011-01-01" }, tok);
