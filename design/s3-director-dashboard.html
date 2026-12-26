@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENOVA — Director dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS (same family as S1 and S2) ===== */
+:root {
+  --brand-50:#ecf6f3; --brand-100:#cfe9e2; --brand-500:#11705e; --brand-600:#0d5b4c; --brand-700:#094539;
+  --ink-900:#14201d; --ink-700:#3b4a46; --ink-500:#6a7874; --ink-300:#b9c4c1;
+  --surface:#ffffff; --canvas:#f7f6f2; --line:#e4e6e1; --hover:#f0f2ee;
+  --success:#1f7a4d; --success-bg:#e6f4ec;
+  --warning:#9a6200; --warning-bg:#fdf3dc;
+  --danger:#b3261e;  --danger-bg:#fbe9e7;
+  --info:#1d5fa8;    --info-bg:#e7f0fb;
+  --focus:#2f7fd1;
+  --font-latin:"Inter", system-ui, sans-serif;
+  --font-ge:"Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px; --fs-32:32px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow-float:0 12px 32px rgba(20,32,29,.12);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --sidebar-w:248px; --topbar-h:60px;
+}
+[data-theme="dark"] {
+  --brand-50:#0f2a25; --brand-100:#143a33; --brand-500:#4fc3a8; --brand-600:#6fd6bc; --brand-700:#9ae6d4;
+  --ink-900:#eef3f1; --ink-700:#c5d0cc; --ink-500:#93a29e; --ink-300:#3a4744;
+  --surface:#18201e; --canvas:#101614; --line:#2a3532; --hover:#1d2725;
+  --success:#7fd8a6; --success-bg:#16301f; --warning:#f2c46b; --warning-bg:#33280f;
+  --danger:#ff9b92; --danger-bg:#3a1c1a; --info:#8ec1ff; --info-bg:#172a40; --focus:#8ec1ff;
+  --shadow-float:0 12px 32px rgba(0,0,0,.5);
+}
+[data-theme="glass"] { --surface:rgba(255,255,255,.66); --canvas:linear-gradient(160deg,#e9f3ef,#f7f6f2 60%); --line:rgba(20,32,29,.10); }
+[data-theme="glass"] .card, [data-theme="glass"] .topbar, [data-theme="glass"] .sidebar { backdrop-filter: blur(14px) saturate(120%); }
+
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font-family:var(--font-latin); color:var(--ink-900); background:var(--canvas); font-size:var(--fs-14); line-height:1.5; }
+body[lang="am"] { font-family:var(--font-ge); line-height:1.65; }
+button, input, select, textarea { font:inherit; color:inherit; }
+a { color:inherit; text-decoration:none; }
+.hidden { display:none !important; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.tab-num { font-variant-numeric:tabular-nums; }
+
+/* Review controls (not part of the product) */
+.review { position:fixed; right:12px; bottom:12px; z-index:90; display:flex; gap:4px; flex-wrap:wrap; max-width:calc(100vw - 24px);
+  background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:6px; box-shadow:var(--shadow-float); font-size:12px; }
+.review .grp { display:flex; gap:2px; }
+.review button { border:0; background:transparent; padding:6px 9px; border-radius:999px; cursor:pointer; min-height:32px; color:var(--ink-700); }
+.review button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .review button[aria-pressed="true"] { color:#06201a; }
+.stage { min-height:100%; display:flex; justify-content:center; background:#e6e8e3; }
+[data-theme="dark"] .stage { background:#0b100e; }
+.frame { width:100%; height:100vh; background:var(--canvas); overflow:hidden; display:flex; border-inline:1px solid var(--line); margin:0 auto; transition:max-width 220ms var(--ease); position:relative; }
+body.width-360 .frame { max-width:360px; }
+body.width-768 .frame { max-width:768px; }
+body.width-1280 .frame { max-width:1280px; }
+
+/* Shell (compact, same as S2) */
+.sidebar { width:var(--sidebar-w); flex:none; background:var(--surface); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+.brand { display:flex; align-items:center; gap:var(--sp-2); height:var(--topbar-h); padding:0 var(--sp-4); font-weight:600; border-bottom:1px solid var(--line); }
+.brand-mark { width:28px; height:28px; border-radius:9px; background:var(--brand-600); color:#fff; display:grid; place-items:center; }
+[data-theme="dark"] .brand-mark { color:#06201a; }
+.nav { padding:var(--sp-3) var(--sp-2); overflow:auto; flex:1; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:var(--r-sm); min-height:40px; color:var(--ink-700); position:relative; }
+.nav-item:hover { background:var(--hover); color:var(--ink-900); }
+.nav-item[aria-current="page"] { background:var(--brand-50); color:var(--brand-600); font-weight:500; }
+.nav-item[aria-current="page"]::before { content:""; position:absolute; inset-inline-start:-8px; top:10px; bottom:10px; width:3px; border-radius:3px; background:var(--brand-600); }
+.nav-label { font-size:var(--fs-12); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-500); padding:14px 10px 6px; }
+
+.main { flex:1; min-width:0; display:flex; flex-direction:column; }
+.topbar { height:var(--topbar-h); flex:none; display:flex; align-items:center; gap:var(--sp-3); padding:0 var(--sp-4); background:var(--surface); border-bottom:1px solid var(--line); }
+.search { flex:1; max-width:420px; display:flex; align-items:center; gap:8px; height:38px; padding:0 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--canvas); color:var(--ink-500); }
+.top-actions { margin-inline-start:auto; display:flex; align-items:center; gap:8px; }
+.avatar { width:34px; height:34px; border-radius:50%; background:var(--brand-100); color:var(--brand-700); display:grid; place-items:center; font-weight:600; font-size:13px; flex:none; }
+.seg-lang { display:flex; border:1px solid var(--line); border-radius:999px; padding:2px; }
+.seg-lang button { border:0; background:transparent; padding:4px 10px; border-radius:999px; cursor:pointer; font-size:12px; min-height:30px; color:var(--ink-700); }
+.seg-lang button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .seg-lang button[aria-pressed="true"] { color:#06201a; }
+
+/* Content */
+.content { flex:1; overflow:auto; padding:var(--sp-5); }
+.page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:var(--sp-3); flex-wrap:wrap; margin-bottom:var(--sp-5); }
+h1 { font-size:var(--fs-24); font-weight:600; margin:0; letter-spacing:-.01em; }
+h2 { font-size:var(--fs-16); font-weight:600; margin:0 0 var(--sp-3); }
+.sub { color:var(--ink-500); margin:4px 0 0; }
+.btn { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--surface); cursor:pointer; font-weight:500; }
+.btn:hover { background:var(--hover); }
+.btn.primary { background:var(--brand-600); color:#fff; border-color:var(--brand-600); }
+[data-theme="dark"] .btn.primary { color:#06201a; }
+.btn.primary:hover { background:var(--brand-700); }
+
+.grid { display:grid; gap:var(--sp-4); grid-template-columns:repeat(12,minmax(0,1fr)); }
+.col-3 { grid-column:span 3; } .col-4 { grid-column:span 4; } .col-5 { grid-column:span 5; }
+.col-6 { grid-column:span 6; } .col-7 { grid-column:span 7; } .col-8 { grid-column:span 8; } .col-12 { grid-column:span 12; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); min-width:0; }
+.card-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:var(--sp-3); }
+.muted { color:var(--ink-500); font-size:var(--fs-13); }
+.kpi-label { color:var(--ink-500); font-size:var(--fs-13); }
+.kpi-value { font-size:var(--fs-32); font-weight:600; letter-spacing:-.01em; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+.delta { font-size:var(--fs-13); display:inline-flex; gap:4px; align-items:center; }
+.delta.up { color:var(--success); } .delta.down { color:var(--danger); }
+.bar { height:10px; border-radius:999px; background:var(--line); overflow:hidden; margin:10px 0 6px; }
+.bar > span { display:block; height:100%; background:var(--brand-600); border-radius:999px; transition:width 600ms var(--ease); }
+[data-theme="dark"] .bar > span { background:var(--brand-600); }
+.legend { display:flex; gap:14px; font-size:var(--fs-13); color:var(--ink-500); flex-wrap:wrap; }
+.legend i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-inline-end:6px; vertical-align:middle; }
+
+.attn { list-style:none; margin:0; padding:0; }
+.attn li { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); }
+.attn li:last-child { border-bottom:0; }
+.sev { width:8px; height:8px; border-radius:50%; margin-top:7px; flex:none; }
+.sev.high { background:var(--danger); } .sev.mid { background:var(--warning); } .sev.low { background:var(--info); }
+.attn .t { font-weight:500; }
+.attn .m { font-size:var(--fs-13); color:var(--ink-500); }
+.attn .act { margin-inline-start:auto; }
+.link-btn { border:0; background:transparent; color:var(--brand-600); font-weight:500; cursor:pointer; padding:6px 8px; border-radius:8px; min-height:32px; white-space:nowrap; }
+.link-btn:hover { background:var(--hover); }
+[data-theme="dark"] .link-btn { color:var(--brand-600); }
+
+.event { display:flex; gap:12px; padding:8px 0; }
+.event .date { width:44px; flex:none; text-align:center; border:1px solid var(--line); border-radius:var(--r-sm); padding:4px 0; }
+.event .date b { display:block; font-size:var(--fs-16); font-variant-numeric:tabular-nums; }
+.event .date small { font-size:11px; color:var(--ink-500); text-transform:uppercase; }
+
+textarea, select, input[type="text"] { width:100%; border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 12px; background:var(--surface); }
+textarea { min-height:84px; resize:vertical; }
+textarea:focus-visible, select:focus-visible, input:focus-visible { outline:none; border-color:var(--focus); box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 22%,transparent); }
+.row-end { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+
+.banner { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:var(--r-sm); margin-bottom:var(--sp-4); }
+.banner.danger { background:var(--danger-bg); color:var(--danger); }
+.banner strong { display:block; font-weight:600; }
+.empty { text-align:center; padding:24px 8px; color:var(--ink-500); }
+.empty svg { width:40px; height:40px; color:var(--ink-300); margin-bottom:6px; }
+.skeleton { height:14px; border-radius:6px; background:linear-gradient(90deg,var(--line),var(--surface),var(--line)); background-size:200% 100%; animation:shim 1.2s linear infinite; margin:10px 0; }
+@keyframes shim { from{background-position:200% 0} to{background-position:-200% 0} }
+
+.tabbar { display:none; }
+
+/* Phone and tablet: stack columns, bottom tabs */
+body.width-360 .sidebar, body.width-768 .sidebar { display:none; }
+body.width-360 .search span.lbl, body.width-360 .search kbd, body.width-768 .search span.lbl { display:none; }
+body.width-360 .content, body.width-768 .content { padding:var(--sp-4); padding-bottom:88px; }
+body.width-360 .col-3, body.width-360 .col-4, body.width-360 .col-5, body.width-360 .col-6,
+body.width-360 .col-7, body.width-360 .col-8, body.width-360 .col-12 { grid-column:span 12; }
+body.width-768 .col-3 { grid-column:span 6; } body.width-768 .col-4 { grid-column:span 6; }
+body.width-768 .col-5, body.width-768 .col-6, body.width-768 .col-7, body.width-768 .col-8, body.width-768 .col-12 { grid-column:span 12; }
+body.width-360 .kpi-value { font-size:var(--fs-24); }
+body.width-360 .tabbar, body.width-768 .tabbar { display:grid; grid-template-columns:repeat(5,1fr); position:absolute; bottom:0; inset-inline:0; height:72px; background:var(--surface); border-top:1px solid var(--line); }
+.tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; background:transparent; cursor:pointer; font-size:11px; color:var(--ink-500); min-height:44px; }
+.tab[aria-current="page"] { color:var(--brand-600); font-weight:600; }
+.tab .pill { width:48px; height:28px; border-radius:999px; display:grid; place-items:center; }
+.tab[aria-current="page"] .pill { background:var(--brand-50); }
+
+.toasts { position:fixed; bottom:20px; inset-inline-start:50%; transform:translateX(-50%); z-index:70; }
+.toast { background:var(--ink-900); color:var(--surface); padding:12px 14px; border-radius:var(--r-sm); box-shadow:var(--shadow-float); display:flex; gap:10px; align-items:center; min-width:260px; }
+</style>
+</head>
+<body class="width-1280" lang="en">
+
+<!-- Review controls -->
+<div class="review" role="toolbar" aria-label="Design review controls">
+  <div class="grp" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">EN</button><button data-lang="am" aria-pressed="false">አማ</button>
+  </div>
+  <div class="grp" role="group" aria-label="Theme">
+    <button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="glass" aria-pressed="false">Glass</button>
+  </div>
+  <div class="grp" role="group" aria-label="Device width">
+    <button data-width="360" aria-pressed="false">360</button><button data-width="768" aria-pressed="false">768</button><button data-width="1280" aria-pressed="true">1280</button>
+  </div>
+  <div class="grp" role="group" aria-label="State preview">
+    <button data-state="loaded" aria-pressed="true">Loaded</button><button data-state="loading" aria-pressed="false">Loading</button><button data-state="empty" aria-pressed="false">Empty</button><button data-state="error" aria-pressed="false">Error</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame" id="frame">
+
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 5h16M4 12h10M4 19h16"/></svg></span>ZENOVA</div>
+    <nav class="nav">
+      <a class="nav-item" href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg><span data-en="Dashboard" data-am="ዳሽቦርድ">Dashboard</span></a>
+      <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M4 7h10M4 12h4M4 17h16"/></svg><span data-en="Attendance" data-am="ክትትል">Attendance</span></a>
+      <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M7 15h4"/></svg><span data-en="Finance" data-am="ፋይናንስ">Finance</span></a>
+      <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M16 14a4 4 0 1 0-8 0M12 10a4 4 0 1 0 0-8M4 21v-2a6 6 0 0 1 6-6h4"/></svg><span data-en="Students" data-am="ተማሪዎች">Students</span></a>
+      <a class="nav-item" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l18-7v16L3 13zM11 13v6"/></svg><span data-en="Announcements" data-am="ማስታወቂያዎች">Announcements</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="search" aria-label="Search">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="lbl" data-en="Search students, staff, invoices…" data-am="ተማሪ፣ ሠራተኛ፣ ደረሰኝ ፈልግ…">Search students, staff, invoices…</span>
+      </div>
+      <div class="top-actions">
+        <div class="seg-lang" role="group" aria-label="Language">
+          <button data-lang="en" aria-pressed="true">EN</button><button data-lang="am" aria-pressed="false">አማ</button>
+        </div>
+        <span class="avatar" aria-label="Profile">SH</span>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <div class="page-head">
+        <div>
+          <h1 data-en="Good morning, Selam" data-am="እንደምን አደሩ፣ ሰላም">Good morning, Selam</h1>
+          <p class="sub" data-en="Tuesday 26 December 2026 · Term 2 · Bahir Dar Model Academy" data-am="ማክሰኞ ታኅሣሥ 17 ቀን 2019 · 2ኛ ሴሚስተር · ባህር ዳር ሞዴል አካዳሚ">Tuesday 26 December 2026 · Term 2 · Bahir Dar Model Academy</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="exportBtn"><span data-en="Export pack" data-am="ሪፖርት ላክ">Export pack</span></button>
+          <button class="btn primary" id="postBtn"><span data-en="New announcement" data-am="አዲስ ማስታወቂያ">New announcement</span></button>
+        </div>
+      </div>
+
+      <div id="errorBox" class="banner danger hidden" role="alert">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div style="flex:1">
+          <strong data-en="Some figures could not load" data-am="አንዳንድ አሃዞች ሊጫኑ አልቻሉም">Some figures could not load</strong>
+          <span data-en="Showing the last saved numbers from 08:15. Retry when the connection is back." data-am="የመጨረሻ የተቀመጡ አሃዞች ከ08:15 ይታያሉ። ግንኙነቱ ሲመለስ እንደገና ይሞክሩ።">Showing the last saved numbers from 08:15. Retry when the connection is back.</span>
+        </div>
+        <button class="link-btn" id="retryBtn" data-en="Retry" data-am="እንደገና ሞክር">Retry</button>
+      </div>
+
+      <div class="grid" id="mainGrid">
+        <!-- KPI row -->
+        <section class="card col-3" aria-labelledby="k1">
+          <div class="kpi-label" id="k1" data-en="Attendance today" data-am="የዛሬ ክትትል">Attendance today</div>
+          <div class="kpi-value skel-target" data-val="94.2%">94.2%</div>
+          <div class="delta up">▲ <span data-en="1.1 pts vs last week" data-am="ካለፈው ሳምንት 1.1 ነጥብ">1.1 pts vs last week</span></div>
+        </section>
+        <section class="card col-3" aria-labelledby="k2">
+          <div class="kpi-label" id="k2" data-en="Students present" data-am="የተገኙ ተማሪዎች">Students present</div>
+          <div class="kpi-value skel-target" data-val="1,214">1,214</div>
+          <div class="muted"><span data-en="of 1,289 enrolled" data-am="ከ1,289 ተመዝጋቢዎች">of 1,289 enrolled</span></div>
+        </section>
+        <section class="card col-3" aria-labelledby="k3">
+          <div class="kpi-label" id="k3" data-en="Teachers present" data-am="የተገኙ መምህራን">Teachers present</div>
+          <div class="kpi-value skel-target" data-val="38 / 41">38 / 41</div>
+          <div class="muted"><span data-en="3 absent, 1 on approved leave" data-am="3 ቀርተዋል፣ 1 በፈቃድ">3 absent, 1 on approved leave</span></div>
+        </section>
+        <section class="card col-3" aria-labelledby="k4">
+          <div class="kpi-label" id="k4" data-en="Open discipline cases" data-am="ክፍት የዲሲፕሊን ጉዳዮች">Open discipline cases</div>
+          <div class="kpi-value skel-target" data-val="2">2</div>
+          <div class="muted"><span data-en="1 needs a parent meeting" data-am="1 የወላጅ ስብሰባ ይፈልጋል">1 needs a parent meeting</span></div>
+        </section>
+
+        <!-- Fee collection -->
+        <section class="card col-7" aria-labelledby="fee">
+          <div class="card-head">
+            <h2 id="fee" data-en="Fee collection, Term 2" data-am="የክፍያ አሰባሰብ፣ 2ኛ ሴሚስተር">Fee collection, Term 2</h2>
+            <button class="link-btn" data-en="Open finance" data-am="ፋይናንስ ክፈት">Open finance</button>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span class="kpi-value" style="font-size:var(--fs-24);margin:0" data-val="ETB 4,812,500">ETB 4,812,500</span>
+            <span class="muted"><span data-en="of ETB 6,500,000 target" data-am="ከ ብር 6,500,000 ዒላማ">of ETB 6,500,000 target</span> · <b class="tab-num">74%</b></span>
+          </div>
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="74" aria-label="Fee collection progress"><span id="feeBar" style="width:0"></span></div>
+          <div class="legend">
+            <span><i style="background:var(--brand-600)"></i><span data-en="Collected" data-am="የተሰበሰበ">Collected</span></span>
+            <span><i style="background:var(--line)"></i><span data-en="Outstanding" data-am="ያልተሰበሰበ">Outstanding</span></span>
+          </div>
+          <div class="row-end">
+            <span class="muted" data-en="Overdue over 30 days: ETB 642,300 (58 students)" data-am="ከ30 ቀን በላይ ያለፈ፦ ብር 642,300 (58 ተማሪዎች)">Overdue over 30 days: ETB 642,300 (58 students)</span>
+          </div>
+        </section>
+
+        <!-- Needs your attention -->
+        <section class="card col-5" aria-labelledby="attn">
+          <div class="card-head">
+            <h2 id="attn" data-en="Needs your attention" data-am="ትኩረትዎን ይፈልጋል">Needs your attention</h2>
+            <span class="muted tab-num" data-en="4 items" data-am="4 ጉዳዮች">4 items</span>
+          </div>
+          <ul class="attn" id="attnList">
+            <li><span class="sev high" aria-hidden="true"></span><div><div class="t" data-en="Refund request ETB 1,500" data-am="የተመላሽ ጥያቄ ብር 1,500">Refund request ETB 1,500</div><div class="m" data-en="Waiting for approval · Grade 5A" data-am="ማጽደቅ ይጠብቃል · 5ኛ ክፍል ሀ">Waiting for approval · Grade 5A</div></div><button class="link-btn act" data-en="Review" data-am="ይገምግሙ">Review</button></li>
+            <li><span class="sev mid" aria-hidden="true"></span><div><div class="t" data-en="Teacher absence, Grade 7B" data-am="የመምህር መቅረት፣ 7ለ">Teacher absence, Grade 7B</div><div class="m" data-en="Substitute not assigned yet" data-am="ተተኪ አልተመደበም">Substitute not assigned yet</div></div><button class="link-btn act" data-en="Assign" data-am="ይመድቡ">Assign</button></li>
+            <li><span class="sev mid" aria-hidden="true"></span><div><div class="t" data-en="4 leave requests" data-am="4 የፈቃድ ጥያቄዎች">4 leave requests</div><div class="m" data-en="Two are from this week" data-am="ሁለቱ የዚህ ሳምንት ናቸው">Two are from this week</div></div><button class="link-btn act" data-en="Open" data-am="ክፈት">Open</button></li>
+            <li><span class="sev low" aria-hidden="true"></span><div><div class="t" data-en="Licence renews in 14 days" data-am="ፈቃዱ በ14 ቀን ይታደሳል">Licence renews in 14 days</div><div class="m" data-en="Contact ZENOVA support to renew" data-am="ለመታደስ ZENOVA ድጋፍን ያነጋግሩ">Contact ZENOVA support to renew</div></div><button class="link-btn act" data-en="Details" data-am="ዝርዝር">Details</button></li>
+          </ul>
+        </section>
+
+        <!-- Enrolment trend (one small chart) -->
+        <section class="card col-7" aria-labelledby="enr">
+          <div class="card-head">
+            <h2 id="enr" data-en="Enrolment, last 4 months" data-am="ምዝገባ፣ የመጨረሻዎቹ 4 ወራት">Enrolment, last 4 months</h2>
+            <span class="delta up">▲ 91 <span data-en="since September" data-am="ከመስከረም ጀምሮ">since September</span></span>
+          </div>
+          <svg viewBox="0 0 560 170" width="100%" height="170" role="img" aria-label="Enrolment rose from 1,198 in September to 1,289 in December" preserveAspectRatio="none">
+            <g stroke="var(--line)" stroke-width="1">
+              <line x1="0" y1="20" x2="560" y2="20"/><line x1="0" y1="75" x2="560" y2="75"/><line x1="0" y1="130" x2="560" y2="130"/>
+            </g>
+            <path d="M20,118 L180,96 L340,80 L540,36 L540,150 L20,150 Z" fill="var(--brand-50)"/>
+            <path d="M20,118 L180,96 L340,80 L540,36" fill="none" stroke="var(--brand-600)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+            <g fill="var(--brand-600)"><circle cx="20" cy="118" r="4"/><circle cx="180" cy="96" r="4"/><circle cx="340" cy="80" r="4"/><circle cx="540" cy="36" r="5"/></g>
+            <g fill="var(--ink-500)" font-size="12" font-family="Inter, sans-serif">
+              <text x="20" y="168">Sep</text><text x="180" y="168">Oct</text><text x="340" y="168">Nov</text><text x="520" y="168">Dec</text>
+              <text x="20" y="108" fill="var(--ink-700)">1,198</text><text x="500" y="26" fill="var(--ink-700)">1,289</text>
+            </g>
+          </svg>
+        </section>
+
+        <!-- Teacher attendance -->
+        <section class="card col-5" aria-labelledby="tch">
+          <div class="card-head">
+            <h2 id="tch" data-en="Teacher attendance, 7 days" data-am="የመምህራን ክትትል፣ 7 ቀን">Teacher attendance, 7 days</h2>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:120px" role="img" aria-label="Daily teacher attendance, last 7 days, between 36 and 40 present">
+            <div title="Mon 36/41" style="height:70%;background:var(--brand-100);border-radius:6px"></div>
+            <div title="Tue 39/41" style="height:92%;background:var(--brand-600);border-radius:6px"></div>
+            <div title="Wed 40/41" style="height:96%;background:var(--brand-600);border-radius:6px"></div>
+            <div title="Thu 38/41" style="height:88%;background:var(--brand-100);border-radius:6px"></div>
+            <div title="Fri 39/41" style="height:92%;background:var(--brand-100);border-radius:6px"></div>
+            <div title="Sat 37/41" style="height:82%;background:var(--brand-100);border-radius:6px"></div>
+            <div title="Today 38/41" style="height:90%;background:var(--brand-600);border-radius:6px"></div>
+          </div>
+          <div class="legend" style="margin-top:8px"><span data-en="Bars show present teachers per day" data-am="አሞሌዎቹ በቀን ያሉ መምህራንን ያሳያሉ">Bars show present teachers per day</span></div>
+        </section>
+
+        <!-- Upcoming events -->
+        <section class="card col-6" aria-labelledby="ev">
+          <div class="card-head">
+            <h2 id="ev" data-en="Coming up" data-am="በቅርብ የሚመጣ">Coming up</h2>
+            <button class="link-btn" data-en="Calendar" data-am="የቀን መቁጠሪያ">Calendar</button>
+          </div>
+          <div class="event"><div class="date"><small data-en="Dec" data-am="ታኅሣሥ">Dec</small><b>30</b></div><div><div class="t" data-en="Parent–teacher meetings, Grades 1–4" data-am="የወላጅ–መምህር ስብሰባ፣ 1–4 ክፍሎች">Parent–teacher meetings, Grades 1–4</div><div class="muted" data-en="Main hall · 08:30" data-am="ዋና አዳራሽ · 08:30">Main hall · 08:30</div></div></div>
+          <div class="event"><div class="date"><small data-en="Jan" data-am="ጥር">Jan</small><b>05</b></div><div><div class="t" data-en="Term 2 exam week begins" data-am="የ2ኛ ሴሚስተር የፈተና ሳምንት ይጀምራል">Term 2 exam week begins</div><div class="muted" data-en="All grades · timetable published" data-am="ሁሉም ክፍሎች · የጊዜ ሰሌዳ ተለጥፏል">All grades · timetable published</div></div></div>
+          <div id="eventsEmpty" class="empty hidden">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            <div data-en="No events this week. Add one, or enjoy the quiet." data-am="በዚህ ሳምንት ምንም ክስተት የለም። አንድ ያክሉ ወይም ጸጥታውን ይደሰቱ።">No events this week. Add one, or enjoy the quiet.</div>
+          </div>
+        </section>
+
+        <!-- Announcement composer -->
+        <section class="card col-6" aria-labelledby="ann">
+          <div class="card-head"><h2 id="ann" data-en="Send an announcement" data-am="ማስታወቂያ ላክ">Send an announcement</h2></div>
+          <label for="audience" class="muted" data-en="To" data-am="ለ">To</label>
+          <select id="audience" style="margin:4px 0 10px">
+            <option data-en="All parents" data-am="ሁሉም ወላጆች">All parents</option>
+            <option data-en="Grades 1–4 parents" data-am="የ1–4 ወላጆች">Grades 1–4 parents</option>
+            <option data-en="All teachers" data-am="ሁሉም መምህራን">All teachers</option>
+          </select>
+          <label for="msg" class="muted" data-en="Message (Amharic or English)" data-am="መልዕክት (አማርኛ ወይም እንግሊዝኛ)">Message (Amharic or English)</label>
+          <textarea id="msg" maxlength="500" style="margin-top:4px" data-en-ph="School closes at 12:00 on Friday for the holiday." data-am-ph="ለበዓሉ አርብ ትምህርት ቤቱ በ12:00 ይዘጋል።"></textarea>
+          <div class="row-end">
+            <span class="muted tab-num" id="count">0 / 500</span>
+            <button class="btn primary" id="sendBtn" data-en="Send to 1,214 parents" data-am="ለ1,214 ወላጆች ላክ">Send to 1,214 parents</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Loading and empty states -->
+      <div id="loadingBox" class="hidden" role="status" aria-live="polite" style="margin-top:16px">
+        <div class="skeleton" style="width:40%"></div><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:55%"></div>
+      </div>
+      <div id="emptyBox" class="empty hidden" style="margin-top:24px">
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16"/></svg>
+        <div data-en="No data for this school yet. Records appear here after the first attendance is taken." data-am="ለዚህ ትምህርት ቤት ገና ምንም መረጃ የለም። የመጀመሪያው ክትትል ሲመዘገብ እዚህ ይታያል።">No data for this school yet. Records appear here after the first attendance is taken.</div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="tabbar" aria-label="Primary">
+    <a class="tab" href="#" aria-current="page"><span class="pill"><svg class="icon" viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg></span><span data-en="Home" data-am="መነሻ">Home</span></a>
+    <a class="tab" href="#"><span class="pill"><svg class="icon" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M4 7h10M4 12h4M4 17h16"/></svg></span><span data-en="Attendance" data-am="ክትትል">Attendance</span></a>
+    <a class="tab" href="#"><span class="pill"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M7 15h4"/></svg></span><span data-en="Finance" data-am="ፋይናንስ">Finance</span></a>
+    <a class="tab" href="#"><span class="pill"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l18-7v16L3 13zM11 13v6"/></svg></span><span data-en="News" data-am="ዜና">News</span></a>
+    <a class="tab" href="#"><span class="pill"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span><span data-en="More" data-am="ተጨማሪ">More</span></a>
+  </nav>
+</div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  const html = document.documentElement;
+  const body = document.body;
+  let lang = 'en';
+
+  function applyLang(l) {
+    lang = l;
+    body.lang = l; html.lang = l;
+    document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset[l === 'am' ? 'am' : 'en'] ?? el.textContent; });
+    document.querySelectorAll('[data-en-ph]').forEach(el => { el.placeholder = el.dataset[l === 'am' ? 'amPh' : 'enPh']; });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    updateCount();
+  }
+
+  function setTheme(m) {
+    html.setAttribute('data-theme', m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m);
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+  }
+  function setWidth(w) {
+    body.className = 'width-' + w;
+    document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+  }
+
+  function setState(s) {
+    const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+    const grid = document.getElementById('mainGrid');
+    show('loadingBox', s === 'loading');
+    show('emptyBox', s === 'empty');
+    show('errorBox', s === 'error');
+    grid.classList.toggle('hidden', s === 'empty' || s === 'loading');
+    if (s === 'loading') {
+      // Reveal after a short load, like a real fetch
+      setTimeout(() => { if (document.querySelector('[data-state][aria-pressed="true"]').dataset.state === 'loading') setState('loaded'); }, 1200);
+    }
+    if (s === 'loaded' || s === 'error') animateBars();
+    document.querySelectorAll('[data-state]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === s)));
+  }
+
+  function animateBars() {
+    const bar = document.getElementById('feeBar');
+    bar.style.width = '0';
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = '74%'; }));
+  }
+
+  function toast(msg) {
+    const el = document.createElement('div');
+    el.className = 'toast'; el.setAttribute('role', 'status');
+    el.innerHTML = `<span>${msg}</span>`;
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  function updateCount() {
+    const ta = document.getElementById('msg');
+    document.getElementById('count').textContent = `${ta.value.length} / 500`;
+    const btn = document.getElementById('sendBtn');
+    btn.disabled = ta.value.trim().length === 0;
+    btn.style.opacity = btn.disabled ? '.55' : '';
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => setWidth(b.dataset.width)));
+  document.querySelectorAll('[data-state]').forEach(b => b.addEventListener('click', () => setState(b.dataset.state)));
+  document.getElementById('retryBtn').addEventListener('click', () => { setState('loading'); });
+  document.getElementById('msg').addEventListener('input', updateCount);
+  document.getElementById('sendBtn').addEventListener('click', () => {
+    const ta = document.getElementById('msg');
+    if (!ta.value.trim()) return;
+    toast(lang === 'am' ? 'መልዕክቱ ለ1,214 ወላጆች ተልኳል።' : 'Sent to 1,214 parents.');
+    ta.value = ''; updateCount();
+  });
+  document.getElementById('postBtn').addEventListener('click', () => document.getElementById('msg').focus());
+  document.getElementById('exportBtn').addEventListener('click', () =>
+    toast(lang === 'am' ? 'ሪፖርቱ እየተዘጋጀ ነው።' : 'Report pack is being prepared.'));
+
+  // Initial render
+  applyLang('en');
+  setTheme('auto');
+  setWidth('1280');
+  setState('loaded');
+  // Fill placeholders for the first load
+  requestAnimationFrame(animateBars);
+})();
+</script>
+</body>
+</html>
