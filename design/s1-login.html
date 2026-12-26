@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENOVA — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root {
+  /* Brand: deep emerald — calm, trustworthy, school-appropriate, not a fintech purple. */
+  --brand-50:#ecf6f3; --brand-100:#cfe9e2; --brand-500:#11705e; --brand-600:#0d5b4c; --brand-700:#094539;
+  --ink-900:#14201d; --ink-700:#3b4a46; --ink-500:#6a7874; --ink-300:#b9c4c1;
+  --surface:#ffffff; --canvas:#f7f6f2; --line:#e4e6e1;
+  --success:#1f7a4d; --success-bg:#e6f4ec;
+  --warning:#9a6200; --warning-bg:#fdf3dc;
+  --danger:#b3261e;  --danger-bg:#fbe9e7;
+  --info:#1d5fa8;    --info-bg:#e7f0fb;
+  --focus:#2f7fd1;
+
+  --font-latin:"Inter", system-ui, sans-serif;
+  --font-ge:"Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12:12px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px; --fs-32:32px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow-float:0 12px 32px rgba(20,32,29,.10);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --z-toast:60;
+}
+[data-theme="dark"] {
+  --brand-50:#0f2a25; --brand-100:#143a33; --brand-500:#4fc3a8; --brand-600:#6fd6bc; --brand-700:#9ae6d4;
+  --ink-900:#eef3f1; --ink-700:#c5d0cc; --ink-500:#93a29e; --ink-300:#3a4744;
+  --surface:#18201e; --canvas:#101614; --line:#2a3532;
+  --success:#7fd8a6; --success-bg:#16301f; --warning:#f2c46b; --warning-bg:#33280f;
+  --danger:#ff9b92; --danger-bg:#3a1c1a; --info:#8ec1ff; --info-bg:#172a40; --focus:#8ec1ff;
+  --shadow-float:0 12px 32px rgba(0,0,0,.45);
+}
+[data-theme="glass"] {
+  --surface:rgba(255,255,255,.62); --canvas:linear-gradient(160deg,#e9f3ef,#f7f6f2 60%);
+  --line:rgba(20,32,29,.10);
+}
+[data-theme="glass"] .card { backdrop-filter: blur(14px) saturate(120%); }
+
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body {
+  font-family:var(--font-latin); color:var(--ink-900); background:var(--canvas);
+  font-size:var(--fs-16); line-height:1.5;
+}
+:lang(am) body, body:lang(am), [lang="am"] { font-family:var(--font-ge); }
+[lang="am"] { line-height:1.65; }
+
+/* Device preview frame (for review only) */
+.stage { min-height:100%; display:flex; flex-direction:column; align-items:center; padding:var(--sp-4); gap:var(--sp-3); }
+.toolbar {
+  width:100%; max-width:1280px; display:flex; flex-wrap:wrap; gap:var(--sp-2); align-items:center;
+  font-size:var(--fs-14); color:var(--ink-700);
+}
+.toolbar .group { display:flex; gap:var(--sp-1); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:3px; }
+.seg {
+  border:0; background:transparent; color:var(--ink-700); font:inherit; padding:6px 12px; border-radius:999px; cursor:pointer;
+  min-height:32px;
+}
+.seg[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .seg[aria-pressed="true"] { color:#06201a; }
+.seg:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline:2px solid var(--focus); outline-offset:2px;
+}
+.frame {
+  width:100%; max-width:100%; background:var(--canvas); border:1px solid var(--line); border-radius:var(--r-lg);
+  overflow:hidden; transition:max-width 220ms var(--ease);
+}
+.frame[data-width="360"] { max-width:360px; }
+.frame[data-width="768"] { max-width:768px; }
+.frame[data-width="1280"] { max-width:1280px; }
+
+/* Layout: split on desktop, single column on phone */
+.screen { display:grid; grid-template-columns:1fr; min-height:640px; }
+.brand-panel { display:none; }
+.form-wrap { display:flex; align-items:center; justify-content:center; padding:var(--sp-6) var(--sp-4); }
+.frame[data-width="768"] .screen, .frame[data-width="1280"] .screen { grid-template-columns:1fr 1fr; }
+.frame[data-width="768"] .brand-panel, .frame[data-width="1280"] .brand-panel { display:flex; }
+.brand-panel {
+  background:linear-gradient(160deg,var(--brand-600),var(--brand-700)); color:#fff; padding:var(--sp-6);
+  flex-direction:column; justify-content:space-between;
+}
+[data-theme="dark"] .brand-panel { background:linear-gradient(160deg,#0f3d33,#0a2a24); color:var(--ink-900); }
+.brand-panel h2 { font-size:var(--fs-32); font-weight:600; line-height:1.2; margin:0 0 var(--sp-3); letter-spacing:-.01em; }
+.brand-panel p { margin:0; opacity:.86; max-width:36ch; }
+.trust { display:flex; gap:var(--sp-2); align-items:center; font-size:var(--fs-14); opacity:.9; }
+
+.card {
+  width:100%; max-width:400px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg);
+  padding:var(--sp-5);
+}
+.frame[data-width="360"] .card { padding:var(--sp-4); }
+.logo { display:flex; align-items:center; gap:var(--sp-2); font-weight:600; font-size:var(--fs-20); margin-bottom:var(--sp-5); }
+.logo-mark { width:32px; height:32px; border-radius:10px; background:var(--brand-600); color:#fff; display:grid; place-items:center; }
+[data-theme="dark"] .logo-mark { color:#06201a; background:var(--brand-600); }
+h1 { font-size:var(--fs-24); font-weight:600; margin:0 0 var(--sp-1); letter-spacing:-.01em; }
+.sub { color:var(--ink-500); margin:0 0 var(--sp-5); font-size:var(--fs-14); }
+
+.field { margin-bottom:var(--sp-4); }
+label { display:block; font-size:var(--fs-14); font-weight:500; margin-bottom:var(--sp-1); color:var(--ink-700); }
+.input-wrap { position:relative; }
+input[type="text"], input[type="password"], input[type="tel"] {
+  width:100%; min-height:48px; border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 14px;
+  font:inherit; color:var(--ink-900); background:var(--surface);
+  transition:border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+input:hover { border-color:var(--ink-300); }
+input:focus-visible { outline:none; border-color:var(--focus); box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 22%,transparent); }
+input[aria-invalid="true"] { border-color:var(--danger); }
+.pw-toggle {
+  position:absolute; right:6px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:var(--ink-500);
+  min-width:44px; min-height:44px; border-radius:var(--r-sm); cursor:pointer; display:grid; place-items:center;
+}
+.hint { font-size:var(--fs-12); color:var(--ink-500); margin-top:6px; min-height:18px; }
+.hint.ok { color:var(--success); }
+.hint.bad { color:var(--danger); }
+.school-chip {
+  display:flex; align-items:center; gap:var(--sp-2); padding:10px 12px; border-radius:var(--r-sm);
+  background:var(--success-bg); color:var(--success); font-size:var(--fs-14); font-weight:500;
+}
+.skeleton { height:48px; border-radius:var(--r-sm); background:linear-gradient(90deg,var(--line),var(--surface),var(--line)); background-size:200% 100%; animation:shimmer 1.2s linear infinite; }
+@keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+
+.row { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); margin:var(--sp-3) 0 var(--sp-5); font-size:var(--fs-14); }
+.check { display:flex; align-items:center; gap:var(--sp-2); color:var(--ink-700); cursor:pointer; min-height:44px; }
+.check input { width:18px; height:18px; accent-color:var(--brand-600); }
+.link { color:var(--brand-600); text-decoration:none; font-weight:500; padding:10px 4px; min-height:44px; display:inline-flex; align-items:center; }
+[data-theme="dark"] .link { color:var(--brand-600); }
+
+.btn {
+  width:100%; min-height:48px; border:0; border-radius:var(--r-sm); background:var(--brand-600); color:#fff;
+  font:inherit; font-weight:500; cursor:pointer; transition:background var(--dur) var(--ease), transform 120ms var(--ease);
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--sp-2);
+}
+[data-theme="dark"] .btn { color:#06201a; }
+.btn:hover { background:var(--brand-700); }
+[data-theme="dark"] .btn:hover { background:var(--brand-700); }
+.btn:active { transform:scale(.99); }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+
+.banner {
+  display:flex; gap:var(--sp-3); align-items:flex-start; padding:12px 14px; border-radius:var(--r-sm);
+  font-size:var(--fs-14); margin-bottom:var(--sp-4); border:1px solid transparent;
+}
+.banner strong { display:block; font-weight:600; margin-bottom:2px; }
+.banner.danger { background:var(--danger-bg); color:var(--danger); border-color:color-mix(in srgb,var(--danger) 25%,transparent); }
+.banner.warning { background:var(--warning-bg); color:var(--warning); border-color:color-mix(in srgb,var(--warning) 25%,transparent); }
+.banner.info { background:var(--info-bg); color:var(--info); }
+.banner a { color:inherit; font-weight:600; }
+
+.otp { display:flex; gap:var(--sp-2); justify-content:space-between; }
+.otp input {
+  width:100%; max-width:52px; min-height:52px; text-align:center; font-size:var(--fs-20); font-variant-numeric:tabular-nums;
+  padding:0; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); color:var(--ink-900); font-family:inherit;
+}
+.frame[data-width="360"] .otp input { max-width:44px; min-height:48px; }
+
+.footer-note { margin-top:var(--sp-5); text-align:center; font-size:var(--fs-12); color:var(--ink-500); }
+.offline-pill {
+  display:inline-flex; gap:6px; align-items:center; font-size:var(--fs-12); padding:4px 10px; border-radius:999px;
+  background:var(--warning-bg); color:var(--warning); margin-bottom:var(--sp-3);
+}
+.hidden { display:none !important; }
+.step-title { font-size:var(--fs-12); color:var(--ink-500); letter-spacing:.06em; text-transform:uppercase; margin-bottom:var(--sp-2); }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- Review controls (not part of the product screen) -->
+  <div class="toolbar" role="toolbar" aria-label="Design review controls">
+    <div class="group" role="group" aria-label="Language">
+      <button class="seg" data-lang="en" aria-pressed="true">EN</button>
+      <button class="seg" data-lang="am" aria-pressed="false">አማ</button>
+    </div>
+    <div class="group" role="group" aria-label="Theme">
+      <button class="seg" data-theme-set="auto" aria-pressed="true">Auto</button>
+      <button class="seg" data-theme-set="light" aria-pressed="false">Light</button>
+      <button class="seg" data-theme-set="dark" aria-pressed="false">Dark</button>
+      <button class="seg" data-theme-set="glass" aria-pressed="false">Glass</button>
+    </div>
+    <div class="group" role="group" aria-label="Device width">
+      <button class="seg" data-width="360" aria-pressed="true">360</button>
+      <button class="seg" data-width="768" aria-pressed="false">768</button>
+      <button class="seg" data-width="1280" aria-pressed="false">1280</button>
+    </div>
+    <div class="group" role="group" aria-label="State preview">
+      <button class="seg" data-state="default" aria-pressed="true">Default</button>
+      <button class="seg" data-state="loading" aria-pressed="false">Loading</button>
+      <button class="seg" data-state="error" aria-pressed="false">Error</button>
+      <button class="seg" data-state="licence" aria-pressed="false">Licence</button>
+      <button class="seg" data-state="mfa" aria-pressed="false">MFA</button>
+      <button class="seg" data-state="offline" aria-pressed="false">Offline</button>
+    </div>
+  </div>
+
+  <div class="frame" id="frame" data-width="360">
+    <div class="screen">
+
+      <!-- Brand panel: desktop and tablet only -->
+      <aside class="brand-panel" aria-hidden="false">
+        <div class="logo" style="color:#fff">
+          <span class="logo-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h10M4 19h16"/></svg>
+          </span>
+          ZENOVA
+        </div>
+        <div>
+          <h2 data-i18n="panelTitle">Every school day, in one calm place.</h2>
+          <p data-i18n="panelBody">Attendance, fees, grades and parent communication, with the care a school deserves.</p>
+        </div>
+        <div class="trust">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-i18n="secured">Secured by ZENOVA</span>
+        </div>
+      </aside>
+
+      <!-- Form -->
+      <main class="form-wrap">
+        <section class="card" aria-labelledby="title">
+          <div class="logo" style="margin-bottom:var(--sp-4)">
+            <span class="logo-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h10M4 19h16"/></svg>
+            </span>
+            ZENOVA
+          </div>
+
+          <!-- Offline notice (shown in offline state) -->
+          <div id="offlinePill" class="offline-pill hidden" role="status">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0M12 20h.01"/><path d="M3 3l18 18"/></svg>
+            <span data-i18n="offline">You are offline. Sign-in needs a connection.</span>
+          </div>
+
+          <!-- STEP 1: school + identity -->
+          <div id="stepCredentials">
+            <div class="step-title" data-i18n="step1">Step 1 of 2</div>
+            <h1 id="title" data-i18n="title">Sign in</h1>
+            <p class="sub" data-i18n="subtitle">Use the school code your administrator gave you.</p>
+
+            <!-- Licence banner -->
+            <div id="licenceBanner" class="banner danger hidden" role="alert">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+              <div>
+                <strong data-i18n="licenceTitle">This school's licence is suspended</strong>
+                <span data-i18n="licenceBody">Parents and staff cannot sign in right now. Contact your school administrator.</span>
+              </div>
+            </div>
+
+            <!-- Error banner -->
+            <div id="errorBanner" class="banner danger hidden" role="alert">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+              <div>
+                <strong data-i18n="errorTitle">We could not sign you in</strong>
+                <span data-i18n="errorBody">The username or password does not match. Check the spelling, or reset your password.</span>
+              </div>
+            </div>
+
+            <form id="loginForm" novalidate>
+              <div class="field">
+                <label for="schoolCode" data-i18n="schoolLabel">School code</label>
+                <div id="schoolSkeleton" class="skeleton hidden" aria-hidden="true"></div>
+                <input id="schoolCode" type="text" autocomplete="organization" inputmode="text" value="ZNV-0142" placeholder="ZNV-0000" aria-describedby="schoolHint">
+                <div id="schoolHint" class="hint ok" aria-live="polite">
+                  <span id="schoolFound" class="school-chip">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                    <span data-i18n="schoolFound">School found:</span>&nbsp;<span data-school-name>Bahir Dar Model Academy</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="user" data-i18n="userLabel">Phone or username</label>
+                <input id="user" type="text" autocomplete="username" value="+251 911 245 087" aria-invalid="false">
+              </div>
+
+              <div class="field">
+                <label for="pw" data-i18n="pwLabel">Password</label>
+                <div class="input-wrap">
+                  <input id="pw" type="password" autocomplete="current-password" value="Demo-Pass-2026" aria-invalid="false">
+                  <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password" aria-pressed="false">
+                    <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="row">
+                <label class="check"><input type="checkbox" id="remember" checked> <span data-i18n="remember">Remember this device</span></label>
+                <a class="link" href="#" data-i18n="forgot">Forgot password?</a>
+              </div>
+
+              <button class="btn" id="submitBtn" type="submit">
+                <span data-i18n="signIn">Sign in</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- STEP 2: MFA -->
+          <div id="stepMfa" class="hidden">
+            <div class="step-title" data-i18n="step2">Step 2 of 2</div>
+            <h1 data-i18n="mfaTitle">Enter your code</h1>
+            <p class="sub" data-i18n="mfaSub">We sent a 6-digit code to the Telegram account linked to your phone.</p>
+            <div class="otp" role="group" aria-label="6-digit code">
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 1" value="4">
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 2" value="8">
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 3" value="1">
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 4" value="">
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 5" value="">
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 6" value="">
+            </div>
+            <p class="hint" style="margin:var(--sp-3) 0 var(--sp-4)" data-i18n="mfaHint">Code expires in 04:52.</p>
+            <button class="btn" type="button" data-i18n="verify">Verify and continue</button>
+            <div class="footer-note"><a class="link" href="#" data-i18n="resend">Resend code</a></div>
+          </div>
+
+          <!-- Loading state for submit -->
+          <div id="stepLoading" class="hidden" role="status" aria-live="polite">
+            <div class="step-title" data-i18n="signingIn">Signing in</div>
+            <div class="skeleton" style="margin-bottom:12px"></div>
+            <div class="skeleton" style="margin-bottom:12px;width:70%"></div>
+            <div class="skeleton" style="width:90%"></div>
+          </div>
+
+          <div class="footer-note">
+            <span data-i18n="secureNote">Your password is encrypted in transit. ZENOVA never stores it in plain text.</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const dict = {
+    en: {
+      panelTitle: "Every school day, in one calm place.",
+      panelBody: "Attendance, fees, grades and parent communication, with the care a school deserves.",
+      secured: "Secured by ZENOVA",
+      step1: "Step 1 of 2", step2: "Step 2 of 2",
+      title: "Sign in",
+      subtitle: "Use the school code your administrator gave you.",
+      schoolLabel: "School code", schoolFound: "School found:",
+      userLabel: "Phone or username", pwLabel: "Password",
+      remember: "Remember this device", forgot: "Forgot password?",
+      signIn: "Sign in", signingIn: "Signing in…",
+      licenceTitle: "This school's licence is suspended",
+      licenceBody: "Parents and staff cannot sign in right now. Contact your school administrator.",
+      errorTitle: "We could not sign you in",
+      errorBody: "The username or password does not match. Check the spelling, or reset your password.",
+      offline: "You are offline. Sign-in needs a connection.",
+      mfaTitle: "Enter your code",
+      mfaSub: "We sent a 6-digit code to the Telegram account linked to your phone.",
+      mfaHint: "Code expires in 04:52.", verify: "Verify and continue", resend: "Resend code",
+      secureNote: "Your password is encrypted in transit. ZENOVA never stores it in plain text.",
+      schoolName: "Bahir Dar Model Academy"
+    },
+    am: {
+      panelTitle: "እያንዳንዱ የትምህርት ቀን፣ በአንድ የተረጋጋ ቦታ።",
+      panelBody: "ክትትል፣ ክፍያ፣ ውጤት እና የወላጅ ግንኙነት፣ ትምህርት ቤት ሊሰጠው በሚገባ እንክብካቤ።",
+      secured: "በ ZENOVA ደህንነቱ የተጠበቀ",
+      step1: "ደረጃ 1 ከ 2", step2: "ደረጃ 2 ከ 2",
+      title: "ይግቡ",
+      subtitle: "አስተዳዳሪዎ የሰጠዎትን የትምህርት ቤት ኮድ ይጠቀሙ።",
+      schoolLabel: "የትምህርት ቤት ኮድ", schoolFound: "ትምህርት ቤት ተገኝቷል፦",
+      userLabel: "ስልክ ቁጥር ወይም የተጠቃሚ ስም", pwLabel: "የይለፍ ቃል",
+      remember: "ይህን መሣሪያ አስታውስ", forgot: "የይለፍ ቃል ረሳሁ?",
+      signIn: "ይግቡ", signingIn: "በመግባት ላይ…",
+      licenceTitle: "የዚህ ትምህርት ቤት ፈቃድ ታግዷል",
+      licenceBody: "ወላጆችና ሠራተኞች አሁን መግባት አይችሉም። የትምህርት ቤት አስተዳዳሪዎን ያነጋግሩ።",
+      errorTitle: "መግባት አልቻልንም",
+      errorBody: "የተጠቃሚ ስሙ ወይም የይለፍ ቃሉ አይመሳሰልም። አጻጻፉን ያረጋግጡ ወይም የይለፍ ቃሉን ዳግም ያስጀምሩ።",
+      offline: "ከመስመር ውጭ ነዎት። መግባት ግንኙነት ይፈልጋል።",
+      mfaTitle: "ኮዱን ያስገቡ",
+      mfaSub: "ባለ 6 አሃዝ ኮድ ከስልክዎ ጋር ወደ ተገናኘው ቴሌግራም ልከናል።",
+      mfaHint: "ኮዱ በ 04:52 ያልፋል።", verify: "አረጋግጠው ቀጥል", resend: "ኮዱን እንደገና ላክ",
+      secureNote: "የይለፍ ቃልዎ በመንገድ ላይ ተመስጥሯል። ZENOVA በጽሑፍ መልክ አያስቀምጠውም።",
+      schoolName: "ባህር ዳር ሞዴል አካዳሚ"
+    }
+  };
+
+  const frame = document.getElementById('frame');
+  const html = document.documentElement;
+
+  function setLang(lang) {
+    html.lang = lang;
+    html.setAttribute('lang', lang);
+    document.body.setAttribute('lang', lang);
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[lang][key] !== undefined) el.textContent = dict[lang][key];
+    });
+    document.querySelectorAll('[data-school-name]').forEach(el => el.textContent = dict[lang].schoolName);
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  }
+
+  function setTheme(mode) {
+    if (mode === 'auto') {
+      const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      html.setAttribute('data-theme', dark ? 'dark' : 'light');
+    } else {
+      html.setAttribute('data-theme', mode);
+    }
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
+  }
+
+  function setWidth(w) {
+    frame.dataset.width = w;
+    document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+  }
+
+  function setState(s) {
+    const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+    show('stepCredentials', s !== 'mfa' && s !== 'loading');
+    show('stepMfa', s === 'mfa');
+    show('stepLoading', s === 'loading');
+    show('licenceBanner', s === 'licence');
+    show('errorBanner', s === 'error');
+    show('offlinePill', s === 'offline');
+    show('schoolSkeleton', false);
+    const submit = document.getElementById('submitBtn');
+    submit.disabled = s === 'offline';
+    const pw = document.getElementById('pw');
+    const user = document.getElementById('user');
+    pw.setAttribute('aria-invalid', String(s === 'error'));
+    user.setAttribute('aria-invalid', String(s === 'error'));
+    document.querySelectorAll('[data-state]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.state === s)));
+  }
+
+  // Event wiring
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => setWidth(b.dataset.width)));
+  document.querySelectorAll('[data-state]').forEach(b => b.addEventListener('click', () => setState(b.dataset.state)));
+
+  document.getElementById('pwToggle').addEventListener('click', function () {
+    const pw = document.getElementById('pw');
+    const showing = pw.type === 'text';
+    pw.type = showing ? 'password' : 'text';
+    this.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    this.setAttribute('aria-pressed', String(!showing));
+  });
+
+  // Confirm school code as user types (demo: only ZNV-0142 is valid)
+  document.getElementById('schoolCode').addEventListener('input', function () {
+    const ok = /^ZNV-\d{4}$/i.test(this.value.trim());
+    const hint = document.getElementById('schoolHint');
+    hint.classList.toggle('ok', ok);
+    hint.classList.toggle('bad', !ok && this.value.length > 0);
+    document.getElementById('schoolFound').style.display = ok ? 'inline-flex' : 'none';
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    setState('loading');
+    setTimeout(() => setState('mfa'), 900);
+  });
+
+  setLang('en');
+  setTheme('auto');
+  setWidth('360');
+  setState('default');
+})();
+</script>
+</body>
+</html>
