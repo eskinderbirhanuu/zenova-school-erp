@@ -1,23 +1,22 @@
-# Freebuff STATE — 2026-12-25 (PROVE IT)
+# Freebuff STATE — 2026-12-26 (UI integration)
 
-Folder: `C:/Users/john/Pictures/ZENOVA-audit`, branch `feature/round3-real-school`.
-U = `john@192.168.1.240` (CC + licence server), S = `p@192.168.1.6` (school), W = 192.168.1.5.
-SSH via `-F .ssh-config.local` (git-ignored). Report: `docs/PROVE_IT_REPORT.md`.
+Branch: `feature/ui-integration-2026-12-26` in `C:/Users/john/Pictures/ZENOVA-ui`
+(base `632157b`, tag `fb-safe-2026-12-26-1`). Report: `docs/UI_INTEGRATION_REPORT_AM.md`.
 
-## Current step
-- Proof run finished: CC tour 14/16, activation tour 8/9, licence matrix 34/39 + post 4/6,
-  roles tour (see report), CC IP backup `http://192.168.1.240:8080` works.
-- Findings (not fixed): keys unmasked in CC UI; feature set not shown; no general view-only
-  lock after revoke; school status API returns raw key; audit log stores key; no licence DELETE.
+## Done this round
+- Reconciled Git: arena branch moved `de1a255..70e03f7..de4bf8b`; main WIP saved as
+  `wip/freebuff-2026-12-26` (`3b2829e`, not pushed).
+- Wrote `docs/UI_REVIEW/{FOUND,REVIEW,REVIEW_ADDENDUM,BACKLOG,BASELINE}.md`.
+- Imported `design/s1`–`s6` HTML + `docs/design/*` (reference only) — `d0b4472`.
+- Applied net of arena `8b78a19` + `4f52bc6` by hand + Telegram copy from `ee4e122`
+  — `f41b60e`; cherry-picked `ee4e122` docs — `ce3e2cf`.
+- Checks: `tsc --noEmit` exit 0; `vitest run` 215 passed / 24 pre-existing failed
+  (same set as baseline, 5 files). `next build` not run on W (no Docker daemon).
+- Verified U read-only: CC stack healthy, images `p1-20261225`, `:8080` 200.
+  No Control Center UI change in branch → nothing deployed/switched on U.
 
-## Next 3 actions
-1. User: run `scripts/prove-it/setup-w-names-and-ca.ps1` as Administrator (hosts + root CA on W).
-2. User: install always-on on U/S and reboot: `scripts/prove-it/always-on/{u,s}-always-on.sh`
-   (UAC approval was cancelled; S sudo needs the password). Then check the stack returns.
-3. Cleanup: PI-TEST stack removed on S; customer 8 + revoked licence 8 remain in CC DB
-   (no licence DELETE API) and customer is set inactive.
-
-## Open problems
-- Reboot proof: BLOCKED (no elevation on W; S sudo password).
-- Offline grace when CC is down: code path exists, not verified live (revoked licence at end).
-- W DNS/trust store: not changed by agent (script provided).
+## Open / blocked
+- S `192.168.1.6` unreachable (ping loss, ssh timeout) → school candidate PENDING.
+- W Docker daemon not running → image build on W not possible now.
+- 24 pre-existing frontend test failures not fixed (out of scope, listed in BASELINE.md).
+- No arena design for S7–S13 / Control Center S12 yet.

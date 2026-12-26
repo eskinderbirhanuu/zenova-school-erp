@@ -12,3 +12,16 @@
 | 8 | Offline-grace (Control Center unreachable) was not exercised live. | The only throwaway licence was revoked on purpose at the end of the matrix and revocation is permanent; re-activating would need a new throwaway install. Code path read (`license_crypto.py`, 15 days for Docker); reported as NOT VERIFIED. |
 | 9 | Always-on install/reboot on U and S: BLOCKED. Tried the approval tool once for the U script; the Windows UAC prompt was cancelled, so nothing ran. S root actions need a password (`p` has no NOPASSWD), which is never asked or stored. | Prompt: mark BLOCKED with exact commands. Scripts are committed under `scripts/prove-it/always-on/`. |
 | 10 | FINANCE role MFA in the browser tour: the 6-digit code form is rendered below the still-visible password form; the tour now fills the code and clicks the button inside the code input's own `<form>`. Role logins trip the server's per-IP login rate limit (429, 300 s); the tour waits and retries, and the PI-TEST Redis rate-limit keys were cleared during testing. | Test-script bugs, not product bugs. |
+## 2026-12-26 — UI integration round
+
+| # | Decision | Why |
+|---|----------|-----|
+| 11 | Base = `merge/arena-uiux` (`632157b`), tagged `fb-safe-2026-12-26-1`; new branch `feature/ui-integration-2026-12-26` in `C:/Users/john/Pictures/ZENOVA-ui`. | Newest line with round-3 P1 fixes + integrated arena UI up to `de1a255`; clean worktree; never push to `main` or other tools' branches. |
+| 12 | Import only `8b78a19`, `4f52bc6`, `ee4e122` and the `design/` + `docs/design/` files; do NOT merge the arena branch tip. | Tip carries 39+ backend/security/Dockerfile commits outside the frontend-presentation boundary. |
+| 13 | Re-apply the net effect of `8b78a19` + `4f52bc6` by hand on the merged `globals.css` instead of a plain cherry-pick. | Those commits were based on an older stylesheet than the merged theme engine; a conflict resolution had to keep the theme engine intact. Same intent: only `.org-sidebar` dark, content follows user theme, print light, `--tier-*` tokens, `body.org-console` for print hiding only. |
+| 14 | `runtime-config.ts` left unchanged. | Merged base already has `DEFAULT_URL = "/api/v1"`; only a comment differed. |
+| 15 | S1–S6 design HTML kept as reference only; not wired to any production route. | Auth page needs owner approval; demo files use CDN Google Fonts and synthetic data. |
+| 16 | Do NOT integrate arena `control-center/` commits (`0acf592`, `6547bac`, `583008f`, `e5d3982`, `6312559`). | Security/lockfile/Next 16 upgrade, not presentation; would change container/dependency behaviour without its own test round. |
+| 17 | Deploy nothing to U this round; do not create a candidate stack. | Branch contains no `control-center/` change, so there is no new Control Center UI image to build or switch. U verified read-only and left on `p1-20261225`. |
+| 18 | School candidate on S marked PENDING, not attempted. | S `192.168.1.6` does not answer ping or SSH; W Docker daemon is not running for a Linux image build. Recorded with exact commands in the report. |
+| 19 | 24 pre-existing vitest failures recorded, not fixed. | They fail identically on the untouched base; fixing them is outside this task. |

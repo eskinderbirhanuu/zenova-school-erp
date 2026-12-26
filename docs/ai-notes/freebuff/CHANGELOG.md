@@ -9,3 +9,15 @@
 | 17:00 | Docs: `docs/PROVE_IT_REPORT.md`, `docs/OPEN_THESE_LINKS.md`, `docs/VISIBLE_TOUR.md` (rewritten), `docs/LICENSE_FLOW.md` (§6 verified/corrections), `.gitignore` (+ `.ssh-config.local`) | Report the truth and the verified facts | reviewed | HEAD |
 
 No product source code was changed in this round (findings are documented in the report, not fixed).
+
+## 2026-12-26 — UI integration round
+
+| Time (EAT) | What | Why | How tested | Commit |
+|---|---|---|---|---|
+| 16:10 | Baseline at `632157b`: `tsc --noEmit` exit 0; `vitest run` 215 passed / 24 failed (5 files) | Record what passes before touching anything | logs in `tmp-ui/baseline-*.log`; `docs/UI_REVIEW/BASELINE.md` | base `632157b` |
+| 16:15 | Imported `design/s1`–`s6` HTML + `docs/design/{UI_UX_BRIEF,DECISIONS}.md` from arena `de4bf8b` | KEEP as reference only; demo HTML, CDN fonts, synthetic data | secret-pattern check: only fonts.googleapis/gstatic links; no scripts/fetch/eval/iframe | `d0b4472` |
+| 16:20 | Net of arena `8b78a19`+`4f52bc6` re-applied by hand (`globals.css`, `role-layout.tsx`, `card-print/page.tsx`, `docs/CC_PREMIUM_UI.md`) + Telegram copy line from `ee4e122` | CC dark chrome only, print light, tier tokens | `tsc --noEmit` exit 0; brace balance checked; conflict markers none | `f41b60e` |
+| 16:25 | Cherry-picked `ee4e122` (docs); resolved `docs/CHANGELOG.md` conflict; dropped "Card PDF" bullet | Telegram docs/copy from arena; branch keeps its own changelog entries; Card PDF backend fix not in this branch | `git show --stat` only docs files | `ce3e2cf` |
+| 16:30 | After-integration checks | Verify no regression | `tsc --noEmit` exit 0; `vitest run` 215 passed / 24 failed — failing set identical to baseline | HEAD |
+| 16:35 | Verified U read-only (SSH `hostname; whoami; docker ps`; images; `:8080` 200); S unreachable; W Docker daemon down | Deployment decision | `control-center-frontend:p1-20261225` healthy, `:8080` 200; no CC UI change in branch → nothing deployed | — |
+| 16:40 | Wrote `docs/UI_REVIEW/{FOUND,REVIEW,REVIEW_ADDENDUM,BACKLOG,BASELINE}.md`, `docs/UI_INTEGRATION_REPORT_AM.md`; secret scan | Report and handoff | reviewed the diff; only demo `Demo-Pass-2026` found (not production) | HEAD |
