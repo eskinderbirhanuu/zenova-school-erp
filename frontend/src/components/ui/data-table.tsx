@@ -139,14 +139,21 @@ export function DataTable<T>({
   }, [columns, data, sortKey, sortDir])
 
   const selectedCount = selectedKeys?.size ?? 0
-  const allSelected = Boolean(selectable) && data.length > 0 && selectedCount === data.length
-  const someSelected = Boolean(selectable) && selectedCount > 0 && !allSelected
+  const visibleSelectedCount = data.filter((item) => selectedKeys?.has(keyExtractor(item))).length
+  const allSelected = Boolean(selectable) && data.length > 0 && visibleSelectedCount === data.length
+  const someSelected = Boolean(selectable) && visibleSelectedCount > 0 && !allSelected
   const padY = dense ? "py-2" : "py-2.5"
   const visibleColumns = columns.filter((c) => !c.mobileHidden)
 
   const toggleSelectAll = () => {
     if (!onSelectionChange) return
-    onSelectionChange(allSelected ? new Set() : new Set(data.map(keyExtractor)))
+    const next = new Set(selectedKeys)
+    for (const item of data) {
+      const key = keyExtractor(item)
+      if (allSelected) next.delete(key)
+      else next.add(key)
+    }
+    onSelectionChange(next)
   }
 
   const toggleSelect = (key: string) => {
@@ -349,12 +356,12 @@ export function DataTable<T>({
                           <dt className="shrink-0 text-caption text-muted-foreground">
                             {column.mobileLabel || column.header}
                           </dt>
-                          <dd className="min-w-0 text-right text-body font-medium">{column.render(item)}</dd>
+                          <dd className="min-w-0 break-words text-right text-body font-medium">{column.render(item)}</dd>
                         </div>
                       ))}
                     </dl>
                   )}
-                  {!mobileCardRender && onRowClick && (
+                  {onRowClick && (
                     <button
                       type="button"
                       onClick={() => onRowClick(item)}
@@ -375,8 +382,10 @@ export function DataTable<T>({
       {selectable && selectedCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-accent/40 px-3 py-2.5 sm:px-4">
           <p className="text-caption text-muted-foreground">
-            <span className="tnum font-medium text-foreground">{selectedCount}</span> of{" "}
-            <span className="tnum font-medium text-foreground">{data.length}</span> selected
+            <span className="tnum font-medium text-foreground">{selectedCount}</span> selected
+            {selectedCount !== visibleSelectedCount && (
+              <> ({visibleSelectedCount} on this page)</>
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {bulkActions}

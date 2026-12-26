@@ -1,5 +1,6 @@
 "use client"
 
+import { useId } from "react"
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react"
 import { Button } from "./button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
@@ -33,6 +34,8 @@ export function Pagination({
   itemLabel = "items",
   className,
 }: PaginationProps) {
+  const pageSizeId = useId()
+  const sizes = [...new Set([...pageSizeOptions, pageSize])].sort((a, b) => a - b)
   const pageCount = Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
   const current = Math.min(Math.max(1, page), pageCount)
   const first = total === 0 ? 0 : (current - 1) * pageSize + 1
@@ -72,15 +75,15 @@ export function Pagination({
       <div className="flex flex-wrap items-center gap-2">
         {onPageSizeChange && (
           <div className="flex items-center gap-2">
-            <label htmlFor="page-size" className="text-caption text-muted-foreground">
+            <label htmlFor={pageSizeId} className="text-caption text-muted-foreground">
               Rows
             </label>
             <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
-              <SelectTrigger id="page-size" className="h-8 w-[4.5rem] text-caption" aria-label="Rows per page">
+              <SelectTrigger id={pageSizeId} className="h-8 w-[4.5rem] text-caption" aria-label="Rows per page">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {pageSizeOptions.map((size) => (
+                {sizes.map((size) => (
                   <SelectItem key={size} value={String(size)}>
                     {size}
                   </SelectItem>

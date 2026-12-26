@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 interface FormFieldProps {
   label: string
   /** Provide a control and spread the generated id onto it. */
-  children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode
+  children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean; "aria-required"?: boolean }) => ReactNode
   /** Guidance shown under the control — write the format or the expectation. */
   hint?: string
   /** Validation message. Presence of this prop marks the field invalid. */
@@ -63,18 +63,20 @@ export function FormField({
         id,
         "aria-describedby": describedBy,
         "aria-invalid": invalid || undefined,
+        "aria-required": required || undefined,
       })}
 
-      {error ? (
+      {error && (
         <p id={errorId} role="alert" className="flex items-start gap-1.5 text-caption text-destructive">
           <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
           <span>{error}</span>
         </p>
-      ) : hint ? (
+      )}
+      {hint && (
         <p id={hintId} className="text-caption text-muted-foreground">
           {hint}
         </p>
-      ) : null}
+      )}
     </div>
   )
 }

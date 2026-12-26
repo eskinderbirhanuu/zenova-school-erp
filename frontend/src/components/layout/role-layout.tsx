@@ -8,8 +8,10 @@ import { NotificationBell } from "@/components/layout/notification-bell"
 import { ThemePicker } from "@/components/layout/theme-picker"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import { LogOut, ChevronRight, Menu, X, ChevronDown, Search, type LucideIcon } from "lucide-react"
-import { useState, useEffect, useRef, useCallback } from "react"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { LogOut, ChevronRight, Menu, ChevronDown, Search, type LucideIcon } from "lucide-react"
+import { useState, useEffect, useRef, useCallback, useId } from "react"
 import { ROLE_ACCENT, type RoleAccent } from "@/config/navigation"
 import { useFeatures, type FeatureKey } from "@/hooks/use-features"
 
@@ -204,9 +206,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
-  const mobileSidebarRef = useRef<HTMLDivElement>(null)
   const mainContentRef = useRef<HTMLDivElement>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   const accent = ROLE_ACCENT[role] || ROLE_ACCENT.DEFAULT
   const isOrg = role === "SUPER_ADMIN"

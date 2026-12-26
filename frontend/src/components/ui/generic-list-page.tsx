@@ -110,11 +110,13 @@ export function GenericListPage<T>({
   const [pageSize, setPageSize] = useState(defaultPageSize)
 
   const isServerPaginated = Boolean(serverPagination)
-  const shouldPaginate = paginate ?? (!isServerPaginated && data.length > 25)
-
-  const currentPage = isServerPaginated ? serverPagination!.page : page
-  const currentPageSize = isServerPaginated ? serverPagination!.pageSize : pageSize
-  const total = isServerPaginated ? serverPagination!.total : (totalItems ?? data.length)
+  const shouldPaginate = paginate ?? (isServerPaginated || data.length > pageSize)
+  const currentPageSize = Math.max(1, isServerPaginated ? serverPagination!.pageSize : pageSize)
+  // Only loaded rows can be paginated locally. A server-reported total is
+  // metadata unless the caller supplies the server pagination callbacks.
+  const total = isServerPaginated ? serverPagination!.total : data.length
+  const pageCount = Math.max(1, Math.ceil(total / currentPageSize))
+  const currentPage = Math.min(Math.max(1, isServerPaginated ? serverPagination!.page : page), pageCount)
 
   const visibleData =
     shouldPaginate && !isServerPaginated
@@ -238,7 +240,11 @@ export function GenericListPage<T>({
             pageSize={currentPageSize}
             total={total}
             onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
+            onPageSizeChange={
+              !isServerPaginated || serverPagination!.onPageSizeChange
+                ? handlePageSizeChange
+                : undefined
+            }
             itemLabel="records"
           />
         )}
