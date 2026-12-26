@@ -11,6 +11,39 @@ import { Separator } from "@/components/ui/separator"
 import { LogOut, ChevronRight, Menu, X, ChevronDown, Search, type LucideIcon } from "lucide-react"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { ROLE_ACCENT, type RoleAccent } from "@/config/navigation"
+import { LanguageSwitch } from "@/components/layout/language-switch"
+import { useLang, pick } from "@/lib/i18n"
+
+/* Shell chrome labels in both languages. Page content is translated per page. */
+const SHELL_COPY = {
+  en: {
+    skip: "Skip to main content",
+    mainNav: "Main navigation",
+    signOut: "Sign Out",
+    openNav: "Open navigation",
+    closeNav: "Close navigation",
+    expand: "Expand sidebar",
+    collapse: "Collapse sidebar",
+    search: "Search",
+    openPalette: "Open command palette",
+    navMenu: "Navigation menu",
+    controlCenter: "Control Center",
+  },
+  am: {
+    skip: "ወደ ዋናው ይዘት ዝለል",
+    mainNav: "ዋና ምናሌ",
+    signOut: "ውጣ",
+    openNav: "ምናሌ ክፈት",
+    closeNav: "ምናሌ ዝጋ",
+    expand: "የጎን አሞሌ ዘርጋ",
+    collapse: "የጎን አሞሌ ጠቅልል",
+    search: "ፈልግ",
+    openPalette: "የፍለጋ መስኮት ክፈት",
+    navMenu: "የአሰሳ ምናሌ",
+    controlCenter: "የመቆጣጠሪያ ማዕከል",
+  },
+} as const
+type ShellCopy = Record<keyof (typeof SHELL_COPY)["en"], string>
 
 interface NavItem {
   href: string
@@ -23,18 +56,18 @@ interface NavSection {
   items: NavItem[]
 }
 
-function SkipLink() {
+function SkipLink({ label }: { label: string }) {
   return (
     <a
       href="#main-content"
-      className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-medium focus:shadow-lg"
+      className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:rounded-[var(--r-sm)] focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-surface focus:text-sm focus:font-medium focus:shadow-lg"
     >
-      Skip to main content
+      {label}
     </a>
   )
 }
 
-function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean }) {
+function SidebarNav({ items, pathname, onNavigate, collapsed, navLabel }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean; navLabel: string }) {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() =>
     new Set(items.map((s: any) => s.section))
   )
@@ -49,7 +82,7 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
   }
 
   return (
-    <nav className="flex-1 space-y-1 p-3 overflow-y-auto" aria-label="Main navigation">
+    <nav className="flex-1 space-y-1 p-3 overflow-y-auto" aria-label={navLabel}>
       {items.map((section: any) => {
         const isExpanded = expandedSections.has(section.section)
         return (
@@ -82,15 +115,15 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 group relative",
                     isActive
-                      ? "bg-primary/10 text-primary font-semibold"
+                      ? "bg-brand-50 text-brand-600 font-semibold"
                       : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                     collapsed && "justify-center px-2"
                   )}
                 >
                   {isActive && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-primary" />
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-brand-500" />
                   )}
-                  <item.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground/70 group-hover:text-foreground")} />
+                  <item.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-brand-600" : "text-muted-foreground/70 group-hover:text-foreground")} />
                   {!collapsed && <span>{item.label}</span>}
                   {collapsed && <span className="sr-only">{item.label}</span>}
                 </Link>
@@ -144,6 +177,8 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
   const accent = ROLE_ACCENT[role] || ROLE_ACCENT.DEFAULT
+  const [lang] = useLang()
+  const t: ShellCopy = pick(SHELL_COPY, lang)
   const isOrg = role === "SUPER_ADMIN"
 
   const handleLogout = () => {
@@ -218,7 +253,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
 
   return (
     <div className="flex min-h-screen">
-      <SkipLink />
+      <SkipLink label={t.skip} />
 
       <aside
         className={cn(
@@ -226,7 +261,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
           collapsed ? "lg:w-[68px]" : "lg:w-64",
           isOrg
             ? "org-sidebar bg-background border-r border-border"
-            : "glass"
+            : "bg-surface"
         )}
         style={{ borderLeftColor: `hsl(${accent.hue}, 70%, 55%)` } as React.CSSProperties}
       >
@@ -240,7 +275,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
           {!collapsed && (
             <span className="leading-tight">
               <span className="font-semibold block">ZENOVA</span>
-              {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">Control Center</span>}
+              {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">{t.controlCenter}</span>}
             </span>
           )}
           <button
@@ -249,12 +284,12 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
               "ml-auto h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors",
               collapsed && "ml-0"
             )}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t.expand : t.collapse}
           >
             <ChevronRight className={cn("h-3.5 w-3.5 transition-transform duration-200", !collapsed && "rotate-180")} />
           </button>
         </div>
-        <SidebarNav items={navItems} pathname={pathname} collapsed={collapsed} />
+        <SidebarNav items={navItems} pathname={pathname} collapsed={collapsed} navLabel={t.mainNav} />
         <Separator />
         {!collapsed ? (
           <div className="p-3">
@@ -264,7 +299,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             </div>
             <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
-              Sign Out
+              {t.signOut}
             </Button>
           </div>
         ) : (
@@ -275,8 +310,8 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             <button
               onClick={handleLogout}
               className="mt-1 h-8 w-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={t.signOut}
+              title={t.signOut}
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -291,10 +326,10 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             ref={mobileSidebarRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Navigation menu"
+            aria-label={t.navMenu}
             className={cn(
               "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r",
-              isOrg ? "org-sidebar bg-background border-r border-border" : "glass"
+              isOrg ? "org-sidebar bg-background border-r border-border" : "bg-surface"
             )}
           >
             <div className="flex h-14 items-center justify-between border-b border-border px-6">
@@ -307,20 +342,20 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
                 </div>
                 <span className="leading-tight">
                   <span className="font-semibold block">ZENOVA</span>
-                  {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">Control Center</span>}
+                  {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">{t.controlCenter}</span>}
                 </span>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close navigation">
+              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label={t.closeNav}>
                 <X className="h-5 w-5" />
               </Button>
             </div>
-            <SidebarNav items={navItems} pathname={pathname} onNavigate={() => setMobileOpen(false)} collapsed={false} />
+            <SidebarNav items={navItems} pathname={pathname} onNavigate={() => setMobileOpen(false)} collapsed={false} navLabel={t.mainNav} />
             <Separator />
             <div className="p-4">
               <p className="mb-2 px-3 text-sm font-medium truncate">{user?.full_name}</p>
               <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={handleLogout}>
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                {t.signOut}
               </Button>
             </div>
           </aside>
@@ -328,8 +363,8 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
       )}
 
       <div className="flex flex-1 flex-col min-w-0">
-        <header className={cn("flex h-14 items-center gap-4 px-4 lg:px-6 glass", isOrg && "org-sidebar border-b border-border")}>
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+        <header className={cn("flex h-14 items-center gap-4 px-4 lg:px-6 bg-surface", isOrg && "org-sidebar border-b border-border")}>
+          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t.openNav}>
             <Menu className="h-5 w-5" />
           </Button>
           <Breadcrumbs pathname={pathname} />
@@ -339,18 +374,19 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
               size="sm"
               onClick={() => setCommandOpen(true)}
               className="hidden sm:flex gap-2 text-muted-foreground h-8 rounded-lg border border-border/60 px-3 text-xs"
-              aria-label="Open command palette"
+              aria-label={t.openPalette}
             >
               <Search className="h-3.5 w-3.5" />
-              <span>Search</span>
+              <span>{t.search}</span>
               <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
                 <span className="text-xs">⌘</span>K
               </kbd>
             </Button>
             <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-muted-foreground">
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden sm:inline">{t.signOut}</span>
             </Button>
+            <LanguageSwitch className="hidden sm:inline-flex" />
             <NotificationBell />
             <ThemeToggle />
           </div>
