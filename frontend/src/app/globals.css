@@ -392,6 +392,9 @@ h1, h2, h3, h4, h5, h6 {
    ------------------------------------------------------------------------- */
 .org-sidebar {
   color-scheme: dark;
+  /* Chrome stays dark in every theme, so its text colour must be set here too:
+     otherwise plain text inside the sidebar/header inherits the page's (light-theme) body colour. */
+  color: hsl(var(--foreground));
   --background: 230 24% 5%;
   --foreground: 220 20% 96%;
   --card: 230 22% 8%;
