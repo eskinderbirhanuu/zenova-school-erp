@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENOVA — Parent home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS (same family as S1–S6) ===== */
+:root {
+  --brand-50:#ecf6f3; --brand-100:#cfe9e2; --brand-500:#11705e; --brand-600:#0d5b4c; --brand-700:#094539;
+  --ink-900:#14201d; --ink-700:#3b4a46; --ink-500:#66736f; --ink-300:#b9c4c1;
+  --surface:#ffffff; --canvas:#f7f6f2; --line:#e4e6e1; --hover:#f0f2ee;
+  --success:#1f7a4d; --success-bg:#e6f4ec;
+  --warning:#8f5b00; --warning-bg:#fdf3dc;
+  --danger:#b3261e;  --danger-bg:#fbe9e7;
+  --info:#1d5fa8;    --info-bg:#e7f0fb;
+  --focus:#2f7fd1;
+  --money:#17663f;
+  --font-latin:"Inter", system-ui, sans-serif;
+  --font-ge:"Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px; --fs-32:32px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow-float:0 12px 32px rgba(20,32,29,.12);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --topbar-h:56px; --tabbar-h:64px;
+}
+[data-theme="dark"] {
+  --brand-50:#0f2a25; --brand-100:#143a33; --brand-500:#4fc3a8; --brand-600:#6fd6bc; --brand-700:#9ae6d4;
+  --ink-900:#eef3f1; --ink-700:#c5d0cc; --ink-500:#9aa8a4; --ink-300:#3a4744;
+  --surface:#18201e; --canvas:#101614; --line:#2a3532; --hover:#1d2725;
+  --success:#7fd8a6; --success-bg:#16301f; --warning:#f2c46b; --warning-bg:#33280f;
+  --danger:#ff9b92; --danger-bg:#3a1c1a; --info:#8ec1ff; --info-bg:#172a40; --focus:#8ec1ff;
+  --money:#7fd8a6;
+  --shadow-float:0 12px 32px rgba(0,0,0,.5);
+}
+[data-theme="glass"] { --surface:rgba(255,255,255,.66); --canvas:linear-gradient(160deg,#e9f3ef,#f7f6f2 60%); --line:rgba(20,32,29,.10); }
+
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font-family:var(--font-latin); color:var(--ink-900); background:var(--canvas); font-size:var(--fs-14); line-height:1.5; }
+body[lang="am"] { font-family:var(--font-ge); line-height:1.65; }
+button, input, select, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+a { color:inherit; text-decoration:none; }
+.hidden { display:none !important; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.tab-num { font-variant-numeric:tabular-nums; }
+.muted { color:var(--ink-500); font-size:var(--fs-13); }
+
+/* Review controls (design review only) */
+.review { position:fixed; right:12px; top:12px; z-index:90; display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100vw - 24px);
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:6px; box-shadow:var(--shadow-float); font-size:12px; }
+.review .grp { display:flex; gap:2px; flex-wrap:wrap; }
+.review button { border:0; background:transparent; padding:6px 8px; border-radius:999px; min-height:32px; color:var(--ink-700); }
+.review button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .review button[aria-pressed="true"] { color:#06201a; }
+.stage { min-height:100%; display:flex; justify-content:center; background:#e6e8e3; }
+[data-theme="dark"] .stage { background:#0b100e; }
+.frame { width:100%; height:100vh; background:var(--canvas); overflow:auto; border-inline:1px solid var(--line); margin:0 auto; display:flex; flex-direction:column; position:relative; transition:max-width 220ms var(--ease); }
+body.width-360 .frame { max-width:360px; }
+body.width-768 .frame { max-width:768px; }
+body.width-1280 .frame { max-width:1280px; }
+.frame > * { flex:none; }
+
+/* Top bar */
+.topbar { height:var(--topbar-h); display:flex; align-items:center; gap:10px; padding:0 var(--sp-4); background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+.school { font-weight:600; font-size:var(--fs-14); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.school small { display:block; font-weight:400; color:var(--ink-500); font-size:var(--fs-12); }
+.iconbtn { width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; color:var(--ink-700); position:relative; flex:none; }
+.iconbtn:hover { background:var(--hover); }
+.dot { position:absolute; top:9px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--danger); border:2px solid var(--surface); }
+.avatar { width:34px; height:34px; border-radius:50%; background:var(--brand-100); color:var(--brand-700); display:grid; place-items:center; font-weight:600; font-size:13px; flex:none; }
+.grow { flex:1; min-width:0; }
+
+/* Offline / banners */
+.banner { display:flex; gap:var(--sp-3); align-items:flex-start; padding:12px var(--sp-4); font-size:var(--fs-13); border-bottom:1px solid var(--line); }
+.banner.offline { background:var(--warning-bg); color:var(--warning); }
+.banner.error { background:var(--danger-bg); color:var(--danger); }
+.banner button { margin-inline-start:auto; border:1px solid currentColor; background:transparent; border-radius:999px; padding:4px 12px; min-height:32px; white-space:nowrap; color:inherit; }
+
+/* Content */
+.main { padding:var(--sp-4); display:grid; gap:var(--sp-4); }
+body.width-768 .main, body.width-1280 .main { grid-template-columns:repeat(2,minmax(0,1fr)); padding:var(--sp-5); }
+body.width-768 .main > .full, body.width-1280 .main > .full { grid-column:1 / -1; }
+body.width-1280 .main { max-width:1120px; margin:0 auto; width:100%; }
+
+/* Child switcher */
+.kids { display:flex; gap:var(--sp-2); overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none; }
+.kids::-webkit-scrollbar { display:none; }
+.kid { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 14px 6px 6px; border:1px solid var(--line); background:var(--surface); border-radius:999px; flex:none; text-align:start; }
+.kid .avatar { width:40px; height:40px; font-size:14px; }
+.kid strong { display:block; font-weight:600; font-size:var(--fs-14); }
+.kid small { display:block; color:var(--ink-500); font-size:var(--fs-12); }
+.kid[aria-pressed="true"] { border-color:var(--brand-500); box-shadow:inset 0 0 0 1px var(--brand-500); background:var(--brand-50); }
+.kid[aria-pressed="true"] .avatar { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .kid[aria-pressed="true"] .avatar { color:#06201a; }
+.kid-add { color:var(--ink-500); border-style:dashed; font-size:var(--fs-13); }
+
+/* Mini digital card */
+.mini { position:relative; border-radius:var(--r-lg); padding:var(--sp-4); color:#fff; overflow:hidden; min-height:148px; aspect-ratio:85.6/53.98; max-width:100%;
+  background:linear-gradient(135deg,#0d5b4c 0%,#11705e 55%,#1d8a74 100%); box-shadow:0 1px 0 rgba(255,255,255,.2) inset; }
+.mini::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 1px,transparent 1px 9px); pointer-events:none; }
+.mini .top { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--sp-2); position:relative; }
+.mini .sch { font-size:11px; letter-spacing:.02em; opacity:.85; max-width:70%; }
+.mini .chip { width:28px; height:21px; border-radius:5px; background:linear-gradient(135deg,#f2d98b,#c9a54b); border:1px solid rgba(0,0,0,.15); }
+.mini .who { position:absolute; left:var(--sp-4); bottom:var(--sp-4); right:var(--sp-4); display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-2); }
+.mini .nm { font-weight:600; font-size:16px; line-height:1.2; }
+.mini .no { font-variant-numeric:tabular-nums; font-size:12px; opacity:.9; letter-spacing:.06em; margin-top:4px; }
+.mini .qr { width:46px; height:46px; background:#fff; border-radius:6px; padding:4px; flex:none; }
+.mini .qr svg { width:100%; height:100%; display:block; }
+body[lang="am"] .mini .sch { letter-spacing:0; }
+
+/* Cards */
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
+.card-h { display:flex; align-items:center; gap:var(--sp-2); }
+.card-h h2 { font-size:var(--fs-16); font-weight:600; margin:0; }
+.card-h .link { margin-inline-start:auto; font-size:var(--fs-13); color:var(--brand-600); background:none; border:0; padding:8px 0; min-height:44px; }
+[data-theme="dark"] .card-h .link { color:var(--brand-600); }
+.big { font-size:var(--fs-24); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; line-height:1.2; }
+.label { font-size:var(--fs-12); color:var(--ink-500); text-transform:none; }
+
+/* Badges */
+.badge { display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-12); font-weight:500; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+.badge .icon { width:14px; height:14px; stroke-width:2; }
+.b-ok { background:var(--success-bg); color:var(--success); }
+.b-warn { background:var(--warning-bg); color:var(--warning); }
+.b-bad { background:var(--danger-bg); color:var(--danger); }
+.b-info { background:var(--info-bg); color:var(--info); }
+.b-mute { background:var(--hover); color:var(--ink-700); }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--surface); font-weight:500; white-space:nowrap; transition:background var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.btn:hover { background:var(--hover); }
+.btn:active { transform:scale(.98); }
+.btn:disabled { opacity:.6; cursor:default; transform:none; }
+.btn-primary { background:var(--brand-600); border-color:var(--brand-600); color:#fff; }
+.btn-primary:hover { background:var(--brand-700); }
+[data-theme="dark"] .btn-primary { color:#06201a; }
+[data-theme="dark"] .btn-primary:hover { background:var(--brand-700); }
+.btn-block { width:100%; }
+.btn-sm { min-height:36px; padding:6px 12px; font-size:var(--fs-13); }
+
+/* Progress */
+.bar { height:8px; border-radius:999px; background:var(--hover); overflow:hidden; border:1px solid var(--line); }
+.bar > span { display:block; height:100%; background:var(--brand-500); border-radius:999px; transition:width 400ms var(--ease); }
+.stops { display:flex; justify-content:space-between; font-size:var(--fs-12); color:var(--ink-500); }
+
+/* Lists */
+.rows { display:flex; flex-direction:column; }
+.row { display:flex; align-items:center; gap:var(--sp-3); padding:12px 0; border-top:1px solid var(--line); min-height:44px; }
+.row:first-child { border-top:0; padding-top:0; }
+.row .time { width:52px; font-size:var(--fs-13); color:var(--ink-500); font-variant-numeric:tabular-nums; flex:none; }
+.row .t { font-weight:500; min-width:0; }
+.row .s { font-size:var(--fs-13); color:var(--ink-500); }
+.row .end { margin-inline-start:auto; text-align:end; font-variant-numeric:tabular-nums; flex:none; }
+.score { font-weight:600; font-variant-numeric:tabular-nums; }
+.timeline { position:relative; padding-inline-start:18px; display:flex; flex-direction:column; gap:var(--sp-3); }
+.timeline::before { content:""; position:absolute; left:5px; top:6px; bottom:6px; width:2px; background:var(--line); }
+.timeline .ev { position:relative; font-size:var(--fs-13); }
+.timeline .ev::before { content:""; position:absolute; left:-18px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--surface); border:2px solid var(--brand-500); }
+.timeline .ev.now::before { background:var(--brand-500); }
+
+/* Skeleton and empty states */
+.skel { background:linear-gradient(90deg,var(--hover) 25%,var(--line) 50%,var(--hover) 75%); background-size:200% 100%; border-radius:var(--r-sm); animation:shim 1.2s linear infinite; }
+@keyframes shim { from { background-position:200% 0 } to { background-position:-200% 0 } }
+.sk-line { height:14px; margin:8px 0; }
+.sk-big { height:34px; width:60%; }
+.empty { text-align:center; padding:var(--sp-5) var(--sp-3); color:var(--ink-500); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); }
+.empty svg { width:56px; height:56px; stroke:var(--ink-300); fill:none; stroke-width:1.5; }
+.empty strong { color:var(--ink-900); font-weight:600; }
+
+/* Privacy note */
+.note { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:flex-start; }
+.note .icon { width:14px; height:14px; margin-top:2px; }
+
+/* Bottom tab bar (phone) / top tab bar (desktop) */
+.tabbar { order:99; position:sticky; bottom:0; z-index:15; height:var(--tabbar-h); display:grid; grid-template-columns:repeat(5,1fr); background:var(--surface); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+.tab { border:0; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; color:var(--ink-500); min-height:44px; position:relative; }
+.tab .icon { width:22px; height:22px; }
+.tab[aria-current="page"] { color:var(--brand-600); font-weight:600; }
+[data-theme="dark"] .tab[aria-current="page"] { color:var(--brand-600); }
+.tab[aria-current="page"]::before { content:""; position:absolute; top:0; width:28px; height:3px; border-radius:0 0 3px 3px; background:var(--brand-500); }
+.tab .badge-n { position:absolute; top:6px; left:calc(50% + 6px); min-width:16px; height:16px; border-radius:999px; background:var(--danger); color:#fff; font-size:10px; display:grid; place-items:center; padding:0 4px; }
+body.width-1280 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-5); border-top:0; border-bottom:1px solid var(--line); }
+body.width-1280 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-1280 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-1280 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-768 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-4); border-top:0; border-bottom:1px solid var(--line); }
+body.width-768 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-768 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-768 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-360 .tabbar { order:99; }
+
+/* Sheets / dialogs */
+.scrim { position:fixed; inset:0; background:rgba(12,20,18,.42); z-index:60; display:flex; align-items:flex-end; justify-content:center; }
+.sheet { width:100%; max-width:360px; max-height:92%; overflow:auto; background:var(--surface); border-radius:var(--r-lg) var(--r-lg) 0 0; padding:var(--sp-4) var(--sp-4) var(--sp-5); box-shadow:var(--shadow-float); display:flex; flex-direction:column; gap:var(--sp-4); animation:up 200ms var(--ease); }
+@keyframes up { from { transform:translateY(24px); opacity:0 } to { transform:none; opacity:1 } }
+.sheet-h { display:flex; align-items:center; gap:var(--sp-2); }
+.sheet-h h3 { margin:0; font-size:var(--fs-16); font-weight:600; }
+.sheet-h .close { margin-inline-start:auto; width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; }
+.sheet-h .close:hover { background:var(--hover); }
+.grab { width:40px; height:4px; border-radius:999px; background:var(--line); margin:-4px auto 0; }
+body.width-768 .scrim, body.width-1280 .scrim { align-items:center; }
+body.width-768 .sheet, body.width-1280 .sheet { border-radius:var(--r-lg); max-width:440px; }
+body.width-768 .grab, body.width-1280 .grab { display:none; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field label, .field .lbl { font-size:var(--fs-13); font-weight:500; color:var(--ink-700); }
+.input, .select { min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); width:100%; }
+.input:focus, .select:focus { border-color:var(--focus); outline:2px solid transparent; box-shadow:0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+.input[aria-invalid="true"] { border-color:var(--danger); }
+.err { color:var(--danger); font-size:var(--fs-12); display:flex; gap:6px; align-items:center; }
+.err .icon { width:14px; height:14px; }
+.chips { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.chips label { position:relative; }
+.chips input { position:absolute; opacity:0; pointer-events:none; }
+.chips span { display:inline-flex; align-items:center; min-height:40px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); cursor:pointer; }
+.chips input:checked + span { border-color:var(--brand-500); background:var(--brand-50); color:var(--brand-700); font-weight:500; }
+[data-theme="dark"] .chips input:checked + span { color:var(--brand-600); }
+.chips input:focus-visible + span { outline:2px solid var(--focus); outline-offset:2px; }
+.methods { display:flex; flex-direction:column; gap:var(--sp-2); }
+.methods label { display:flex; align-items:center; gap:var(--sp-3); min-height:52px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); cursor:pointer; }
+.methods input { accent-color:var(--brand-600); width:18px; height:18px; margin:0; }
+.methods label:has(input:checked) { border-color:var(--brand-500); background:var(--brand-50); }
+.methods .s { font-size:var(--fs-12); color:var(--ink-500); }
+.amount { font-size:var(--fs-32); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+
+/* Pay success */
+.ok-wrap { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); text-align:center; padding:var(--sp-2) 0; }
+.ok-ring { width:72px; height:72px; border-radius:50%; background:var(--success-bg); display:grid; place-items:center; }
+.ok-ring svg { width:40px; height:40px; fill:none; stroke:var(--success); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; }
+.ok-ring.play svg { animation:draw 480ms var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset:0 } }
+.receipt { width:100%; border:1px dashed var(--line); border-radius:var(--r-sm); padding:var(--sp-3); font-size:var(--fs-13); display:grid; grid-template-columns:auto 1fr; gap:6px 12px; text-align:start; }
+.receipt dt { color:var(--ink-500); }
+.receipt dd { margin:0; text-align:end; font-variant-numeric:tabular-nums; }
+.pulse { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--brand-500); margin-inline-end:6px; animation:pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity:.25 } }
+
+/* QR */
+.qr-big { width:216px; height:216px; margin:0 auto; background:#fff; border-radius:var(--r-md); padding:14px; border:1px solid var(--line); }
+.qr-big svg { width:100%; height:100%; display:block; }
+.people { display:flex; flex-direction:column; gap:var(--sp-2); }
+.people div { display:flex; align-items:center; gap:10px; font-size:var(--fs-13); }
+.people .avatar { width:32px; height:32px; font-size:12px; }
+
+.toasts { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h) + 16px); z-index:80; display:flex; flex-direction:column; gap:8px; align-items:center; width:min(92vw,400px); pointer-events:none; }
+body.width-768 .toasts, body.width-1280 .toasts { bottom:24px; }
+.toast { background:var(--ink-900); color:var(--surface); padding:12px 16px; border-radius:var(--r-sm); box-shadow:var(--shadow-float); font-size:var(--fs-13); animation:up 200ms var(--ease); max-width:100%; }
+[data-theme="dark"] .toast { background:#eef3f1; color:#101614; }
+
+/* Stage-only states (driven by body[data-state]) */
+.real, .skelwrap { display:contents; }
+.mark-empty, .ann-empty, .bus-err, .fee-err-b, .err-b, .offline-b { display:none; }
+.bus-err, .fee-err-b { align-items:center; gap:8px; }
+.bus-ok { display:flex; flex-direction:column; gap:var(--sp-3); }
+body[data-state="loading"] .real { display:none; }
+body:not([data-state="loading"]) .skelwrap { display:none; }
+body[data-state="empty"] .mark-list, body[data-state="empty"] .ann-list { display:none; }
+body[data-state="empty"] .mark-empty, body[data-state="empty"] .ann-empty { display:flex; }
+body[data-state="error"] .bus-ok { display:none; }
+body[data-state="error"] .bus-err, body[data-state="error"] .fee-err-b { display:flex; }
+body[data-state="error"] .err-b { display:flex; }
+body[data-state="offline"] .offline-b { display:flex; }
+</style>
+</head>
+<body lang="en" class="width-360" data-state="normal">
+
+<!-- Design review controls (not part of the app) -->
+<div class="review" role="toolbar" aria-label="Design review controls">
+  <div class="grp" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">EN</button><button data-lang="am" aria-pressed="false">አማ</button>
+  </div>
+  <div class="grp" role="group" aria-label="Theme">
+    <button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="glass" aria-pressed="false">Glass</button>
+  </div>
+  <div class="grp" role="group" aria-label="Device width">
+    <button data-width="360" aria-pressed="true">360</button><button data-width="768" aria-pressed="false">768</button><button data-width="1280" aria-pressed="false">1280</button>
+  </div>
+  <div class="grp" role="group" aria-label="Data state">
+    <button data-state-set="normal" aria-pressed="true">Normal</button><button data-state-set="loading" aria-pressed="false">Loading</button><button data-state-set="empty" aria-pressed="false">Empty</button><button data-state-set="error" aria-pressed="false">Error</button><button data-state-set="offline" aria-pressed="false">Offline</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame" id="frame">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="school">
+      <span data-en="Bright Future Academy" data-am="ብራይት ፊውቸር አካዳሚ">Bright Future Academy</span>
+      <small data-en="Parent portal" data-am="የወላጆች መግቢያ">Parent portal</small>
+    </div>
+    <button class="iconbtn grow-0" style="margin-inline-start:auto" aria-label="Notifications, 2 new" data-en-label="Notifications, 2 new" data-am-label="ማሳወቂያዎች፣ 2 አዲስ">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="dot" aria-hidden="true"></span>
+    </button>
+    <button class="avatar" aria-label="Profile" data-en-label="Profile" data-am-label="መገለጫ">AM</button>
+  </header>
+
+  <!-- Offline and error banners -->
+  <div class="banner offline offline-b" role="status">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M1 1l22 22"/><path d="M16.7 11A10 10 0 0 1 22 13"/><path d="M5 12.6A10 10 0 0 1 12 10"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><path d="M2 8.8A15 15 0 0 1 6 6.2"/><circle cx="12" cy="20" r="1"/></svg>
+    <span class="grow" data-en="You are offline. Showing data synced at 07:40. Payments wait until you are back online." data-am="ከኢንተርኔት ውጭ ነዎት። የተመሳሰለው መረጃ እስከ 07:40 ነው። ክፍያዎች ኢንተርኔት ሲመለስ ይላካሉ።">You are offline. Showing data synced at 07:40. Payments wait until you are back online.</span>
+  </div>
+  <div class="banner error err-b" role="alert">
+    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span class="grow" data-en="Some information could not load. Check your connection and try again." data-am="አንዳንድ መረጃዎች መጫን አልቻሉም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።">Some information could not load. Check your connection and try again.</span>
+    <button id="retryAll" data-en="Retry" data-am="እንደገና ሞክር">Retry</button>
+  </div>
+
+  <!-- Tab bar: phone bottom, desktop top -->
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab" aria-current="page">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span data-en="Home" data-am="ዋና">Home</span>
+    </button>
+    <button class="tab">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg>
+      <span data-en="Fees" data-am="ክፍያ">Fees</span>
+    </button>
+    <button class="tab">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M2 6.5 12 3l10 3.5-10 3.5z"/><path d="M6 8.5V14c0 1.5 2.7 3 6 3s6-1.5 6-3V8.5"/></svg>
+      <span data-en="Academics" data-am="ትምህርት">Academics</span>
+    </button>
+    <button class="tab">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+      <span data-en="Messages" data-am="መልዕክቶች">Messages</span>
+      <span class="badge-n" aria-label="1 unread" data-en-label="1 unread" data-am-label="1 ያልተነበበ">1</span>
+    </button>
+    <button class="tab">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
+      <span data-en="More" data-am="ተጨማሪ">More</span>
+    </button>
+  </nav>
+
+  <main class="main" id="main">
+
+    <!-- Loading skeleton -->
+    <div class="skelwrap full" aria-hidden="true">
+      <div class="card"><div class="skel sk-line" style="width:40%"></div><div class="skel sk-big"></div><div class="skel sk-line"></div></div>
+      <div class="card"><div class="skel sk-line" style="width:50%"></div><div class="skel sk-big"></div><div class="skel sk-line" style="width:70%"></div></div>
+      <div class="card"><div class="skel sk-line" style="width:45%"></div><div class="skel sk-big" style="width:40%"></div></div>
+      <div class="card"><div class="skel sk-line" style="width:55%"></div><div class="skel sk-line"></div><div class="skel sk-line" style="width:80%"></div></div>
+    </div>
+
+    <div class="real full">
+
+      <!-- Child switcher -->
+      <section class="full" aria-labelledby="kidsH">
+        <h2 id="kidsH" class="hidden">Children</h2>
+        <div class="kids" role="group" aria-label="Children" data-en-label="Children" data-am-label="ልጆች">
+          <button class="kid" data-kid="hana" aria-pressed="true">
+            <span class="avatar" aria-hidden="true">HT</span>
+            <span><strong data-bind="kidName"></strong><small data-bind="kidGrade"></small></span>
+          </button>
+          <button class="kid" data-kid="yonas" aria-pressed="false">
+            <span class="avatar" aria-hidden="true">YT</span>
+            <span><strong data-bind="kidName"></strong><small data-bind="kidGrade"></small></span>
+          </button>
+          <button class="kid kid-add" aria-label="Link another child" data-en-label="Link another child" data-am-label="ሌላ ልጅ ያገናኙ" data-en="+ Add child" data-am="+ ልጅ ጨምር">+ Add child</button>
+        </div>
+      </section>
+
+      <!-- Greeting and mini card -->
+      <section class="card full" aria-labelledby="greet" style="gap:var(--sp-3)">
+        <div class="card-h">
+          <div class="grow">
+            <h1 id="greet" style="font-size:var(--fs-20);font-weight:600;margin:0" data-en="Hello, Almaz" data-am="ሰላም አልማዝ">Hello, Almaz</h1>
+            <div class="muted" data-en="Friday, 25 December 2026 · 16 Tahsas 2019 E.C." data-am="አርብ፣ ታህሳስ 16 ቀን 2019 ዓ.ም. · 25 ዲሴምበር 2026">Friday, 25 December 2026 · 16 Tahsas 2019 E.C.</div>
+          </div>
+        </div>
+        <div class="mini" aria-label="Digital school ID">
+          <div class="top">
+            <div class="sch" data-en="Bright Future Academy · School ID" data-am="ብራይት ፊውቸር አካዳሚ · የትምህርት ቤት መታወቂያ">Bright Future Academy · School ID</div>
+            <div class="chip" aria-hidden="true"></div>
+          </div>
+          <div class="who">
+            <div>
+              <div class="nm" data-bind="kidName"></div>
+              <div class="no" data-bind="kidNo"></div>
+            </div>
+            <div class="qr" aria-hidden="true"><svg viewBox="0 0 21 21" data-qr="card"></svg></div>
+          </div>
+        </div>
+        <button class="btn btn-sm" style="align-self:flex-start" data-en="View full card" data-am="ሙሉ ካርዱን እይ">View full card</button>
+      </section>
+
+      <!-- Attendance today -->
+      <section class="card" aria-labelledby="attH">
+        <div class="card-h">
+          <h2 id="attH" data-en="Attendance today" data-am="የዛሬ ክትትል">Attendance today</h2>
+        </div>
+        <div style="display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap">
+          <span class="badge" data-bind="attBadgeCls"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg><span data-bind="attBadge"></span></span>
+          <span class="muted" data-bind="attTime"></span>
+        </div>
+        <div class="muted" data-bind="attInfo"></div>
+        <button class="btn btn-block" id="absenceBtn" data-en="Report absence" data-am="መቅረት አሳውቅ">Report absence</button>
+      </section>
+
+      <!-- Fees due -->
+      <section class="card" aria-labelledby="feeH">
+        <div class="card-h">
+          <h2 id="feeH" data-en="Fees due" data-am="የሚከፈል ክፍያ">Fees due</h2>
+          <span class="badge" style="margin-inline-start:auto" data-bind="feeBadgeCls"><span data-bind="feeBadge"></span></span>
+        </div>
+        <div>
+          <div class="big"><span data-bind="feeAmt"></span></div>
+          <div class="muted" data-bind="feeDue"></div>
+        </div>
+        <div class="err fee-err-b" role="alert">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span data-en="Fee details did not load. Retry." data-am="የክፍያ ዝርዝሩ አልተጫነም። እንደገና ሞክር።">Fee details did not load. Retry.</span>
+        </div>
+        <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
+          <button class="btn btn-primary" id="payBtn" style="flex:1 1 160px" data-en="Pay now" data-am="አሁን ክፈል">Pay now</button>
+          <button class="btn" id="extBtn" style="flex:1 1 160px" data-en="Ask for extension" data-am="የጊዜ ማራዘሚያ ጠይቅ">Ask for extension</button>
+        </div>
+      </section>
+
+      <!-- Bus -->
+      <section class="card" aria-labelledby="busH">
+        <div class="card-h">
+          <h2 id="busH" data-en="School bus" data-am="የትምህርት ቤት አውቶቡስ">School bus</h2>
+          <span class="badge b-info" style="margin-inline-start:auto" data-bind="busTag"></span>
+        </div>
+        <div class="bus-ok">
+          <div class="big" style="font-size:var(--fs-20)" data-bind="busHead"></div>
+          <div class="bar" role="progressbar" aria-label="Bus route progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"><span id="busBar" style="width:60%"></span></div>
+          <div class="stops"><span data-en="School" data-am="ትምህርት ቤት">School</span><span data-bind="busStop"></span></div>
+        </div>
+        <div class="err bus-err" role="alert">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span data-en="Live location is unavailable. Last seen 07:10 at Megenagna stop. We will update when the bus reconnects." data-am="የቀጥታ አቀማመጥ አልተገኘም። መጨረሻ የታየው 07:10 በመገናኛ ፌርማታ ነበር። አውቶቡሱ ሲገናኝ እናዘምናለን።">Live location is unavailable. Last seen 07:10 at Megenagna stop. We will update when the bus reconnects.</span>
+        </div>
+      </section>
+
+      <!-- Pickup authorisation -->
+      <section class="card" aria-labelledby="pickH">
+        <div class="card-h">
+          <h2 id="pickH" data-en="Pickup today" data-am="የዛሬ መውሰጃ">Pickup today</h2>
+        </div>
+        <div class="muted" data-en="Show this code at the gate to collect your child. Valid until 15:30 today." data-am="ልጅዎን ለመውሰድ ይህን ኮድ በበሩ ያሳዩ። ዛሬ እስከ 15:30 ድረስ ያገለግላል።">Show this code at the gate to collect your child. Valid until 15:30 today.</div>
+        <button class="btn btn-block" id="qrBtn" data-en="Show pickup code" data-am="የመውሰጃ ኮድ አሳይ">Show pickup code</button>
+      </section>
+
+      <!-- Timetable -->
+      <section class="card full" aria-labelledby="ttH">
+        <div class="card-h">
+          <h2 id="ttH" data-en="Today's timetable" data-am="የዛሬ የትምህርት ፕሮግራም">Today's timetable</h2>
+          <button class="link" data-en="Full week" data-am="ሙሉ ሳምንት">Full week</button>
+        </div>
+        <div class="rows" data-bind-rows="timetable"></div>
+      </section>
+
+      <!-- Homework -->
+      <section class="card" aria-labelledby="hwH">
+        <div class="card-h">
+          <h2 id="hwH" data-en="Homework" data-am="የቤት ስራ">Homework</h2>
+        </div>
+        <div class="rows hw-list" data-bind-rows="homework"></div>
+        <div class="empty hw-empty">
+          <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+          <strong data-en="No homework today" data-am="ዛሬ የቤት ስራ የለም">No homework today</strong>
+          <span data-en="New tasks from teachers will appear here." data-am="ከመምህራን የሚመጡ አዳዲስ ስራዎች እዚህ ይታያሉ።">New tasks from teachers will appear here.</span>
+        </div>
+      </section>
+
+      <!-- Marks -->
+      <section class="card" aria-labelledby="mkH">
+        <div class="card-h">
+          <h2 id="mkH" data-en="Latest test results" data-am="የቅርብ ጊዜ ውጤቶች">Latest test results</h2>
+        </div>
+        <div class="rows mark-list" data-bind-rows="marks"></div>
+        <div class="empty mark-empty">
+          <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/></svg>
+          <strong data-en="No results yet" data-am="እስካሁን ውጤት የለም">No results yet</strong>
+          <span data-en="Results appear after the teacher publishes them." data-am="መምህሩ ሲያወጣ ውጤቱ ይታያል።">Results appear after the teacher publishes them.</span>
+        </div>
+        <button class="btn btn-sm" style="align-self:flex-start" data-en="Download report card (PDF)" data-am="የሪፖርት ካርድ አውርድ (PDF)">Download report card (PDF)</button>
+      </section>
+
+      <!-- Clinic notes -->
+      <section class="card" aria-labelledby="clH">
+        <div class="card-h">
+          <h2 id="clH" data-en="Clinic notes" data-am="የክሊኒክ ማስታወሻዎች">Clinic notes</h2>
+        </div>
+        <div data-bind="clinic"></div>
+        <div class="note">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-en="Only what you need to know is shared. Diagnoses stay with the nurse." data-am="ማወቅ ያለብዎት ብቻ ይጋራል። ምርመራ በነርሷ ዘንድ ይቆያል።">Only what you need to know is shared. Diagnoses stay with the nurse.</span>
+        </div>
+      </section>
+
+      <!-- Messages -->
+      <section class="card" aria-labelledby="msgH">
+        <div class="card-h">
+          <h2 id="msgH" data-en="Messages from teachers" data-am="ከመምህራን መልዕክቶች">Messages from teachers</h2>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <span class="avatar" aria-hidden="true" style="width:36px;height:36px">SM</span>
+            <div style="min-width:0">
+              <div class="t"><span data-en="Ms. Selam Mekonnen" data-am="ወ/ሮ ሰላም መኮንን">Ms. Selam Mekonnen</span> <span class="badge b-info" style="margin-inline-start:6px" data-en="New" data-am="አዲስ">New</span></div>
+              <div class="s" data-en="Homeroom teacher · 09:12" data-am="የክፍል መምህር · 09:12">Homeroom teacher · 09:12</div>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-sm" style="align-self:flex-start" data-en="Open messages" data-am="መልዕክቶችን ክፈት">Open messages</button>
+      </section>
+
+      <!-- Announcements -->
+      <section class="card full" aria-labelledby="annH">
+        <div class="card-h">
+          <h2 id="annH" data-en="Announcements" data-am="ማስታወቂያዎች">Announcements</h2>
+        </div>
+        <div class="rows ann-list">
+          <div class="row" style="align-items:flex-start">
+            <div class="grow">
+              <div class="t" data-en="Exam marking day: no classes Monday" data-am="የፈተና ማስተካከያ ቀን፦ ሰኞ ትምህርት የለም">Exam marking day: no classes Monday</div>
+              <div class="s" data-en="Director · 24 Dec" data-am="ዳይሬክተር · ታህሳስ 15">Director · 24 Dec</div>
+            </div>
+          </div>
+          <div class="row" style="align-items:flex-start">
+            <div class="grow">
+              <div class="t" data-en="Term 2 fee plan: ask about instalments" data-am="የሁለተኛ ሴሚስተር ክፍያ፦ ስለ ክፍያ ክፍፍል ይጠይቁ">Term 2 fee plan: ask about instalments</div>
+              <div class="s" data-en="Finance office · 22 Dec" data-am="የፋይናንስ ቢሮ · ታህሳስ 13">Finance office · 22 Dec</div>
+            </div>
+          </div>
+        </div>
+        <div class="empty ann-empty">
+          <svg viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/></svg>
+          <strong data-en="No announcements" data-am="ምንም ማስታወቂያ የለም">No announcements</strong>
+          <span data-en="School news will show up here." data-am="የትምህርት ቤት ዜናዎች እዚህ ይታያሉ።">School news will show up here.</span>
+        </div>
+      </section>
+
+      <div class="note full" style="justify-content:center;padding-bottom:12px">
+        <span data-en="Notify me by: Telegram · Push. SMS is coming later." data-am="ማሳወቂያ ለእኔ፦ ቴሌግራም · ፑሽ። SMS በቅርቡ ይመጣል።">Notify me by: Telegram · Push. SMS is coming later.</span>
+      </div>
+    </div>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+</div>
+
+<!-- Absence sheet -->
+<div class="scrim hidden" id="absDlg" role="dialog" aria-modal="true" aria-labelledby="absTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h">
+      <h3 id="absTitle" data-en="Report absence" data-am="መቅረት አሳውቅ">Report absence</h3>
+      <button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="field">
+      <span class="lbl" data-en="Which day?" data-am="የትኛው ቀን?">Which day?</span>
+      <div class="chips" role="radiogroup" aria-label="Day">
+        <label><input type="radio" name="day" value="today" checked><span data-en="Today" data-am="ዛሬ">Today</span></label>
+        <label><input type="radio" name="day" value="mon"><span data-en="Monday 28 Dec" data-am="ሰኞ ታህሳስ 19">Monday 28 Dec</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl" data-en="Reason" data-am="ምክንያት">Reason</span>
+      <div class="chips" role="radiogroup" aria-label="Reason">
+        <label><input type="radio" name="why" value="sick" checked><span data-en="Sick" data-am="ታሟል">Sick</span></label>
+        <label><input type="radio" name="why" value="family"><span data-en="Family" data-am="ቤተሰብ">Family</span></label>
+        <label><input type="radio" name="why" value="other"><span data-en="Other" data-am="ሌላ">Other</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="absNote" data-en="Note for the teacher (optional)" data-am="ለመምህሩ ማስታወሻ (ካስፈለገ)">Note for the teacher (optional)</label>
+      <input class="input" id="absNote" type="text" maxlength="140" data-en-ph="Short note" data-am-ph="አጭር ማስታወሻ" placeholder="Short note">
+    </div>
+    <div class="muted" data-en="The homeroom teacher gets this by Telegram. The school office sees it in the attendance list." data-am="ይህ ለክፍል መምህሩ በቴሌግራም ይደርሳል። የትምህርት ቤቱ ቢሮ በክትትል ዝርዝሩ ያየዋል።">The homeroom teacher gets this by Telegram. The school office sees it in the attendance list.</div>
+    <button class="btn btn-primary btn-block" id="absSend" data-en="Send" data-am="ላክ">Send</button>
+  </div>
+</div>
+
+<!-- Pay sheet -->
+<div class="scrim hidden" id="payDlg" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h">
+      <h3 id="payTitle" data-en="Pay fees" data-am="ክፍያ ፈጽም">Pay fees</h3>
+      <button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="payForm" style="display:flex;flex-direction:column;gap:var(--sp-4)">
+      <div class="field">
+        <label for="payAmt" data-en="Amount (ETB)" data-am="መጠን (ብር)">Amount (ETB)</label>
+        <input class="input tab-num" id="payAmt" inputmode="decimal" value="4,250.00" aria-describedby="payHelp">
+        <div class="muted" id="payHelp" data-en="Full balance is ETB 4,250.00. You can pay part now; the rest stays due." data-am="ሙሉ ቀሪ ሂሳብ ብር 4,250.00 ነው። አሁን በከፊል መክፈል ይቻላል፤ ቀሪው ይቆያል።">Full balance is ETB 4,250.00. You can pay part now; the rest stays due.</div>
+        <div class="err hidden" id="payErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-en="Enter an amount between ETB 100 and ETB 4,250.00." data-am="ከብር 100 እስከ ብር 4,250.00 ያለ መጠን ያስገቡ።">Enter an amount between ETB 100 and ETB 4,250.00.</span></div>
+      </div>
+      <fieldset class="field" style="border:0;padding:0;margin:0">
+        <legend class="lbl" style="padding:0;margin-bottom:6px" data-en="How do you want to pay?" data-am="እንዴት መክፈል ይፈልጋሉ?">How do you want to pay?</legend>
+        <div class="methods">
+          <label><input type="radio" name="method" value="mm" checked><span class="grow"><span data-en="Mobile money" data-am="የሞባይል ገንዘብ">Mobile money</span><br><span class="s" data-en="Confirm on your phone" data-am="በስልክዎ ያረጋግጡ">Confirm on your phone</span></span></label>
+          <label><input type="radio" name="method" value="bank"><span class="grow"><span data-en="Bank transfer" data-am="የባንክ ዝውውር">Bank transfer</span><br><span class="s" data-en="Use the school account reference" data-am="የትምህርት ቤቱን የሂሳብ ማጣቀሻ ይጠቀሙ">Use the school account reference</span></span></label>
+          <label><input type="radio" name="method" value="card"><span class="grow"><span data-en="Bank card" data-am="የባንክ ካርድ">Bank card</span><br><span class="s" data-en="Visa or Mastercard accepted by the provider" data-am="በአቅራቢው የተፈቀደ ካርድ">Accepted by the payment provider</span></span></label>
+        </div>
+      </fieldset>
+      <div class="muted" data-en="Payment is confirmed by the bank or provider before your balance changes." data-am="ቀሪ ሂሳብዎ ከመቀየሩ በፊት ክፍያው በባንኩ ወይም በአቅራቢው ይረጋገጣል።">Payment is confirmed by the bank or provider before your balance changes.</div>
+      <button class="btn btn-primary btn-block" id="paySend" data-en="Pay ETB 4,250.00" data-am="ብር 4,250.00 ክፈል">Pay ETB 4,250.00</button>
+    </div>
+    <div id="payProc" class="hidden" style="display:flex;flex-direction:column;gap:var(--sp-3);align-items:center;padding:var(--sp-4) 0;text-align:center">
+      <div class="skel" style="width:72px;height:72px;border-radius:50%"></div>
+      <strong data-en="Waiting for confirmation" data-am="ማረጋገጫ በመጠበቅ ላይ"><span class="pulse"></span>Waiting for confirmation</strong>
+      <span class="muted" data-en="Keep this screen open. This takes up to a minute." data-am="ይህን ገጽ ክፍት ያድርጉ። እስከ አንድ ደቂቃ ሊወስድ ይችላል።">Keep this screen open. This takes up to a minute.</span>
+    </div>
+    <div id="payOk" class="hidden">
+      <div class="ok-wrap">
+        <div class="ok-ring" id="okRing"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg></div>
+        <strong style="font-size:var(--fs-16)" data-en="Payment received" data-am="ክፍያ ደርሷል">Payment received</strong>
+        <span class="muted" data-en="Your receipt is saved in Fees." data-am="ደረሰኝዎ በክፍያ ክፍሉ ውስጥ ተቀምጧል።">Your receipt is saved in Fees.</span>
+        <dl class="receipt">
+          <dt data-en="Receipt" data-am="ደረሰኝ">Receipt</dt><dd>RCP-2026-004821</dd>
+          <dt data-en="Amount" data-am="መጠን">Amount</dt><dd id="okAmt">ETB 4,250.00</dd>
+          <dt data-en="Method" data-am="ዘዴ">Method</dt><dd><span id="okMethod">Mobile money</span></dd>
+          <dt data-en="Balance now" data-am="አሁን ቀሪ">Balance now</dt><dd>ETB 0.00</dd>
+        </dl>
+        <button class="btn btn-block" data-close data-en="Done" data-am="ተጠናቅቋል">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pickup code sheet -->
+<div class="scrim hidden" id="qrDlg" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h">
+      <h3 id="qrTitle" data-en="Pickup code" data-am="የመውሰጃ ኮድ">Pickup code</h3>
+      <button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="qr-big"><svg viewBox="0 0 21 21" data-qr="pickup"></svg></div>
+    <div class="muted" style="text-align:center" data-en="Valid today until 15:30 · for Hana Tesfaye" data-am="ዛሬ እስከ 15:30 ድረስ ያገለግላል · ለሃና ተስፋዬ">Valid today until 15:30 · for Hana Tesfaye</div>
+    <div>
+      <div class="label" style="margin-bottom:6px" data-en="Authorised to collect" data-am="ለመውሰድ የተፈቀደላቸው">Authorised to collect</div>
+      <div class="people">
+        <div><span class="avatar" aria-hidden="true">AM</span><span data-en="Almaz Tesfaye (mother)" data-am="አልማዝ ተስፋዬ (እናት)">Almaz Tesfaye (mother)</span></div>
+        <div><span class="avatar" aria-hidden="true">KG</span><span data-en="Kebede Girma (uncle)" data-am="ከበደ ግርማ (አጎት)">Kebede Girma (uncle)</span></div>
+      </div>
+    </div>
+    <button class="btn btn-block" id="qrRefresh" data-en="Refresh code" data-am="ኮዱን አድስ">Refresh code</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const html = document.documentElement, body = document.body;
+  let lang = 'en', kid = 'hana';
+
+  // Fake data only. Two children so the switcher changes real content.
+  const KIDS = {
+    hana: {
+      name: { en: 'Hana Tesfaye', am: 'ሃና ተስፋዬ' },
+      grade: { en: 'Grade 5-B', am: '5ኛ ክፍል ቢ' },
+      no: 'ZNV-••••-0412',
+      att: 'present',
+      attBadge: { en: 'Present', am: 'ተገኝታለች' },
+      attTime: { en: 'Arrived 07:52', am: 'በ07:52 ገብታለች' },
+      attInfo: { en: 'Gate scan by QR at 07:52 · Homeroom 5-B', am: 'በበሩ QR በ07:52 ተመዝግቧል · የክፍል 5-B' },
+      feeAmt: 'ETB 4,250.00',
+      feeBadge: { en: 'Due in 16 days', am: 'በ16 ቀን ውስጥ' }, feeTone: 'b-warn',
+      feeDue: { en: 'Term 2 · due 10 Jan 2027', am: 'ሁለተኛ ሴሚስተር · የሚከፈልበት 10 ጃንዋሪ 2027' },
+      busTag: { en: 'Bus 4', am: 'አውቶቡስ 4' },
+      busHead: { en: '6 stops away · ETA 07:25', am: '6 ፌርማታ ይቀራል · 07:25 ይደርሳል' },
+      busStop: { en: 'Kazanchis stop', am: 'ቃሊቲ ፌርማታ' }, busPct: 60,
+      clinic: [{ t: { en: '10:10 today', am: 'ዛሬ 10:10' }, s: { en: 'Mild headache. Rested 20 minutes and returned to class.', am: 'ቀላል ራስ ምታት። ለ20 ደቂቃ ዐረፈች እና ወደ ክፍል ተመለሰች።' } }],
+      timetable: [
+        ['08:00', { en: 'Mathematics', am: 'ሂሳብ' }, { en: 'Room 5-B · Ms. Abebech', am: 'ክፍል 5-B · ወ/ሮ አበበች' }],
+        ['08:50', { en: 'English', am: 'እንግሊዝኛ' }, { en: 'Room 5-B · Mr. Dawit', am: 'ክፍል 5-B · አቶ ዳዊት' }],
+        ['09:40', { en: 'Amharic', am: 'አማርኛ' }, { en: 'Room 5-B · Ms. Selam', am: 'ክፍል 5-B · ወ/ሮ ሰላም' }],
+        ['10:50', { en: 'Science', am: 'ሳይንስ' }, { en: 'Lab 2 · Mr. Yohannes', am: 'ላብ 2 · አቶ ዮሐንስ' }],
+      ],
+      homework: [
+        { t: { en: 'Fractions, pages 42–44', am: 'ክፍልፋዮች፣ ገጽ 42–44' }, due: { en: 'Due Mon', am: 'ሰኞ ይገባል' }, tone: 'b-warn' },
+        { t: { en: 'Read chapter 3 aloud', am: 'ምዕራፍ 3 በድምጽ አንብብ' }, due: { en: 'Due Tue', am: 'ማክሰኞ ይገባል' }, tone: 'b-mute' },
+      ],
+      marks: [
+        { s: { en: 'Mathematics', am: 'ሂሳብ' }, v: '86 / 100', r: { en: 'Rank 4 of 32', am: 'ደረጃ 4 ከ32' } },
+        { s: { en: 'English', am: 'እንግሊዝኛ' }, v: '78 / 100', r: { en: 'Rank 9 of 32', am: 'ደረጃ 9 ከ32' } },
+      ],
+    },
+    yonas: {
+      name: { en: 'Yonas Tesfaye', am: 'ዮናስ ተስፋዬ' },
+      grade: { en: 'Grade 2-A', am: '2ኛ ክፍል ኤ' },
+      no: 'ZNV-••••-0877',
+      att: 'absent',
+      attBadge: { en: 'Absent, reported', am: 'ቀርቷል፣ ተነግሯል' },
+      attTime: { en: 'Reported 06:40', am: 'በ06:40 ተነግሯል' },
+      attInfo: { en: 'Reported by you · Teacher has the note', am: 'በእርስዎ ተነግሯል · መምህሩ ማስታወሻ አለው' },
+      feeAmt: 'ETB 1,800.00',
+      feeBadge: { en: 'Overdue 3 days', am: 'የ3 ቀን ዘግይቷል' }, feeTone: 'b-bad',
+      feeDue: { en: 'Term 2 · was due 22 Dec 2026', am: 'ሁለተኛ ሴሚስተር · የነበረበት 22 ዲሴምበር 2026' },
+      busTag: { en: 'Bus 2', am: 'አውቶቡስ 2' },
+      busHead: { en: 'Not boarding today', am: 'ዛሬ አይሳፈርም' },
+      busStop: { en: 'No route today', am: 'ዛሬ መስመር የለም' }, busPct: 0,
+      clinic: [{ t: { en: 'This week', am: 'በዚህ ሳምንት' }, s: { en: 'No clinic visits.', am: 'የክሊኒክ ጉብኝት የለም።' } }],
+      timetable: [
+        ['08:00', { en: 'Mathematics', am: 'ሂሳብ' }, { en: 'Room 2-A · Ms. Tigist', am: 'ክፍል 2-A · ወ/ሮ ትግስት' }],
+        ['08:50', { en: 'Art', am: 'ስዕል' }, { en: 'Room 2-A · Mr. Biniam', am: 'ክፍል 2-A · አቶ ብኒያም' }],
+        ['09:40', { en: 'Amharic', am: 'አማርኛ' }, { en: 'Room 2-A · Ms. Selam', am: 'ክፍል 2-A · ወ/ሮ ሰላም' }],
+      ],
+      homework: [],
+      marks: [
+        { s: { en: 'Mathematics', am: 'ሂሳብ' }, v: '91 / 100', r: { en: 'Rank 2 of 30', am: 'ደረጃ 2 ከ30' } },
+      ],
+    },
+  };
+  const QR_SEED = { card: 7, pickup: 42 };
+
+  const t = (o) => (typeof o === 'string' ? o : o[lang]);
+
+  // Deterministic fake QR: finder squares plus a seeded pattern.
+  function drawQR(svg, seed) {
+    let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    let out = '';
+    for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+      const inFinder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+      const on = inFinder ? false : rnd() > 0.52;
+      if (on) out += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+    }
+    const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#111"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#111"/>`;
+    svg.innerHTML = `<g fill="#111">${out}</g>` + finder(0,0) + finder(14,0) + finder(0,14);
+  }
+
+  function renderKid() {
+    const k = KIDS[kid];
+    const set = (key, txt) => document.querySelectorAll(`[data-bind="${key}"]`).forEach(el => el.textContent = txt);
+    set('kidName', t(k.name)); set('kidGrade', t(k.grade)); set('kidNo', k.no);
+    set('attBadge', t(k.attBadge)); set('attTime', t(k.attTime)); set('attInfo', t(k.attInfo));
+    const badge = document.querySelector('[data-bind="attBadgeCls"]');
+    badge.className = 'badge ' + (k.att === 'present' ? 'b-ok' : 'b-mute');
+    badge.querySelector('svg').innerHTML = k.att === 'present' ? '<path d="M5 12.5 10 17 19 7"/>' : '<path d="M6 6l12 12M18 6 6 18"/>';
+    set('feeAmt', k.feeAmt); set('feeBadge', t(k.feeBadge)); set('feeDue', t(k.feeDue));
+    document.querySelector('[data-bind="feeBadgeCls"]').className = 'badge ' + k.feeTone;
+    set('busTag', t(k.busTag)); set('busHead', t(k.busHead)); set('busStop', t(k.busStop));
+    document.getElementById('busBar').style.width = k.busPct + '%';
+    document.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', String(k.busPct));
+    document.querySelector('[data-bind="clinic"]').innerHTML = k.clinic.map(c =>
+      `<div class="row" style="align-items:flex-start;border-top:0;padding-top:0"><div class="grow"><div class="t">${t(c.t)}</div><div class="s">${t(c.s)}</div></div></div>`).join('');
+    document.querySelector('[data-bind-rows="timetable"]').innerHTML = k.timetable.map((r, i) =>
+      `<div class="row"><span class="time">${r[0]}</span><div style="min-width:0"><div class="t">${t(r[1])}</div><div class="s">${t(r[2])}</div></div>${i === 0 ? `<span class="end"><span class="badge b-info">${lang === 'am' ? 'አሁን' : 'Now'}</span></span>` : ''}</div>`).join('');
+    document.querySelector('[data-bind-rows="homework"]').innerHTML = k.homework.map(h =>
+      `<div class="row"><div class="grow"><div class="t">${t(h.t)}</div></div><span class="badge ${h.tone}">${t(h.due)}</span></div>`).join('');
+    document.querySelector('[data-bind-rows="marks"]').innerHTML = k.marks.map(m =>
+      `<div class="row"><div class="grow"><div class="t">${t(m.s)}</div><div class="s">${t(m.r)}</div></div><span class="score">${m.v}</span></div>`).join('');
+    const hwNone = body.dataset.state === 'empty' || k.homework.length === 0;
+    document.querySelector('[data-bind-rows="homework"]').classList.toggle('hidden', hwNone);
+    document.querySelector('.hw-empty').classList.toggle('hidden', !hwNone);
+    document.querySelectorAll('.kid[data-kid]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kid === kid)));
+    document.getElementById('payAmt').value = k.feeAmt.replace('ETB ', '');
+    document.getElementById('payHelp').textContent = lang === 'am'
+      ? `ሙሉ ቀሪ ሂሳብ ${k.feeAmt} ነው። አሁን በከፊል መክፈል ይቻላል፤ ቀሪው ይቆያል።`
+      : `Full balance is ${k.feeAmt}. You can pay part now; the rest stays due.`;
+    document.querySelector('#payErr span').textContent = lang === 'am'
+      ? `ከብር 100 እስከ ${k.feeAmt.replace('ETB ', 'ብር ')} ያለ መጠን ያስገቡ።`
+      : `Enter an amount between ETB 100 and ${k.feeAmt}.`;
+    document.getElementById('paySend').textContent = lang === 'am' ? `${k.feeAmt.replace('ETB ', 'ብር ')} ክፈል` : `Pay ${k.feeAmt}`;
+    drawQR(document.querySelector('[data-qr="card"]'), QR_SEED.card);
+    drawQR(document.querySelector('[data-qr="pickup"]'), QR_SEED.pickup + (kid === 'hana' ? 0 : 1));
+  }
+
+  function applyLang(l) {
+    lang = l; body.lang = l; html.lang = l;
+    document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset[l === 'am' ? 'am' : 'en'] ?? el.textContent; });
+    document.querySelectorAll('[data-en-ph]').forEach(el => { el.placeholder = el.dataset[l === 'am' ? 'amPh' : 'enPh']; });
+    document.querySelectorAll('[data-en-label]').forEach(el => { el.setAttribute('aria-label', el.dataset[l === 'am' ? 'amLabel' : 'enLabel']); });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    renderKid();
+  }
+  function setTheme(m) {
+    html.setAttribute('data-theme', m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m);
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+  }
+  function setWidth(w) {
+    body.className = 'width-' + w;
+    document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+  }
+  function setState(s) {
+    body.dataset.state = s;
+    document.querySelectorAll('[data-state-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stateSet === s)));
+    if (s === 'loading') { setTimeout(() => { if (body.dataset.state === 'loading') setState('normal'); }, 1200); }
+    // Button labels for the review toolbar are plain text, so no translation needed.
+    renderKid();
+  }
+
+  function toast(msg) {
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    el.textContent = msg; document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  // Child switcher
+  document.querySelectorAll('.kid[data-kid]').forEach(b => b.addEventListener('click', () => { kid = b.dataset.kid; renderKid(); }));
+  document.querySelector('.kid-add').addEventListener('click', () =>
+    toast(lang === 'am' ? 'ልጅን በመመዝገቢያ ኮድ ማገናኘት ይቻላል። ኮዱን ከትምህርት ቤቱ ጽህፈት ቤት ይጠይቁ።' : 'Link a child with the code from the school office.'));
+
+  // Sheets
+  function openSheet(el) { el.classList.remove('hidden'); const f = el.querySelector('input, button:not([data-close])'); if (f) f.focus(); }
+  function closeSheet(el) { el.classList.add('hidden'); }
+  document.querySelectorAll('.scrim').forEach(s => {
+    s.addEventListener('click', e => { if (e.target === s) closeSheet(s); });
+    s.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { closeSheet(s); resetPay(); }));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.scrim:not(.hidden)').forEach(s => { closeSheet(s); resetPay(); });
+  });
+
+  // Absence
+  const absDlg = document.getElementById('absDlg');
+  document.getElementById('absenceBtn').addEventListener('click', () => openSheet(absDlg));
+  document.getElementById('absSend').addEventListener('click', () => {
+    closeSheet(absDlg);
+    toast(lang === 'am' ? 'መቅረት ለመምህሩ ተልኳል። በቴሌግራም ይደርሳል።' : 'Absence sent to the teacher. It arrives by Telegram.');
+  });
+
+  // Pay
+  const payDlg = document.getElementById('payDlg');
+  function resetPay() {
+    document.getElementById('payForm').classList.remove('hidden');
+    document.getElementById('payProc').classList.add('hidden');
+    document.getElementById('payOk').classList.add('hidden');
+    document.getElementById('payErr').classList.add('hidden');
+    document.getElementById('okRing').classList.remove('play');
+    document.getElementById('paySend').disabled = false;
+    document.getElementById('paySend').textContent = (lang === 'am' ? `${KIDS[kid].feeAmt.replace('ETB ', 'ብር ')} ክፈል` : `Pay ${KIDS[kid].feeAmt}`);
+  }
+  document.getElementById('payBtn').addEventListener('click', () => { resetPay(); openSheet(payDlg); });
+  document.getElementById('extBtn').addEventListener('click', () =>
+    toast(lang === 'am' ? 'የማራዘሚያ ጥያቄዎ ለፋይናንስ ቢሮ ተልኳል።' : 'Your extension request was sent to the finance office.'));
+  document.getElementById('paySend').addEventListener('click', () => {
+    const v = parseFloat(document.getElementById('payAmt').value.replace(/,/g, ''));
+    const max = parseFloat(KIDS[kid].feeAmt.replace(/[^0-9.]/g, '').replace(/,/g, ''));
+    if (!(v >= 100 && v <= max)) {
+      const err = document.getElementById('payErr'); err.classList.remove('hidden');
+      document.getElementById('payAmt').setAttribute('aria-invalid', 'true'); document.getElementById('payAmt').focus(); return;
+    }
+    document.getElementById('payAmt').removeAttribute('aria-invalid');
+    document.getElementById('payErr').classList.add('hidden');
+    const btn = document.getElementById('paySend'); btn.disabled = true;
+    document.getElementById('payForm').classList.add('hidden');
+    document.getElementById('payProc').classList.remove('hidden');
+    const method = document.querySelector('input[name="method"]:checked').parentElement.querySelector('span span').textContent;
+    setTimeout(() => {
+      document.getElementById('payProc').classList.add('hidden');
+      document.getElementById('payOk').classList.remove('hidden');
+      document.getElementById('okAmt').textContent = 'ETB ' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('okMethod').textContent = method;
+      requestAnimationFrame(() => document.getElementById('okRing').classList.add('play'));
+    }, 1400);
+  });
+
+  // Pickup code
+  const qrDlg = document.getElementById('qrDlg');
+  document.getElementById('qrBtn').addEventListener('click', () => openSheet(qrDlg));
+  document.getElementById('qrRefresh').addEventListener('click', () => {
+    drawQR(document.querySelector('[data-qr="pickup"]'), 100 + Math.floor(Math.random() * 900));
+    toast(lang === 'am' ? 'አዲስ ኮድ ተፈጥሯል። የድሮው ኮድ ተሰርዟል።' : 'New code created. The old code no longer works.');
+  });
+
+  document.getElementById('retryAll').addEventListener('click', () => { setState('loading'); });
+
+  // Tabs (visual only in this design)
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.removeAttribute('aria-current'));
+    b.setAttribute('aria-current', 'page');
+  }));
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => setWidth(b.dataset.width)));
+  document.querySelectorAll('[data-state-set]').forEach(b => b.addEventListener('click', () => setState(b.dataset.stateSet)));
+
+  applyLang('en'); setTheme('auto'); setWidth('360'); setState('normal');
+})();
+</script>
+</body>
+</html>
