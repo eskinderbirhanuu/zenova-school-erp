@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENOVA — Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS (same family as S1–S6) ===== */
+:root {
+  --brand-50:#ecf6f3; --brand-100:#cfe9e2; --brand-500:#11705e; --brand-600:#0d5b4c; --brand-700:#094539;
+  --ink-900:#14201d; --ink-700:#3b4a46; --ink-500:#66736f; --ink-300:#b9c4c1;
+  --surface:#ffffff; --canvas:#f7f6f2; --line:#e4e6e1; --hover:#f0f2ee;
+  --success:#1f7a4d; --success-bg:#e6f4ec;
+  --warning:#8f5b00; --warning-bg:#fdf3dc;
+  --danger:#b3261e;  --danger-bg:#fbe9e7;
+  --info:#1d5fa8;    --info-bg:#e7f0fb;
+  --focus:#2f7fd1;
+  --money:#17663f;
+  --font-latin:"Inter", system-ui, sans-serif;
+  --font-ge:"Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px; --fs-32:32px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow-float:0 12px 32px rgba(20,32,29,.12);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --topbar-h:56px; --tabbar-h:64px;
+}
+[data-theme="dark"] {
+  --brand-50:#0f2a25; --brand-100:#143a33; --brand-500:#4fc3a8; --brand-600:#6fd6bc; --brand-700:#9ae6d4;
+  --ink-900:#eef3f1; --ink-700:#c5d0cc; --ink-500:#9aa8a4; --ink-300:#3a4744;
+  --surface:#18201e; --canvas:#101614; --line:#2a3532; --hover:#1d2725;
+  --success:#7fd8a6; --success-bg:#16301f; --warning:#f2c46b; --warning-bg:#33280f;
+  --danger:#ff9b92; --danger-bg:#3a1c1a; --info:#8ec1ff; --info-bg:#172a40; --focus:#8ec1ff;
+  --money:#7fd8a6;
+  --shadow-float:0 12px 32px rgba(0,0,0,.5);
+}
+[data-theme="glass"] { --surface:rgba(255,255,255,.66); --canvas:linear-gradient(160deg,#e9f3ef,#f7f6f2 60%); --line:rgba(20,32,29,.10); }
+
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font-family:var(--font-latin); color:var(--ink-900); background:var(--canvas); font-size:var(--fs-14); line-height:1.5; }
+body[lang="am"] { font-family:var(--font-ge); line-height:1.65; }
+button, input, select, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+a { color:inherit; text-decoration:none; }
+.hidden { display:none !important; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.tab-num { font-variant-numeric:tabular-nums; }
+.muted { color:var(--ink-500); font-size:var(--fs-13); }
+
+/* Review controls (design review only) */
+.review { position:fixed; right:12px; top:12px; z-index:90; display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100vw - 24px);
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:6px; box-shadow:var(--shadow-float); font-size:12px; }
+.review .grp { display:flex; gap:2px; flex-wrap:wrap; }
+.review button { border:0; background:transparent; padding:6px 8px; border-radius:999px; min-height:32px; color:var(--ink-700); }
+.review button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .review button[aria-pressed="true"] { color:#06201a; }
+.stage { min-height:100%; display:flex; justify-content:center; background:#e6e8e3; }
+[data-theme="dark"] .stage { background:#0b100e; }
+.frame { width:100%; height:100vh; background:var(--canvas); overflow:auto; border-inline:1px solid var(--line); margin:0 auto; display:flex; flex-direction:column; position:relative; transition:max-width 220ms var(--ease); }
+body.width-360 .frame { max-width:360px; }
+body.width-768 .frame { max-width:768px; }
+body.width-1280 .frame { max-width:1280px; }
+.frame > * { flex:none; }
+
+/* Top bar */
+.topbar { height:var(--topbar-h); display:flex; align-items:center; gap:10px; padding:0 var(--sp-4); background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+.school { font-weight:600; font-size:var(--fs-14); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.school small { display:block; font-weight:400; color:var(--ink-500); font-size:var(--fs-12); }
+.iconbtn { width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; color:var(--ink-700); position:relative; flex:none; }
+.iconbtn:hover { background:var(--hover); }
+.dot { position:absolute; top:9px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--danger); border:2px solid var(--surface); }
+.avatar { width:34px; height:34px; border-radius:50%; background:var(--brand-100); color:var(--brand-700); display:grid; place-items:center; font-weight:600; font-size:13px; flex:none; }
+.grow { flex:1; min-width:0; }
+
+/* Offline / banners */
+.banner { display:flex; gap:var(--sp-3); align-items:flex-start; padding:12px var(--sp-4); font-size:var(--fs-13); border-bottom:1px solid var(--line); }
+.banner.offline { background:var(--warning-bg); color:var(--warning); }
+.banner.error { background:var(--danger-bg); color:var(--danger); }
+.banner button { margin-inline-start:auto; border:1px solid currentColor; background:transparent; border-radius:999px; padding:4px 12px; min-height:32px; white-space:nowrap; color:inherit; }
+
+/* Content */
+.main { padding:var(--sp-4); display:grid; gap:var(--sp-4); }
+body.width-768 .main, body.width-1280 .main { grid-template-columns:repeat(2,minmax(0,1fr)); padding:var(--sp-5); }
+body.width-768 .main > .full, body.width-1280 .main > .full { grid-column:1 / -1; }
+body.width-1280 .main { max-width:1120px; margin:0 auto; width:100%; }
+
+/* Child switcher */
+.kids { display:flex; gap:var(--sp-2); overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none; }
+.kids::-webkit-scrollbar { display:none; }
+.kid { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 14px 6px 6px; border:1px solid var(--line); background:var(--surface); border-radius:999px; flex:none; text-align:start; }
+.kid .avatar { width:40px; height:40px; font-size:14px; }
+.kid strong { display:block; font-weight:600; font-size:var(--fs-14); }
+.kid small { display:block; color:var(--ink-500); font-size:var(--fs-12); }
+.kid[aria-pressed="true"] { border-color:var(--brand-500); box-shadow:inset 0 0 0 1px var(--brand-500); background:var(--brand-50); }
+.kid[aria-pressed="true"] .avatar { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .kid[aria-pressed="true"] .avatar { color:#06201a; }
+.kid-add { color:var(--ink-500); border-style:dashed; font-size:var(--fs-13); }
+
+/* Mini digital card */
+.mini { position:relative; border-radius:var(--r-lg); padding:var(--sp-4); color:#fff; overflow:hidden; min-height:148px; aspect-ratio:85.6/53.98; max-width:100%;
+  background:linear-gradient(135deg,#0d5b4c 0%,#11705e 55%,#1d8a74 100%); box-shadow:0 1px 0 rgba(255,255,255,.2) inset; }
+.mini::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 1px,transparent 1px 9px); pointer-events:none; }
+.mini .top { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--sp-2); position:relative; }
+.mini .sch { font-size:11px; letter-spacing:.02em; opacity:.85; max-width:70%; }
+.mini .chip { width:28px; height:21px; border-radius:5px; background:linear-gradient(135deg,#f2d98b,#c9a54b); border:1px solid rgba(0,0,0,.15); }
+.mini .who { position:absolute; left:var(--sp-4); bottom:var(--sp-4); right:var(--sp-4); display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-2); }
+.mini .nm { font-weight:600; font-size:16px; line-height:1.2; }
+.mini .no { font-variant-numeric:tabular-nums; font-size:12px; opacity:.9; letter-spacing:.06em; margin-top:4px; }
+.mini .qr { width:46px; height:46px; background:#fff; border-radius:6px; padding:4px; flex:none; }
+.mini .qr svg { width:100%; height:100%; display:block; }
+body[lang="am"] .mini .sch { letter-spacing:0; }
+
+/* Cards */
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
+.card-h { display:flex; align-items:center; gap:var(--sp-2); }
+.card-h h2 { font-size:var(--fs-16); font-weight:600; margin:0; }
+.card-h .link { margin-inline-start:auto; font-size:var(--fs-13); color:var(--brand-600); background:none; border:0; padding:8px 0; min-height:44px; }
+[data-theme="dark"] .card-h .link { color:var(--brand-600); }
+.big { font-size:var(--fs-24); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; line-height:1.2; }
+.label { font-size:var(--fs-12); color:var(--ink-500); text-transform:none; }
+
+/* Badges */
+.badge { display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-12); font-weight:500; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+.badge .icon { width:14px; height:14px; stroke-width:2; }
+.b-ok { background:var(--success-bg); color:var(--success); }
+.b-warn { background:var(--warning-bg); color:var(--warning); }
+.b-bad { background:var(--danger-bg); color:var(--danger); }
+.b-info { background:var(--info-bg); color:var(--info); }
+.b-mute { background:var(--hover); color:var(--ink-700); }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--surface); font-weight:500; white-space:nowrap; transition:background var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.btn:hover { background:var(--hover); }
+.btn:active { transform:scale(.98); }
+.btn:disabled { opacity:.6; cursor:default; transform:none; }
+.btn-primary { background:var(--brand-600); border-color:var(--brand-600); color:#fff; }
+.btn-primary:hover { background:var(--brand-700); }
+[data-theme="dark"] .btn-primary { color:#06201a; }
+[data-theme="dark"] .btn-primary:hover { background:var(--brand-700); }
+.btn-block { width:100%; }
+.btn-sm { min-height:36px; padding:6px 12px; font-size:var(--fs-13); }
+
+/* Progress */
+.bar { height:8px; border-radius:999px; background:var(--hover); overflow:hidden; border:1px solid var(--line); }
+.bar > span { display:block; height:100%; background:var(--brand-500); border-radius:999px; transition:width 400ms var(--ease); }
+.stops { display:flex; justify-content:space-between; font-size:var(--fs-12); color:var(--ink-500); }
+
+/* Lists */
+.rows { display:flex; flex-direction:column; }
+.row { display:flex; align-items:center; gap:var(--sp-3); padding:12px 0; border-top:1px solid var(--line); min-height:44px; }
+.row:first-child { border-top:0; padding-top:0; }
+.row .time { width:52px; font-size:var(--fs-13); color:var(--ink-500); font-variant-numeric:tabular-nums; flex:none; }
+.row .t { font-weight:500; min-width:0; }
+.row .s { font-size:var(--fs-13); color:var(--ink-500); }
+.row .end { margin-inline-start:auto; text-align:end; font-variant-numeric:tabular-nums; flex:none; }
+.score { font-weight:600; font-variant-numeric:tabular-nums; }
+.timeline { position:relative; padding-inline-start:18px; display:flex; flex-direction:column; gap:var(--sp-3); }
+.timeline::before { content:""; position:absolute; left:5px; top:6px; bottom:6px; width:2px; background:var(--line); }
+.timeline .ev { position:relative; font-size:var(--fs-13); }
+.timeline .ev::before { content:""; position:absolute; left:-18px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--surface); border:2px solid var(--brand-500); }
+.timeline .ev.now::before { background:var(--brand-500); }
+
+/* Skeleton and empty states */
+.skel { background:linear-gradient(90deg,var(--hover) 25%,var(--line) 50%,var(--hover) 75%); background-size:200% 100%; border-radius:var(--r-sm); animation:shim 1.2s linear infinite; }
+@keyframes shim { from { background-position:200% 0 } to { background-position:-200% 0 } }
+.sk-line { height:14px; margin:8px 0; }
+.sk-big { height:34px; width:60%; }
+.empty { text-align:center; padding:var(--sp-5) var(--sp-3); color:var(--ink-500); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); }
+.empty svg { width:56px; height:56px; stroke:var(--ink-300); fill:none; stroke-width:1.5; }
+.empty strong { color:var(--ink-900); font-weight:600; }
+
+/* Privacy note */
+.note { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:flex-start; }
+.note .icon { width:14px; height:14px; margin-top:2px; }
+
+/* Bottom tab bar (phone) / top tab bar (desktop) */
+.tabbar { order:99; position:sticky; bottom:0; z-index:15; height:var(--tabbar-h); display:grid; grid-template-columns:repeat(5,1fr); background:var(--surface); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+.tab { border:0; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; color:var(--ink-500); min-height:44px; position:relative; }
+.tab .icon { width:22px; height:22px; }
+.tab[aria-current="page"] { color:var(--brand-600); font-weight:600; }
+[data-theme="dark"] .tab[aria-current="page"] { color:var(--brand-600); }
+.tab[aria-current="page"]::before { content:""; position:absolute; top:0; width:28px; height:3px; border-radius:0 0 3px 3px; background:var(--brand-500); }
+.tab .badge-n { position:absolute; top:6px; left:calc(50% + 6px); min-width:16px; height:16px; border-radius:999px; background:var(--danger); color:#fff; font-size:10px; display:grid; place-items:center; padding:0 4px; }
+body.width-1280 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-5); border-top:0; border-bottom:1px solid var(--line); }
+body.width-1280 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-1280 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-1280 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-768 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-4); border-top:0; border-bottom:1px solid var(--line); }
+body.width-768 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-768 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-768 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-360 .tabbar { order:99; }
+
+/* Sheets / dialogs */
+.scrim { position:fixed; inset:0; background:rgba(12,20,18,.42); z-index:60; display:flex; align-items:flex-end; justify-content:center; }
+.sheet { width:100%; max-width:360px; max-height:92%; overflow:auto; background:var(--surface); border-radius:var(--r-lg) var(--r-lg) 0 0; padding:var(--sp-4) var(--sp-4) var(--sp-5); box-shadow:var(--shadow-float); display:flex; flex-direction:column; gap:var(--sp-4); animation:up 200ms var(--ease); }
+@keyframes up { from { transform:translateY(24px); opacity:0 } to { transform:none; opacity:1 } }
+.sheet-h { display:flex; align-items:center; gap:var(--sp-2); }
+.sheet-h h3 { margin:0; font-size:var(--fs-16); font-weight:600; }
+.sheet-h .close { margin-inline-start:auto; width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; }
+.sheet-h .close:hover { background:var(--hover); }
+.grab { width:40px; height:4px; border-radius:999px; background:var(--line); margin:-4px auto 0; }
+body.width-768 .scrim, body.width-1280 .scrim { align-items:center; }
+body.width-768 .sheet, body.width-1280 .sheet { border-radius:var(--r-lg); max-width:440px; }
+body.width-768 .grab, body.width-1280 .grab { display:none; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field label, .field .lbl { font-size:var(--fs-13); font-weight:500; color:var(--ink-700); }
+.input, .select { min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); width:100%; }
+.input:focus, .select:focus { border-color:var(--focus); outline:2px solid transparent; box-shadow:0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+.input[aria-invalid="true"] { border-color:var(--danger); }
+.err { color:var(--danger); font-size:var(--fs-12); display:flex; gap:6px; align-items:center; }
+.err .icon { width:14px; height:14px; }
+.chips { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.chips label { position:relative; }
+.chips input { position:absolute; opacity:0; pointer-events:none; }
+.chips span { display:inline-flex; align-items:center; min-height:40px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); cursor:pointer; }
+.chips input:checked + span { border-color:var(--brand-500); background:var(--brand-50); color:var(--brand-700); font-weight:500; }
+[data-theme="dark"] .chips input:checked + span { color:var(--brand-600); }
+.chips input:focus-visible + span { outline:2px solid var(--focus); outline-offset:2px; }
+.methods { display:flex; flex-direction:column; gap:var(--sp-2); }
+.methods label { display:flex; align-items:center; gap:var(--sp-3); min-height:52px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); cursor:pointer; }
+.methods input { accent-color:var(--brand-600); width:18px; height:18px; margin:0; }
+.methods label:has(input:checked) { border-color:var(--brand-500); background:var(--brand-50); }
+.methods .s { font-size:var(--fs-12); color:var(--ink-500); }
+.amount { font-size:var(--fs-32); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+
+/* Pay success */
+.ok-wrap { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); text-align:center; padding:var(--sp-2) 0; }
+.ok-ring { width:72px; height:72px; border-radius:50%; background:var(--success-bg); display:grid; place-items:center; }
+.ok-ring svg { width:40px; height:40px; fill:none; stroke:var(--success); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; }
+.ok-ring.play svg { animation:draw 480ms var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset:0 } }
+.receipt { width:100%; border:1px dashed var(--line); border-radius:var(--r-sm); padding:var(--sp-3); font-size:var(--fs-13); display:grid; grid-template-columns:auto 1fr; gap:6px 12px; text-align:start; }
+.receipt dt { color:var(--ink-500); }
+.receipt dd { margin:0; text-align:end; font-variant-numeric:tabular-nums; }
+.pulse { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--brand-500); margin-inline-end:6px; animation:pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity:.25 } }
+
+/* QR */
+.qr-big { width:216px; height:216px; margin:0 auto; background:#fff; border-radius:var(--r-md); padding:14px; border:1px solid var(--line); }
+.qr-big svg { width:100%; height:100%; display:block; }
+.people { display:flex; flex-direction:column; gap:var(--sp-2); }
+.people div { display:flex; align-items:center; gap:10px; font-size:var(--fs-13); }
+.people .avatar { width:32px; height:32px; font-size:12px; }
+
+.toasts { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h) + 16px); z-index:80; display:flex; flex-direction:column; gap:8px; align-items:center; width:min(92vw,400px); pointer-events:none; }
+body.width-768 .toasts, body.width-1280 .toasts { bottom:24px; }
+.toast { background:var(--ink-900); color:var(--surface); padding:12px 16px; border-radius:var(--r-sm); box-shadow:var(--shadow-float); font-size:var(--fs-13); animation:up 200ms var(--ease); max-width:100%; }
+[data-theme="dark"] .toast { background:#eef3f1; color:#101614; }
+
+
+/* ===== S9 specific ===== */
+.hrow { width:100%; background:none; border:0; border-top:1px solid var(--line); text-align:start; font:inherit; color:inherit; cursor:pointer; display:flex; align-items:center; gap:var(--sp-3); padding:12px 0; min-height:52px; }
+.rows > .row.hrow:first-child { border-top:0; padding-top:0; }
+.hrow:hover .t { text-decoration:underline; text-underline-offset:3px; }
+.seg { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.seg label { display:inline-flex; }
+.seg input { position:absolute; opacity:0; pointer-events:none; }
+.seg span { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); cursor:pointer; }
+.seg input:checked + span { border-color:var(--brand-500); background:var(--brand-50); color:var(--brand-700); font-weight:500; }
+[data-theme="dark"] .seg input:checked + span { color:var(--brand-600); }
+.seg input:focus-visible + span { outline:2px solid var(--focus); outline-offset:2px; }
+.seg label { position:relative; }
+
+/* Views */
+.vw { display:none; flex-direction:column; gap:var(--sp-4); }
+.vw.on { display:flex; }
+.ctx { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; }
+.ctx .select { width:auto; min-width:220px; flex:1 1 220px; }
+.muted-line { font-size:var(--fs-12); color:var(--ink-500); font-variant-numeric:tabular-nums; }
+
+/* Attendance summary */
+.sumbar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--sp-2); }
+.sum { border:1px solid var(--line); border-radius:var(--r-sm); padding:8px 6px; text-align:center; background:var(--surface); display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+.sum .icon { width:16px; height:16px; stroke-width:2.2; }
+.sum b { font-size:var(--fs-20); font-variant-numeric:tabular-nums; line-height:1.1; }
+.sum span { font-size:var(--fs-12); color:var(--ink-500); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.sum.p .icon, .sum.p b { color:var(--success); }
+.sum.a .icon, .sum.a b { color:var(--danger); }
+.sum.l .icon, .sum.l b { color:var(--warning); }
+.sum.u .icon, .sum.u b { color:var(--ink-500); }
+.actrow { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; }
+.hint { font-size:var(--fs-12); color:var(--ink-500); }
+.stu-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--sp-2); touch-action:pan-y; }
+body.width-768 .stu-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+body.width-1280 .stu-grid { grid-template-columns:repeat(8,minmax(0,1fr)); }
+.stu { min-height:88px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); padding:8px 6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font:inherit; color:var(--ink-900); cursor:pointer; min-width:0; user-select:none; -webkit-user-select:none; transition:background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.stu:active { transform:scale(.98); }
+.stu .av { width:34px; height:34px; border-radius:50%; background:var(--brand-100); color:var(--brand-700); display:grid; place-items:center; font-size:12px; font-weight:600; flex:none; }
+.stu .nm { font-size:12px; line-height:1.2; width:100%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.stu .st { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; white-space:nowrap; }
+.stu .st .icon { width:13px; height:13px; stroke-width:2.2; }
+.stu[data-st="present"] { background:var(--success-bg); border-color:color-mix(in srgb, var(--success) 40%, transparent); }
+.stu[data-st="present"] .st { color:var(--success); }
+.stu[data-st="absent"] { background:var(--danger-bg); border-color:color-mix(in srgb, var(--danger) 45%, transparent); }
+.stu[data-st="absent"] .st { color:var(--danger); }
+.stu[data-st="late"] { background:var(--warning-bg); border-color:color-mix(in srgb, var(--warning) 45%, transparent); }
+.stu[data-st="late"] .st { color:var(--warning); }
+.stu[data-st="unmarked"] { border-style:dashed; color:var(--ink-700); }
+.stu[data-st="unmarked"] .st { color:var(--ink-500); }
+.stu[data-st="unmarked"] .av { background:var(--hover); color:var(--ink-500); }
+.stu.nudge { animation:nudge 220ms var(--ease); }
+@keyframes nudge { 50% { transform:scale(.96); } }
+.savebar { position:sticky; bottom:calc(var(--tabbar-h) + 8px); z-index:12; display:flex; gap:var(--sp-3); align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:10px 12px; box-shadow:var(--shadow-float); }
+body.width-768 .savebar, body.width-1280 .savebar { bottom:12px; }
+.savebar .info { font-size:var(--fs-12); color:var(--ink-700); min-width:0; flex:1; }
+.savebar .info b { font-weight:600; color:var(--ink-900); }
+.okline { display:flex; gap:var(--sp-2); align-items:flex-start; font-size:var(--fs-13); color:var(--success); background:var(--success-bg); border-radius:var(--r-sm); padding:10px 12px; }
+.okline .icon { width:16px; height:16px; margin-top:2px; }
+.win-closed { display:none; }
+
+/* Gradebook */
+.gb-wrap { overflow:auto; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); max-height:62vh; }
+.gb { border-collapse:separate; border-spacing:0; width:100%; min-width:600px; font-size:var(--fs-13); }
+.gb th, .gb td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:end; white-space:nowrap; background:var(--surface); }
+.gb th { position:sticky; top:0; z-index:2; font-weight:600; color:var(--ink-700); font-size:var(--fs-12); }
+.gb th small { display:block; font-weight:400; color:var(--ink-500); }
+.gb th:first-child, .gb td:first-child { position:sticky; left:0; z-index:1; text-align:start; min-width:170px; }
+.gb th:first-child { z-index:3; }
+.gb td input { width:68px; min-height:40px; text-align:end; border:1px solid transparent; border-radius:8px; background:transparent; font-variant-numeric:tabular-nums; padding:4px 8px; }
+.gb td input:hover { border-color:var(--line); }
+.gb td input:focus { border-color:var(--focus); background:var(--surface); outline:none; box-shadow:0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+.gb td input[aria-invalid="true"] { border-color:var(--danger); background:var(--danger-bg); }
+.gb td.tot { font-weight:600; font-variant-numeric:tabular-nums; }
+.gb td.rk { font-variant-numeric:tabular-nums; color:var(--ink-500); }
+.gb.dense td, .gb.dense th { padding:4px 8px; }
+.gb.dense td input { min-height:30px; }
+.gb .who { display:flex; align-items:center; gap:8px; min-width:0; }
+.gb .who .av { width:28px; height:28px; font-size:11px; }
+.gb .who small { display:block; color:var(--ink-500); font-size:11px; font-variant-numeric:tabular-nums; }
+mark { background:var(--warning-bg); color:inherit; border-radius:3px; padding:0 2px; }
+.gbmsg { font-size:var(--fs-12); min-height:18px; }
+.gbmsg.err { color:var(--danger); }
+.gbstat { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:center; }
+.gbstat .icon { width:14px; height:14px; }
+
+/* Homework */
+.hwlist { display:flex; flex-direction:column; gap:var(--sp-3); }
+.hwi { border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); background:var(--surface); display:flex; flex-direction:column; gap:var(--sp-2); }
+.hwi .top { display:flex; gap:var(--sp-2); align-items:flex-start; flex-wrap:wrap; }
+.hwi .top .t { font-weight:600; flex:1 1 180px; min-width:0; }
+.hwi .prog { display:flex; gap:var(--sp-3); align-items:center; }
+.hwi .prog .bar { flex:1; }
+.hwi .prog span { font-size:var(--fs-12); font-variant-numeric:tabular-nums; color:var(--ink-700); white-space:nowrap; }
+.hwi .foot { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-3); }
+body.width-360 .field-row { grid-template-columns:1fr; }
+.tplbar { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.tplbar button { min-height:40px; padding:6px 12px; border:1px dashed var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); color:var(--ink-700); }
+.tplbar button:hover { border-style:solid; background:var(--hover); }
+
+/* Messages */
+.msg-grid { display:grid; grid-template-columns:1fr; gap:var(--sp-4); }
+body.width-768 .msg-grid, body.width-1280 .msg-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); }
+.thread .meta { font-size:var(--fs-12); color:var(--ink-500); }
+.unread { width:8px; height:8px; border-radius:50%; background:var(--brand-500); flex:none; }
+.hint-box { font-size:var(--fs-12); color:var(--ink-500); background:var(--hover); border-radius:var(--r-sm); padding:8px 10px; display:flex; gap:8px; align-items:flex-start; }
+.hint-box .icon { width:14px; height:14px; margin-top:2px; }
+
+/* Class view */
+.lp { border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); background:var(--surface); display:flex; flex-direction:column; gap:var(--sp-3); }
+.lp ul { margin:0; padding-inline-start:18px; display:flex; flex-direction:column; gap:4px; font-size:var(--fs-13); }
+.lp .top { display:flex; align-items:flex-start; gap:var(--sp-2); flex-wrap:wrap; }
+.lp .top h3 { margin:0; font-size:var(--fs-16); font-weight:600; flex:1 1 200px; }
+.clist { display:flex; flex-direction:column; }
+.clist .hrow { padding:10px 0; }
+.clist .end { margin-inline-start:auto; text-align:end; flex:none; font-variant-numeric:tabular-nums; font-size:var(--fs-13); }
+.wk { display:flex; gap:4px; }
+.wk i { width:18px; height:18px; border-radius:5px; display:grid; place-items:center; font-size:10px; font-style:normal; font-weight:600; border:1px solid var(--line); background:var(--hover); color:var(--ink-500); }
+.wk i.P { background:var(--success-bg); color:var(--success); border-color:transparent; }
+.wk i.A { background:var(--danger-bg); color:var(--danger); border-color:transparent; }
+.wk i.L { background:var(--warning-bg); color:var(--warning); border-color:transparent; }
+.prof-head { display:flex; gap:var(--sp-3); align-items:center; }
+.prof-head .av { width:56px; height:56px; font-size:18px; }
+.kv { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; font-size:var(--fs-13); margin:0; }
+.kv dt { color:var(--ink-500); }
+.kv dd { margin:0; text-align:end; font-variant-numeric:tabular-nums; min-width:0; }
+.privacy { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:flex-start; }
+.privacy .icon { width:14px; height:14px; margin-top:2px; }
+.notechips { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+
+.att-body, .gb-body, .cls-body { display:flex; flex-direction:column; gap:var(--sp-4); }
+/* State visibility */
+.real, .skelwrap { display:contents; }
+.emp-att, .emp-gb, .emp-cls, .err-b, .offline-b { display:none; }
+body[data-state="loading"] .real { display:none; }
+body:not([data-state="loading"]) .skelwrap { display:none; }
+body[data-state="empty"] .att-body, body[data-state="empty"] .gb-body, body[data-state="empty"] .cls-body { display:none; }
+body[data-state="empty"] .emp-att, body[data-state="empty"] .emp-gb, body[data-state="empty"] .emp-cls { display:flex; }
+body[data-state="error"] .err-b { display:flex; }
+body[data-state="error"] .win-closed { display:flex; }
+body[data-state="error"] .stu { pointer-events:none; opacity:.72; }
+body[data-state="error"] #saveBtn { pointer-events:none; opacity:.5; }
+body[data-state="offline"] .offline-b { display:flex; }
+body[data-state="offline"] .gbstat-off { color:var(--warning); }
+.emp-att, .emp-gb, .emp-cls { flex-direction:column; align-items:center; text-align:center; gap:var(--sp-2); padding:var(--sp-5) var(--sp-3); color:var(--ink-500); }
+.emp-att svg, .emp-gb svg, .emp-cls svg { width:56px; height:56px; stroke:var(--ink-300); fill:none; stroke-width:1.5; }
+.emp-att strong, .emp-gb strong, .emp-cls strong { color:var(--ink-900); font-weight:600; }
+</style>
+</head>
+<body lang="en" class="width-360" data-state="normal">
+
+<!-- Design review controls (not part of the app) -->
+<div class="review" role="toolbar" aria-label="Design review controls">
+  <div class="grp" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">EN</button><button data-lang="am" aria-pressed="false">አማ</button>
+  </div>
+  <div class="grp" role="group" aria-label="Theme">
+    <button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="glass" aria-pressed="false">Glass</button>
+  </div>
+  <div class="grp" role="group" aria-label="Device width">
+    <button data-width="360" aria-pressed="true">360</button><button data-width="768" aria-pressed="false">768</button><button data-width="1280" aria-pressed="false">1280</button>
+  </div>
+  <div class="grp" role="group" aria-label="Data state">
+    <button data-state-set="normal" aria-pressed="true">Normal</button><button data-state-set="loading" aria-pressed="false">Loading</button><button data-state-set="empty" aria-pressed="false">Empty</button><button data-state-set="error" aria-pressed="false">Error</button><button data-state-set="offline" aria-pressed="false">Offline</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame" id="frame">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="school">
+      <span data-en="Ms. Abebech Worku" data-am="ወ/ሮ አበበች ወርቁ">Ms. Abebech Worku</span>
+      <small data-en="Teacher · Grade 5-B homeroom and Mathematics" data-am="መምህር · 5ኛ ክፍል ቢ የክፍል መምህር እና ሂሳብ">Teacher · Grade 5-B homeroom and Mathematics</small>
+    </div>
+    <button class="iconbtn" style="margin-inline-start:auto" aria-label="Notifications, 2 new" data-en-label="Notifications, 2 new" data-am-label="ማሳወቂያዎች፣ 2 አዲስ">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="dot" aria-hidden="true"></span>
+    </button>
+    <button class="avatar" aria-label="Profile" data-en-label="Profile" data-am-label="መገለጫ">AW</button>
+  </header>
+
+  <div class="banner offline offline-b" role="status">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M1 1l22 22"/><path d="M16.7 11A10 10 0 0 1 22 13"/><path d="M5 12.6A10 10 0 0 1 12 10"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><path d="M2 8.8A15 15 0 0 1 6 6.2"/><circle cx="12" cy="20" r="1"/></svg>
+    <span class="grow"><span data-en="You are offline. " data-am="ከኢንተርኔት ውጭ ነዎት። ">You are offline. </span><b id="queueN">3</b><span data-en=" changes are saved on this device and will sync when you are online." data-am=" ለውጦች በዚህ መሣሪያ ተቀምጠዋል። ኢንተርኔት ሲመለስ ይላካሉ።"> changes are saved on this device and will sync when you are online.</span></span>
+  </div>
+  <div class="banner error err-b" role="alert">
+    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span class="grow" data-en="Could not save 3 changes. Check the connection and try again." data-am="3 ለውጦችን ማስቀመጥ አልተቻለም። ግንኙነቱን ያረጋግጡና እንደገና ይሞክሩ።">Could not save 3 changes. Check the connection and try again.</span>
+    <button id="retryAll" data-en="Retry" data-am="እንደገና ሞክር">Retry</button>
+  </div>
+
+  <!-- Tab bar: phone bottom, desktop top -->
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab" data-view="att" aria-current="page">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
+      <span data-en="Attendance" data-am="ክትትል">Attendance</span>
+    </button>
+    <button class="tab" data-view="gb">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16M9 3v18M15 3v18"/></svg>
+      <span data-en="Grades" data-am="ውጤት">Grades</span>
+    </button>
+    <button class="tab" data-view="hw">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>
+      <span data-en="Homework" data-am="የቤት ስራ">Homework</span>
+    </button>
+    <button class="tab" data-view="msg">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+      <span data-en="Messages" data-am="መልዕክቶች">Messages</span>
+      <span class="badge-n" aria-label="2 unread" data-en-label="2 unread" data-am-label="2 ያልተነበቡ">2</span>
+    </button>
+    <button class="tab" data-view="cls">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a6.5 6.5 0 0 1 3.5 6"/></svg>
+      <span data-en="Class" data-am="ክፍል">Class</span>
+    </button>
+  </nav>
+
+  <main class="main">
+
+    <div class="skelwrap full" aria-hidden="true">
+      <div class="card"><div class="skel sk-line" style="width:40%"></div><div class="skel sk-big" style="width:50%"></div><div class="skel sk-line"></div></div>
+      <div class="stu-grid full" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div><div class="skel" style="height:88px"></div></div>
+    </div>
+
+    <div class="real full">
+
+      <!-- Class context (shared by views) -->
+      <section class="ctx full" aria-label="Class">
+        <label class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" for="clsSel">Class</label>
+        <select class="select" id="clsSel" aria-label="Class and subject">
+          <option>Grade 5-B · Mathematics · Period 1</option>
+        </select>
+        <span class="muted-line" data-en="Fri 25 Dec 2026 · 16 Tahsas 2019 E.C." data-am="አርብ 25 ዲሴምበር 2026 · ታህሳስ 16 ቀን 2019 ዓ.ም.">Fri 25 Dec 2026 · 16 Tahsas 2019 E.C.</span>
+      </section>
+
+      <!-- ===== ATTENDANCE ===== -->
+      <section class="vw on" data-view="att" aria-label="Attendance">
+        <div class="att-body">
+          <div class="card">
+            <div class="card-h">
+              <h2 data-en="Attendance today" data-am="የዛሬ ክትትል">Attendance today</h2>
+              <span class="muted-line" style="margin-inline-start:auto" data-en="Window 08:00–10:00 · closes in 1 h 12 min" data-am="ክፍት 08:00–10:00 · በ1 ሰዓት 12 ደቂቃ ይዘጋል">Window 08:00–10:00 · closes in 1 h 12 min</span>
+            </div>
+            <div class="sumbar" aria-live="polite">
+              <div class="sum p"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><b id="cP">0</b><span data-en="Present" data-am="ተገኝቷል">Present</span></div>
+              <div class="sum a"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><b id="cA">0</b><span data-en="Absent" data-am="ቀርቷል">Absent</span></div>
+              <div class="sum l"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="cL">0</b><span data-en="Late" data-am="ዘግይቷል">Late</span></div>
+              <div class="sum u"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg><b id="cU">0</b><span data-en="Not marked" data-am="ያልተመዘገበ">Not marked</span></div>
+            </div>
+            <div class="actrow">
+              <button class="btn btn-sm" id="markAll" data-en="Mark all present" data-am="ሁሉንም ተገኝቷል ብለህ ምልክት አድርግ">Mark all present</button>
+              <span class="hint" data-en="Tap: present, absent, late. Swipe right for present, left for absent." data-am="ንካ፦ ተገኝቷል፣ ቀርቷል፣ ዘግይቷል። ወደ ቀኝ ጥረግ ለተገኝቷል፣ ወደ ግራ ለቀርቷል።">Tap: present, absent, late. Swipe right for present, left for absent.</span>
+            </div>
+            <div class="err win-closed" role="alert">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+              <span data-en="The attendance window closed at 10:00. Ask the director to reopen it. Your marks are kept on this screen." data-am="የክትትል መስኮቱ በ10:00 ተዘግቷል። ዳይሬክተሩ እንዲከፍትልዎ ይጠይቁ። ምልክቶችዎ በዚሁ ገጽ ይቀመጣሉ።">The attendance window closed at 10:00. Ask the director to reopen it. Your marks are kept on this screen.</span>
+            </div>
+          </div>
+
+          <div class="stu-grid" id="stuGrid" role="group" aria-label="Students" data-en-label="Students" data-am-label="ተማሪዎች"></div>
+
+          <div class="okline hidden" id="attOk" role="status">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>
+            <span id="attOkTxt"></span>
+          </div>
+
+          <div class="savebar">
+            <div class="info" id="saveInfo"></div>
+            <button class="btn btn-primary" id="saveBtn" style="min-width:140px"></button>
+          </div>
+        </div>
+        <div class="empty emp-att" role="status">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/></svg>
+          <strong data-en="No students in this class yet" data-am="በዚህ ክፍል እስካሁን ተማሪ የለም">No students in this class yet</strong>
+          <span data-en="The registrar adds students to 5-B. They appear here as soon as they are added." data-am="ሬጅስትራሩ ተማሪዎችን ወደ 5-B ይጨምራል። እንደተጨመሩ እዚህ ይታያሉ።">The registrar adds students to 5-B. They appear here as soon as they are added.</span>
+        </div>
+      </section>
+
+      <!-- ===== GRADEBOOK ===== -->
+      <section class="vw" data-view="gb" aria-label="Grades">
+        <div class="gb-body">
+          <div class="card" style="gap:var(--sp-3)">
+            <div class="card-h">
+              <h2 data-en="Term 2 test marks" data-am="የሁለተኛ ሴሚስተር የፈተና ውጤት">Term 2 test marks</h2>
+              <span class="gbstat" id="gbStat" style="margin-inline-start:auto"></span>
+            </div>
+            <div class="actrow">
+              <label style="position:relative;flex:1 1 200px;min-width:0">
+                <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" data-en="Search student" data-am="ተማሪ ፈልግ">Search student</span>
+                <input class="input" id="gbQ" type="search" data-en-ph="Search student" data-am-ph="ተማሪ ፈልግ" placeholder="Search student" style="min-height:40px">
+              </label>
+              <button class="btn btn-sm" id="densBtn" aria-pressed="false" data-en="Compact rows" data-am="የታመቁ መስመሮች">Compact rows</button>
+              <button class="btn btn-sm" id="impBtn" data-en="Import from Excel" data-am="ከExcel አስገባ">Import from Excel</button>
+              <button class="btn btn-sm" id="expBtn" data-en="Export" data-am="ላክ">Export</button>
+            </div>
+            <div class="gbmsg" id="gbMsg" role="alert"></div>
+          </div>
+          <div class="gb-wrap" id="gbWrap">
+            <table class="gb" id="gbTbl" aria-label="Test marks">
+              <thead>
+                <tr>
+                  <th scope="col" data-en="Student" data-am="ተማሪ">Student</th>
+                  <th scope="col"><span data-en="Quiz" data-am="ጥያቄ">Quiz</span><small>/ 10</small></th>
+                  <th scope="col"><span data-en="Midterm" data-am="ሚድተርም">Midterm</span><small>/ 30</small></th>
+                  <th scope="col"><span data-en="Project" data-am="ፕሮጀክት">Project</span><small>/ 20</small></th>
+                  <th scope="col"><span data-en="Total" data-am="ጠቅላላ">Total</span><small>/ 60</small></th>
+                  <th scope="col"><span data-en="Rank" data-am="ደረጃ">Rank</span><small>&nbsp;</small></th>
+                </tr>
+              </thead>
+              <tbody id="gbBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="empty emp-gb" role="status">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16M9 3v18M15 3v18"/></svg>
+          <strong data-en="No assessments yet" data-am="እስካሁን ምዘና የለም">No assessments yet</strong>
+          <span data-en="Add a quiz, midterm or project. Marks you enter appear here." data-am="ጥያቄ፣ ሚድተርም ወይም ፕሮጀክት ያክሉ። ያስገቡት ውጤት እዚህ ይታያል።">Add a quiz, midterm or project. Marks you enter appear here.</span>
+          <button class="btn btn-primary btn-sm" id="addAss" data-en="Add assessment" data-am="ምዘና ጨምር">Add assessment</button>
+        </div>
+      </section>
+
+      <!-- ===== HOMEWORK ===== -->
+      <section class="vw" data-view="hw" aria-label="Homework">
+        <div class="card" style="gap:var(--sp-3)">
+          <div class="card-h"><h2 data-en="Post homework" data-am="የቤት ስራ ለጥፍ">Post homework</h2></div>
+          <div class="field">
+            <label for="hwT" data-en="Title" data-am="ርዕስ">Title</label>
+            <input class="input" id="hwT" type="text" maxlength="80" data-en-ph="For example: Fractions, pages 42–44" data-am-ph="ለምሳሌ፦ ክፍልፋዮች፣ ገጽ 42–44" placeholder="For example: Fractions, pages 42–44">
+            <div class="err hidden" id="hwErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-en="Add a title so students know what to do." data-am="ተማሪዎች ምን እንደሚሰሩ እንዲያውቁ ርዕስ ያስገቡ።">Add a title so students know what to do.</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="hwDue" data-en="Due" data-am="የሚገባበት ቀን">Due</label>
+              <select class="select" id="hwDue"><option value="Mon 28 Dec">Mon 28 Dec</option><option value="Tue 29 Dec">Tue 29 Dec</option><option value="Thu 31 Dec">Thu 31 Dec</option></select></div>
+            <div class="field"><span class="lbl" data-en="Sent to" data-am="ለማን ይሄዳል">Sent to</span>
+              <div class="hint-box" style="background:var(--hover)"><span data-en="Grade 5-B · 24 students and their parents" data-am="5ኛ ክፍል ቢ · 24 ተማሪዎች እና ወላጆቻቸው">Grade 5-B · 24 students and their parents</span></div></div>
+          </div>
+          <div class="field">
+            <label for="hwI" data-en="Instructions" data-am="መመሪያ">Instructions</label>
+            <textarea class="input" id="hwI" rows="3" maxlength="400" style="resize:vertical;min-height:88px" data-en-ph="What should students do? Keep it short." data-am-ph="ተማሪዎች ምን ማድረግ አለባቸው? አጭር ያድርጉት።" placeholder="What should students do? Keep it short."></textarea>
+          </div>
+          <div class="tplbar">
+            <button data-tpl="hw" data-en="Attach file" data-am="ፋይል ያያይዙ">Attach file</button>
+            <button data-tpl="hw2" data-en="Add a model answer" data-am="ናሙና መልስ ጨምር">Add a model answer</button>
+          </div>
+          <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap;justify-content:flex-end">
+            <button class="btn" id="hwDraft" data-en="Save draft" data-am="ረቂቅ አስቀምጥ">Save draft</button>
+            <button class="btn btn-primary" id="hwPost" data-en="Post to class" data-am="ለክፍሉ ለጥፍ">Post to class</button>
+          </div>
+        </div>
+
+        <div class="hwlist" id="hwList"></div>
+        <div class="empty" id="hwEmpty" style="display:none">
+          <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+          <strong data-en="No homework posted yet" data-am="እስካሁን የቤት ስራ አልተለጠፈም">No homework posted yet</strong>
+          <span data-en="Post the first one above. Students see it on their phones." data-am="የመጀመሪያውን ከላይ ይለጥፉ። ተማሪዎች በስልካቸው ያዩታል።">Post the first one above. Students see it on their phones.</span>
+        </div>
+      </section>
+
+      <!-- ===== MESSAGES ===== -->
+      <section class="vw" data-view="msg" aria-label="Messages">
+        <div class="msg-grid">
+          <div class="card" style="gap:0;padding:var(--sp-3) var(--sp-4)">
+            <div class="card-h" style="padding:var(--sp-2) 0"><h2 data-en="Parents" data-am="ወላጆች">Parents</h2></div>
+            <div class="rows" id="thrList"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:var(--sp-4)">
+            <div class="card" id="thrView" style="gap:var(--sp-2)"></div>
+            <div class="card" style="gap:var(--sp-3)">
+              <div class="card-h"><h2 data-en="Message parents" data-am="ለወላጆች መልዕክት ላክ">Message parents</h2></div>
+              <div class="seg" role="radiogroup" aria-label="Send to" data-en-label="Send to" data-am-label="ለማን ይላክ">
+                <label><input type="radio" name="tgt" value="all" checked><span data-en="All parents (24)" data-am="ሁሉም ወላጆች (24)">All parents (24)</span></label>
+                <label><input type="radio" name="tgt" value="absent"><span data-en="Absent today (1)" data-am="ዛሬ የቀሩ (1)">Absent today (1)</span></label>
+                <label><input type="radio" name="tgt" value="late"><span data-en="Late today (1)" data-am="ዛሬ የዘገዩ (1)">Late today (1)</span></label>
+              </div>
+              <div class="tplbar">
+                <button data-msg="Please confirm the absence today. Thank you." data-en-tpl="Please confirm the absence today. Thank you." data-am-tpl="ዛሬ መቅረቱን እባክዎ ያረጋግጡ። እናመሰግናለን።" data-en="Please confirm absence" data-am="መቅረቱን ያረጋግጡ">Please confirm absence</button>
+                <button data-msg="Please bring a ruler and calculator on Monday." data-en-tpl="Please bring a ruler and calculator on Monday." data-am-tpl="ሰኞ ገዥ እና ካልኩሌተር ይዘው ይምጡ።" data-en="Bring materials" data-am="ቁሳቁስ ይዘው ይምጡ">Bring materials</button>
+                <button data-msg="Great work this week. Keep it up!" data-en-tpl="Great work this week. Keep it up!" data-am-tpl="በዚህ ሳምንት ጥሩ ሰርቷል። ይቀጥሉበት!" data-en="Great work" data-am="ጥሩ ስራ">Great work</button>
+              </div>
+              <div class="field">
+                <label for="msgT" data-en="Message" data-am="መልዕክት">Message</label>
+                <textarea class="input" id="msgT" rows="3" maxlength="400" style="resize:vertical;min-height:88px" data-en-ph="Write a short message" data-am-ph="አጭር መልዕክት ይጻፉ" placeholder="Write a short message"></textarea>
+                <div class="err hidden" id="msgErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-en="Write a message first." data-am="በመጀመሪያ መልዕክት ይጻፉ።">Write a message first.</span></div>
+              </div>
+              <div class="hint-box"><svg class="icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-en="Only parents of students in this class can see this. It goes by Telegram for now." data-am="ይህን የሚያዩት የዚህ ክፍል ተማሪዎች ወላጆች ብቻ ናቸው። አሁን በቴሌግራም ይላካል።">Only parents of students in this class can see this. It goes by Telegram for now.</span></div>
+              <div style="display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;justify-content:flex-end">
+                <span class="hint" id="msgCount" style="margin-inline-end:auto"></span>
+                <button class="btn btn-primary" id="msgSend" data-en="Send" data-am="ላክ">Send</button>
+              </div>
+              <div class="okline hidden" id="msgOk" role="status"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg><span id="msgOkTxt"></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CLASS ===== -->
+      <section class="vw" data-view="cls" aria-label="Class">
+        <div class="cls-body">
+          <div class="lp">
+            <div class="top">
+              <h3 id="lpTitle"></h3>
+              <span class="badge b-mute" id="lpBadge"></span>
+            </div>
+            <div class="muted" id="lpWhen"></div>
+            <div>
+              <div class="label" style="margin-bottom:4px" data-en="Objectives" data-am="ዓላማዎች">Objectives</div>
+              <ul id="lpObj"></ul>
+            </div>
+            <div class="muted" id="lpMat"></div>
+            <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
+              <button class="btn btn-sm" id="lpEdit" data-en="Edit plan" data-am="እቅዱን አርትዕ">Edit plan</button>
+              <button class="btn btn-sm btn-primary" id="lpShare" data-en="Share with class" data-am="ለክፍሉ አጋራ">Share with class</button>
+            </div>
+          </div>
+
+          <div class="card" style="gap:var(--sp-3)">
+            <div class="card-h">
+              <h2 data-en="Class list" data-am="የክፍል ዝርዝር">Class list</h2>
+              <span class="muted-line" style="margin-inline-start:auto" id="clsCount"></span>
+            </div>
+            <label style="position:relative">
+              <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" data-en="Search class" data-am="ክፍል ፈልግ">Search class</span>
+              <input class="input" id="clsQ" type="search" data-en-ph="Search class" data-am-ph="ክፍል ፈልግ" placeholder="Search class" style="min-height:40px">
+            </label>
+            <div class="clist" id="clsList"></div>
+          </div>
+        </div>
+        <div class="empty emp-cls" role="status">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/></svg>
+          <strong data-en="No students in this class yet" data-am="በዚህ ክፍል እስካሁን ተማሪ የለም">No students in this class yet</strong>
+          <span data-en="Students appear here once the registrar adds them." data-am="ሬጅስትራሩ ሲጨምር እዚህ ይታያሉ።">Students appear here once the registrar adds them.</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+</div>
+
+<!-- Quick profile sheet -->
+<div class="scrim hidden" id="profDlg" role="dialog" aria-modal="true" aria-labelledby="profName">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h">
+      <h3 id="profName"></h3>
+      <button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="prof-head">
+      <span class="av" id="profAv"></span>
+      <div style="min-width:0">
+        <div class="t" id="profAm" style="font-weight:600"></div>
+        <div class="muted" id="profNo"></div>
+      </div>
+    </div>
+    <dl class="kv">
+      <dt data-en="Parent" data-am="ወላጅ">Parent</dt><dd id="profPar"></dd>
+      <dt data-en="This week" data-am="በዚህ ሳምንት">This week</dt><dd><span class="wk" id="profWk"></span></dd>
+      <dt data-en="Last test" data-am="የመጨረሻ ፈተና">Last test</dt><dd id="profGr"></dd>
+    </dl>
+    <div class="privacy"><svg class="icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-en="Health details are with the nurse. Only the health flag shows here." data-am="የጤና ዝርዝር ከነርሷ ጋር ነው። እዚህ የጤና ምልክቱ ብቻ ይታያል።">Health details are with the nurse. Only the health flag shows here.</span></div>
+    <div>
+      <div class="label" style="margin-bottom:6px" data-en="Quick note" data-am="ፈጣን ማስታወሻ">Quick note</div>
+      <div class="notechips">
+        <label><input type="radio" name="note" value="help" checked><span data-en="Helped a friend" data-am="ጓደኛን ረድቷል">Helped a friend</span></label>
+        <label><input type="radio" name="note" value="late"><span data-en="Often late" data-am="ብዙ ጊዜ ዘግይቷል">Often late</span></label>
+        <label><input type="radio" name="note" value="support"><span data-en="Needs support" data-am="እገዛ ያስፈልገዋል">Needs support</span></label>
+      </div>
+    </div>
+    <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap">
+      <button class="btn" id="profNoteBtn" style="flex:1 1 140px" data-en="Save note" data-am="ማስታወሻ አስቀምጥ">Save note</button>
+      <button class="btn btn-primary" id="profMsgBtn" style="flex:1 1 140px" data-en="Message parent" data-am="ወላጁን አነጋግር">Message parent</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const html = document.documentElement, body = document.body;
+  let lang = 'en';
+  let view = 'att';
+  let offlineMode = false;
+  let queued = 3;
+  let dirtySinceSave = 0;
+  let lastChange = null;
+  let suppressClick = false;
+  let curProf = null;
+  let sortedCls = null;
+
+  const T = (o) => (typeof o === 'string' ? o : o[lang]);
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = (en) => en.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  const short = (en) => { const p = en.split(' '); return p[0] + ' ' + (p[1] ? p[1][0] + '.' : ''); };
+  const hl = (text, q) => {
+    const safe = esc(text);
+    if (!q) return safe;
+    const i = text.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return safe;
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+  };
+
+  // Fake class: Grade 5-B, 24 students. Marks: [quiz/10, midterm/30, project/20].
+  const S = [
+    { en: 'Abebe Kebede', am: 'አበበ ከበደ', no: '5B-01', st: 'present', g: [9, 27, 18], wk: 'PPPPP', par: 'Kebede Alemu (father)' },
+    { en: 'Hana Tesfaye', am: 'ሃና ተስፋዬ', no: '5B-02', st: 'present', g: [10, 29, 19], wk: 'PPPPP', par: 'Almaz Tesfaye (mother)' },
+    { en: 'Dawit Assefa', am: 'ዳዊት አሰፋ', no: '5B-03', st: 'present', g: [7, 22, 15], wk: 'PPLPP', par: 'Assefa Worku (father)' },
+    { en: 'Meron Girma', am: 'መሮን ግርማ', no: '5B-04', st: 'present', g: [8, 25, 17], wk: 'PPPPP', par: 'Girma Haile (father)' },
+    { en: 'Samuel Haile', am: 'ሳሙኤል ኃይሌ', no: '5B-05', st: 'present', g: [6, 20, 14], wk: 'PPPPP', par: 'Haile Mesfin (father)' },
+    { en: 'Liya Bekele', am: 'ልያ በቀለ', no: '5B-06', st: 'present', g: [9, 26, 18], wk: 'PPPAP', par: 'Bekele Dinku (father)' },
+    { en: 'Nahom Tadesse', am: 'ናሆም ታደሰ', no: '5B-07', st: 'present', g: [7, 21, 16], wk: 'PPPPP', par: 'Tadesse Wolde (father)' },
+    { en: 'Bethlehem Worku', am: 'ቤተልሔም ወርቁ', no: '5B-08', st: 'present', g: [10, 28, 20], wk: 'PPPPP', par: 'Worku Tafere (father)' },
+    { en: 'Yonatan Mulugeta', am: 'ዮናታን ሙሉጌታ', no: '5B-09', st: 'present', g: [5, 18, 12], wk: 'PLPPP', par: 'Mulugeta Ayele (father)' },
+    { en: 'Selam Negash', am: 'ሰላም ነጋሽ', no: '5B-10', st: 'present', g: [8, 24, 18], wk: 'PPPPP', par: 'Negash Lemma (father)' },
+    { en: 'Eyob Tesema', am: 'ኢዮብ ተሰማ', no: '5B-11', st: 'present', g: [7, 23, 15], wk: 'PPPPP', par: 'Tesema Abdi (father)' },
+    { en: 'Rahel Desta', am: 'ራሄል ደስታ', no: '5B-12', st: 'present', g: [9, 27, 19], wk: 'PPPPP', par: 'Desta Kassa (father)' },
+    { en: 'Kaleb Alemu', am: 'ካሌብ አለሙ', no: '5B-13', st: 'absent', g: [6, 19, 13], wk: 'PPAPA', par: 'Alemu Gebre (father)' },
+    { en: 'Tsion Lemma', am: 'ፅዮን ለማ', no: '5B-14', st: 'present', g: [9, 25, 17], wk: 'PPPPP', par: 'Lemma Bayu (father)' },
+    { en: 'Biniam Getachew', am: 'ብኒያም ጌታቸው', no: '5B-15', st: 'present', g: [8, 22, 16], wk: 'PPPPP', par: 'Getachew Mekuria (father)' },
+    { en: 'Mahlet Fikre', am: 'ማህሌት ፍቅሬ', no: '5B-16', st: 'present', g: [10, 27, 18], wk: 'PPPPP', par: 'Fikre Tilahun (mother)' },
+    { en: 'Robel Girmay', am: 'ሮቤል ግርማይ', no: '5B-17', st: 'late', g: [6, 20, 14], wk: 'LPPLP', par: 'Girmay Hagos (father)' },
+    { en: 'Selamawit Amare', am: 'ሰላማዊት አማረ', no: '5B-18', st: 'present', g: [9, 24, 19], wk: 'PPPPP', par: 'Amare Lakew (father)' },
+    { en: 'Henok Abera', am: 'ሄኖክ አበራ', no: '5B-19', st: 'present', g: [7, 19, 13], wk: 'PPPPP', par: 'Abera Tekle (father)' },
+    { en: 'Kidist Tekle', am: 'ቅድስት ተክሌ', no: '5B-20', st: 'present', g: [10, 30, 20], wk: 'PPPPP', par: 'Tekle Shiferaw (mother)' },
+    { en: 'Yohannes Berhe', am: 'ዮሐንስ በርሄ', no: '5B-21', st: 'present', g: [8, 23, 17], wk: 'PPPPP', par: 'Berhe Tsegay (father)' },
+    { en: 'Sara Mekonnen', am: 'ሳራ መኮንን', no: '5B-22', st: 'present', g: [9, 26, 18], wk: 'PPPPP', par: 'Mekonnen Yosef (father)' },
+    { en: 'Nathan Wondimu', am: 'ናታን ወንድሙ', no: '5B-23', st: 'present', g: [6, 21, 15], wk: 'PPPPP', par: 'Wondimu Asfaw (father)' },
+    { en: 'Eden Yilma', am: 'ኤደን ይልማ', no: '5B-24', st: 'unmarked', g: [null, null, null], wk: '--PPP', par: 'Yilma Geta (father)' },
+  ];
+  const LABEL = { present: { en: 'Present', am: 'ተገኝቷል' }, absent: { en: 'Absent', am: 'ቀርቷል' }, late: { en: 'Late', am: 'ዘግይቷል' }, unmarked: { en: 'Not marked', am: 'አልተመዘገበም' } };
+  const ICON = {
+    present: '<path d="M5 12.5 10 17 19 7"/>',
+    absent: '<path d="M6 6l12 12M18 6 6 18"/>',
+    late: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    unmarked: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  };
+  const NEXT = { unmarked: 'present', present: 'absent', absent: 'late', late: 'present' };
+  const MAX = [10, 30, 20];
+
+  // ===== Attendance =====
+  function counts() {
+    const c = { present: 0, absent: 0, late: 0, unmarked: 0 };
+    S.forEach(s => c[s.st]++);
+    return c;
+  }
+  function renderAtt() {
+    const c = counts();
+    document.getElementById('cP').textContent = c.present;
+    document.getElementById('cA').textContent = c.absent;
+    document.getElementById('cL').textContent = c.late;
+    document.getElementById('cU').textContent = c.unmarked;
+    document.getElementById('stuGrid').innerHTML = S.map((s, i) => {
+      const label = T(LABEL[s.st]);
+      return `<button class="stu" data-i="${i}" data-st="${s.st}" aria-label="${esc(T(s))}: ${esc(label)}. ${esc(T({ en: 'Tap to change', am: 'ለመቀየር ንካ' }))}">
+        <span class="av" aria-hidden="true">${initials(s.en)}</span>
+        <span class="nm" aria-hidden="true">${esc(T({ en: short(s.en), am: s.am }))}</span>
+        <span class="st" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24">${ICON[s.st]}</svg>${esc(label)}</span>
+      </button>`;
+    }).join('');
+    const marked = S.length - c.unmarked;
+    document.getElementById('saveInfo').innerHTML = offlineMode
+      ? T({ en: `<b>${marked} of ${S.length}</b> marked · saved on this device`, am: `<b>${marked} ከ${S.length}</b> ምልክት ተደርጓል · በመሣሪያው ተቀምጧል` })
+      : T({ en: `<b>${marked} of ${S.length}</b> marked${c.unmarked ? ' · ' + c.unmarked + ' not marked stays unmarked and is not counted as absent' : ''}`, am: `<b>${marked} ከ${S.length}</b> ምልክት ተደርጓል${c.unmarked ? ' · ' + c.unmarked + ' ያልተመዘገበ ሆኖ ይቆያል፤ እንደ ቀረ አይቆጠርም' : ''}` });
+    document.getElementById('saveBtn').textContent = offlineMode
+      ? T({ en: 'Save on device', am: 'በመሣሪያ አስቀምጥ' })
+      : T({ en: 'Save attendance', am: 'ክትትል አስቀምጥ' });
+    document.getElementById('queueN').textContent = String(queued);
+  }
+  function setSt(i, st, quiet) {
+    const prev = S[i].st;
+    if (prev === st) return;
+    lastChange = { i, prev };
+    S[i].st = st; dirtySinceSave++;
+    if (offlineMode) queued++;
+    renderAtt();
+    const el = document.querySelector(`.stu[data-i="${i}"]`);
+    if (el) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); el.focus && el.focus(); }
+    if (!quiet) toastUndo(T({ en: `${short(S[i].en)} · ${T(LABEL[st])}`, am: `${S[i].am} · ${T(LABEL[st])}` }));
+    document.getElementById('attOk').classList.add('hidden');
+  }
+  function toastUndo(msg) {
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    el.style.display = 'flex'; el.style.gap = '12px'; el.style.alignItems = 'center';
+    el.innerHTML = `<span></span><button style="background:none;border:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;min-height:32px;cursor:pointer">${esc(T({ en: 'Undo', am: 'ቀልብስ' }))}</button>`;
+    el.firstChild.textContent = msg;
+    el.lastChild.addEventListener('click', () => { if (lastChange) { S[lastChange.i].st = lastChange.prev; dirtySinceSave--; renderAtt(); } el.remove(); });
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+  function toast(msg) {
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    el.textContent = msg; document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+  const grid = document.getElementById('stuGrid');
+  let downX = null, downI = null;
+  grid.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.stu'); if (!b) return;
+    downX = e.clientX; downI = Number(b.dataset.i);
+  });
+  grid.addEventListener('pointerup', e => {
+    if (downX === null) return;
+    const dx = e.clientX - downX;
+    if (Math.abs(dx) > 48) {
+      suppressClick = true;
+      setSt(downI, dx > 0 ? 'present' : 'absent');
+    }
+    downX = null; downI = null;
+  });
+  grid.addEventListener('pointercancel', () => { downX = null; downI = null; });
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('.stu'); if (!b) return;
+    if (suppressClick) { suppressClick = false; return; }
+    const i = Number(b.dataset.i);
+    setSt(i, NEXT[S[i].st]);
+  });
+  grid.addEventListener('keydown', e => {
+    const b = e.target.closest('.stu'); if (!b) return;
+    const i = Number(b.dataset.i);
+    const map = { p: 'present', a: 'absent', l: 'late', u: 'unmarked' };
+    const k = e.key.toLowerCase();
+    if (map[k]) { setSt(i, map[k]); e.preventDefault(); }
+    if (e.key === 'ArrowRight' && grid.children[i + 1]) grid.children[i + 1].focus();
+    if (e.key === 'ArrowLeft' && grid.children[i - 1]) grid.children[i - 1].focus();
+  });
+
+  document.getElementById('markAll').addEventListener('click', () => {
+    let n = 0;
+    S.forEach(s => { if (s.st === 'unmarked') { s.st = 'present'; n++; } });
+    dirtySinceSave += n; if (offlineMode) queued += n;
+    renderAtt();
+    toast(T({ en: `Marked ${n} present. Exceptions are kept.`, am: `${n} ተገኝቷል ተብሏል። ልዩ ሁኔታዎች አልተነኩም።` }));
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    if (offlineMode) {
+      dirtySinceSave = 0;
+      toast(T({ en: 'Saved on this device. It sends when you are online.', am: 'በመሣሪያው ተቀምጧል። ኢንተርኔት ሲኖር ይላካል።' }));
+      return;
+    }
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = T({ en: 'Saving…', am: 'በማስቀመጥ ላይ…' });
+    setTimeout(() => {
+      btn.disabled = false; renderAtt();
+      dirtySinceSave = 0;
+      const c = counts();
+      document.getElementById('attOkTxt').textContent = T({
+        en: `Saved at 08:49. ${c.absent} absence and ${c.late} late will be shared with parents on Telegram.`,
+        am: `በ08:49 ተቀምጧል። ${c.absent} መቅረት እና ${c.late} ዘግይቶ መድረስ በቴሌግራም ለወላጆች ይላካል።`,
+      });
+      document.getElementById('attOk').classList.remove('hidden');
+    }, 900);
+  });
+
+  // ===== Gradebook =====
+  const gbBody = document.getElementById('gbBody');
+  function rowsRank() {
+    const totals = S.map((s, i) => ({ i, t: tot(s) })).filter(x => x.t !== null).sort((a, b) => b.t - a.t);
+    const rank = {};
+    totals.forEach((x, idx) => {
+      const prev = totals[idx - 1];
+      rank[x.i] = prev && prev.t === x.t ? rank[prev.i] : idx + 1;
+    });
+    return rank;
+  }
+  function tot(s) {
+    if (s.g.some(v => v === null)) return null;
+    return s.g[0] + s.g[1] + s.g[2];
+  }
+  function renderGb(q) {
+    const rank = rowsRank();
+    gbBody.innerHTML = S.map((s, i) => {
+      const t = tot(s);
+      const cells = [0, 1, 2].map(c => `<td><input inputmode="numeric" aria-label="${esc(T(s))} · ${['Quiz', 'Midterm', 'Project'][c]} / ${MAX[c]}" data-r="${i}" data-c="${c}" value="${s.g[c] === null ? '' : s.g[c]}"></td>`).join('');
+      const show = !q || T(s).toLowerCase().includes(q.toLowerCase()) || s.am.includes(q);
+      return `<tr data-row="${i}" ${show ? '' : 'hidden'}>
+        <td><div class="who"><span class="av" aria-hidden="true">${initials(s.en)}</span><div style="min-width:0"><div>${hl(T(s), q)}</div><small>${s.no}</small></div></div></td>
+        ${cells}
+        <td class="tot" data-tot="${i}">${t === null ? '—' : t}</td>
+        <td class="rk" data-rk="${i}">${rank[i] || '—'}</td>
+      </tr>`;
+    }).join('');
+  }
+  function refreshTotals() {
+    const rank = rowsRank();
+    S.forEach((s, i) => {
+      const t = tot(s);
+      document.querySelector(`[data-tot="${i}"]`).textContent = t === null ? '—' : t;
+      document.querySelector(`[data-rk="${i}"]`).textContent = rank[i] || '—';
+    });
+  }
+  function gbStatus(kind) {
+    const el = document.getElementById('gbStat');
+    if (offlineMode) {
+      el.className = 'gbstat gbstat-off';
+      el.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M1 1l22 22"/><path d="M5 12.6A10 10 0 0 1 12 10"/></svg>${T({ en: 'Saved on this device', am: 'በመሣሪያው ተቀምጧል' })}`;
+      return;
+    }
+    el.className = 'gbstat';
+    el.innerHTML = kind === 'saving'
+      ? T({ en: 'Saving…', am: 'በማስቀመጥ ላይ…' })
+      : `<svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>${T({ en: 'All changes saved · 08:52', am: 'ሁሉም ለውጦች ተቀምጠዋል · 08:52' })}`;
+  }
+  gbBody.addEventListener('change', e => {
+    const inp = e.target; if (!inp.dataset || inp.dataset.r === undefined) return;
+    const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+    const raw = inp.value.trim();
+    const msg = document.getElementById('gbMsg');
+    if (raw === '') {
+      S[r].g[c] = null; inp.removeAttribute('aria-invalid'); msg.textContent = ''; msg.classList.remove('err');
+    } else {
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || n > MAX[c]) {
+        inp.setAttribute('aria-invalid', 'true');
+        msg.classList.add('err');
+        msg.textContent = T({ en: `${['Quiz', 'Midterm', 'Project'][c]} must be between 0 and ${MAX[c]}.`, am: `${['ጥያቄ', 'ሚድተርም', 'ፕሮጀክት'][c]} ከ0 እስከ ${MAX[c]} መሆን አለበት።` });
+        return;
+      }
+      S[r].g[c] = n; inp.removeAttribute('aria-invalid'); msg.textContent = ''; msg.classList.remove('err');
+      inp.value = String(n);
+    }
+    gbStatus('saving');
+    setTimeout(() => gbStatus('saved'), 350);
+    refreshTotals();
+  });
+  gbBody.addEventListener('keydown', e => {
+    const inp = e.target; if (!inp.dataset || inp.dataset.r === undefined) return;
+    const r = Number(inp.dataset.r), c = Number(inp.dataset.c);
+    if (e.key === 'Enter') { inp.blur(); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const nx = gbBody.querySelector(`input[data-r="${r + (e.key === 'ArrowDown' ? 1 : -1)}"][data-c="${c}"]`);
+      if (nx) { nx.focus(); e.preventDefault(); }
+    }
+    if (e.key === 'Escape') { inp.value = S[r].g[c] === null ? '' : String(S[r].g[c]); inp.removeAttribute('aria-invalid'); inp.blur(); }
+  });
+  document.getElementById('gbQ').addEventListener('input', e => renderGb(e.target.value.trim()));
+  document.getElementById('densBtn').addEventListener('click', () => {
+    const t = document.getElementById('gbTbl');
+    const on = !t.classList.contains('dense');
+    t.classList.toggle('dense', on);
+    document.getElementById('densBtn').setAttribute('aria-pressed', String(on));
+  });
+  document.getElementById('impBtn').addEventListener('click', () => toast(T({ en: 'Pick an Excel file with Name and marks columns. Errors are listed before anything saves.', am: 'ስም እና ውጤት ያሉበት Excel ይምረጡ። ስህተቶች ከመቀመጣቸው በፊት ይዘረዘራሉ።' })));
+  document.getElementById('expBtn').addEventListener('click', () => toast(T({ en: 'Marks export is ready as Excel.', am: 'የውጤቱ ፋይል በExcel ዝግጁ ነው።' })));
+  document.getElementById('addAss').addEventListener('click', () => toast(T({ en: 'Assessment added. Enter marks in the table.', am: 'ምዘና ተጨምሯል። ውጤቱን በሰንጠረዡ ያስገቡ።' })));
+
+  // ===== Homework =====
+  let HW = [
+    { t: { en: 'Fractions, pages 42–44', am: 'ክፍልፋዮች፣ ገጽ 42–44' }, due: 'Mon 28 Dec', sub: 18, tot: 24, pub: true },
+    { t: { en: 'Read chapter 3 aloud', am: 'ምዕራፍ 3 በድምጽ አንብብ' }, due: 'Tue 29 Dec', sub: 9, tot: 24, pub: true },
+  ];
+  function renderHw() {
+    const list = document.getElementById('hwList');
+    list.innerHTML = HW.map((h, i) => {
+      const pct = Math.round(h.sub / h.tot * 100);
+      const missing = h.tot - h.sub;
+      return `<article class="hwi">
+        <div class="top"><div class="t">${esc(T(h.t))}</div><span class="badge b-info">${esc(h.due)}</span></div>
+        <div class="prog">
+          <div class="bar" role="progressbar" aria-label="Submitted" aria-valuemin="0" aria-valuemax="${h.tot}" aria-valuenow="${h.sub}"><span style="width:${pct}%"></span></div>
+          <span>${h.sub} / ${h.tot} ${T({ en: 'submitted', am: 'ገብቷል' })}</span>
+        </div>
+        <div class="foot">
+          <span class="muted">${T({ en: 'Grade 5-B', am: '5ኛ ክፍል ቢ' })}</span>
+          ${missing > 0 ? `<button class="btn btn-sm" style="margin-inline-start:auto" data-remind="${i}">${T({ en: `Remind ${missing} parents`, am: `${missing} ወላጆችን አስታውስ` })}</button>` : `<span class="badge b-ok" style="margin-inline-start:auto">${T({ en: 'All in', am: 'ሁሉም ገብቷል' })}</span>`}
+        </div>
+      </article>`;
+    }).join('');
+    document.getElementById('hwEmpty').style.display = HW.length ? 'none' : 'flex';
+  }
+  document.getElementById('hwList').addEventListener('click', e => {
+    const b = e.target.closest('[data-remind]'); if (!b) return;
+    const h = HW[Number(b.dataset.remind)];
+    toast(T({ en: `Reminder sent to ${h.tot - h.sub} parents by Telegram.`, am: `ለ${h.tot - h.sub} ወላጆች በቴሌግራም አስታዋሽ ተልኳል።` }));
+  });
+  document.getElementById('hwPost').addEventListener('click', () => {
+    const title = document.getElementById('hwT').value.trim();
+    if (!title) { document.getElementById('hwErr').classList.remove('hidden'); document.getElementById('hwT').focus(); return; }
+    document.getElementById('hwErr').classList.add('hidden');
+    const due = document.getElementById('hwDue').value;
+    HW.unshift({ t: { en: title, am: title }, due, sub: 0, tot: 24, pub: true });
+    document.getElementById('hwT').value = ''; document.getElementById('hwI').value = '';
+    renderHw();
+    toast(T({ en: 'Posted. Students and parents see it now.', am: 'ተለጥፏል። ተማሪዎች እና ወላጆች አሁን ያዩታል።' }));
+  });
+  document.getElementById('hwDraft').addEventListener('click', () => toast(T({ en: 'Draft saved. Only you can see it.', am: 'ረቂቅ ተቀምጧል። እርስዎ ብቻ ያዩታል።' })));
+  document.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => toast(T({ en: 'Attachments are added from your files.', am: 'አባሪዎች ከፋይሎችዎ ይታከላሉ።' }))));
+
+  // ===== Messages =====
+  const THR = [
+    { who: { en: 'Almaz Tesfaye', am: 'አልማዝ ተስፋዬ' }, about: { en: 'Hana’s mother', am: 'የሃና እናት' }, last: { en: 'Hana will be a little late on Monday, the bus is changing.', am: 'ሃና ሰኞ ትንሽ ትዘገያለች፤ አውቶቡሱ ይቀየራል።' }, t: '09:12', unread: true, tg: true },
+    { who: { en: 'Kebede Alemu', am: 'ከበደ አለሙ' }, about: { en: 'Kaleb’s father', am: 'የካሌብ አባት' }, last: { en: 'Kaleb has a cold. He will be off Friday.', am: 'ካሌብ ጉንፋን አለበት። አርብ አይመጣም።' }, t: 'Yesterday', unread: true, tg: true },
+    { who: { en: 'Yilma Geta', am: 'ይልማ ገታ' }, about: { en: 'Eden’s father', am: 'የኤደን አባት' }, last: { en: 'Thank you for the reading list.', am: 'ለንባብ ዝርዝሩ እናመሰግናለን።' }, t: '22 Dec', unread: false, tg: false },
+  ];
+  let activeThr = 0;
+  function renderThr() {
+    document.getElementById('thrList').innerHTML = THR.map((t, i) => `
+      <button class="row hrow" data-thr="${i}" aria-pressed="${i === activeThr}" style="${i === activeThr ? 'background:var(--hover);margin:0 -8px;padding-inline:8px;border-radius:var(--r-sm)' : ''}">
+        ${t.unread ? '<span class="unread" aria-label="Unread"></span>' : '<span style="width:8px"></span>'}
+        <div style="min-width:0;flex:1">
+          <div class="t">${esc(T(t.who))}</div>
+          <div class="s">${esc(T(t.about))} · ${esc(t.t)}</div>
+        </div>
+        ${t.tg ? '' : `<span class="badge b-warn">${esc(T({ en: 'No Telegram', am: 'ቴሌግራም የለም' }))}</span>`}
+      </button>`).join('');
+    const t = THR[activeThr];
+    document.getElementById('thrView').innerHTML = `
+      <div class="card-h"><h2>${esc(T(t.who))}</h2><span class="muted" style="margin-inline-start:auto">${esc(T(t.about))}</span></div>
+      <div class="hint-box" style="background:var(--surface);border:1px solid var(--line);color:var(--ink-900);font-size:var(--fs-14)"><span>${esc(T(t.last))}</span></div>
+      <div class="muted">${esc(t.t)} · ${esc(T({ en: 'Reply here or from the office', am: 'እዚህ ወይም ከቢሮ መልስ ይስጡ' }))}</div>`;
+    const n = document.querySelector('.badge-n');
+    if (n) n.textContent = String(THR.filter(x => x.unread).length);
+  }
+  document.getElementById('thrList').addEventListener('click', e => {
+    const b = e.target.closest('[data-thr]'); if (!b) return;
+    activeThr = Number(b.dataset.thr); THR[activeThr].unread = false; renderThr();
+  });
+  const TARGET = { all: { n: 24, tg: 22, en: 'parents', am: 'ወላጆች' }, absent: { n: 1, tg: 1, en: 'parent', am: 'ወላጅ' }, late: { n: 1, tg: 1, en: 'parent', am: 'ወላጅ' } };
+  function targetVal() { return document.querySelector('input[name="tgt"]:checked').value; }
+  function renderMsgCount() {
+    const t = TARGET[targetVal()];
+    document.getElementById('msgCount').textContent = T({
+      en: `${t.n} ${t.en} · ${t.tg} on Telegram`,
+      am: `${t.n} ${t.am} · ${t.tg} በቴሌግራም`,
+    });
+  }
+  document.querySelectorAll('input[name="tgt"]').forEach(r => r.addEventListener('change', renderMsgCount));
+  document.querySelectorAll('[data-msg]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('msgT').value = T({ en: b.dataset.enTpl || b.dataset.msg, am: b.dataset.amTpl || b.dataset.msg });
+    document.getElementById('msgErr').classList.add('hidden');
+  }));
+  document.getElementById('msgSend').addEventListener('click', () => {
+    const text = document.getElementById('msgT').value.trim();
+    if (!text) { document.getElementById('msgErr').classList.remove('hidden'); document.getElementById('msgT').focus(); return; }
+    document.getElementById('msgErr').classList.add('hidden');
+    const t = targetVal(), tg = TARGET[t];
+    const off = tg.n - tg.tg;
+    document.getElementById('msgOkTxt').textContent = off > 0
+      ? T({ en: `Sent to ${tg.tg} ${tg.en} by Telegram. ${off} ${off === 1 ? 'parent has' : 'parents have'} not linked Telegram yet, so the office will help ${off === 1 ? 'them' : 'them'} link.`, am: `ለ${tg.tg} ${tg.am} በቴሌግራም ተልኳል። ${off} ወላጅ ቴሌግራም አላገናኘም፤ ቢሮው ያገናኛቸዋል።` })
+      : T({ en: `Sent to ${tg.tg} ${tg.en} by Telegram.`, am: `ለ${tg.tg} ${tg.am} በቴሌግራም ተልኳል።` });
+    document.getElementById('msgOk').classList.remove('hidden');
+    document.getElementById('msgT').value = '';
+  });
+
+  // ===== Class =====
+  const LP = { title: { en: 'Equivalent fractions', am: 'ተመጣጣኝ ክፍልፋዮች' }, when: { en: 'Mon 28 Dec · Period 1 · 08:00–08:40', am: 'ሰኞ ታህሳስ 19 · ፔሪዮድ 1 · 08:00–08:40' }, obj: [{ en: 'Write equal fractions with different denominators.', am: 'የተለያየ መለያ ያላቸው እኩል ክፍልፋዮችን ይጽፋሉ።' }, { en: 'Check an answer with a diagram.', am: 'መልሳቸውን በስዕል ያረጋግጣሉ።' }], mat: { en: 'Materials: fraction strips, exercise book, pages 42–44', am: 'ቁሳቁስ፦ የክፍልፋይ ወረቀት፣ የልምምድ መጽሐፍ፣ ገጽ 42–44' }, shared: false };
+  function renderLp() {
+    document.getElementById('lpTitle').textContent = T(LP.title);
+    document.getElementById('lpWhen').textContent = T(LP.when);
+    document.getElementById('lpObj').innerHTML = LP.obj.map(o => `<li>${esc(T(o))}</li>`).join('');
+    document.getElementById('lpMat').textContent = T(LP.mat);
+    const b = document.getElementById('lpBadge');
+    b.className = 'badge ' + (LP.shared ? 'b-ok' : 'b-mute');
+    b.textContent = LP.shared ? T({ en: 'Shared', am: 'ተጋርቷል' }) : T({ en: 'Draft', am: 'ረቂቅ' });
+    document.getElementById('lpShare').disabled = LP.shared;
+    document.getElementById('lpShare').textContent = LP.shared ? T({ en: 'Shared with class', am: 'ለክፍሉ ተጋርቷል' }) : T({ en: 'Share with class', am: 'ለክፍሉ አጋራ' });
+  }
+  document.getElementById('lpShare').addEventListener('click', () => { LP.shared = true; renderLp(); toast(T({ en: 'Shared with 5-B students and parents.', am: 'ለ5-B ተማሪዎች እና ወላጆች ተጋርቷል።' })); });
+  document.getElementById('lpEdit').addEventListener('click', () => toast(T({ en: 'Plan editor opens in a full page.', am: 'የእቅድ አርታኢ በሙሉ ገጽ ይከፈታል።' })));
+
+  function renderCls(q) {
+    const list = document.getElementById('clsList');
+    const idx = S.map((s, i) => i).filter(i => {
+      if (!q) return true;
+      const s = S[i];
+      return s.en.toLowerCase().includes(q.toLowerCase()) || s.am.includes(q) || s.no.toLowerCase().includes(q.toLowerCase());
+    });
+    document.getElementById('clsCount').textContent = T({ en: `${idx.length} of ${S.length}`, am: `${idx.length} ከ${S.length}` });
+    list.innerHTML = idx.map(i => {
+      const s = S[i]; const t = tot(s);
+      return `<button class="row hrow" data-prof="${i}">
+        <span class="av" style="width:34px;height:34px;border-radius:50%;background:var(--brand-100);color:var(--brand-700);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none" aria-hidden="true">${initials(s.en)}</span>
+        <div style="min-width:0;flex:1"><div class="t">${hl(T(s), q)}</div><div class="s">${s.no} · ${esc(T(LABEL[s.st]))}</div></div>
+        <span class="end">${t === null ? '—' : t + ' / 60'}</span>
+      </button>`;
+    }).join('');
+  }
+  document.getElementById('clsQ').addEventListener('input', e => renderCls(e.target.value.trim()));
+  document.getElementById('clsList').addEventListener('click', e => {
+    const b = e.target.closest('[data-prof]'); if (!b) return;
+    openProf(Number(b.dataset.prof));
+  });
+
+  const prof = document.getElementById('profDlg');
+  function openProf(i) {
+    curProf = i;
+    const s = S[i]; const t = tot(s); const rank = rowsRank();
+    document.getElementById('profName').textContent = T(s);
+    document.getElementById('profAv').className = 'av';
+    document.getElementById('profAv').textContent = initials(s.en);
+    document.getElementById('profAm').textContent = lang === 'am' ? s.en : s.am;
+    document.getElementById('profNo').textContent = s.no;
+    document.getElementById('profPar').textContent = s.par;
+    const ws = { P: { en: 'Present', am: 'ተገኝቷል' }, A: { en: 'Absent', am: 'ቀርቷል' }, L: { en: 'Late', am: 'ዘግይቷል' } };
+    document.getElementById('profWk').innerHTML = s.wk.split('').map((c, k) => `<i class="${c === '-' ? '' : c}" title="${esc(T(ws[c] || { en: 'No record', am: 'መዝገብ የለም' }))}">${['M', 'T', 'W', 'T', 'F'][k]}</i>`).join('');
+    document.getElementById('profGr').textContent = t === null ? T({ en: 'No marks yet', am: 'ውጤት የለም' }) : T({ en: `${t} / 60 · rank ${rank[i]} of ${Object.keys(rank).length}`, am: `${t} / 60 · ደረጃ ${rank[i]} ከ${Object.keys(rank).length}` });
+    openSheet(prof);
+  }
+  document.getElementById('profNoteBtn').addEventListener('click', () => {
+    toast(T({ en: `Note saved for ${short(S[curProf].en)}. Only you and the director see it.`, am: `ለ${S[curProf].am} ማስታወሻ ተቀምጧል። እርስዎ እና ዳይሬክተሩ ብቻ ያዩታል።` }));
+    closeSheet(prof);
+  });
+  document.getElementById('profMsgBtn').addEventListener('click', () => {
+    closeSheet(prof);
+    const idx = THR.findIndex(t => t.who.en.startsWith(S[curProf].par.split(' (')[0].split(' ')[0]));
+    setView('msg');
+    if (idx >= 0) { activeThr = idx; renderThr(); }
+    toast(T({ en: `Opened the thread for ${S[curProf].par}.`, am: `የ${S[curProf].am} ወላጅ መልዕክት ተከፍቷል።` }));
+  });
+
+  // ===== Sheets =====
+  function openSheet(el) { el.classList.remove('hidden'); const f = el.querySelector('button:not([data-close]), input'); if (f) f.focus(); }
+  function closeSheet(el) { el.classList.add('hidden'); }
+  document.querySelectorAll('.scrim').forEach(s => {
+    s.addEventListener('click', e => { if (e.target === s) closeSheet(s); });
+    s.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSheet(s)));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.scrim:not(.hidden)').forEach(s => closeSheet(s));
+  });
+
+  // ===== Views, state, language =====
+  function setView(v) {
+    view = v;
+    document.querySelectorAll('.vw').forEach(s => s.classList.toggle('on', s.dataset.view === v));
+    document.querySelectorAll('.tab').forEach(t => { if (t.dataset.view === v) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setView(t.dataset.view)));
+
+  function renderAll() {
+    renderAtt(); renderGb(document.getElementById('gbQ').value.trim()); refreshTotals(); renderHw(); renderThr(); renderMsgCount(); renderLp(); renderCls(document.getElementById('clsQ').value.trim());
+    gbStatus('saved');
+    const q = document.getElementById('gbQ');
+    if (body.dataset.state === 'empty') {}
+  }
+  function applyLang(l) {
+    lang = l; body.lang = l; html.lang = l;
+    document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset[l === 'am' ? 'am' : 'en'] ?? el.textContent; });
+    document.querySelectorAll('[data-en-label]').forEach(el => el.setAttribute('aria-label', el.dataset[l === 'am' ? 'amLabel' : 'enLabel']));
+    document.querySelectorAll('[data-en-ph]').forEach(el => el.placeholder = el.dataset[l === 'am' ? 'amPh' : 'enPh']);
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    renderAll();
+  }
+  function setTheme(m) {
+    html.setAttribute('data-theme', m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m);
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+  }
+  function setWidth(w) {
+    body.className = 'width-' + w;
+    document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+  }
+  function setState(s) {
+    body.dataset.state = s;
+    offlineMode = (s === 'offline');
+    document.querySelectorAll('[data-state-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stateSet === s)));
+    if (s === 'loading') setTimeout(() => { if (body.dataset.state === 'loading') setState('normal'); }, 1200);
+    renderAll();
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => setWidth(b.dataset.width)));
+  document.querySelectorAll('[data-state-set]').forEach(b => b.addEventListener('click', () => setState(b.dataset.stateSet)));
+  document.getElementById('retryAll').addEventListener('click', () => setState('loading'));
+
+  applyLang('en'); setTheme('auto'); setWidth('360'); setState('normal');
+})();
+</script>
+</body>
+</html>
