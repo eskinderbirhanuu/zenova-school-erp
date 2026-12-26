@@ -1,33 +1,53 @@
 "use client"
 
 import { AlertCircle, RefreshCw } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { ErrorPage, errorPageActionClass } from "@/components/ui/error-page"
 
 interface ErrorFallbackProps {
   error: Error & { digest?: string }
   reset: () => void
 }
 
+/**
+ * Copy for the segment error state. Both languages live here; the renderer uses English until
+ * the EN/አማ switch lands (see docs/UI_PORT_REPORT_AM.md, section 9).
+ */
+export const ERROR_FALLBACK_COPY = {
+  en: {
+    title: "Something went wrong",
+    body: "An unexpected error occurred while loading this page. You can try again or contact support if the problem persists.",
+    digest: "Error ID",
+    retry: "Try again",
+  },
+  am: {
+    title: "የሆነ ችግር ተፈጥሯል",
+    body: "ይህን ገጽ ሲጭኑ ያልተጠበቀ ስህተት ተፈጥሯል። እንደገና መሞከር ወይም ችግሩ ከቀጠለ ድጋፍ ማግኘት ይችላሉ።",
+    digest: "የስህተት መለያ",
+    retry: "እንደገና ሞክር",
+  },
+} as const
+
 export function ErrorFallback({ error, reset }: ErrorFallbackProps) {
+  const t = ERROR_FALLBACK_COPY.en
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
-      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
-        <AlertCircle className="h-8 w-8" />
-      </div>
-      <h2 className="text-xl font-semibold text-foreground">Something went wrong</h2>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        An unexpected error occurred while loading this page. You can try again or
-        contact support if the problem persists.
-      </p>
-      {error.digest && (
-        <p className="mt-2 font-mono text-xs text-muted-foreground/60">
-          Error ID: {error.digest}
-        </p>
-      )}
-      <Button onClick={reset} variant="outline" className="mt-6" size="sm">
-        <RefreshCw className="h-4 w-4" />
-        Try again
-      </Button>
-    </div>
+    <ErrorPage
+      as="div"
+      className="min-h-[60vh]"
+      icon={<AlertCircle aria-hidden="true" />}
+      title={t.title}
+      body={t.body}
+      status={
+        error.digest ? (
+          <span className="font-mono text-[length:var(--fs-12)] text-ink-500">
+            {t.digest}: {error.digest}
+          </span>
+        ) : undefined
+      }
+    >
+      <button type="button" onClick={reset} className={errorPageActionClass.secondary}>
+        <RefreshCw aria-hidden="true" className="h-4 w-4" />
+        {t.retry}
+      </button>
+    </ErrorPage>
   )
 }

@@ -117,3 +117,21 @@
 3. ቋንቋ መቀየሪያ + `t()` አጋዥ ተግባር (ዳሽቦርድ ሳይነካ)።
 4. የጋራ ክፍሎች፦ AppShell፣ Button፣ Input፣ Select፣ Card፣ Tabs፣ Dialog፣ Toast፣ Skeleton፣ EmptyState፣ StatCard፣ DataTable፣ Avatar፣ Form፣ StatusBadge።
 5. Login እና shell — auth-adjacent ስለሆነ ከመጀመራቸው በፊት ባለቤቱ ግልጽ ምርጫ ያስፈልገዋል።
+
+## 12. ደረጃ 3 — የ500 ስህተት ገጾች እና የጋራ ክፍሎች ሁኔታ
+
+**የጋራ ክፍሎች:** ቁልፍ፣ ግቤት፣ ምርጫ፣ ካርድ፣ ትሮች፣ መስኮት፣ ቶስት፣ ጭነት (skeleton)፣ ባዶ ሁኔታ፣ StatCard፣ DataTable፣ Avatar፣ Form እና StatusBadge **ቀድሞ በ`components/ui` ውስጥ አሉ**። ስለዚህ አዲስ መፍጠር አላስፈለገም።
+- **የሚቀረው AppShell** (ዋናው የገጽ ፍሬም) ብቻ ነው። ይህ የ«መግቢያ እና shell» ደረጃ አካል ስለሆነ auth-adjacent ነው፤ ማጽደቅ ይጠብቃል።
+
+**ይህ ደረጃ የተሠራው፦**
+- `components/ui/error-page.tsx`: `ErrorPage` አሁን `as="div"` ይቀበላል። በሌላ `<main>` ውስጥ ሲሆን ሁለተኛ `<main>` እንዳይፈጠር።
+- `components/ui/error-fallback.tsx`: ለ20 ያህል የክፍል ስህተት ገጾች (segment error) የሚጠቀመው ገጽ በአዲሱ ዲዛይን ተተካ። ተመሳሳይ props ናቸው፤ ለውጡ በአንድ ቦታ ነው። EN + አማ ጽሁፍ በአንድ ነገር ውስጥ።
+- `app/global-error.tsx`: የመጨረሻ የስህተት ገጽ። የመተግበሪያው CSS እና ፎንት **አይጫኑም** (root layout ስለሚተካ)፤ ስለዚህ ቀለሞች በቀጥታ ተጽፈዋል። **ክፍተት:** አማርኛ በዚህ ገጽ ላይ የፎንቱ ፋይል ስለማይጫን የስርዓት ፎንት ይጠቀማል። ይህ ገጽ ብዙ ጊዜ አይታይም።
+- `test/error-fallback.test.tsx`: 5 ሙከራዎች።
+
+**ማረጋገጫ:**
+- vitest: 67/67 ያልፋሉ (ከ62 በፊት)
+- `tsc --noEmit` ✔ · eslint ✔ · `next build` ✔ (ሙሉ ግንባታ ተጠናቋል)
+- ቪዥዋል ቼክ በ360/768/1280 px **አልተደረገም**። ለዚህ ሥራ ቅድመ-እይታ ስክሪን ያስፈልጋል።
+
+**ቀጣይ:** `/offline` ፍቀድ/ተወው (የባለቤቱ ውሳኔ)፣ የቋንቋ መቀየሪያ፣ መግቢያ እና shell (ማጽደቅ)፣ ቪዥዋል ቼክ።

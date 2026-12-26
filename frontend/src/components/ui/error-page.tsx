@@ -17,6 +17,8 @@ export interface ErrorPageProps {
   status?: React.ReactNode
   lang?: ErrorPageLang
   className?: string
+  /** Use "div" when the page sits inside an existing <main> landmark (segment error states). */
+  as?: "main" | "div"
 }
 
 /** Class strings for actions inside ErrorPage. Primary is the one next step; secondary is the rest. */
@@ -31,9 +33,19 @@ export const errorPageActionClass = {
  * Full-page message for not-found and offline states. Presentation only: the page supplies the
  * copy (both languages) and the actions. The main landmark keeps the focus order simple.
  */
-export function ErrorPage({ code, title, body, icon, children, status, lang = "en", className }: ErrorPageProps) {
+export function ErrorPage({
+  code,
+  title,
+  body,
+  icon,
+  children,
+  status,
+  lang = "en",
+  className,
+  as: Tag = "main",
+}: ErrorPageProps) {
   return (
-    <main
+    <Tag
       lang={lang}
       className={cn(
         "flex min-h-[70vh] flex-col items-center justify-center gap-3 bg-canvas px-4 py-10 text-center text-ink-900",
@@ -50,6 +62,6 @@ export function ErrorPage({ code, title, body, icon, children, status, lang = "e
       <p className="max-w-[42ch] text-[length:var(--fs-14)] text-ink-700">{body}</p>
       {status ? <p role="status" className="text-[length:var(--fs-13)] text-ink-500">{status}</p> : null}
       {children ? <div className="mt-2 flex flex-wrap items-center justify-center gap-2">{children}</div> : null}
-    </main>
+    </Tag>
   )
 }
