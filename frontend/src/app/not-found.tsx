@@ -1,21 +1,37 @@
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
 import { Home } from "lucide-react"
 
+import { ErrorPage, errorPageActionClass } from "@/components/ui/error-page"
+
+/*
+ * Copy is kept in both languages so the app-wide language switch can pick it up later.
+ * The app has no language switch yet, so English renders.
+ */
+const text = {
+  en: {
+    code: "404",
+    title: "We could not find that page",
+    body: "The link may be old, or the page was moved. Nothing is wrong with your data.",
+    home: "Go to home",
+  },
+  am: {
+    code: "404",
+    title: "ያ ገጽ አልተገኘም",
+    body: "አገናኙ ያረጀ ወይም ገጹ የተዛወረ ሊሆን ይችላል። ያለዎት መረጃ ላይ ምንም ችግር የለም።",
+    home: "ወደ መነሻ ሂድ",
+  },
+} as const
+
+const lang = "en" as const
+
 export default function NotFound() {
+  const t = text[lang]
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 text-center">
-      <div className="mb-6 text-7xl font-bold text-primary/20">404</div>
-      <h2 className="text-xl font-semibold text-foreground">Page not found</h2>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        The page you are looking for doesn&apos;t exist or has been moved.
-      </p>
-      <Button asChild className="mt-6" size="sm">
-        <Link href="/login">
-          <Home className="h-4 w-4" />
-          Go to Login
-        </Link>
-      </Button>
-    </div>
+    <ErrorPage code={t.code} title={t.title} body={t.body} lang={lang}>
+      <Link href="/" className={errorPageActionClass.primary}>
+        <Home className="h-4 w-4" aria-hidden="true" />
+        {t.home}
+      </Link>
+    </ErrorPage>
   )
 }

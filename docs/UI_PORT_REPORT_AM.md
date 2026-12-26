@@ -63,3 +63,27 @@
 7. ነባር QR አጠቃቀሞችን ወደ `QRBlock` ማዛወር።
 8. paper፣ slate፣ high-contrast ቴማዎች የራሳቸው ቶከን ይፈልጋሉ?
 9. Playwright ስክሪንሾት፣ axe እና Lighthouse በአሳሽ ባለው አካባቢ።
+
+## 7. ደረጃ 2 — የስህተት ገጾች (404 / offline)
+
+ባለቤቱ ይህን መርጠዋል። ገጾቹ የመግቢያ (auth) ወይም የራውቲንግ ሎጂክ አይነኩም።
+
+| ፋይል | ምን ተደረገ |
+|---|---|
+| `frontend/src/components/ui/error-page.tsx` | የጋራ `ErrorPage` ክፍል፤ በቶከኖች ላይ። ሁለቱም ገጾች ይጠቀማሉ። |
+| `frontend/src/app/not-found.tsx` | 404 ገጽ በአዲሱ ዲዛይን። «Go to Login» ወደ **«ወደ መነሻ ሂድ»** (`/`) ተቀይሯል፤ ፕሮክሲው ለተጠቃሚው ትክክለኛውን ቦታ ይወስናል። |
+| `frontend/src/app/offline/page.tsx` | **አዲስ** የ offline ገጽ። ምንም የውሸት ዳታ አያሳይም። «እንደገና ሞክር» ኢንተርኔት ሲመለስ ብቻ ይሠራል። |
+| `frontend/src/test/error-pages.test.tsx`, `offline-page.test.tsx` | 10 ሙከራዎች። |
+
+**ምንም ለውጥ ያልተደረገባቸው፦** ፕሮክሲው (`src/proxy.ts`)፣ `PUBLIC_ROUTES` (`src/config/roles.ts`)፣ `sw.js`፣ `error.tsx` እና `global-error.tsx`።
+
+### ⚠️ ሁለት ነገሮች ባለቤቱ መወሰን አለበት
+
+1. **`/offline` ለመግቢያ ሳይጠይቅ መድረስ ይገባዋል?** አሁን `/offline` በ`PUBLIC_ROUTES` ውስጥ የለም፤ ስለዚህ ያለ መግቢያ ኩኪ ሲጠየቅ ወደ መግቢያ ገጽ ይመለሳል። Service worker `/offline`ን ቅድመ-ተጭኖ ያስቀምጣል፤ ነገር ግን ለተጠቃሚ ሊያሳየው የሚችለው ያ ገጽ መግቢያ ወደ ሆነበት ቦታ ከተመለሰ ብቻ ነው። ይህ **auth-adjacent** ለውጥ ነው (የመንገድ መዳረሻ ደንብ)፤ ስለዚህ በባለቤቱ ግልጽ ምርጫ ብቻ ይደረጋል።
+2. **Service worker የመዳረሻ መመለሻ (fallback)** አሁን `/` ይጠቀማል፤ `/offline` አይደለም። ለውጡ ከተወሰነ `sw.js`ን መቀየር ያስፈልጋል።
+
+### ያልተሟላ
+
+- **i18n:** ጽሑፎቹ በ EN እና AM ተዘጋጅተዋል፤ ነገር ግን የቋንቋ መቀየሪያ ገና የለም። ስለዚህ እንግሊዝኛ ብቻ ይታያል።
+- **500 ገጽ** (`error.tsx`፣ `global-error.tsx`) ገና በአሮጌው ዲዛይን ነው። በዚህ ደረጃ ውስጥ አልነበረም።
+- **ማረጋገጫ:** vitest 62/62 ያልፋሉ (ከ52 በፊት)፤ `tsc --noEmit` እና `eslint` ለተቀየሩ ፋይሎች ንፁህ። `next build` አልተደረገም፤ ስክሪንሾቶችም (Playwright) አልተወሰዱም።
