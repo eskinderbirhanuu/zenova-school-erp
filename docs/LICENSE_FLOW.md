@@ -1,7 +1,8 @@
 # Licence flow — from Control Center school to accepted school licence
 
 Truth taken from the code on branch `feature/two-machine-license-test`
-(2026-12-18). No secret values are shown.
+(2026-12-18); P1 licence fixes on `feature/round3-real-school` are in §7
+(updated 2026-12-26). No secret values are shown.
 
 ## 1. Create the school and licence in the Control Center
 
@@ -144,18 +145,18 @@ below comes from the run recorded in `docs/PROVE_IT_REPORT.md` and
   `"Hardware fingerprint mismatch"`.
 - School backend logs (41 710 bytes) did not contain the licence key or the admin password.
 
-**Corrections / findings from the run (NOT fixed in product code)**
-- **No general view-only lock.** Suspend / revoke / expiry only stops feature-gated endpoints
-  (`nfc`, `qr`, `import`, `id_card` — `require_licensed_feature`). After revoke, `POST /api/v1/students`
-  still returned **201** and created a student. The earlier wording "the school goes view-only" is
-  therefore too broad: only the gated features are locked. (The off-campus "view only mode" in
-  `get_current_user` is a separate, network-based rule.)
-- `GET /api/v1/licenses/status/current` returns the school's **raw licence key** in its `key`
-  field to any authenticated user, and it reports the local row (`status: active`, `is_expired:
-  false`) even after the authority revoked the licence — live validity comes from
-  `validate_license_at_startup` / heartbeat, not from this endpoint's status fields.
-- Control Center audit log detail for `school.create_with_license` contains the licence key
-  (`… license_key=ZNV-…`), visible through `GET /api/v1/licenses/audit`.
+**Corrections / findings from the first run (2026-12-25; P1 items were fixed on 2026-12-26 — see §7)**
+- **No general view-only lock** (found 2026-12-25, fixed 2026-12-26 in `8f422c3`): suspend / revoke /
+  expiry stopped only the feature-gated endpoints (`nfc`, `qr`, `import`, `id_card`); after revoke
+  `POST /api/v1/students` still returned **201**. §7 shows the fix (403 for all non-GET school writes;
+  `/api/v1/auth/` and `/api/v1/licenses/` stay exempt).
+- `GET /api/v1/licenses/status/current` returned the school's **raw licence key** in `key` and the
+  stale local row (`status: active`, `is_expired: false`) after revoke (found 2026-12-25, fixed
+  2026-12-26 in `006bb74`, §7). It now returns no `key`, adds `valid`/`message`, and derives `status`
+  from the live cached licence state.
+- Control Center audit log detail for `school.create_with_license` stored the licence key
+  (`… license_key=ZNV-…`), visible through `GET /api/v1/licenses/audit` (found 2026-12-25, fixed
+  2026-12-26 in `c064ab4`, §7: redacted on write and masked on read).
 - Control Center login is rate-limited per IP (observed `429 Rate limit exceeded. Try again in
   300s.` after several role logins in a row).
 - Renewal updates the authority and Control Center; the school's local `licenses` row kept its
@@ -170,3 +171,24 @@ below comes from the run recorded in `docs/PROVE_IT_REPORT.md` and
   (`license_crypto.py`, `ENVIRONMENT_GRACE_DAYS`: bare metal `OFFLINE_GRACE_DAYS`, VM 30, Docker 15,
   unknown 7 days) but was not exercised on a valid licence in this run (the throwaway licence was
   revoked at the end of the matrix and revocation is permanent).
+
+## 7. P1 licence fixes verified on 2026-12-26
+
+The four P1 findings from §6 were fixed on branch `feature/round3-real-school` and re-verified on a
+fresh throwaway school (`PI-FIX-2026-12-25`, code `PI-FIX-20261225`, customer 9, licence 9) with a
+fresh stack on S. The pre-fix evidence is kept in `tmp/prove-it/2026-12-25/matrix-before-fix/`; the
+new evidence is `tmp/prove-it/2026-12-25/matrix/results-*.md|json`.
+
+| Commit | Fix | Evidence |
+|---|---|---|
+| `8f422c3` | `get_current_user` calls `_enforce_licence_write_lock()`; all non-GET school APIs return 403 `View only mode: changes are disabled ({reason})` when the live licence is suspended / revoked / expired / invalid. `/api/v1/auth/` and `/api/v1/licenses/` are exempt (login/logout, credential recovery, replacement licence). | 5d (suspend), 6d2 (expiry), p5 (revoke) → 403; reads p6 → 200. |
+| `006bb74` | `GET /api/v1/licenses/status/current` drops `key`; adds `valid` and `message`; `status` follows the live cached licence state (revoked / suspended / expired / invalid). | 3c/p3: no `key`; p2b after revoke: `status=revoked, valid=false, "License revoked — contact ZENOVA"`. |
+| `c064ab4` | Control Center masks keys: `LicenseMaskedResponse` + `mask_license_key()` on list/get/patch/activate/suspend/revoke/renew (e.g. `ZNV-…9770`); frontend pages mask keys; audit `record_audit()` and `GET /licenses/audit` apply `redact_license_keys()` (old rows masked on read; DB rows not scrubbed). Full keys still appear only in issue responses: `POST /licenses`, `POST /licenses/generate-key`, and the top-level `license_key` of the one-time `POST /customers/school-with-license` handover (nested licence key is masked). | 8b PASS; 8c `RAWKEY_MATCHES=0` across 200 events (old rows included); 8d/8e masked list/detail; cleanup-p1 c4. |
+
+Re-run results: `setup-roles` 11/11, `matrix` 43/43, `post` 7/7, `cleanup-p1` 4/4. The matrix script
+now also checks expired writes (6d2), audit raw-key absence (8c), CC list/detail masking (8d/8e) and
+post-revoke live status (p2b); check 1c calls `/health/services` with the admin token after login.
+Fresh stack on S was removed (`docker compose down -v`, `~/zenova-pi-test` deleted); customer 9 is
+inactive and licence 9 stays revoked (no licence DELETE API). Control Center admin credentials were
+re-enrolled through the CLI on 2026-12-26; the new credentials are only in untracked
+`tmp/prove-it/cc_admin_creds.json`.
