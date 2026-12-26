@@ -1,0 +1,1974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENOVA — Control Center: sign-in, fleet, schools, licences, updates, tickets, audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS (same family as S1–S6) ===== */
+:root {
+  --brand-50:#ecf6f3; --brand-100:#cfe9e2; --brand-500:#11705e; --brand-600:#0d5b4c; --brand-700:#094539;
+  --ink-900:#14201d; --ink-700:#3b4a46; --ink-500:#66736f; --ink-300:#b9c4c1;
+  --surface:#ffffff; --canvas:#f7f6f2; --line:#e4e6e1; --hover:#f0f2ee;
+  --success:#1f7a4d; --success-bg:#e6f4ec;
+  --warning:#8f5b00; --warning-bg:#fdf3dc;
+  --danger:#b3261e;  --danger-bg:#fbe9e7;
+  --info:#1d5fa8;    --info-bg:#e7f0fb;
+  --focus:#2f7fd1;
+  --money:#17663f;
+  --font-latin:"Inter", system-ui, sans-serif;
+  --font-ge:"Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px; --fs-32:32px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow-float:0 12px 32px rgba(20,32,29,.12);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --topbar-h:56px; --tabbar-h:64px;
+}
+[data-theme="dark"] {
+  --brand-50:#0f2a25; --brand-100:#143a33; --brand-500:#4fc3a8; --brand-600:#6fd6bc; --brand-700:#9ae6d4;
+  --ink-900:#eef3f1; --ink-700:#c5d0cc; --ink-500:#9aa8a4; --ink-300:#3a4744;
+  --surface:#18201e; --canvas:#101614; --line:#2a3532; --hover:#1d2725;
+  --success:#7fd8a6; --success-bg:#16301f; --warning:#f2c46b; --warning-bg:#33280f;
+  --danger:#ff9b92; --danger-bg:#3a1c1a; --info:#8ec1ff; --info-bg:#172a40; --focus:#8ec1ff;
+  --money:#7fd8a6;
+  --shadow-float:0 12px 32px rgba(0,0,0,.5);
+}
+[data-theme="glass"] { --surface:rgba(255,255,255,.66); --canvas:linear-gradient(160deg,#e9f3ef,#f7f6f2 60%); --line:rgba(20,32,29,.10); }
+
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font-family:var(--font-latin); color:var(--ink-900); background:var(--canvas); font-size:var(--fs-14); line-height:1.5; }
+body[lang="am"] { font-family:var(--font-ge); line-height:1.65; }
+button, input, select, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+a { color:inherit; text-decoration:none; }
+.hidden { display:none !important; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.tab-num { font-variant-numeric:tabular-nums; }
+.muted { color:var(--ink-500); font-size:var(--fs-13); }
+
+/* Review controls (design review only) */
+.review { position:fixed; right:12px; top:12px; z-index:90; display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; max-width:calc(100vw - 24px);
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:6px; box-shadow:var(--shadow-float); font-size:12px; }
+.review .grp { display:flex; gap:2px; flex-wrap:wrap; }
+.review button { border:0; background:transparent; padding:6px 8px; border-radius:999px; min-height:32px; color:var(--ink-700); }
+.review button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .review button[aria-pressed="true"] { color:#06201a; }
+.stage { min-height:100%; display:flex; justify-content:center; background:#e6e8e3; }
+[data-theme="dark"] .stage { background:#0b100e; }
+.frame { width:100%; height:100vh; background:var(--canvas); overflow:auto; border-inline:1px solid var(--line); margin:0 auto; display:flex; flex-direction:column; position:relative; transition:max-width 220ms var(--ease); }
+body.width-360 .frame { max-width:360px; }
+body.width-768 .frame { max-width:768px; }
+body.width-1280 .frame { max-width:1280px; }
+.frame > * { flex:none; }
+
+/* Top bar */
+.topbar { height:var(--topbar-h); display:flex; align-items:center; gap:10px; padding:0 var(--sp-4); background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+.school { font-weight:600; font-size:var(--fs-14); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.school small { display:block; font-weight:400; color:var(--ink-500); font-size:var(--fs-12); }
+.iconbtn { width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; color:var(--ink-700); position:relative; flex:none; }
+.iconbtn:hover { background:var(--hover); }
+.dot { position:absolute; top:9px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--danger); border:2px solid var(--surface); }
+.avatar { width:34px; height:34px; border-radius:50%; background:var(--brand-100); color:var(--brand-700); display:grid; place-items:center; font-weight:600; font-size:13px; flex:none; }
+.grow { flex:1; min-width:0; }
+
+/* Offline / banners */
+.banner { display:flex; gap:var(--sp-3); align-items:flex-start; padding:12px var(--sp-4); font-size:var(--fs-13); border-bottom:1px solid var(--line); }
+.banner.offline { background:var(--warning-bg); color:var(--warning); }
+.banner.error { background:var(--danger-bg); color:var(--danger); }
+.banner button { margin-inline-start:auto; border:1px solid currentColor; background:transparent; border-radius:999px; padding:4px 12px; min-height:32px; white-space:nowrap; color:inherit; }
+
+/* Content */
+.main { padding:var(--sp-4); display:grid; gap:var(--sp-4); }
+body.width-768 .main, body.width-1280 .main { grid-template-columns:repeat(2,minmax(0,1fr)); padding:var(--sp-5); }
+body.width-768 .main > .full, body.width-1280 .main > .full { grid-column:1 / -1; }
+body.width-1280 .main { max-width:1120px; margin:0 auto; width:100%; }
+
+/* Child switcher */
+.kids { display:flex; gap:var(--sp-2); overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none; }
+.kids::-webkit-scrollbar { display:none; }
+.kid { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 14px 6px 6px; border:1px solid var(--line); background:var(--surface); border-radius:999px; flex:none; text-align:start; }
+.kid .avatar { width:40px; height:40px; font-size:14px; }
+.kid strong { display:block; font-weight:600; font-size:var(--fs-14); }
+.kid small { display:block; color:var(--ink-500); font-size:var(--fs-12); }
+.kid[aria-pressed="true"] { border-color:var(--brand-500); box-shadow:inset 0 0 0 1px var(--brand-500); background:var(--brand-50); }
+.kid[aria-pressed="true"] .avatar { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .kid[aria-pressed="true"] .avatar { color:#06201a; }
+.kid-add { color:var(--ink-500); border-style:dashed; font-size:var(--fs-13); }
+
+/* Mini digital card */
+.mini { position:relative; border-radius:var(--r-lg); padding:var(--sp-4); color:#fff; overflow:hidden; min-height:148px; aspect-ratio:85.6/53.98; max-width:100%;
+  background:linear-gradient(135deg,#0d5b4c 0%,#11705e 55%,#1d8a74 100%); box-shadow:0 1px 0 rgba(255,255,255,.2) inset; }
+.mini::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 1px,transparent 1px 9px); pointer-events:none; }
+.mini .top { display:flex; justify-content:space-between; align-items:flex-start; gap:var(--sp-2); position:relative; }
+.mini .sch { font-size:11px; letter-spacing:.02em; opacity:.85; max-width:70%; }
+.mini .chip { width:28px; height:21px; border-radius:5px; background:linear-gradient(135deg,#f2d98b,#c9a54b); border:1px solid rgba(0,0,0,.15); }
+.mini .who { position:absolute; left:var(--sp-4); bottom:var(--sp-4); right:var(--sp-4); display:flex; justify-content:space-between; align-items:flex-end; gap:var(--sp-2); }
+.mini .nm { font-weight:600; font-size:16px; line-height:1.2; }
+.mini .no { font-variant-numeric:tabular-nums; font-size:12px; opacity:.9; letter-spacing:.06em; margin-top:4px; }
+.mini .qr { width:46px; height:46px; background:#fff; border-radius:6px; padding:4px; flex:none; }
+.mini .qr svg { width:100%; height:100%; display:block; }
+body[lang="am"] .mini .sch { letter-spacing:0; }
+
+/* Cards */
+.card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
+.card-h { display:flex; align-items:center; gap:var(--sp-2); }
+.card-h h2 { font-size:var(--fs-16); font-weight:600; margin:0; }
+.card-h .link { margin-inline-start:auto; font-size:var(--fs-13); color:var(--brand-600); background:none; border:0; padding:8px 0; min-height:44px; }
+[data-theme="dark"] .card-h .link { color:var(--brand-600); }
+.big { font-size:var(--fs-24); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; line-height:1.2; }
+.label { font-size:var(--fs-12); color:var(--ink-500); text-transform:none; }
+
+/* Badges */
+.badge { display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-12); font-weight:500; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+.badge .icon { width:14px; height:14px; stroke-width:2; }
+.b-ok { background:var(--success-bg); color:var(--success); }
+.b-warn { background:var(--warning-bg); color:var(--warning); }
+.b-bad { background:var(--danger-bg); color:var(--danger); }
+.b-info { background:var(--info-bg); color:var(--info); }
+.b-mute { background:var(--hover); color:var(--ink-700); }
+
+/* Buttons */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 16px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--surface); font-weight:500; white-space:nowrap; transition:background var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.btn:hover { background:var(--hover); }
+.btn:active { transform:scale(.98); }
+.btn:disabled { opacity:.6; cursor:default; transform:none; }
+.btn-primary { background:var(--brand-600); border-color:var(--brand-600); color:#fff; }
+.btn-primary:hover { background:var(--brand-700); }
+[data-theme="dark"] .btn-primary { color:#06201a; }
+[data-theme="dark"] .btn-primary:hover { background:var(--brand-700); }
+.btn-block { width:100%; }
+.btn-sm { min-height:36px; padding:6px 12px; font-size:var(--fs-13); }
+
+/* Progress */
+.bar { height:8px; border-radius:999px; background:var(--hover); overflow:hidden; border:1px solid var(--line); }
+.bar > span { display:block; height:100%; background:var(--brand-500); border-radius:999px; transition:width 400ms var(--ease); }
+.stops { display:flex; justify-content:space-between; font-size:var(--fs-12); color:var(--ink-500); }
+
+/* Lists */
+.rows { display:flex; flex-direction:column; }
+.row { display:flex; align-items:center; gap:var(--sp-3); padding:12px 0; border-top:1px solid var(--line); min-height:44px; }
+.row:first-child { border-top:0; padding-top:0; }
+.row .time { width:52px; font-size:var(--fs-13); color:var(--ink-500); font-variant-numeric:tabular-nums; flex:none; }
+.row .t { font-weight:500; min-width:0; }
+.row .s { font-size:var(--fs-13); color:var(--ink-500); }
+.row .end { margin-inline-start:auto; text-align:end; font-variant-numeric:tabular-nums; flex:none; }
+.score { font-weight:600; font-variant-numeric:tabular-nums; }
+.timeline { position:relative; padding-inline-start:18px; display:flex; flex-direction:column; gap:var(--sp-3); }
+.timeline::before { content:""; position:absolute; left:5px; top:6px; bottom:6px; width:2px; background:var(--line); }
+.timeline .ev { position:relative; font-size:var(--fs-13); }
+.timeline .ev::before { content:""; position:absolute; left:-18px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--surface); border:2px solid var(--brand-500); }
+.timeline .ev.now::before { background:var(--brand-500); }
+
+/* Skeleton and empty states */
+.skel { background:linear-gradient(90deg,var(--hover) 25%,var(--line) 50%,var(--hover) 75%); background-size:200% 100%; border-radius:var(--r-sm); animation:shim 1.2s linear infinite; }
+@keyframes shim { from { background-position:200% 0 } to { background-position:-200% 0 } }
+.sk-line { height:14px; margin:8px 0; }
+.sk-big { height:34px; width:60%; }
+.empty { text-align:center; padding:var(--sp-5) var(--sp-3); color:var(--ink-500); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); }
+.empty svg { width:56px; height:56px; stroke:var(--ink-300); fill:none; stroke-width:1.5; }
+.empty strong { color:var(--ink-900); font-weight:600; }
+
+/* Privacy note */
+.note { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:flex-start; }
+.note .icon { width:14px; height:14px; margin-top:2px; }
+
+/* Bottom tab bar (phone) / top tab bar (desktop) */
+.tabbar { order:99; position:sticky; bottom:0; z-index:15; height:var(--tabbar-h); display:grid; grid-template-columns:repeat(5,1fr); background:var(--surface); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+.tab { border:0; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; color:var(--ink-500); min-height:44px; position:relative; }
+.tab .icon { width:22px; height:22px; }
+.tab[aria-current="page"] { color:var(--brand-600); font-weight:600; }
+[data-theme="dark"] .tab[aria-current="page"] { color:var(--brand-600); }
+.tab[aria-current="page"]::before { content:""; position:absolute; top:0; width:28px; height:3px; border-radius:0 0 3px 3px; background:var(--brand-500); }
+.tab .badge-n { position:absolute; top:6px; left:calc(50% + 6px); min-width:16px; height:16px; border-radius:999px; background:var(--danger); color:#fff; font-size:10px; display:grid; place-items:center; padding:0 4px; }
+body.width-1280 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-5); border-top:0; border-bottom:1px solid var(--line); }
+body.width-1280 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-1280 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-1280 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-768 .tabbar { order:1; position:sticky; top:var(--topbar-h); bottom:auto; height:auto; grid-template-columns:repeat(5,auto); justify-content:start; gap:var(--sp-4); padding:0 var(--sp-4); border-top:0; border-bottom:1px solid var(--line); }
+body.width-768 .tab { flex-direction:row; gap:8px; font-size:var(--fs-14); min-height:52px; padding:0; }
+body.width-768 .tab[aria-current="page"]::before { top:auto; bottom:0; width:100%; height:2px; border-radius:2px 2px 0 0; }
+body.width-768 .tab .badge-n { position:static; margin-inline-start:4px; }
+body.width-360 .tabbar { order:99; }
+
+/* Sheets / dialogs */
+.scrim { position:fixed; inset:0; background:rgba(12,20,18,.42); z-index:60; display:flex; align-items:flex-end; justify-content:center; }
+.sheet { width:100%; max-width:360px; max-height:92%; overflow:auto; background:var(--surface); border-radius:var(--r-lg) var(--r-lg) 0 0; padding:var(--sp-4) var(--sp-4) var(--sp-5); box-shadow:var(--shadow-float); display:flex; flex-direction:column; gap:var(--sp-4); animation:up 200ms var(--ease); }
+@keyframes up { from { transform:translateY(24px); opacity:0 } to { transform:none; opacity:1 } }
+.sheet-h { display:flex; align-items:center; gap:var(--sp-2); }
+.sheet-h h3 { margin:0; font-size:var(--fs-16); font-weight:600; }
+.sheet-h .close { margin-inline-start:auto; width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; }
+.sheet-h .close:hover { background:var(--hover); }
+.grab { width:40px; height:4px; border-radius:999px; background:var(--line); margin:-4px auto 0; }
+body.width-768 .scrim, body.width-1280 .scrim { align-items:center; }
+body.width-768 .sheet, body.width-1280 .sheet { border-radius:var(--r-lg); max-width:440px; }
+body.width-768 .grab, body.width-1280 .grab { display:none; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field label, .field .lbl { font-size:var(--fs-13); font-weight:500; color:var(--ink-700); }
+.input, .select { min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); width:100%; }
+.input:focus, .select:focus { border-color:var(--focus); outline:2px solid transparent; box-shadow:0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent); }
+.input[aria-invalid="true"] { border-color:var(--danger); }
+.err { color:var(--danger); font-size:var(--fs-12); display:flex; gap:6px; align-items:center; }
+.err .icon { width:14px; height:14px; }
+.chips { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.chips label { position:relative; }
+.chips input { position:absolute; opacity:0; pointer-events:none; }
+.chips span { display:inline-flex; align-items:center; min-height:40px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); cursor:pointer; }
+.chips input:checked + span { border-color:var(--brand-500); background:var(--brand-50); color:var(--brand-700); font-weight:500; }
+[data-theme="dark"] .chips input:checked + span { color:var(--brand-600); }
+.chips input:focus-visible + span { outline:2px solid var(--focus); outline-offset:2px; }
+.methods { display:flex; flex-direction:column; gap:var(--sp-2); }
+.methods label { display:flex; align-items:center; gap:var(--sp-3); min-height:52px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); cursor:pointer; }
+.methods input { accent-color:var(--brand-600); width:18px; height:18px; margin:0; }
+.methods label:has(input:checked) { border-color:var(--brand-500); background:var(--brand-50); }
+.methods .s { font-size:var(--fs-12); color:var(--ink-500); }
+.amount { font-size:var(--fs-32); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+
+/* Pay success */
+.ok-wrap { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); text-align:center; padding:var(--sp-2) 0; }
+.ok-ring { width:72px; height:72px; border-radius:50%; background:var(--success-bg); display:grid; place-items:center; }
+.ok-ring svg { width:40px; height:40px; fill:none; stroke:var(--success); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; }
+.ok-ring.play svg { animation:draw 480ms var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset:0 } }
+.receipt { width:100%; border:1px dashed var(--line); border-radius:var(--r-sm); padding:var(--sp-3); font-size:var(--fs-13); display:grid; grid-template-columns:auto 1fr; gap:6px 12px; text-align:start; }
+.receipt dt { color:var(--ink-500); }
+.receipt dd { margin:0; text-align:end; font-variant-numeric:tabular-nums; }
+.pulse { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--brand-500); margin-inline-end:6px; animation:pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity:.25 } }
+
+/* QR */
+.qr-big { width:216px; height:216px; margin:0 auto; background:#fff; border-radius:var(--r-md); padding:14px; border:1px solid var(--line); }
+.qr-big svg { width:100%; height:100%; display:block; }
+.people { display:flex; flex-direction:column; gap:var(--sp-2); }
+.people div { display:flex; align-items:center; gap:10px; font-size:var(--fs-13); }
+.people .avatar { width:32px; height:32px; font-size:12px; }
+
+.toasts { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h) + 16px); z-index:80; display:flex; flex-direction:column; gap:8px; align-items:center; width:min(92vw,400px); pointer-events:none; }
+body.width-768 .toasts, body.width-1280 .toasts { bottom:24px; }
+.toast { background:var(--ink-900); color:var(--surface); padding:12px 16px; border-radius:var(--r-sm); box-shadow:var(--shadow-float); font-size:var(--fs-13); animation:up 200ms var(--ease); max-width:100%; }
+[data-theme="dark"] .toast { background:#eef3f1; color:#101614; }
+
+
+/* ===== S10 specific ===== */
+.subtabs { position:sticky; top:var(--topbar-h); z-index:14; display:flex; gap:4px; overflow-x:auto; background:var(--surface); border-bottom:1px solid var(--line); padding:0 var(--sp-4); scrollbar-width:none; }
+.subtabs::-webkit-scrollbar { display:none; }
+.subtabs button { flex:none; min-height:48px; padding:0 12px; border:0; background:none; color:var(--ink-500); border-bottom:2px solid transparent; font-weight:500; white-space:nowrap; display:flex; align-items:center; gap:6px; }
+.subtabs button[aria-selected="true"] { color:var(--brand-600); border-bottom-color:var(--brand-500); }
+.subtabs .n { font-size:11px; font-variant-numeric:tabular-nums; background:var(--hover); color:var(--ink-700); border-radius:999px; padding:1px 7px; }
+.subtabs button[aria-selected="true"] .n { background:var(--brand-100); color:var(--brand-700); }
+
+.panel { display:none; flex-direction:column; gap:var(--sp-4); padding:var(--sp-4); }
+.panel.on { display:flex; }
+body.width-768 .panel, body.width-1280 .panel { padding:var(--sp-5); }
+body.width-1280 .panel { max-width:1200px; margin:0 auto; width:100%; }
+.pgrid { display:grid; gap:var(--sp-4); grid-template-columns:minmax(0,1fr); }
+body.width-768 .pgrid, body.width-1280 .pgrid { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+body.width-768 .pgrid.even, body.width-1280 .pgrid.even { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-2); }
+body.width-768 .kpis, body.width-1280 .kpis { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.kpi { border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); padding:12px 14px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.kpi .l { font-size:var(--fs-12); color:var(--ink-500); }
+.kpi .v { font-size:var(--fs-20); font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2; }
+.kpi .d { font-size:var(--fs-12); color:var(--ink-700); }
+.kpi.warn .v { color:var(--warning); }
+.kpi.bad .v { color:var(--danger); }
+.kpi.ok .v { color:var(--success); }
+
+.toolbar { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; }
+.toolbar .grow-s { flex:1 1 220px; min-width:0; }
+.seg { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.seg label { position:relative; display:inline-flex; }
+.seg input { position:absolute; opacity:0; pointer-events:none; }
+.seg span { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:4px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:var(--fs-13); cursor:pointer; white-space:nowrap; }
+.seg input:checked + span { border-color:var(--brand-500); background:var(--brand-50); color:var(--brand-700); font-weight:500; }
+[data-theme="dark"] .seg input:checked + span { color:var(--brand-600); }
+.seg input:focus-visible + span { outline:2px solid var(--focus); outline-offset:2px; }
+.views { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.views button { min-height:32px; padding:4px 10px; border-radius:var(--r-sm); border:1px dashed var(--line); background:transparent; font-size:var(--fs-12); color:var(--ink-700); }
+.views button[aria-pressed="true"] { border-style:solid; border-color:var(--brand-500); color:var(--brand-700); background:var(--brand-50); }
+[data-theme="dark"] .views button[aria-pressed="true"] { color:var(--brand-600); }
+
+.tbl-wrap { overflow:auto; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); max-height:64vh; }
+table.t { border-collapse:separate; border-spacing:0; width:100%; min-width:680px; font-size:var(--fs-13); }
+table.t th, table.t td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:start; white-space:nowrap; background:var(--surface); vertical-align:middle; }
+table.t th { position:sticky; top:0; z-index:2; font-weight:600; color:var(--ink-700); font-size:var(--fs-12); }
+table.t tbody tr:hover td { background:var(--hover); }
+table.t .n { text-align:end; font-variant-numeric:tabular-nums; }
+table.t tfoot td { font-weight:600; background:var(--hover); }
+table.t .who small { display:block; color:var(--ink-500); font-size:11px; }
+table.t.dense th, table.t.dense td { padding:6px 10px; }
+table.t input[type="checkbox"] { width:18px; height:18px; accent-color:var(--brand-600); margin:0; vertical-align:middle; }
+table.t td.wrapc { white-space:normal; min-width:200px; }
+mark { background:var(--warning-bg); color:inherit; border-radius:3px; padding:0 2px; }
+.bulk { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; border:1px solid var(--brand-100); background:var(--brand-50); color:var(--brand-700); border-radius:var(--r-sm); padding:8px 12px; font-size:var(--fs-13); }
+[data-theme="dark"] .bulk { color:var(--brand-600); }
+.bulk[hidden] { display:none; }
+.mini-act { min-height:36px; padding:4px 10px; font-size:var(--fs-12); }
+
+/* Cards and lists */
+.lcard { border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); padding:var(--sp-4); display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
+.lcard .top { display:flex; gap:var(--sp-2); align-items:flex-start; flex-wrap:wrap; }
+.lcard .top .t { font-weight:600; flex:1 1 200px; min-width:0; }
+.lcard .meta { font-size:var(--fs-13); color:var(--ink-700); }
+.lcard .acts { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.checks { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; font-size:var(--fs-13); }
+.checks li { display:flex; gap:8px; align-items:flex-start; }
+.checks .icon { width:16px; height:16px; margin-top:2px; stroke-width:2.2; }
+.checks .ok .icon { color:var(--success); }
+.checks .no .icon { color:var(--danger); }
+.checks .wait .icon { color:var(--warning); }
+.note-s { font-size:var(--fs-12); color:var(--ink-500); display:flex; gap:6px; align-items:flex-start; }
+.note-s .icon { width:14px; height:14px; margin-top:2px; }
+.field-s { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.field-s label, .field-s .lbl { font-size:var(--fs-13); font-weight:500; color:var(--ink-700); }
+.input-n { text-align:end; font-variant-numeric:tabular-nums; }
+
+/* Drawer on wide screens */
+body.width-1280 .sheet, body.width-768 .sheet { max-width:520px; }
+
+
+/* ===== S11 specific ===== */
+.pbody { display:flex; flex-direction:column; gap:var(--sp-4); }
+.stack { display:flex; flex-direction:column; gap:var(--sp-3); min-width:0; }
+.mod-head { display:flex; gap:var(--sp-3); align-items:flex-start; flex-wrap:wrap; }
+.mod-head .mh-t { flex:1 1 240px; min-width:0; }
+.mod-head h2 { margin:0; font-size:var(--fs-20); font-weight:600; line-height:1.3; }
+.mod-head p { margin:4px 0 0; }
+.mh-a { margin-inline-start:auto; }
+.mh-a .btn .icon { width:18px; height:18px; }
+.money { font-variant-numeric:tabular-nums; font-weight:600; }
+.card-h h2 { min-width:0; }
+
+.privacy { display:flex; gap:var(--sp-3); align-items:flex-start; background:var(--brand-50); color:var(--brand-700); border:1px solid var(--brand-100); border-radius:var(--r-sm); padding:10px 12px; font-size:var(--fs-13); line-height:1.5; }
+[data-theme="dark"] .privacy { color:var(--brand-600); }
+.privacy .icon { width:18px; height:18px; flex:none; margin-top:1px; }
+
+.chk { display:flex; gap:10px; align-items:center; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--r-sm); cursor:pointer; font-size:var(--fs-13); background:var(--surface); }
+.chk input { width:20px; height:20px; accent-color:var(--brand-600); margin:0; flex:none; }
+.chk:has(input:checked) { border-color:var(--brand-500); }
+.chk:has(input:focus-visible) { outline:2px solid var(--focus); outline-offset:2px; }
+.chk-list { display:flex; flex-direction:column; gap:var(--sp-2); }
+.chk span { min-width:0; }
+
+.tag { display:inline-flex; align-items:center; gap:4px; font-size:11px; line-height:1.2; padding:3px 8px; border-radius:999px; border:1px solid var(--line); color:var(--ink-700); background:var(--surface); white-space:nowrap; vertical-align:middle; }
+.tag.al { border-color:var(--warning); color:var(--warning); background:var(--warning-bg); }
+.tag.dng { border-color:var(--danger); color:var(--danger); background:var(--danger-bg); }
+
+.allergy-banner { display:flex; gap:var(--sp-3); align-items:flex-start; background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger); border-radius:var(--r-sm); padding:12px; font-weight:500; font-size:var(--fs-13); line-height:1.45; }
+.allergy-banner .icon { width:20px; height:20px; flex:none; margin-top:1px; }
+.msg { display:flex; gap:8px; align-items:flex-start; font-size:var(--fs-13); padding:10px 12px; border-radius:var(--r-sm); line-height:1.45; }
+.msg .icon { width:16px; height:16px; margin-top:2px; flex:none; }
+.msg.ok { background:var(--success-bg); color:var(--success); }
+.msg.bad { background:var(--danger-bg); color:var(--danger); }
+.msg.warn { background:var(--warning-bg); color:var(--warning); }
+.msg.hidden { display:none; }
+.scanbox { display:flex; gap:var(--sp-2); align-items:stretch; flex-wrap:wrap; }
+.scanbox .input { flex:1 1 200px; min-width:0; font-variant-numeric:tabular-nums; }
+.scanbox .btn { flex:0 0 auto; }
+
+/* Library member card: same proportions as the student card (85.6 : 53.98) */
+.mcard { position:relative; width:100%; max-width:340px; aspect-ratio:85.6/53.98; border-radius:var(--r-md); padding:14px; color:#fff; background:radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--brand-500) 70%, #fff) 0%, transparent 55%), linear-gradient(135deg, var(--brand-600), var(--brand-700)); box-shadow:0 1px 0 rgba(255,255,255,.2) inset, var(--shadow-float); display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; }
+.mcard::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 1px, transparent 1px 9px); pointer-events:none; }
+.mcard .row { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; position:relative; min-width:0; }
+.mcard .org { font-size:11px; opacity:.85; letter-spacing:.04em; text-transform:uppercase; }
+.mcard .nm { font-size:16px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mcard .num { font-variant-numeric:tabular-nums; font-size:12px; opacity:.9; letter-spacing:.06em; }
+.mcard .chip2 { width:32px; height:24px; border-radius:6px; background:linear-gradient(135deg,#f3e3b2,#c9a95a); flex:none; }
+.mcard .tag { background:rgba(255,255,255,.14); color:#fff; border-color:rgba(255,255,255,.35); }
+.mcard.empty { background:var(--hover); color:var(--ink-700); border:1px dashed var(--line); box-shadow:none; justify-content:center; align-items:center; text-align:center; }
+.mcard.empty::before { display:none; }
+[data-theme="dark"] .mcard.empty { color:var(--ink-700); }
+
+.tap-area { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); padding:var(--sp-4); border:1px dashed var(--line); border-radius:var(--r-md); text-align:center; }
+.tap-ring { width:88px; height:88px; border-radius:50%; background:var(--brand-50); display:grid; place-items:center; position:relative; flex:none; }
+.tap-ring::after { content:""; position:absolute; inset:-8px; border-radius:50%; border:2px solid var(--brand-500); opacity:0; }
+.tap-ring.go::after { animation:ring 880ms var(--ease) 1; }
+@keyframes ring { 0% { transform:scale(.85); opacity:.8 } 100% { transform:scale(1.25); opacity:0 } }
+.tap-ring svg { width:40px; height:40px; stroke:var(--brand-600); fill:none; stroke-width:1.75; stroke-linecap:round; }
+[data-theme="dark"] .tap-ring svg { stroke:var(--brand-600); }
+
+.menu-row { display:flex; gap:var(--sp-3); align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); font-size:var(--fs-13); }
+.menu-row:first-child { border-top:0; padding-top:0; }
+.menu-row .n1 { flex:1; min-width:0; font-weight:500; }
+.menu-row .p { font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:600; }
+.al-tags { display:flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+
+.wallet { display:flex; align-items:center; gap:var(--sp-3); padding:10px 0; border-top:1px solid var(--line); flex-wrap:wrap; font-size:var(--fs-13); }
+.wallet:first-child { border-top:0; padding-top:0; }
+.wallet .who { flex:1 1 150px; min-width:0; }
+.wallet .who small { display:block; color:var(--ink-500); font-size:12px; margin-top:2px; }
+.wallet .bal { font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:600; }
+
+.prog { height:8px; background:var(--hover); border-radius:999px; overflow:hidden; border:1px solid var(--line); min-width:80px; }
+.prog span { display:block; height:100%; background:var(--brand-500); border-radius:999px; }
+
+.feed2 { display:flex; flex-direction:column; }
+.feed2 > div { display:flex; gap:var(--sp-3); padding:8px 0; border-top:1px solid var(--line); font-size:var(--fs-13); align-items:flex-start; min-width:0; }
+.feed2 > div:first-child { border-top:0; padding-top:0; }
+.feed2 .tm { width:44px; color:var(--ink-500); font-variant-numeric:tabular-nums; flex:none; }
+.feed2 .grow-s { min-width:0; overflow-wrap:anywhere; }
+
+.vis-item { display:flex; align-items:center; gap:var(--sp-3); width:100%; min-height:56px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); text-align:start; color:inherit; }
+.vis-item:hover { background:var(--hover); }
+.vis-item[aria-pressed="true"] { border-color:var(--brand-500); background:var(--brand-50); }
+[data-theme="dark"] .vis-item[aria-pressed="true"] { background:var(--hover); }
+.vis-item .t { flex:1; min-width:0; font-weight:500; font-size:var(--fs-13); }
+.vis-item .t small { display:block; font-weight:400; color:var(--ink-500); font-size:12px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vis-item .badge { flex:none; }
+
+.vitals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-2); }
+.vital { border:1px solid var(--line); border-radius:var(--r-sm); padding:10px 12px; min-width:0; }
+.vital .l { font-size:12px; color:var(--ink-500); }
+.vital .v { font-size:var(--fs-20); font-weight:600; font-variant-numeric:tabular-nums; line-height:1.3; }
+.mask { letter-spacing:.2em; color:var(--ink-500); font-variant-numeric:tabular-nums; user-select:none; }
+.note-open { font-size:var(--fs-13); line-height:1.6; background:var(--hover); border-radius:var(--r-sm); padding:10px 12px; }
+.acts2 { display:flex; gap:var(--sp-2); flex-wrap:wrap; }
+.acts2 .btn { flex:1 1 140px; }
+.note-s span { min-width:0; }
+.lcard .acts .btn:disabled { opacity:.55; }
+
+/* ===== State visibility (stylesheet only, never inline) ===== */
+.real { display:contents; }
+.skelwrap { display:none; flex-direction:column; gap:var(--sp-4); padding:var(--sp-4); }
+body[data-state="loading"] .skelwrap { display:flex; }
+body[data-state="loading"] .real { display:none; }
+.emp-p, .err-p { display:none; }
+.emp-p, .err-p { flex-direction:column; align-items:center; text-align:center; gap:var(--sp-2); padding:var(--sp-5) var(--sp-3); color:var(--ink-500); }
+.emp-p svg, .err-p svg { width:56px; height:56px; stroke:var(--ink-300); fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.err-p svg { stroke:var(--danger); }
+.emp-p strong, .err-p strong { color:var(--ink-900); font-weight:600; }
+.err-b, .offline-b { display:none; }
+body[data-state="empty"] .pbody { display:none; }
+body[data-state="empty"] .emp-p { display:flex; }
+body[data-state="error"] .pbody { display:none; }
+body[data-state="error"] .err-p { display:flex; }
+body[data-state="error"] .err-b { display:flex; }
+body[data-state="offline"] .offline-b { display:flex; }
+body[data-state="offline"] .lock-off { pointer-events:none; opacity:.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-ring.go::after { animation:none; }
+  .panel, .toast, .sheet { animation:none !important; transition:none !important; }
+}
+
+/* ===== S12 Control Center: cloud-console shell (internal tool) ===== */
+.cc-top { gap:8px; }
+.cc-top .school { flex:0 1 auto; }
+.cc-brand { display:inline-flex; align-items:center; gap:8px; font-weight:600; }
+.cc-mark { width:28px; height:28px; border-radius:8px; background:var(--brand-600); color:#fff; display:inline-grid; place-items:center; font-weight:700; font-size:14px; flex:none; }
+.cc-mark.big { width:56px; height:56px; border-radius:14px; font-size:26px; margin:0 auto; }
+.cc-env { color:var(--ink-500); }
+.cc-tools { display:flex; align-items:center; gap:6px; margin-inline-start:auto; min-width:0; }
+.cc-search { display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:var(--r-sm); padding:0 10px; min-height:40px; background:var(--canvas); min-width:0; flex:0 1 220px; }
+.cc-search .icon { color:var(--ink-500); }
+.cc-search input { border:0; background:transparent; min-width:0; width:100%; outline:none; }
+.icon-btn { width:44px; height:44px; border:0; background:transparent; border-radius:var(--r-sm); display:grid; place-items:center; color:var(--ink-700); position:relative; flex:none; }
+.icon-btn:hover { background:var(--hover); }
+.bell-n { position:absolute; top:4px; inset-inline-end:2px; min-width:16px; height:16px; padding:0 4px; border-radius:999px; background:var(--danger); color:#fff; font-size:10px; font-weight:600; display:grid; place-items:center; }
+.menu-btn { display:grid; }
+
+/* App shell: side navigation + content */
+.frame > .app { flex:1 0 auto; }
+.app { position:relative; display:flex; min-height:calc(100vh - var(--topbar-h)); align-items:stretch; }
+.side { width:248px; flex:none; background:var(--surface); border-inline-end:1px solid var(--line); padding:var(--sp-3) var(--sp-2); display:flex; flex-direction:column; gap:2px; }
+.grp-h { padding:var(--sp-2) var(--sp-1) 0; }
+.grp-t { display:flex; align-items:center; width:100%; min-height:32px; padding:4px 8px; background:none; border:0; text-align:start; font-size:var(--fs-12); color:var(--ink-500); letter-spacing:.02em; }
+.nav { display:flex; flex-direction:column; gap:2px; }
+.nav-i { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 10px; border:0; border-radius:var(--r-sm); background:transparent; text-align:start; color:var(--ink-700); font-size:var(--fs-14); }
+.nav-i:hover { background:var(--hover); }
+.nav-i[aria-current="page"] { background:var(--brand-50); color:var(--brand-700); font-weight:600; }
+.side-foot { margin-top:auto; border-top:1px solid var(--line); padding-top:var(--sp-2); display:flex; flex-direction:column; gap:2px; }
+.side-foot .who { display:flex; align-items:center; gap:10px; padding:8px 10px; }
+.side-foot .who strong { display:block; font-size:var(--fs-13); font-weight:600; }
+.side-foot .who small { display:block; color:var(--ink-500); font-size:var(--fs-12); }
+.content { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
+body.width-360 .side, body.width-768 .side { position:absolute; top:0; bottom:0; inset-inline-start:0; z-index:30; height:100%; transform:translateX(-103%); transition:transform var(--dur) var(--ease); box-shadow:var(--shadow-float); }
+body.width-360 .side.open, body.width-768 .side.open { transform:none; }
+body.width-1280 .menu-btn { display:none; }
+body.width-768 .content, body.width-360 .content { min-width:0; }
+
+/* Views */
+.view { display:none; }
+.view.on { display:flex; flex-direction:column; gap:var(--sp-4); padding:var(--sp-4); }
+body.width-768 .view.on { padding:var(--sp-5); }
+body.width-1280 .view.on { padding:var(--sp-5) var(--sp-6); }
+.crumb { display:flex; align-items:center; gap:6px; font-size:var(--fs-13); }
+.crumb .link { display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0 4px 0 0; background:none; border:0; color:var(--brand-600); }
+.meta { color:var(--ink-500); font-size:var(--fs-13); line-height:1.5; overflow-wrap:anywhere; }
+.pgrid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--sp-4); }
+body.width-768 .pgrid, body.width-1280 .pgrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.kpis { gap:var(--sp-3); }
+body.width-768 .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); }
+body.width-1280 .kpis { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.expiry { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--sp-2); }
+.exp-tile { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-height:44px; padding:12px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); text-align:start; }
+.exp-tile .l { font-size:var(--fs-12); color:var(--ink-500); }
+.exp-tile .v { font-size:var(--fs-20); font-weight:600; font-variant-numeric:tabular-nums; }
+.exp-tile.bad { border-color:var(--danger); }
+.exp-tile.bad .v { color:var(--danger); }
+.link-row { background:none; border:0; padding:0; min-height:44px; color:var(--brand-700); font-weight:600; text-align:start; }
+.alert-i { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); text-align:start; }
+.alert-i:hover { background:var(--hover); }
+.hbar { display:grid; grid-template-columns:64px minmax(0,1fr) auto; align-items:center; gap:10px; font-size:var(--fs-13); }
+.track, .prog { display:block; height:8px; border-radius:999px; background:var(--hover); overflow:hidden; }
+.track span, .prog span { display:block; height:100%; background:var(--brand-500); border-radius:999px; }
+.prog { margin-top:4px; }
+.vitals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--sp-3); }
+.vital { display:flex; flex-direction:column; gap:4px; min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); }
+.vital .l { font-size:var(--fs-12); color:var(--ink-500); }
+.vital .v { font-size:var(--fs-16); font-weight:600; font-variant-numeric:tabular-nums; }
+.warn-t { color:var(--warning); }
+.sparkbox { min-height:72px; display:flex; align-items:center; justify-content:center; }
+.spark { display:block; width:100%; height:72px; }
+.feed2 { display:flex; flex-direction:column; }
+.feed2 > div { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); font-size:var(--fs-13); }
+.tm { flex:none; width:52px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--ink-500); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; }
+.sumlist { display:grid; grid-template-columns:minmax(110px,max-content) minmax(0,1fr); gap:10px 16px; margin:0; }
+.sumlist dt { color:var(--ink-500); font-size:var(--fs-13); }
+.sumlist dd { margin:0; font-weight:500; min-width:0; overflow-wrap:anywhere; }
+.sd-head { flex-direction:column; }
+.sd-title { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.sd-name { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.sd-name h2 { margin:0; font-size:var(--fs-20); font-weight:600; }
+.sd-acts { display:flex; gap:8px; flex-wrap:wrap; }
+.sd-acts .btn { flex:1 1 auto; }
+body.width-768 .sd-head, body.width-1280 .sd-head { flex-direction:row; justify-content:space-between; align-items:flex-start; }
+body.width-768 .sd-acts, body.width-1280 .sd-acts { flex:0 0 auto; }
+body.width-768 .sd-acts .btn, body.width-1280 .sd-acts .btn { flex:0 0 auto; }
+.dtabs { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--line); scrollbar-width:none; }
+.dtabs::-webkit-scrollbar { display:none; }
+.dtabs button { flex:none; min-height:44px; padding:0 12px; border:0; border-bottom:2px solid transparent; background:none; color:var(--ink-500); font-size:var(--fs-14); }
+.dtabs button[aria-selected="true"] { color:var(--brand-700); border-bottom-color:var(--brand-600); font-weight:600; }
+.dpanel { display:none; }
+.dpanel.on { display:flex; flex-direction:column; gap:var(--sp-4); }
+.density { display:inline-flex; gap:2px; border:1px solid var(--line); border-radius:999px; padding:2px; }
+.density button { min-height:36px; padding:0 10px; border:0; border-radius:999px; background:transparent; color:var(--ink-700); font-size:var(--fs-13); }
+.density button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .density button[aria-pressed="true"] { color:#06201a; }
+table.t.dense th, table.t.dense td { padding:7px 10px; }
+#scWrap.compact table.t th, #scWrap.compact table.t td { padding:6px 10px; }
+table.t td.wrapc, table.t th.wrapc { white-space:normal; min-width:180px; max-width:280px; }
+.pager { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:10px 12px; }
+.pager-b { display:flex; gap:6px; }
+.chans { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--sp-3); }
+body.width-768 .chans, body.width-1280 .chans { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.chan .meta { font-size:var(--fs-13); }
+.tk-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--sp-4); }
+body.width-768 .tk-grid, body.width-1280 .tk-grid { grid-template-columns:minmax(220px,300px) minmax(0,1fr); align-items:start; }
+.tk-i { display:flex; align-items:flex-start; gap:10px; width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); text-align:start; }
+.tk-i > span:nth-child(2) { min-width:0; }
+.tk-i strong { display:block; font-size:var(--fs-13); font-weight:600; overflow-wrap:anywhere; }
+.tk-i small { display:block; color:var(--ink-500); font-size:var(--fs-12); }
+.tk-i[aria-pressed="true"] { border-color:var(--brand-600); background:var(--brand-50); }
+.thread { display:flex; flex-direction:column; gap:var(--sp-2); }
+.msg-b { align-self:flex-start; max-width:88%; padding:10px 12px; border-radius:var(--r-md); background:var(--hover); }
+.msg-b small { display:block; color:var(--ink-500); font-size:var(--fs-12); }
+.msg-b p { margin:4px 0 0; font-size:var(--fs-14); line-height:1.5; }
+.msg-b.us { align-self:flex-end; background:var(--brand-100); color:var(--ink-900); }
+
+/* Forms: switches, plans, stepper, key box, wizard */
+.switches { display:flex; flex-direction:column; }
+.sw-row { display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 0; border-bottom:1px solid var(--line); }
+.sw-row > span:first-child { flex:1; min-width:0; font-size:var(--fs-14); }
+.sw-row input[type="checkbox"] { width:22px; height:22px; accent-color:var(--brand-600); flex:none; }
+.switch { position:relative; width:52px; height:30px; padding:0; border:0; border-radius:999px; background:var(--ink-300); flex:none; transition:background var(--dur) var(--ease); }
+.switch[aria-checked="true"] { background:var(--brand-600); }
+.switch .knob { position:absolute; top:3px; inset-inline-start:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:transform var(--dur) var(--ease); }
+[dir="rtl"] .switch .knob, html[lang="am"] .switch .knob { inset-inline-start:3px; }
+.switch[aria-checked="true"] .knob { transform:translateX(22px); }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.plans { border:0; padding:0; margin:0; min-width:0; display:grid; gap:var(--sp-2); }
+.plans legend { font-size:var(--fs-13); color:var(--ink-700); padding:0; margin-bottom:6px; }
+.plan { position:relative; display:flex; flex-direction:column; gap:2px; min-height:44px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--r-md); background:var(--surface); cursor:pointer; }
+.plan input { position:absolute; opacity:0; pointer-events:none; }
+.plan:focus-within { outline:2px solid var(--focus); outline-offset:2px; }
+.plan:has(input:checked) { border-color:var(--brand-600); background:var(--brand-50); box-shadow:inset 0 0 0 1px var(--brand-600); }
+.plan .pn { font-weight:600; }
+.stepper { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.stepper li { display:flex; align-items:center; gap:8px; min-height:36px; padding:4px 12px 4px 4px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink-500); font-size:var(--fs-13); }
+.stepper .sn { width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--hover); color:var(--ink-700); font-weight:600; font-size:var(--fs-12); flex:none; }
+.stepper li.done .sn { background:var(--brand-100); color:var(--brand-700); }
+.stepper li.cur { color:var(--ink-900); border-color:var(--brand-600); }
+.stepper li.cur .sn { background:var(--brand-600); color:#fff; }
+.wcard { gap:var(--sp-4); }
+.wstep { display:none; }
+.wstep.on { display:flex; flex-direction:column; gap:var(--sp-3); }
+.grid2 { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--sp-3); }
+body.width-768 .grid2, body.width-1280 .grid2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.wnav { display:flex; gap:var(--sp-2); justify-content:flex-end; flex-wrap:wrap; }
+.wnav .btn { flex:1 1 120px; }
+body.width-768 .wnav .btn, body.width-1280 .wnav .btn { flex:0 0 auto; }
+.keybox { display:flex; flex-direction:column; gap:var(--sp-2); padding:var(--sp-4); border:1px dashed var(--brand-500); border-radius:var(--r-md); background:var(--brand-50); }
+.keyval { display:block; padding:12px; border-radius:var(--r-sm); background:var(--surface); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:var(--fs-16); letter-spacing:.06em; word-break:break-all; user-select:all; color:var(--ink-900); }
+.keybox .acts { display:flex; gap:8px; flex-wrap:wrap; }
+.pw { position:relative; }
+.pw .input { padding-inline-end:76px; }
+.pw .link { position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); min-height:36px; padding:0 8px; background:none; border:0; color:var(--brand-600); font-size:var(--fs-13); }
+.code-in { text-align:center; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:var(--fs-24); letter-spacing:.3em; }
+
+/* Buttons */
+.btn-danger { background:var(--danger); border-color:var(--danger); color:#fff; }
+.btn-ghost-danger { background:transparent; border:1px solid var(--danger); color:var(--danger); }
+
+/* Login */
+.view[data-view="login"].on { padding:0; flex:1 0 auto; min-height:100vh; justify-content:center; background:var(--canvas); }
+.login-wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:var(--sp-5) var(--sp-4); }
+.login-card { width:100%; max-width:380px; display:flex; flex-direction:column; gap:var(--sp-3); padding:var(--sp-5) var(--sp-4); background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow-float); text-align:center; }
+.login-card h1 { margin:0; font-size:var(--fs-20); font-weight:600; }
+.login-card p { margin:0; }
+.login-card .stack { text-align:start; }
+.login-card .note-s { text-align:start; }
+body.is-login .topbar, body.is-login .side, body.is-login .banner { display:none !important; }
+body.is-login .app { min-height:100vh; }
+
+/* Banners and toasts: no tab bar in this console */
+.toasts { bottom:16px; }
+
+/* Narrow screens */
+body.width-360 .cc-env, body.width-360 .cc-brand > span:last-child { display:none; }
+body.width-360 .cc-search { flex:0 1 112px; }
+body.width-360 .school { min-width:0; }
+body.width-360 .sumlist { grid-template-columns:minmax(96px,max-content) minmax(0,1fr); }
+body.width-360 .vitals { grid-template-columns:minmax(0,1fr); }
+
+.tk-list { min-width:0; }
+
+/* Wizard has inline errors, so its form stays visible in error and empty states */
+body[data-state="error"] .view[data-view="lic"] .pbody, body[data-state="empty"] .view[data-view="lic"] .pbody { display:flex !important; }
+</style>
+</head>
+<body lang="en" class="width-360" data-state="normal">
+<!-- Design review controls (not part of the app) -->
+<div class="review" role="toolbar" aria-label="Design review controls">
+  <div class="grp" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">EN</button><button data-lang="am" aria-pressed="false">አማ</button>
+  </div>
+  <div class="grp" role="group" aria-label="Theme">
+    <button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="glass" aria-pressed="false">Glass</button>
+  </div>
+  <div class="grp" role="group" aria-label="Device width">
+    <button data-width="360" aria-pressed="true">360</button><button data-width="768" aria-pressed="false">768</button><button data-width="1280" aria-pressed="false">1280</button>
+  </div>
+  <div class="grp" role="group" aria-label="Data state">
+    <button data-state-set="normal" aria-pressed="true">Normal</button><button data-state-set="loading" aria-pressed="false">Loading</button><button data-state-set="empty" aria-pressed="false">Empty</button><button data-state-set="error" aria-pressed="false">Error</button><button data-state-set="offline" aria-pressed="false">Offline</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame" id="frame">
+
+  <!-- Top bar -->
+  <header class="topbar cc-top">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-controls="side" aria-expanded="false" data-en-label="Menu" data-am-label="ምናሌ"><svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="school" style="min-width:0">
+      <span class="cc-brand"><span class="cc-mark" aria-hidden="true">Z</span><span data-en="ZENOVA Control Center" data-am="ZENOVA የቁጥጥር ማዕከል">ZENOVA Control Center</span></span>
+      <small class="cc-env" data-en="Internal · licences, fleet and support" data-am="ውስጣዊ · ፍቃዶች፣ መሣሪያዎችና ድጋፍ">Internal · licences, fleet and support</small>
+    </div>
+    <div class="cc-tools" id="ccTools">
+      <label class="cc-search"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="ccQ" type="search" data-en-ph="Search schools, licence IDs, devices" data-am-ph="ትምህርት ቤቶች፣ የፍቃድ መለያዎች፣ መሣሪያዎች ፈልግ" placeholder="Search schools, licence IDs, devices" aria-label="Global search"><kbd>/</kbd></label>
+      <button class="icon-btn" id="bellBtn" aria-label="Alerts" data-en-label="Alerts" data-am-label="ማንቂያዎች"><svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN">4</span></button>
+    </div>
+    <button class="avatar" aria-label="Profile" data-en-label="Profile" data-am-label="መገለጫ" data-nav="login">TD</button>
+  </header>
+
+  <div class="banner offline offline-b" role="status">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M1 1l22 22"/><path d="M16.7 11A10 10 0 0 1 22 13"/><path d="M5 12.6A10 10 0 0 1 12 10"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><path d="M2 8.8A15 15 0 0 1 6 6.2"/><circle cx="12" cy="20" r="1"/></svg>
+    <span class="grow" data-en="Live connection lost. Data is from 09:12. Changes are disabled until the connection returns. Nothing is queued in Control Center." data-am="የቀጥታ ግንኙነት ጠፍቷል። መረጃው ከ09:12 ነው። ግንኙነቱ እስኪመለስ ለውጦች ተዘግተዋል። በቁጥጥር ማዕከሉ ምንም አይቀመጥም።">Live connection lost. Data is from 09:12. Changes are disabled until the connection returns. Nothing is queued in Control Center.</span>
+  </div>
+  <div class="banner error err-b" role="alert">
+    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span class="grow" data-en="Fleet data did not load. Check the connection and try again." data-am="የመሣሪያዎች መረጃ አልተጫነም። ግንኙነቱን ያረጋግጡና እንደገና ይሞክሩ።">Fleet data did not load. Check the connection and try again.</span>
+    <button id="retryAll" data-en="Retry" data-am="እንደገና ሞክር">Retry</button>
+  </div>
+
+  <div class="app">
+    <!-- Side navigation -->
+    <aside class="side" id="side" aria-label="Control Center navigation">
+      <div class="grp-h"><button class="grp-t" aria-expanded="true" data-grp="g-fleet"><span data-en="Fleet" data-am="መሣሪያዎች">Fleet</span></button></div>
+      <nav class="nav" id="g-fleet">
+        <button class="nav-i" data-nav="ov"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-en="Overview" data-am="አጠቃላይ እይታ">Overview</span></button>
+        <button class="nav-i" data-nav="sc"><svg class="icon" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg><span data-en="Schools" data-am="ትምህርት ቤቶች">Schools</span><span class="n">41</span></button>
+        <button class="nav-i" data-nav="nd"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg><span data-en="Servers and nodes" data-am="ሰርቨሮችና መሣሪያዎች">Servers and nodes</span></button>
+        <button class="nav-i" data-nav="up"><svg class="icon" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/></svg><span data-en="Updates" data-am="ማሻሻያዎች">Updates</span></button>
+      </nav>
+      <div class="grp-h"><button class="grp-t" aria-expanded="true" data-grp="g-lic"><span data-en="Licences" data-am="ፍቃዶች">Licences</span></button></div>
+      <nav class="nav" id="g-lic">
+        <button class="nav-i" data-nav="lic"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h8"/></svg><span data-en="Issue licence" data-am="ፍቃድ ስጥ">Issue licence</span></button>
+      </nav>
+      <div class="grp-h"><button class="grp-t" aria-expanded="true" data-grp="g-sup"><span data-en="Support" data-am="ድጋፍ">Support</span></button></div>
+      <nav class="nav" id="g-sup">
+        <button class="nav-i" data-nav="tk"><svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-en="Tickets" data-am="ጥያቄዎች">Tickets</span><span class="n">7</span></button>
+      </nav>
+      <div class="grp-h"><button class="grp-t" aria-expanded="true" data-grp="g-sec"><span data-en="Security" data-am="ደህንነት">Security</span></button></div>
+      <nav class="nav" id="g-sec">
+        <button class="nav-i" data-nav="au"><svg class="icon" viewBox="0 0 24 24"><path d="M8 4h8l4 4v12H4V4z"/><path d="M8 12h8M8 16h5"/></svg><span data-en="Audit log" data-am="የኦዲት መዝገብ">Audit log</span></button>
+      </nav>
+      <div class="side-foot">
+        <div class="who"><span class="avatar">TD</span><span><strong data-en="Tigist D." data-am="ትግስት ዲ.">Tigist D.</strong><small data-en="Support lead" data-am="የድጋፍ መሪ">Support lead</small></span></div>
+        <button class="nav-i" data-nav="login"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5V3h4M15 8l5 4-5 4M20 12H9"/></svg><span data-en="Sign out" data-am="ውጣ">Sign out</span></button>
+      </div>
+    </aside>
+
+    <div class="content">
+      <div class="skelwrap" aria-hidden="true">
+        <div class="card"><div class="skel sk-line" style="width:35%"></div><div class="skel sk-big"></div><div class="skel sk-line"></div></div>
+        <div class="card"><div class="skel sk-line" style="width:50%"></div><div class="skel sk-line"></div><div class="skel sk-line"></div><div class="skel sk-line" style="width:80%"></div></div>
+      </div>
+
+      <div class="real">
+
+        <!-- ===== LOGIN ===== -->
+        <section class="view" data-view="login" aria-label="Sign in">
+          <div class="login-wrap">
+            <div class="login-card">
+              <div class="cc-mark big" aria-hidden="true">Z</div>
+              <h1 data-en="Sign in to Control Center" data-am="ወደ የቁጥጥር ማዕከል ግባ">Sign in to Control Center</h1>
+              <p class="muted" data-en="Internal access only. Every action here is logged." data-am="ለውስጥ ሠራተኞች ብቻ። እዚህ የሚደረግ እያንዳንዱ ድርጊት ይመዘገባል።">Internal access only. Every action here is logged.</p>
+
+              <form class="stack" id="loginCred" novalidate>
+                <div class="field-s">
+                  <label for="lEmail" data-en="Work email" data-am="የሥራ ኢሜይል">Work email</label>
+                  <input class="input" id="lEmail" type="email" autocomplete="username" data-en-ph="name@company.example" data-am-ph="name@company.example" placeholder="name@company.example">
+                </div>
+                <div class="field-s">
+                  <label for="lPass" data-en="Password" data-am="የይለፍ ቃል">Password</label>
+                  <div class="pw">
+                    <input class="input" id="lPass" type="password" autocomplete="current-password">
+                    <button type="button" class="link" id="pwToggle" aria-pressed="false" data-en="Show" data-am="አሳይ">Show</button>
+                  </div>
+                </div>
+                <div class="err hidden" id="lErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+                <button class="btn btn-primary btn-block" id="lNext" type="submit" data-en="Continue" data-am="ቀጥል">Continue</button>
+              </form>
+
+              <form class="stack hidden" id="loginMfa" novalidate>
+                <p class="muted" data-en="Enter the 6-digit code from your authenticator app." data-am="ከማረጋገጫ መተግበሪያዎ የ6 አሃዝ ኮድ ያስገቡ።">Enter the 6-digit code from your authenticator app.</p>
+                <div class="field-s">
+                  <label for="lCode" data-en="Verification code" data-am="የማረጋገጫ ኮድ">Verification code</label>
+                  <input class="input code-in" id="lCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+                </div>
+                <div class="err hidden" id="mErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+                <button class="btn btn-primary btn-block" id="mNext" type="submit" data-en="Verify and sign in" data-am="አረጋግጥና ግባ">Verify and sign in</button>
+                <button type="button" class="link" id="mBack" data-en="Back" data-am="ተመለስ">Back</button>
+              </form>
+
+              <p class="note-s"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-en="Demo: any password of 8 or more characters, then code 123456. Codes are not sent anywhere." data-am="ማሳያ፦ ቢያንስ 8 ፊደላት ያለው የይለፍ ቃል፣ ከዚያ ኮድ 123456። ኮዶች ወደ የትም አይላኩም።">Demo: any password of 8 or more characters, then code 123456. Codes are not sent anywhere.</span></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== OVERVIEW ===== -->
+        <section class="view" data-view="ov" aria-label="Overview">
+          <div class="mod-head">
+            <div class="mh-t">
+              <h2 data-en="Fleet overview" data-am="የመሣሪያዎች አጠቃላይ እይታ">Fleet overview</h2>
+              <p class="muted" data-en="35 of 41 schools online · live data from 09:12 · sorted by what needs attention" data-am="ከ41 ትምህርት ቤቶች 35 ኦንላይን · ቀጥታ መረጃ ከ09:12 · በሚያስፈልገው ትኩረት ተደርድሯል">35 of 41 schools online · live data from 09:12 · sorted by what needs attention</p>
+            </div>
+            <div class="mh-a"><button class="btn" id="refreshBtn"><svg class="icon" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span data-en="Refresh" data-am="አድስ">Refresh</span></button></div>
+          </div>
+          <div class="pbody">
+            <div class="kpis">
+              <div class="kpi ok"><span class="l" data-en="Schools online" data-am="ኦንላይን ትምህርት ቤቶች">Schools online</span><span class="v">35 / 41</span></div>
+              <div class="kpi bad"><span class="l" data-en="Offline over 30 min" data-am="ከ30 ደቂቃ በላይ ጠፍተዋል">Offline over 30 min</span><span class="v">3</span></div>
+              <div class="kpi warn"><span class="l" data-en="Heartbeats rejected today" data-am="ዛሬ የተከለከሉ ምልክቶች">Heartbeats rejected today</span><span class="v">12</span></div>
+              <div class="kpi"><span class="l" data-en="Open tickets" data-am="ክፍት ጥያቄዎች">Open tickets</span><span class="v">7</span></div>
+              <div class="kpi"><span class="l" data-en="Pending setup" data-am="ያልተዋቀሩ">Pending setup</span><span class="v">1</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h2 data-en="Licences expiring" data-am="የሚያልቁ ፍቃዶች">Licences expiring</h2><span class="muted" style="margin-inline-start:auto" data-en="Counted from today, 25 Dec" data-am="ከዛሬ ጀምሮ፣ ታኅሣሥ 16">Counted from today, 25 Dec</span></div>
+              <div class="expiry">
+                <button class="exp-tile" data-goexp="14"><span class="l" data-en="Within 14 days" data-am="በ14 ቀን ውስጥ">Within 14 days</span><span class="v">3</span><span class="d" data-en="Bright Future, Hawassa, Adama" data-am="ብራይት ፊውቸር፣ ሐዋሳ፣ አዳማ">Bright Future, Hawassa, Adama</span></button>
+                <button class="exp-tile" data-goexp="7"><span class="l" data-en="Within 7 days" data-am="በ7 ቀን ውስጥ">Within 7 days</span><span class="v">2</span><span class="d" data-en="Hawassa, Adama" data-am="ሐዋሳ፣ አዳማ">Hawassa, Adama</span></button>
+                <button class="exp-tile bad" data-goexp="1"><span class="l" data-en="Within 1 day" data-am="በ1 ቀን ውስጥ">Within 1 day</span><span class="v">1</span><span class="d" data-en="Adama Sunrise" data-am="አዳማ ፀሐይ">Adama Sunrise</span></button>
+              </div>
+            </div>
+
+            <div class="pgrid">
+              <div class="card">
+                <div class="card-h"><h2 data-en="Latest heartbeats" data-am="የቅርብ ጊዜ ምልክቶች">Latest heartbeats</h2><button class="link" data-nav="sc" style="margin-inline-start:auto" data-en="All schools" data-am="ሁሉም ትምህርት ቤቶች">All schools</button></div>
+                <div class="tbl-wrap">
+                  <table class="t dense">
+                    <thead><tr><th data-en="School" data-am="ትምህርት ቤት">School</th><th data-en="Last heartbeat" data-am="የመጨረሻ ምልክት">Last heartbeat</th><th data-en="Health" data-am="ጤና">Health</th><th data-en="Version" data-am="ስሪት">Version</th></tr></thead>
+                    <tbody id="hbBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="card">
+                  <div class="card-h"><h2 data-en="Needs attention" data-am="ትኩረት የሚፈልግ">Needs attention</h2><span class="badge b-bad" style="margin-inline-start:auto" id="alertN">3</span></div>
+                  <div class="stack" id="alertList"></div>
+                </div>
+                <div class="card">
+                  <div class="card-h"><h2 data-en="Versions in the field" data-am="በሥራ ላይ ያሉ ስሪቶች">Versions in the field</h2></div>
+                  <div class="stack" id="verList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="emp-p">
+            <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13"/></svg>
+            <strong data-en="No schools connected yet" data-am="እስካሁን ምንም ትምህርት ቤት አልተገናኘም">No schools connected yet</strong>
+            <span class="muted" data-en="Issue a licence to start a school. Its heartbeats appear here." data-am="ትምህርት ቤት ለመጀመር ፍቃድ ይስጡ። ምልክቶቹ እዚህ ይታያሉ።">Issue a licence to start a school. Its heartbeats appear here.</span>
+            <button class="btn btn-sm" data-nav="lic" data-en="Issue a licence" data-am="ፍቃድ ስጥ">Issue a licence</button>
+          </div>
+          <div class="err-p">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <strong data-en="Overview did not load" data-am="አጠቃላይ እይታው አልተጫነም">Overview did not load</strong>
+            <span class="muted" data-en="Nothing was changed on any school. Try again." data-am="በየትኛውም ትምህርት ቤት ምንም አልተለወጠም። እንደገና ይሞክሩ።">Nothing was changed on any school. Try again.</span>
+            <button class="btn btn-sm" data-retry data-en="Try again" data-am="እንደገና ሞክር">Try again</button>
+          </div>
+        </section>
+
+        <!-- ===== SCHOOLS ===== -->
+        <section class="view" data-view="sc" aria-label="Schools">
+          <div class="mod-head">
+            <div class="mh-t">
+              <h2 data-en="Schools" data-am="ትምህርት ቤቶች">Schools</h2>
+              <p class="muted" data-en="Health comes from the last heartbeat, clock drift, disk and licence state." data-am="ጤና የሚወሰነው በመጨረሻው ምልክት፣ በሰዓት ልዩነት፣ በዲስክና በፍቃድ ሁኔታ ነው።">Health comes from the last heartbeat, clock drift, disk and licence state.</p>
+            </div>
+            <div class="mh-a"><button class="btn" data-toast="export" data-en="Export list" data-am="ዝርዝር ላክ">Export list</button></div>
+          </div>
+          <div class="pbody">
+            <div class="toolbar">
+              <input class="input grow-s" id="scQ" type="search" data-en-ph="Search name or school ID" data-am-ph="ስም ወይም የትምህርት ቤት መለያ ፈልግ" placeholder="Search name or school ID" aria-label="Search schools">
+              <div class="density" role="group" aria-label="Density" data-en-label="Density" data-am-label="ጥግግት">
+                <button data-dens="comfy" aria-pressed="true" data-en="Comfortable" data-am="ምቹ">Comfortable</button><button data-dens="compact" aria-pressed="false" data-en="Compact" data-am="የታመቀ">Compact</button>
+              </div>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="School filter">
+              <label><input type="radio" name="scf" value="all" checked><span data-en="All" data-am="ሁሉም">All</span></label>
+              <label><input type="radio" name="scf" value="offline"><span data-en="Offline" data-am="ጠፍተዋል">Offline</span></label>
+              <label><input type="radio" name="scf" value="expiring"><span data-en="Expiring in 14 days" data-am="በ14 ቀን የሚያልቁ">Expiring in 14 days</span></label>
+              <label><input type="radio" name="scf" value="suspended"><span data-en="Suspended" data-am="የታገዱ">Suspended</span></label>
+              <label><input type="radio" name="scf" value="pending"><span data-en="Pending setup" data-am="ያልተዋቀሩ">Pending setup</span></label>
+            </div>
+            <div class="card" style="padding:0;gap:0">
+              <div class="tbl-wrap" id="scWrap" style="border:0;border-radius:var(--r-md);max-height:none">
+                <table class="t">
+                  <thead><tr>
+                    <th data-en="School" data-am="ትምህርት ቤት">School</th>
+                    <th data-en="Plan" data-am="ዕቅድ">Plan</th>
+                    <th data-en="Licence" data-am="ፍቃድ">Licence</th>
+                    <th data-en="Expires" data-am="የሚያልቅበት">Expires</th>
+                    <th data-en="Health" data-am="ጤና">Health</th>
+                    <th data-en="Last heartbeat" data-am="የመጨረሻ ምልክት">Last heartbeat</th>
+                    <th data-en="Version" data-am="ስሪት">Version</th>
+                  </tr></thead>
+                  <tbody id="scBody"></tbody>
+                </table>
+              </div>
+              <div class="pager">
+                <span class="muted" id="scCount"></span>
+                <span class="pager-b"><button class="btn btn-sm" disabled data-en="Previous" data-am="ቀዳሚ">Previous</button><button class="btn btn-sm" data-toast="next" data-en="Next" data-am="ቀጣይ">Next</button></span>
+              </div>
+            </div>
+          </div>
+          <div class="emp-p">
+            <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13"/></svg>
+            <strong data-en="No schools match" data-am="የሚመሳሰል ትምህርት ቤት የለም">No schools match</strong>
+            <span class="muted" data-en="Clear the search or choose All." data-am="ፍለጋውን ያጽዱ ወይም ሁሉም ይምረጡ።">Clear the search or choose All.</span>
+          </div>
+          <div class="err-p">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <strong data-en="School list did not load" data-am="የትምህርት ቤቶች ዝርዝሩ አልተጫነም">School list did not load</strong>
+            <span class="muted" data-en="Nothing was changed. Try again." data-am="ምንም አልተለወጠም። እንደገና ይሞክሩ።">Nothing was changed. Try again.</span>
+            <button class="btn btn-sm" data-retry data-en="Try again" data-am="እንደገና ሞክር">Try again</button>
+          </div>
+        </section>
+
+        <!-- ===== SCHOOL DETAIL ===== -->
+        <section class="view" data-view="sd" aria-label="School detail">
+          <div class="crumb"><button class="link" data-nav="sc"><svg class="icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span data-en="All schools" data-am="ሁሉም ትምህርት ቤቶች">All schools</span></button></div>
+          <div id="sdHead"></div>
+          <div class="dtabs" role="tablist" aria-label="School sections">
+            <button role="tab" data-dt="lic" aria-selected="true"><span data-en="Licence and features" data-am="ፍቃድና ባህሪያት">Licence and features</span></button>
+            <button role="tab" data-dt="dev" aria-selected="false"><span data-en="Devices and servers" data-am="መሣሪያዎችና ሰርቨሮች">Devices and servers</span></button>
+            <button role="tab" data-dt="health" aria-selected="false"><span data-en="Health" data-am="ጤና">Health</span></button>
+            <button role="tab" data-dt="bkp" aria-selected="false"><span data-en="Backups" data-am="ምትኬዎች">Backups</span></button>
+            <button role="tab" data-dt="aud" aria-selected="false"><span data-en="Audit trail" data-am="የኦዲት ዱካ">Audit trail</span></button>
+          </div>
+          <div class="pbody">
+            <div class="dpanel on" data-dpanel="lic" id="dpLic"></div>
+            <div class="dpanel" data-dpanel="dev" id="dpDev"></div>
+            <div class="dpanel" data-dpanel="health" id="dpHealth"></div>
+            <div class="dpanel" data-dpanel="bkp" id="dpBkp"></div>
+            <div class="dpanel" data-dpanel="aud" id="dpAud"></div>
+          </div>
+          <div class="emp-p">
+            <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13"/></svg>
+            <strong data-en="No school selected" data-am="ምንም ትምህርት ቤት አልተመረጠም">No school selected</strong>
+            <span class="muted" data-en="Open a school from the list." data-am="ከዝርዝሩ ትምህርት ቤት ይክፈቱ።">Open a school from the list.</span>
+            <button class="btn btn-sm" data-nav="sc" data-en="Go to schools" data-am="ወደ ትምህርት ቤቶች ሂድ">Go to schools</button>
+          </div>
+          <div class="err-p">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <strong data-en="School details did not load" data-am="የትምህርት ቤቱ ዝርዝር አልተጫነም">School details did not load</strong>
+            <span class="muted" data-en="No licence or feature was changed. Try again." data-am="ፍቃድም ሆነ ባህሪ አልተለወጠም። እንደገና ይሞክሩ።">No licence or feature was changed. Try again.</span>
+            <button class="btn btn-sm" data-retry data-en="Try again" data-am="እንደገና ሞክር">Try again</button>
+          </div>
+        </section>
+
+        <!-- ===== ISSUE LICENCE (wizard) ===== -->
+        <section class="view" data-view="lic" aria-label="Issue licence">
+          <div class="mod-head">
+            <div class="mh-t">
+              <h2 data-en="Issue a licence" data-am="ፍቃድ ስጥ">Issue a licence</h2>
+              <p class="muted" data-en="Four steps, then the key. The key is shown once. It cannot be shown again after you leave this page." data-am="አራት ደረጃዎች፣ ከዚያ ቁልፉ። ቁልፉ አንድ ጊዜ ብቻ ይታያል። ይህን ገጽ ከለቀቁ እንደገና አይታይም።">Four steps, then the key. The key is shown once. It cannot be shown again after you leave this page.</p>
+            </div>
+          </div>
+          <div class="pbody">
+            <ol class="stepper" id="stepper" aria-label="Steps">
+              <li data-s="1"><span class="sn">1</span><span data-en="School and plan" data-am="ትምህርት ቤትና ዕቅድ">School and plan</span></li>
+              <li data-s="2"><span class="sn">2</span><span data-en="Features" data-am="ባህሪያት">Features</span></li>
+              <li data-s="3"><span class="sn">3</span><span data-en="Term and seats" data-am="ጊዜና መቀመጫ">Term and seats</span></li>
+              <li data-s="4"><span class="sn">4</span><span data-en="Review" data-am="ግምገማ">Review</span></li>
+              <li data-s="5"><span class="sn">5</span><span data-en="Key" data-am="ቁልፍ">Key</span></li>
+            </ol>
+            <div class="card wcard">
+              <!-- step 1 -->
+              <div class="wstep on" data-wstep="1">
+                <div class="field-s"><label for="wSchool" data-en="School" data-am="ትምህርት ቤት">School</label>
+                  <select class="select" id="wSchool"></select></div>
+                <fieldset class="plans">
+                  <legend data-en="Plan" data-am="ዕቅድ">Plan</legend>
+                  <label class="plan"><input type="radio" name="wplan" value="Starter"><span class="pn">Starter</span><span class="muted" data-en="Up to 400 seats · QR, ID card" data-am="እስከ 400 መቀመጫ · QR፣ መታወቂያ">Up to 400 seats · QR, ID card</span></label>
+                  <label class="plan"><input type="radio" name="wplan" value="Standard" checked><span class="pn">Standard</span><span class="muted" data-en="Up to 900 seats · QR, ID card, import" data-am="እስከ 900 መቀመጫ · QR፣ መታወቂያ፣ ማስገቢያ">Up to 900 seats · QR, ID card, import</span></label>
+                  <label class="plan"><input type="radio" name="wplan" value="Plus"><span class="pn">Plus</span><span class="muted" data-en="Up to 1,500 seats · all features" data-am="እስከ 1,500 መቀመጫ · ሁሉም ባህሪያት">Up to 1,500 seats · all features</span></label>
+                </fieldset>
+              </div>
+              <!-- step 2 -->
+              <div class="wstep" data-wstep="2">
+                <p class="muted" data-en="Features default to the plan. You can switch any of them off for this school." data-am="ባህሪያት በዕቅዱ መሠረት ይቀመጣሉ። ለዚህ ትምህርት ቤት ማንኛውንም ማጥፋት ይችላሉ።">Features default to the plan. You can switch any of them off for this school.</p>
+                <div class="switches" id="wFeats"></div>
+              </div>
+              <!-- step 3 -->
+              <div class="wstep" data-wstep="3">
+                <div class="grid2">
+                  <div class="field-s"><label for="wTerm" data-en="Term" data-am="ጊዜ">Term</label>
+                    <select class="select" id="wTerm"><option value="12" data-en="12 months" data-am="12 ወር">12 months</option><option value="24" data-en="24 months" data-am="24 ወር">24 months</option><option value="36" data-en="36 months" data-am="36 ወር">36 months</option></select></div>
+                  <div class="field-s"><label for="wStart" data-en="Start date" data-am="የመጀመሪያ ቀን">Start date</label>
+                    <input class="input" id="wStart" type="date" value="2026-12-26"></div>
+                  <div class="field-s"><label for="wSeats" data-en="Seats" data-am="መቀመጫ">Seats</label>
+                    <input class="input input-n" id="wSeats" type="number" min="1" max="1500" value="900" inputmode="numeric"><small class="muted" id="wSeatHint"></small></div>
+                </div>
+              </div>
+              <!-- step 4 -->
+              <div class="wstep" data-wstep="4">
+                <dl class="sumlist" id="wSum"></dl>
+                <label class="chk"><input type="checkbox" id="wConfirm"><span data-en="I checked the school, the plan, the features and the term." data-am="ትምህርት ቤቱን፣ ዕቅዱን፣ ባህሪያቱንና ጊዜውን አረጋግጫለሁ።">I checked the school, the plan, the features and the term.</span></label>
+              </div>
+              <!-- step 5 -->
+              <div class="wstep" data-wstep="5">
+                <div class="keybox" id="wKeyBox">
+                  <span class="muted" data-en="Licence key · shown once" data-am="የፍቃድ ቁልፍ · አንድ ጊዜ ብቻ">Licence key · shown once</span>
+                  <code class="keyval" id="wKey" aria-label="Licence key"></code>
+                  <div class="acts"><button class="btn btn-sm" id="wCopy" data-en="Copy key" data-am="ቁልፉን ቅዳ">Copy key</button></div>
+                  <p class="note-s"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-en="Save it now in the school's record. After you finish, only the last four characters stay visible. Demo key only: it is not valid." data-am="አሁን በትምህርት ቤቱ መዝገብ ያስቀምጡት። ከጨረሱ በኋላ የመጨረሻዎቹ አራት ፊደላት ብቻ ይታያሉ። የማሳያ ቁልፍ ብቻ ነው፤ ትክክለኛ አይደለም።">Save it now in the school's record. After you finish, only the last four characters stay visible. Demo key only: it is not valid.</span></p>
+                </div>
+                <label class="chk"><input type="checkbox" id="wStored"><span data-en="I have saved the key." data-am="ቁልፉን አስቀምጫለሁ።">I have saved the key.</span></label>
+              </div>
+              <div class="err hidden" id="wErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+              <div class="wnav">
+                <button class="btn" id="wBack" data-en="Back" data-am="ተመለስ">Back</button>
+                <button class="btn btn-primary lock-off" id="wNext" data-en="Next" data-am="ቀጣይ">Next</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h2 data-en="Recently issued" data-am="በቅርብ የተሰጡ">Recently issued</h2></div>
+              <div class="tbl-wrap">
+                <table class="t dense">
+                  <thead><tr><th data-en="School" data-am="ትምህርት ቤት">School</th><th data-en="Plan" data-am="ዕቅድ">Plan</th><th data-en="Key" data-am="ቁልፍ">Key</th><th data-en="Issued" data-am="የተሰጠበት">Issued</th></tr></thead>
+                  <tbody id="recBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== SERVERS AND NODES ===== -->
+        <section class="view" data-view="nd" aria-label="Servers and nodes">
+          <div class="mod-head">
+            <div class="mh-t">
+              <h2 data-en="Servers and nodes" data-am="ሰርቨሮችና መሣሪያዎች">Servers and nodes</h2>
+              <p class="muted" data-en="Every machine that talks to a school licence. Revoke a lost PC here; the school keeps its data." data-am="ከትምህርት ቤት ፍቃድ ጋር የሚገናኝ እያንዳንዱ ማሽን። የጠፋ ፒሲ እዚህ ይሰረዝ፤ ትምህርት ቤቱ መረጃውን ይዞ ይቆያል።">Every machine that talks to a school licence. Revoke a lost PC here; the school keeps its data.</p>
+            </div>
+            <div class="mh-a"><button class="btn btn-primary lock-off" id="addPcBtn"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-en="Add a PC" data-am="ፒሲ ጨምር">Add a PC</span></button></div>
+          </div>
+          <div class="pbody">
+            <div class="toolbar">
+              <input class="input grow-s" id="ndQ" type="search" data-en-ph="Search device or school" data-am-ph="መሣሪያ ወይም ትምህርት ቤት ፈልግ" placeholder="Search device or school" aria-label="Search devices">
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Device filter">
+              <label><input type="radio" name="ndf" value="all" checked><span data-en="All" data-am="ሁሉም">All</span></label>
+              <label><input type="radio" name="ndf" value="offline"><span data-en="Offline" data-am="ጠፍተዋል">Offline</span></label>
+              <label><input type="radio" name="ndf" value="revoked"><span data-en="Revoked" data-am="የተሰረዙ">Revoked</span></label>
+            </div>
+            <div class="tbl-wrap">
+              <table class="t">
+                <thead><tr>
+                  <th data-en="Device" data-am="መሣሪያ">Device</th>
+                  <th data-en="School" data-am="ትምህርት ቤት">School</th>
+                  <th data-en="Type" data-am="ዓይነት">Type</th>
+                  <th data-en="Version" data-am="ስሪት">Version</th>
+                  <th data-en="Status" data-am="ሁኔታ">Status</th>
+                  <th data-en="Last seen" data-am="የመጨረሻ ጊዜ">Last seen</th>
+                  <th><span class="sr">Actions</span></th>
+                </tr></thead>
+                <tbody id="ndBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="emp-p">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>
+            <strong data-en="No devices yet" data-am="ገና ምንም መሣሪያ የለም">No devices yet</strong>
+            <span class="muted" data-en="Add a PC to a school to connect it." data-am="ለማገናኘት ፒሲ ወደ ትምህርት ቤት ይጨምሩ።">Add a PC to a school to connect it.</span>
+          </div>
+          <div class="err-p">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <strong data-en="Device list did not load" data-am="የመሣሪያ ዝርዝሩ አልተጫነም">Device list did not load</strong>
+            <span class="muted" data-en="No device was changed. Try again." data-am="ምንም መሣሪያ አልተለወጠም። እንደገና ይሞክሩ።">No device was changed. Try again.</span>
+            <button class="btn btn-sm" data-retry data-en="Try again" data-am="እንደገና ሞክር">Try again</button>
+          </div>
+        </section>
+
+        <!-- ===== UPDATES ===== -->
+        <section class="view" data-view="up" aria-label="Updates">
+          <div class="mod-head">
+            <div class="mh-t">
+              <h2 data-en="Update rollout" data-am="የማሻሻያ ልቀት">Update rollout</h2>
+              <p class="muted" data-en="Channels decide which schools get a new version. A school moves only after a backup from today." data-am="ቻናሎች የትኛው ትምህርት ቤት አዲስ ስሪት እንደሚያገኝ ይወስናሉ። ትምህርት ቤት የሚዘዋወረው ከዛሬ ምትኬ በኋላ ብቻ ነው።">Channels decide which schools get a new version. A school moves only after a backup from today.</p>
+            </div>
+          </div>
+          <div class="pbody">
+            <div class="chans" id="chanList"></div>
+            <div class="card">
+              <div class="card-h"><h2 data-en="Beta schools" data-am="የቤታ ትምህርት ቤቶች">Beta schools</h2></div>
+              <div class="tbl-wrap">
+                <table class="t">
+                  <thead><tr><th data-en="School" data-am="ትምህርት ቤት">School</th><th data-en="Version" data-am="ስሪት">Version</th><th data-en="Backup today" data-am="የዛሬ ምትኬ">Backup today</th><th data-en="Rollout" data-am="ልቀት">Rollout</th></tr></thead>
+                  <tbody id="betaBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="emp-p">
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            <strong data-en="No releases yet" data-am="ገና ምንም ልቀት የለም">No releases yet</strong>
+            <span class="muted" data-en="A release appears here once it is published to a channel." data-am="ልቀት ወደ ቻናል ሲወጣ እዚህ ይታያል።">A release appears here once it is published to a channel.</span>
+          </div>
+          <div class="err-p">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <strong data-en="Rollout status did not load" data-am="የልቀቱ ሁኔታ አልተጫነም">Rollout status did not load</strong>
+            <span class="muted" data-en="Nothing was paused or promoted. Try again." data-am="ምንም አልቆመም ወይም አልተሻሻለም። እንደገና ይሞክሩ።">Nothing was paused or promoted. Try again.</span>
+            <button class="btn btn-sm" data-retry data-en="Try again" data-am="እንደገና ሞክር">Try again</button>
+          </div>
+        </section>
+
+        <!-- ===== TICKETS ===== -->
+        <section class="view" data-view="tk" aria-label="Support tickets">
+          <div class="mod-head">
+            <div class="mh-t">
+              <h2 data-en="Support tickets" data-am="የድጋፍ ጥያቄዎች">Support tickets</h2>
+              <p class="muted" data-en="Replies go to the school's support contact. Do not paste student records into a reply." data-am="ምላሾች ወደ ትምህርት ቤቱ የድጋፍ ሰው ይሄዳሉ። የተማሪ መዝገቦችን በምላሽ ውስጥ አይለጥፉ።">Replies go to the school's support contact. Do not paste student records into a reply.</p>
+            </div>
+          </div>
+          <div class="tk-grid">
+            <div class="card tk-list">
+              <div class="card-h"><h2 data-en="Open first" data-am="መጀመሪያ ክፍት">Open first</h2></div>
+              <div class="stack" id="tkList"></div>
+            </div>
+            <div class="card" id="tkDetail"></div>
+          </div>
+          <div class="emp-p">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+            <strong data-en="No open tickets" data-am="ክፍት ጥያቄ የለም">No open tickets</strong>
+            <span class="muted" data-en="New requests from schools appear here." data-am="ከትምህርት ቤቶች አዳዲስ ጥያቄዎች እዚህ ይታያሉ።">New requests from schools appear here.</span>
+          </div>
+          <div class="err-p">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <strong data-en="Tickets did not load" data-am="ጥያቄዎቹ አልተጫኑም">Tickets did not load</strong>
+            <span class="muted" data-en="Your draft reply is kept on this screen. Try again." data-am="የጻፉት ምላሽ በዚህ ገጽ ላይ ይቀመጣል። እንደገና ይሞክሩ።">Your draft reply is kept on this screen. Try again.</span>
+            <button class="btn btn-sm" data-retry data-en="Try again" data-am="እንደገና ሞክር">Try again</button>
+          </div>
+        </section>
+
+        <!-- ===== AUDIT LOG ===== -->
+        <section class="view" data-view="au" aria-label="Audit log">
+          <div class="mod-head">
+            <div class="mh-t">
+              <h2 data-en="Audit log" data-am="የኦዲት መዝገብ">Audit log</h2>
+              <p class="muted" data-en="Every change made in Control Center, with who made it and why. Read only." data-am="በቁጥጥር ማዕከሉ የተደረገ እያንዳንዱ ለውጥ፣ ማን እንዳደረገውና ለምን። ለንባብ ብቻ።">Every change made in Control Center, with who made it and why. Read only.</p>
+            </div>
+            <div class="mh-a"><button class="btn lock-off" data-toast="csv" data-en="Export CSV" data-am="CSV ላክ">Export CSV</button></div>
+          </div>
+          <div class="pbody">
+            <div class="toolbar">
+              <input class="input grow-s" id="auQ" type="search" data-en-ph="Search actor, school or reason" data-am-ph="ሰው፣ ትምህርት ቤት ወይም ምክንያት ፈልግ" placeholder="Search actor, school or reason" aria-label="Search audit log">
+              <select class="select" id="auCat" aria-label="Category" style="width:auto;min-width:160px">
+                <option value="all" data-en="All categories" data-am="ሁሉም ምድቦች">All categories</option>
+                <option value="licence" data-en="Licences" data-am="ፍቃዶች">Licences</option>
+                <option value="feature" data-en="Features" data-am="ባህሪያት">Features</option>
+                <option value="device" data-en="Devices" data-am="መሣሪያዎች">Devices</option>
+                <option value="update" data-en="Updates" data-am="ማሻሻያዎች">Updates</option>
+                <option value="auth" data-en="Sign-in" data-am="መግቢያ">Sign-in</option>
+              </select>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Time range">
+              <label><input type="radio" name="aur" value="1"><span data-en="Last 24 hours" data-am="ያለፉት 24 ሰዓታት">Last 24 hours</span></label>
+              <label><input type="radio" name="aur" value="7" checked><span data-en="Last 7 days" data-am="ያለፉት 7 ቀናት">Last 7 days</span></label>
+              <label><input type="radio" name="aur" value="30"><span data-en="Last 30 days" data-am="ያለፉት 30 ቀናት">Last 30 days</span></label>
+            </div>
+            <div class="tbl-wrap">
+              <table class="t">
+                <thead><tr>
+                  <th data-en="Time" data-am="ሰዓት">Time</th>
+                  <th data-en="Actor" data-am="ተጠቃሚ">Actor</th>
+                  <th data-en="Action" data-am="ድርጊት">Action</th>
+                  <th data-en="Target" data-am="ዒላማ">Target</th>
+                  <th data-en="Result" data-am="ውጤት">Result</th>
+                  <th data-en="Reason" data-am="ምክንያት">Reason</th>
+                </tr></thead>
+                <tbody id="auBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="emp-p">
+            <svg viewBox="0 0 24 24"><path d="M8 4h8l4 4v12H4V4z"/></svg>
+            <strong data-en="No entries in this range" data-am="በዚህ ጊዜ ውስጥ ምንም መዝገብ የለም">No entries in this range</strong>
+            <span class="muted" data-en="Choose a longer range or clear the filters." data-am="ረዘም ያለ ጊዜ ይምረጡ ወይም ማጣሪያዎቹን ያጽዱ።">Choose a longer range or clear the filters.</span>
+          </div>
+          <div class="err-p">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <strong data-en="Audit log did not load" data-am="የኦዲት መዝገቡ አልተጫነም">Audit log did not load</strong>
+            <span class="muted" data-en="Nothing was removed. Try again." data-am="ምንም አልተሰረዘም። እንደገና ይሞክሩ።">Nothing was removed. Try again.</span>
+            <button class="btn btn-sm" data-retry data-en="Try again" data-am="እንደገና ሞክር">Try again</button>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Suspend -->
+<div class="scrim hidden" id="suspDlg" role="dialog" aria-modal="true" aria-labelledby="suspTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h"><h3 id="suspTitle" data-en="Suspend licence" data-am="ፍቃዱን አግድ">Suspend licence</h3><button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="muted" id="suspWho"></p>
+    <div class="field-s"><label for="suspR" data-en="Reason (required, at least 10 characters)" data-am="ምክንያት (ግዴታ፣ ቢያንስ 10 ፊደላት)">Reason (required, at least 10 characters)</label>
+      <textarea class="input" id="suspR" rows="3" style="resize:vertical;min-height:88px"></textarea></div>
+    <div class="err hidden" id="suspErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+    <button class="btn btn-danger btn-block lock-off" id="suspGo" data-en="Suspend licence" data-am="ፍቃዱን አግድ">Suspend licence</button>
+  </div>
+</div>
+
+<!-- Resume -->
+<div class="scrim hidden" id="resDlg" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h"><h3 id="resTitle" data-en="Resume licence" data-am="ፍቃዱን መልስ">Resume licence</h3><button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="muted" id="resWho"></p>
+    <div class="field-s"><label for="resR" data-en="Reason (at least 5 characters)" data-am="ምክንያት (ቢያንስ 5 ፊደላት)">Reason (at least 5 characters)</label>
+      <input class="input" id="resR" type="text"></div>
+    <div class="err hidden" id="resErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+    <button class="btn btn-primary btn-block lock-off" id="resGo" data-en="Resume licence" data-am="ፍቃዱን መልስ">Resume licence</button>
+  </div>
+</div>
+
+<!-- Revoke (typed confirmation) -->
+<div class="scrim hidden" id="revDlg" role="dialog" aria-modal="true" aria-labelledby="revTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h"><h3 id="revTitle" data-en="Revoke licence" data-am="ፍቃዱን ሰርዝ">Revoke licence</h3><button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="msg bad"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-en="The school's licence stops working on its next heartbeat. This is hard to undo: a new licence key must be issued. School data stays on the school's server." data-am="የትምህርት ቤቱ ፍቃድ በሚቀጥለው ምልክት ይቆማል። መመለስ ቀላል አይደለም፤ አዲስ ቁልፍ መሰጠት አለበት። የትምህርት ቤቱ መረጃ በሰርቨሩ ላይ ይቆያል።">The school's licence stops working on its next heartbeat. This is hard to undo: a new licence key must be issued. School data stays on the school's server.</span></p>
+    <div class="field-s"><label for="revR" data-en="Reason (required, at least 10 characters)" data-am="ምክንያት (ግዴታ፣ ቢያንስ 10 ፊደላት)">Reason (required, at least 10 characters)</label>
+      <textarea class="input" id="revR" rows="2" style="resize:vertical;min-height:70px"></textarea></div>
+    <div class="field-s"><label for="revCode"><span data-en="Type the school ID to confirm:" data-am="ለማረጋገጥ የትምህርት ቤቱን መለያ ይጻፉ፦">Type the school ID to confirm:</span> <code class="mono" id="revWant"></code></label>
+      <input class="input mono" id="revCode" type="text" autocomplete="off"></div>
+    <div class="err hidden" id="revErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+    <button class="btn btn-danger btn-block lock-off" id="revGo" disabled data-en="Revoke licence" data-am="ፍቃዱን ሰርዝ">Revoke licence</button>
+  </div>
+</div>
+
+<!-- Extend -->
+<div class="scrim hidden" id="extDlg" role="dialog" aria-modal="true" aria-labelledby="extTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h"><h3 id="extTitle" data-en="Extend licence" data-am="ፍቃዱን አራዝም">Extend licence</h3><button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="muted" id="extWho"></p>
+    <div class="field-s"><label for="extTerm" data-en="Extend by" data-am="በምን ያህል ቀን">Extend by</label>
+      <select class="select" id="extTerm"><option value="30" data-en="30 days" data-am="30 ቀን">30 days</option><option value="90" data-en="90 days" data-am="90 ቀን">90 days</option><option value="365" data-en="1 year" data-am="1 ዓመት">1 year</option></select></div>
+    <p class="note-s" id="extNew"></p>
+    <div class="field-s"><label for="extR" data-en="Reason (at least 5 characters)" data-am="ምክንያት (ቢያንስ 5 ፊደላት)">Reason (at least 5 characters)</label>
+      <input class="input" id="extR" type="text" data-en-ph="For example: renewal payment confirmed" data-am-ph="ለምሳሌ፦ የእድሳት ክፍያ ተረጋግጧል" placeholder="For example: renewal payment confirmed"></div>
+    <div class="err hidden" id="extErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+    <button class="btn btn-primary btn-block lock-off" id="extGo" data-en="Extend licence" data-am="ፍቃዱን አራዝም">Extend licence</button>
+  </div>
+</div>
+
+<!-- Add PC: enrolment code shown once -->
+<div class="scrim hidden" id="pcDlg" role="dialog" aria-modal="true" aria-labelledby="pcTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h"><h3 id="pcTitle" data-en="Add a PC" data-am="ፒሲ ጨምር">Add a PC</h3><button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="field-s"><label for="pcSchool" data-en="School" data-am="ትምህርት ቤት">School</label><select class="select" id="pcSchool"></select></div>
+    <div class="field-s"><label for="pcName" data-en="Name it so staff can find it" data-am="ሰራተኞች እንዲያገኙት ስም ይስጡት">Name it so staff can find it</label>
+      <input class="input" id="pcName" type="text" data-en-ph="For example: Library PC 1" data-am-ph="ለምሳሌ፦ የቤተ-መጻሕፍት ፒሲ 1" placeholder="For example: Library PC 1"></div>
+    <div class="field-s"><label for="pcType" data-en="Type" data-am="ዓይነት">Type</label><select class="select" id="pcType"><option value="pc" data-en="PC" data-am="ፒሲ">PC</option><option value="gate" data-en="NFC gate reader" data-am="የNFC በር አንባቢ">NFC gate reader</option></select></div>
+    <div id="pcOut" class="hidden">
+      <div class="keybox">
+        <span class="muted" data-en="Enrolment code · shown once" data-am="የምዝገባ ኮድ · አንድ ጊዜ ብቻ">Enrolment code · shown once</span>
+        <code class="keyval" id="pcCode"></code>
+        <div class="acts"><button class="btn btn-sm" id="pcCopy" data-en="Copy code" data-am="ኮዱን ቅዳ">Copy code</button></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="pcStored"><span data-en="I have entered the code on the PC." data-am="ኮዱን በፒሲው ላይ አስገብቻለሁ።">I have entered the code on the PC.</span></label>
+    </div>
+    <div class="err hidden" id="pcErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+    <button class="btn btn-primary btn-block" id="pcGo" data-en="Create code" data-am="ኮድ ፍጠር">Create code</button>
+  </div>
+</div>
+
+<!-- Revoke device -->
+<div class="scrim hidden" id="devDlg" role="dialog" aria-modal="true" aria-labelledby="devTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h"><h3 id="devTitle" data-en="Revoke device" data-am="መሣሪያውን ሰርዝ">Revoke device</h3><button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="muted" id="devWho"></p>
+    <div class="field-s"><label for="devR" data-en="Reason (required, at least 10 characters)" data-am="ምክንያት (ግዴታ፣ ቢያንስ 10 ፊደላት)">Reason (required, at least 10 characters)</label>
+      <textarea class="input" id="devR" rows="2" style="resize:vertical;min-height:70px" data-en-ph="For example: PC reported lost by the office" data-am-ph="ለምሳሌ፦ ቢሮው ፒሲው እንደጠፋ ሪፖርት አድርጓል" placeholder="For example: PC reported lost by the office"></textarea></div>
+    <div class="err hidden" id="devErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+    <button class="btn btn-danger btn-block lock-off" id="devGo" data-en="Revoke device" data-am="መሣሪያውን ሰርዝ">Revoke device</button>
+  </div>
+</div>
+
+<!-- Promote -->
+<div class="scrim hidden" id="proDlg" role="dialog" aria-modal="true" aria-labelledby="proTitle">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-h"><h3 id="proTitle" data-en="Promote to Stable" data-am="ወደ ዋና ከፍ አድርግ">Promote to Stable</h3><button class="close" data-close aria-label="Close" data-en-label="Close" data-am-label="ዝጋ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="muted" id="proWho"></p>
+    <label class="chk"><input type="checkbox" id="proBk"><span data-en="Every beta school has a backup from today." data-am="እያንዳንዱ የቤታ ትምህርት ቤት የዛሬ ምትኬ አለው።">Every beta school has a backup from today.</span></label>
+    <label class="chk"><input type="checkbox" id="proTest"><span data-en="The release passed the test checklist." data-am="ልቀቱ የፈተና ዝርዝሩን አልፏል።">The release passed the test checklist.</span></label>
+    <div class="err hidden" id="proErr" role="alert"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span></span></div>
+    <button class="btn btn-primary btn-block lock-off" id="proGo" data-en="Promote" data-am="ከፍ አድርግ">Promote</button>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  const html = document.documentElement, body = document.body;
+  let lang = 'en', view = 'login', offlineMode = false, curSchool = null, dTab = 'lic';
+  let schFilter = 'all', schQ = '', density = 'comfy', ndFilter = 'all', ndQ = '', auQ = '', auCat = 'all', auRange = 7;
+  const tkDrafts = {};
+  let tkSel = 'T-1042', lic = { step: 1, school: null, plan: 'Standard', feats: null, key: null, stored: false }, sheetCtx = null, pcKey = null;
+  let mfaStage = false, mfaTries = 0, sPending = null;
+
+  const T = (o) => (typeof o === 'string' ? o : o[lang]);
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hl = (text, term) => {
+    if (!term) return esc(text);
+    const i = text.toLowerCase().indexOf(term.toLowerCase());
+    if (i < 0) return esc(text);
+    return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + term.length)) + '</mark>' + esc(text.slice(i + term.length));
+  };
+  const q = (id) => document.getElementById(id);
+  const TODAY = '2026-12-25';
+  const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+  const MN_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MN_AM = ['ጃንዩ', 'ፌብሩ', 'ማርች', 'ኤፕሪ', 'ሜይ', 'ጁን', 'ጁላይ', 'ኦገስ', 'ሴፕቴ', 'ኦክቶ', 'ኖቬም', 'ዲሴም'];
+  const dateLabel = (iso) => { if (!iso || iso === '—') return '—'; const [y, m, d] = iso.split('-').map(Number); return lang === 'am' ? `${d} ${MN_AM[m - 1]} ${y}` : `${d} ${MN_EN[m - 1]} ${y}`; };
+  const hbLabel = (min) => {
+    if (min === null || min === undefined) return '—';
+    if (min < 1) return T({ en: 'Just now', am: 'አሁን' });
+    if (min < 60) return T({ en: `${min} min ago`, am: `${min} ደቂቃ በፊት` });
+    if (min < 1440) { const h = Math.floor(min / 60); return T({ en: `${h} h ago`, am: `${h} ሰዓት በፊት` }); }
+    const d = Math.floor(min / 1440); return T({ en: d === 1 ? '1 day ago' : `${d} days ago`, am: `${d} ቀን በፊት` });
+  };
+  const driftLabel = (s) => {
+    if (s === null) return '—';
+    const sign = s < 0 ? '−' : '+', a = Math.abs(s);
+    if (a < 60) return `${sign}${a.toFixed(1)} s`;
+    return `${sign}${Math.floor(a / 60)} min ${Math.round(a % 60)} s`;
+  };
+  const fmtN = (n) => Number(n).toLocaleString('en-US');
+
+  // ===== Fake fleet (no real schools, devices or people) =====
+  const SCH = [
+    { id: 'SCH-0014', en: 'Bright Future Academy', am: 'ብራይት ፊውቸር አካዳሚ', city: { en: 'Addis Ababa', am: 'አዲስ አበባ' }, plan: 'Standard', st: 'active', exp: '2027-01-08', hb: 2, ver: '2.8.1', drift: 1.2, disk: 58, db: '1.8 GB', seats: 900, key4: '7QF2', bk: { en: 'Today 02:10', am: 'ዛሬ 02:10' }, bkOk: true, feats: { qr: true, nfc: true, id: true, imp: true }, spark: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12] },
+    { id: 'SCH-0009', en: 'Lideta Model School', am: 'ልደታ ሞዴል ትምህርት ቤት', city: { en: 'Addis Ababa', am: 'አዲስ አበባ' }, plan: 'Plus', st: 'active', exp: '2027-03-30', hb: 1, ver: '2.8.1', drift: 0.4, disk: 41, db: '2.6 GB', seats: 1500, key4: 'M4XW', bk: { en: 'Today 02:05', am: 'ዛሬ 02:05' }, bkOk: true, feats: { qr: true, nfc: true, id: true, imp: true }, spark: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12] },
+    { id: 'SCH-0027', en: 'Hawassa Hope Primary', am: 'ሐዋሳ ተስፋ አንደኛ ደረጃ', city: { en: 'Hawassa', am: 'ሐዋሳ' }, plan: 'Starter', st: 'active', exp: '2027-01-01', hb: 6, ver: '2.8.0', drift: 252, disk: 63, db: '0.9 GB', seats: 400, key4: 'R8TD', bk: { en: 'Yesterday 23:40', am: 'ትላንት 23:40' }, bkOk: true, feats: { qr: true, nfc: false, id: true, imp: false }, spark: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12] },
+    { id: 'SCH-0031', en: 'Adama Sunrise School', am: 'አዳማ ፀሐይ ትምህርት ቤት', city: { en: 'Adama', am: 'አዳማ' }, plan: 'Standard', st: 'active', exp: '2026-12-26', hb: 186, ver: '2.7.4', drift: null, disk: null, db: '1.1 GB', seats: 700, key4: 'H2KN', bk: { en: 'Yesterday 02:12', am: 'ትላንት 02:12' }, bkOk: true, feats: { qr: true, nfc: false, id: true, imp: true }, spark: [12, 12, 12, 12, 12, 12, 0, 0, 0, 0, 0, 0] },
+    { id: 'SCH-0019', en: 'Bahir Dar Learning Centre', am: 'ባሕር ዳር የመማሪያ ማዕከል', city: { en: 'Bahir Dar', am: 'ባሕር ዳር' }, plan: 'Standard', st: 'suspended', exp: '2027-02-15', hb: 2880, ver: '2.8.1', drift: 0.9, disk: 49, db: '1.3 GB', seats: 800, key4: 'J6LP', bk: { en: 'Two days ago', am: 'ከሁለት ቀን በፊት' }, bkOk: true, reason: { en: 'Renewal payment not received', am: 'የእድሳት ክፍያ አልደረሰም' }, feats: { qr: true, nfc: true, id: true, imp: true }, spark: [12, 12, 12, 12, 0, 0, 0, 0, 0, 0, 0, 0] },
+    { id: 'SCH-0038', en: 'Gondar Oak Academy', am: 'ጎንደር ኦክ አካዳሚ', city: { en: 'Gondar', am: 'ጎንደር' }, plan: 'Plus', st: 'pending', exp: '—', hb: null, ver: '—', drift: null, disk: null, db: '—', seats: 1000, key4: '—', bk: null, bkOk: false, feats: { qr: true, nfc: false, id: true, imp: false }, spark: [] },
+    { id: 'SCH-0022', en: 'Mekelle Nile School', am: 'መቀሌ ናይል ትምህርት ቤት', city: { en: 'Mekelle', am: 'መቀሌ' }, plan: 'Standard', st: 'expired', exp: '2026-12-12', hb: 95, ver: '2.8.0', drift: 2, disk: 70, db: '1.0 GB', seats: 600, key4: 'D9VA', bk: { en: 'Yesterday 02:00', am: 'ትላንት 02:00' }, bkOk: true, feats: { qr: true, nfc: false, id: true, imp: false }, spark: [12, 12, 12, 12, 12, 12, 12, 12, 0, 0, 0, 0] },
+    { id: 'SCH-0040', en: 'Jimma Green Valley School', am: 'ጅማ ግሪን ቫሊ ትምህርት ቤት', city: { en: 'Jimma', am: 'ጅማ' }, plan: 'Starter', st: 'active', exp: '2027-06-10', hb: 4, ver: '2.8.1', drift: -0.3, disk: 37, db: '0.6 GB', seats: 350, key4: 'Y3CE', bk: { en: 'Today 02:30', am: 'ዛሬ 02:30' }, bkOk: true, feats: { qr: true, nfc: false, id: true, imp: false }, spark: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12] },
+    { id: 'SCH-0012', en: 'Dire Dawa Star School', am: 'ድሬዳዋ ስታር ትምህርት ቤት', city: { en: 'Dire Dawa', am: 'ድሬዳዋ' }, plan: 'Standard', st: 'active', exp: '2027-01-14', hb: 3, ver: '2.8.1', drift: 3, disk: 91, db: '1.5 GB', seats: 800, key4: 'T5GZ', bk: { en: 'Today 02:20', am: 'ዛሬ 02:20' }, bkOk: true, feats: { qr: true, nfc: true, id: true, imp: true }, spark: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12] },
+    { id: 'SCH-0035', en: 'Harar Heritage Academy', am: 'ሐረር ቅርስ አካዳሚ', city: { en: 'Harar', am: 'ሐረር' }, plan: 'Plus', st: 'revoked', exp: '2026-11-30', hb: 9000, ver: '2.7.4', drift: null, disk: null, db: '1.2 GB', seats: 1200, key4: 'P1EN', bk: { en: 'Last week', am: 'ባለፈው ሳምንት' }, bkOk: false, reason: { en: 'Revoked at the school\u2019s request', am: 'በትምህርት ቤቱ ጥያቄ ተሰርዟል' }, feats: { qr: true, nfc: true, id: true, imp: true }, spark: [] },
+  ];
+  const SCH_ST = { active: { en: 'Active', am: 'ንቁ', c: 'b-ok' }, suspended: { en: 'Suspended', am: 'የታገደ', c: 'b-warn' }, expired: { en: 'Expired', am: 'ጊዜው አልፎበታል', c: 'b-bad' }, revoked: { en: 'Revoked', am: 'ተሰርዟል', c: 'b-mute' }, pending: { en: 'Pending', am: 'በመጠባበቅ', c: 'b-info' } };
+  const healthOf = (s) => {
+    if (s.st === 'pending') return { k: 'new', l: { en: 'Not set up', am: 'ገና አልተዋቀረም' }, c: 'b-mute' };
+    if (s.st === 'revoked') return { k: 'rev', l: { en: 'Revoked', am: 'ተሰርዟል' }, c: 'b-mute' };
+    if (s.hb === null) return { k: 'new', l: { en: 'No heartbeat', am: 'ምልክት የለም' }, c: 'b-mute' };
+    if (s.hb > 30) return { k: 'off', l: { en: 'Offline', am: 'ጠፍቷል' }, c: 'b-bad' };
+    if ((s.disk !== null && s.disk > 85) || (s.drift !== null && Math.abs(s.drift) >= 180)) return { k: 'deg', l: { en: 'Degraded', am: 'ደካማ' }, c: 'b-warn' };
+    return { k: 'ok', l: { en: 'Healthy', am: 'ጤናማ' }, c: 'b-ok' };
+  };
+  const expDays = (s) => s.exp === '—' ? null : daysBetween(TODAY, s.exp);
+  const byId = (id) => SCH.find(s => s.id === id);
+  const spark = (arr) => {
+    if (!arr || !arr.length) return '';
+    const max = 12, w = 240, h = 40, step = w / (arr.length - 1 || 1);
+    const pts = arr.map((v, i) => `${(i * step).toFixed(1)},${(h - (v / max) * (h - 4) - 2).toFixed(1)}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+  };
+
+  const DEV = [
+    { id: 'D-014-1', sch: 'SCH-0014', en: 'Main server', am: 'ዋና ሰርቨር', type: 'server', ver: '2.8.1', st: 'online', seen: 2 },
+    { id: 'D-014-2', sch: 'SCH-0014', en: 'Reception PC 1', am: 'የመቀበያ ፒሲ 1', type: 'pc', ver: '2.8.1', st: 'online', seen: 5 },
+    { id: 'D-014-3', sch: 'SCH-0014', en: 'Reception PC 2', am: 'የመቀበያ ፒሲ 2', type: 'pc', ver: '2.8.1', st: 'offline', seen: 1500 },
+    { id: 'D-014-4', sch: 'SCH-0014', en: 'Gate reader (NFC)', am: 'የበር አንባቢ (NFC)', type: 'gate', ver: '2.8.1', st: 'online', seen: 3 },
+    { id: 'D-031-1', sch: 'SCH-0031', en: 'Main server', am: 'ዋና ሰርቨር', type: 'server', ver: '2.7.4', st: 'offline', seen: 186 },
+    { id: 'D-012-1', sch: 'SCH-0012', en: 'Main server', am: 'ዋና ሰርቨር', type: 'server', ver: '2.8.1', st: 'online', seen: 3 },
+    { id: 'D-012-2', sch: 'SCH-0012', en: 'Lab PC', am: 'የላብ ፒሲ', type: 'pc', ver: '2.8.1', st: 'online', seen: 9 },
+    { id: 'D-009-1', sch: 'SCH-0009', en: 'Library PC', am: 'የቤተ-መጻሕፍት ፒሲ', type: 'pc', ver: '2.8.1', st: 'online', seen: 1 },
+    { id: 'D-035-1', sch: 'SCH-0035', en: 'Main server', am: 'ዋና ሰርቨር', type: 'server', ver: '2.7.4', st: 'revoked', seen: 9000 },
+  ];
+  const DEV_TYPE = { server: { en: 'Server', am: 'ሰርቨር' }, pc: { en: 'PC', am: 'ፒሲ' }, gate: { en: 'NFC gate', am: 'NFC በር' } };
+  const DEV_ST = { online: { en: 'Online', am: 'ኦንላይን', c: 'b-ok' }, offline: { en: 'Offline', am: 'ጠፍቷል', c: 'b-bad' }, revoked: { en: 'Revoked', am: 'ተሰርዟል', c: 'b-mute' } };
+  const TK = [
+    { id: 'T-1042', sch: 'SCH-0014', subj: { en: 'ID card printing shifts 3 mm to the left', am: 'የመታወቂያ ማተም ወደ ግራ 3 ሚሜ ይቀየራል' }, pr: 'high', st: 'open', sla: { en: '2 h left', am: '2 ሰዓት ቀርቷል' }, msgs: [
+      { who: 'school', en: 'Since this morning every card prints shifted to the left. Test print attached on the reception PC.', am: 'ከዛሬ ጠዋት ጀምሮ ሁሉም ካርዶች ወደ ግራ ይቀየራሉ። የሙከራ ህትመት በመቀበያ ፒሲው ላይ አለ።' },
+      { who: 'us', en: 'Thanks. Check the paper size is CR80 and the margin test is on. We will check the template offset next.', am: 'አመሰግናለሁ። የወረቀቱ መጠን CR80 መሆኑንና የማርጂን ሙከራው መብራቱን ያረጋግጡ። ቀጥሎ የአብነቱን ማካካሻ እንፈትሻለን።' },
+    ] },
+    { id: 'T-1039', sch: 'SCH-0031', subj: { en: 'Main server offline since yesterday', am: 'ዋና ሰርቨሩ ከትላንት ጀምሮ ጠፍቷል' }, pr: 'high', st: 'open', sla: { en: '5 h left', am: '5 ሰዓት ቀርቷል' }, msgs: [
+      { who: 'school', en: 'The server light is red after the power cut. We have not restarted it yet.', am: 'ከኃይል መቋረጡ በኋላ የሰርቨሩ መብራት ቀይ ነው። እስካሁን አልጀመርነውም።' },
+    ] },
+    { id: 'T-1037', sch: 'SCH-0027', subj: { en: 'Clock warning on heartbeat', am: 'በምልክቱ ላይ የሰዓት ማስጠንቀቂያ' }, pr: 'normal', st: 'waiting', sla: { en: 'Waiting for school', am: 'ከትምህርት ቤቱ እየተጠበቀ' }, msgs: [
+      { who: 'us', en: 'Clock drift is 4 min 12 s. Please sync the server clock to the network time service.', am: 'የሰዓት ልዩነቱ 4 ደቂቃ 12 ሰከንድ ነው። እባክዎ የሰርቨሩን ሰዓት ከኔትወርክ ሰዓት ጋር ያመሳስሉ።' },
+    ] },
+    { id: 'T-1035', sch: 'SCH-0012', subj: { en: 'Backup file grows fast', am: 'የምትኬ ፋይሉ በፍጥነት ያድጋል' }, pr: 'normal', st: 'open', sla: { en: '1 day left', am: '1 ቀን ቀርቷል' }, msgs: [
+      { who: 'school', en: 'Disk is at 91 percent. Can we move old exports off the server?', am: 'ዲስኩ 91 በመቶ ሞልቷል። የቆዩ ፋይሎችን ከሰርቨሩ ማውጣት እንችላለን?' },
+    ] },
+    { id: 'T-1031', sch: 'SCH-0009', subj: { en: 'NFC tap not showing on the mobile view', am: 'NFC ንክኪ በሞባይል እይታ አይታይም' }, pr: 'low', st: 'open', sla: { en: '3 days left', am: '3 ቀን ቀርቷል' }, msgs: [] },
+    { id: 'T-1029', sch: 'SCH-0038', subj: { en: 'First-time setup help', am: 'የመጀመሪያ ማዋቀር እገዛ' }, pr: 'normal', st: 'waiting', sla: { en: 'Waiting for school', am: 'ከትምህርት ቤቱ እየተጠበቀ' }, msgs: [] },
+    { id: 'T-1027', sch: 'SCH-0040', subj: { en: 'Parent sign-in code not arriving', am: 'የወላጅ መግቢያ ኮድ አይደርስም' }, pr: 'low', st: 'open', sla: { en: '4 days left', am: '4 ቀን ቀርቷል' }, msgs: [] },
+  ];
+  const PR = { high: { en: 'High', am: 'ከፍተኛ', c: 'b-bad' }, normal: { en: 'Normal', am: 'መደበኛ', c: 'b-info' }, low: { en: 'Low', am: 'ዝቅተኛ', c: 'b-mute' } };
+  const TKST = { open: { en: 'Open', am: 'ክፍት', c: 'b-info' }, waiting: { en: 'Waiting for school', am: 'ከትምህርት ቤቱ እየተጠበቀ', c: 'b-warn' }, resolved: { en: 'Resolved', am: 'ተፈትቷል', c: 'b-ok' } };
+  const CHAN = [
+    { id: 'stable', en: 'Stable', am: 'ዋና', ver: '2.8.1', n: 31, pct: 92, paused: false, note: { en: 'Default for all schools', am: 'ለሁሉም ትምህርት ቤቶች ነባሪ' } },
+    { id: 'beta', en: 'Beta', am: 'ቤታ', ver: '2.8.2-rc1', n: 4, pct: 40, paused: false, note: { en: 'Four schools test before Stable', am: 'አራት ትምህርት ቤቶች ከዋና በፊት ይሞክራሉ' } },
+    { id: 'hotfix', en: 'Hotfix', am: 'ፈጣን ጥገና', ver: '—', n: 0, pct: 0, paused: false, note: { en: 'No hotfix in progress', am: 'የቀጠለ ፈጣን ጥገና የለም' } },
+  ];
+  const BETA = [
+    { sch: 'SCH-0009', ver: '2.8.2-rc1', bk: true, st: { en: 'Updating · 60%', am: 'በማሻሻል ላይ · 60%', c: 'b-info' } },
+    { sch: 'SCH-0040', ver: '2.8.1', bk: true, st: { en: 'Waiting for its window', am: 'የጊዜ ክፍሉን በመጠበቅ', c: 'b-mute' } },
+    { sch: 'SCH-0014', ver: '2.8.2-rc1', bk: true, st: { en: 'Done', am: 'ተጠናቋል', c: 'b-ok' } },
+    { sch: 'SCH-0012', ver: '2.8.1', bk: false, st: { en: 'Needs a backup today', am: 'የዛሬ ምትኬ ያስፈልጋል', c: 'b-warn' } },
+  ];
+  let AUD = [
+    { t: '09:12', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: 'Signed in with two-step code', am: 'በሁለት ደረጃ ኮድ ገብቷል' }, cat: 'auth', tg: { en: 'Console', am: 'ኮንሶል' }, res: 'done', why: { en: 'Start of shift', am: 'የፈረቃ መጀመሪያ' }, ds: 0 },
+    { t: '08:47', a: { en: 'Samuel A.', am: 'ሳሙኤል ኤ.' }, act: { en: 'Licence extended by 90 days', am: 'ፍቃድ በ90 ቀን ተራዝሟል' }, cat: 'licence', tg: 'SCH-0009', res: 'done', why: { en: 'Renewal payment confirmed', am: 'የእድሳት ክፍያ ተረጋግጧል' }, ds: 0 },
+    { t: '08:30', a: { en: 'Hanna K.', am: 'ሐና ኬ.' }, act: { en: 'NFC feature switched off', am: 'NFC ባህሪ ጠፍቷል' }, cat: 'feature', tg: 'SCH-0027', res: 'done', why: { en: 'School has no NFC readers yet', am: 'ትምህርት ቤቱ እስካሁን NFC አንባቢ የለውም' }, ds: 1 },
+    { t: '17:55', a: { en: 'Samuel A.', am: 'ሳሙኤል ኤ.' }, act: { en: 'Licence suspended', am: 'ፍቃድ ታግዷል' }, cat: 'licence', tg: 'SCH-0019', res: 'done', why: { en: 'Renewal payment not received', am: 'የእድሳት ክፍያ አልደረሰም' }, ds: 1 },
+    { t: '16:20', a: { en: 'Hanna K.', am: 'ሐና ኬ.' }, act: { en: 'Lost PC revoked', am: 'የጠፋ ፒሲ ተሰርዟል' }, cat: 'device', tg: 'SCH-0014 · Reception PC 2', res: 'done', why: { en: 'Office reported it missing', am: 'ቢሮው እንደጠፋ ሪፖርት አድርጓል' }, ds: 2 },
+    { t: '11:05', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: 'Release 2.8.2-rc1 added to Beta', am: 'ልቀት 2.8.2-rc1 ወደ ቤታ ታክሏል' }, cat: 'update', tg: 'Beta', res: 'done', why: { en: 'Fixes ID print offset', am: 'የመታወቂያ ህትመት ማካካሻን ያስተካክላል' }, ds: 2 },
+    { t: '10:41', a: { en: 'Unknown sign-in', am: 'ያልታወቀ መግቢያ' }, act: { en: 'Sign-in blocked (wrong code 3 times)', am: 'መግቢያ ታግዷል (ኮድ ሶስት ጊዜ ተሳስቷል)' }, cat: 'auth', tg: { en: 'Console', am: 'ኮንሶል' }, res: 'blocked', why: { en: 'Automatic', am: 'ራስ-ሰር' }, ds: 3 },
+    { t: '09:02', a: { en: 'Samuel A.', am: 'ሳሙኤል ኤ.' }, act: { en: 'Licence issued (Plus, 1,500 seats)', am: 'ፍቃድ ተሰጥቷል (Plus፣ 1,500 መቀመጫ)' }, cat: 'licence', tg: 'SCH-0038', res: 'done', why: { en: 'New school onboarding', am: 'አዲስ ትምህርት ቤት መግባት' }, ds: 4 },
+  ];
+  const AUCAT = { licence: { en: 'Licence', am: 'ፍቃድ' }, feature: { en: 'Feature', am: 'ባህሪ' }, device: { en: 'Device', am: 'መሣሪያ' }, update: { en: 'Update', am: 'ማሻሻያ' }, auth: { en: 'Sign-in', am: 'መግቢያ' } };
+  const ALERTS = [
+    { sev: 'crit', t: { en: 'Adama Sunrise: no heartbeat for 3 h. Licence ends tomorrow.', am: 'አዳማ ፀሐይ፡ ለ3 ሰዓት ምልክት የለም። ፍቃዱ ነገ ያልቃል።' }, go: 'SCH-0031' },
+    { sev: 'warn', t: { en: 'Dire Dawa Star: disk 91 percent full on the main server.', am: 'ድሬዳዋ ስታር፡ የዋና ሰርቨሩ ዲስክ 91 በመቶ ሞልቷል።' }, go: 'SCH-0012' },
+    { sev: 'warn', t: { en: 'Hawassa Hope: clock drift 4 min 12 s. Limit is 3 min.', am: 'ሐዋሳ ተስፋ፡ የሰዓት ልዩነት 4 ደቂቃ 12 ሰከንድ። ገደቡ 3 ደቂቃ ነው።' }, go: 'SCH-0027' },
+    { sev: 'info', t: { en: 'Release 2.8.2-rc1 is ready for review on the Beta channel.', am: 'ልቀት 2.8.2-rc1 በቤታ ቻናል ለግምገማ ዝግጁ ነው።' }, go: 'up' },
+  ];
+  const SEV = { crit: { c: 'b-bad', en: 'Critical', am: 'ወሳኝ' }, warn: { c: 'b-warn', en: 'Warning', am: 'ማስጠንቀቂያ' }, info: { c: 'b-info', en: 'Info', am: 'መረጃ' } };
+
+  // ===== Helpers =====
+  function needsNet() {
+    if (!offlineMode) return false;
+    toast(T({ en: 'This needs a live connection. Nothing is queued in Control Center.', am: 'ይህ ቀጥታ ግንኙነት ይፈልጋል። በቁጥጥር ማዕከሉ ምንም አይቀመጥም።' }));
+    return true;
+  }
+  function toast(msg) {
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status');
+    el.textContent = msg; q('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+  }
+  function showErr(id, text) { const el = q(id); el.querySelector('span').textContent = T(text); el.classList.remove('hidden'); }
+  function hideErr(id) { q(id).classList.add('hidden'); }
+  function openSheet(id) { const el = q(id); el.classList.remove('hidden'); const f = el.querySelector('input:not([type=checkbox]), textarea, select'); if (f) f.focus(); }
+  function closeSheet(el) { el.classList.add('hidden'); }
+  document.querySelectorAll('.scrim').forEach(s => {
+    s.addEventListener('click', e => { if (e.target === s) closeSheet(s); });
+    s.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSheet(s)));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.scrim:not(.hidden)').forEach(s => closeSheet(s));
+  });
+  function copyText(t) {
+    try { navigator.clipboard.writeText(t); } catch (e) { /* no clipboard in this view */ }
+    toast(T({ en: 'Copied. It will not be shown again.', am: 'ተቀድቷል። እንደገና አይታይም።' }));
+  }
+  const genKey = (pfx) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const g = () => Array.from({ length: 4 }, () => a[Math.floor(Math.random() * a.length)]).join(''); return pfx + '-' + g() + '-' + g() + '-' + g() + '-' + g(); };
+
+  // ===== Views and navigation =====
+  const NAV_FOR = { ov: 'ov', sc: 'sc', sd: 'sc', lic: 'lic', nd: 'nd', up: 'up', tk: 'tk', au: 'au', login: null };
+  function setView(v) {
+    if (view === 'lic' && v !== 'lic') resetWizard();
+    view = v;
+    document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.dataset.view === v));
+    body.classList.toggle('is-login', v === 'login');
+    document.querySelectorAll('.nav-i[data-nav]').forEach(b => { if (NAV_FOR[b.dataset.nav] === NAV_FOR[v] && b.dataset.nav !== 'login') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    q('side').classList.remove('open'); q('menuBtn').setAttribute('aria-expanded', 'false');
+    if (v === 'login') { mfaStage = false; q('loginCred').classList.remove('hidden'); q('loginMfa').classList.add('hidden'); }
+    renderView();
+  }
+  document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.nav;
+    if (v === 'sd' && !curSchool) return;
+    setView(v);
+  }));
+  document.querySelectorAll('[data-goexp]').forEach(b => b.addEventListener('click', () => { schFilter = 'expiring'; document.querySelectorAll('input[name="scf"]').forEach(r => r.checked = r.value === 'expiring'); setView('sc'); }));
+  q('menuBtn').addEventListener('click', () => { const open = !q('side').classList.contains('open'); q('side').classList.toggle('open', open); q('menuBtn').setAttribute('aria-expanded', String(open)); });
+  document.querySelectorAll('.grp-t').forEach(b => b.addEventListener('click', () => {
+    const list = q(b.dataset.grp), open = b.getAttribute('aria-expanded') === 'true';
+    b.setAttribute('aria-expanded', String(!open)); list.classList.toggle('hidden', open);
+  }));
+  q('bellBtn').addEventListener('click', () => { setView('ov'); toast(T({ en: 'Four alerts. They are listed under Needs attention.', am: 'አራት ማንቂያዎች። በትኩረት የሚፈልግ ስር ተዘርዝረዋል።' })); });
+  q('ccQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = e.target.value.trim().toUpperCase(); const s = SCH.find(x => x.id === v || x.en.toUpperCase().includes(v)); if (s) openSchool(s.id); e.target.value = ''; } });
+
+  function renderView() {
+    if (view === 'ov') renderOverview();
+    if (view === 'sc') renderSchools();
+    if (view === 'sd') renderDetail();
+    if (view === 'lic') renderWizard();
+    if (view === 'nd') renderNodes();
+    if (view === 'up') renderUpdates();
+    if (view === 'tk') renderTickets();
+    if (view === 'au') renderAudit();
+  }
+
+  // ===== Overview =====
+  function renderOverview() {
+    q('hbBody').innerHTML = SCH.filter(s => s.hb !== null).slice(0, 7).map(s => {
+      const h = healthOf(s);
+      return `<tr><td class="who"><button class="link-row" data-open="${s.id}">${esc(T(s))}</button><small class="mono">${s.id}</small></td><td>${esc(hbLabel(s.hb))}</td><td><span class="badge ${h.c}">${esc(T(h.l))}</span></td><td class="mono">${esc(s.ver)}</td></tr>`;
+    }).join('');
+    const al = ALERTS.map(a => `<button class="alert-i" data-alert="${a.go}"><span class="badge ${SEV[a.sev].c}">${esc(T(SEV[a.sev]))}</span><span class="grow-s">${esc(T(a.t))}</span></button>`).join('');
+    q('alertList').innerHTML = al;
+    q('alertN').textContent = String(ALERTS.filter(a => a.sev !== 'info').length);
+    const vers = [['2.8.1', 31], ['2.8.0', 6], ['2.7.4', 3], ['other', 1]];
+    q('verList').innerHTML = vers.map(([v, n]) => `<div class="hbar"><span class="mono">${v}</span><div class="track" aria-hidden="true"><span style="width:${Math.round(n / 41 * 100)}%"></span></div><span class="num">${n} · ${Math.round(n / 41 * 100)}%</span></div>`).join('');
+  }
+  q('alertList').addEventListener('click', e => { const b = e.target.closest('[data-alert]'); if (!b) return; if (b.dataset.alert === 'up') setView('up'); else openSchool(b.dataset.alert); });
+  q('hbBody').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSchool(b.dataset.open); });
+  q('refreshBtn').addEventListener('click', () => { if (needsNet()) return; setState('loading'); });
+
+  // ===== Schools =====
+  function filteredSchools() {
+    return SCH.filter(s => {
+      const h = healthOf(s), d = expDays(s);
+      const okF = schFilter === 'all' || (schFilter === 'offline' && h.k === 'off') || (schFilter === 'expiring' && d !== null && d <= 14 && d >= 0 && s.st === 'active') || (schFilter === 'suspended' && s.st === 'suspended') || (schFilter === 'pending' && s.st === 'pending');
+      const okQ = !schQ || T(s).toLowerCase().includes(schQ.toLowerCase()) || s.id.toLowerCase().includes(schQ.toLowerCase());
+      return okF && okQ;
+    });
+  }
+  function renderSchools() {
+    const rows = filteredSchools();
+    const narrowed = schFilter !== 'all' || schQ;
+    q('scCount').textContent = narrowed
+      ? T({ en: `${rows.length} match this search or filter`, am: `${rows.length} ይህን ፍለጋ ወይም ማጣሪያ ያሟላሉ` })
+      : T({ en: `Showing ${rows.length} of 41 schools`, am: `ከ41 ትምህርት ቤቶች ${rows.length} ይታያሉ` });
+    q('scWrap').classList.toggle('compact', density === 'compact');
+    q('scBody').innerHTML = rows.map(s => {
+      const h = healthOf(s), st = SCH_ST[s.st], d = expDays(s);
+      const expTxt = s.exp === '—' ? '—' : `${dateLabel(s.exp)}${d !== null && d >= 0 && d <= 14 ? ` <span class="badge b-warn">${esc(T({ en: `${d} d`, am: `${d} ቀን` }))}</span>` : ''}`;
+      return `<tr><td class="who"><button class="link-row" data-open="${s.id}">${hl(T(s), schQ)}</button><small class="mono">${s.id} · ${esc(T(s.city))}</small></td><td>${esc(s.plan)}</td><td><span class="badge ${st.c}">${esc(T(st))}</span></td><td>${expTxt}</td><td><span class="badge ${h.c}">${esc(T(h.l))}</span></td><td>${esc(hbLabel(s.hb))}</td><td class="mono">${esc(s.ver)}</td></tr>`;
+    }).join('');
+    const empty = rows.length === 0;
+    if (empty) q('scBody').innerHTML = `<tr><td colspan="7" class="muted">${esc(T({ en: 'No school matches this filter.', am: 'ከዚህ ማጣሪያ ጋር የሚስማማ ትምህርት ቤት የለም።' }))}</td></tr>`;
+  }
+  q('scBody').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSchool(b.dataset.open); });
+  q('scQ').addEventListener('input', e => { schQ = e.target.value.trim(); renderSchools(); });
+  document.querySelectorAll('input[name="scf"]').forEach(r => r.addEventListener('change', e => { schFilter = e.target.value; renderSchools(); }));
+  document.querySelectorAll('[data-dens]').forEach(b => b.addEventListener('click', () => {
+    density = b.dataset.dens;
+    document.querySelectorAll('[data-dens]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderSchools();
+  }));
+  const TOAST_TEXT = { next: { en: 'This design shows the first page of the sample only.', am: 'ይህ ዲዛይን የናሙናውን የመጀመሪያ ገጽ ብቻ ያሳያል።' } };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-toast]'); if (!b || b.disabled) return; toast(T(TOAST_TEXT[b.dataset.toast] || { en: 'Prepared. The file is ready to download.', am: 'ተዘጋጅቷል። ፋይሉ ለማውረድ ዝግጁ ነው።' })); });
+
+  // ===== School detail =====
+  function openSchool(id) { curSchool = id; dTab = 'lic'; setView('sd'); }
+  function renderDetail() {
+    const s = byId(curSchool);
+    if (!s) { return; }
+    const h = healthOf(s), st = SCH_ST[s.st];
+    const d = expDays(s);
+    const canSusp = s.st === 'active' || s.st === 'expired';
+    const canRes = s.st === 'suspended';
+    const canExt = s.st === 'active' || s.st === 'expired' || s.st === 'suspended';
+    q('sdHead').innerHTML = `<div class="card sd-head">
+      <div class="sd-title">
+        <div class="sd-name"><h2>${esc(T(s))}</h2><span class="badge ${st.c}">${esc(T(st))}</span><span class="badge ${h.c}">${esc(T(h.l))}</span></div>
+        <div class="meta"><span class="mono">${s.id}</span> · ${esc(T(s.city))} · ${esc(s.plan)} · ${esc(T({ en: `${fmtN(s.seats)} seats`, am: `${fmtN(s.seats)} መቀመጫ` }))}</div>
+        ${s.reason ? `<div class="meta">${esc(T(s.reason))}</div>` : ''}
+      </div>
+      <div class="sd-acts">
+        ${canExt ? `<button class="btn lock-off" data-sact="ext">${esc(T({ en: 'Extend licence', am: 'ፍቃዱን አራዝም' }))}</button>` : ''}
+        ${canSusp ? `<button class="btn lock-off" data-sact="susp">${esc(T({ en: 'Suspend', am: 'አግድ' }))}</button>` : ''}
+        ${canRes ? `<button class="btn btn-primary lock-off" data-sact="res">${esc(T({ en: 'Resume', am: 'መልስ' }))}</button>` : ''}
+        ${s.st !== 'revoked' && s.st !== 'pending' ? `<button class="btn btn-ghost-danger lock-off" data-sact="rev">${esc(T({ en: 'Revoke', am: 'ሰርዝ' }))}</button>` : ''}
+      </div>
+    </div>`;
+    document.querySelectorAll('.dtabs [data-dt]').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.dt === dTab)); });
+    document.querySelectorAll('[data-dpanel]').forEach(p => p.classList.toggle('on', p.dataset.dpanel === dTab));
+    const feats = [['qr', { en: 'QR pickup and attendance', am: 'QR ማንሳትና መገኘት' }], ['nfc', { en: 'NFC tap', am: 'NFC ንክኪ' }], ['id', { en: 'ID card printing', am: 'የመታወቂያ ማተም' }], ['imp', { en: 'Excel and CSV import', am: 'Excel እና CSV ማስገቢያ' }]];
+    q('dpLic').innerHTML = `<div class="pgrid">
+      <div class="card">
+        <div class="card-h"><h2 data-en="Licence" data-am="ፍቃድ">Licence</h2></div>
+        <dl class="sumlist">
+          <dt>${esc(T({ en: 'State', am: 'ሁኔታ' }))}</dt><dd><span class="badge ${st.c}">${esc(T(st))}</span></dd>
+          <dt>${esc(T({ en: 'Plan', am: 'ዕቅድ' }))}</dt><dd>${s.plan}</dd>
+          <dt>${esc(T({ en: 'Seats', am: 'መቀመጫ' }))}</dt><dd class="num">${fmtN(s.seats)}</dd>
+          <dt>${esc(T({ en: 'Expires', am: 'የሚያልቅበት' }))}</dt><dd>${s.exp === '—' ? '—' : esc(dateLabel(s.exp))}${d !== null ? ` <span class="muted">(${esc(T(d < 0 ? { en: `${-d} days ago`, am: `${-d} ቀን በፊት` } : { en: `in ${d} days`, am: `በ${d} ቀን ውስጥ` }))})</span>` : ''}</dd>
+          <dt>${esc(T({ en: 'Key', am: 'ቁልፍ' }))}</dt><dd><code class="mono">ZNV-••••-••••-${s.key4}</code></dd>
+        </dl>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2 data-en="Features" data-am="ባህሪያት">Features</h2><span class="muted" style="margin-inline-start:auto" data-en="Each change is logged" data-am="እያንዳንዱ ለውጥ ይመዘገባል">Each change is logged</span></div>
+        <div class="switches">${feats.map(([k, l]) => `<div class="sw-row"><span>${esc(T(l))}</span><button class="switch lock-off" role="switch" aria-checked="${!!s.feats[k]}" data-feat="${k}"><span class="knob"></span><span class="sr">${esc(T(l))}</span></button></div>`).join('')}</div>
+      </div>
+    </div>`;
+    const devs = DEV.filter(x => x.sch === s.id);
+    q('dpDev').innerHTML = devs.length ? `<div class="tbl-wrap"><table class="t dense"><thead><tr><th>${esc(T({ en: 'Device', am: 'መሣሪያ' }))}</th><th>${esc(T({ en: 'Type', am: 'ዓይነት' }))}</th><th>${esc(T({ en: 'Version', am: 'ስሪት' }))}</th><th>${esc(T({ en: 'Status', am: 'ሁኔታ' }))}</th><th>${esc(T({ en: 'Last seen', am: 'የመጨረሻ ጊዜ' }))}</th><th></th></tr></thead><tbody>${devs.map(x => `<tr><td class="who">${esc(T(x))}</td><td>${esc(T(DEV_TYPE[x.type]))}</td><td class="mono">${x.ver}</td><td><span class="badge ${DEV_ST[x.st].c}">${esc(T(DEV_ST[x.st]))}</span></td><td>${esc(hbLabel(x.seen))}</td><td class="n">${x.type === 'pc' && x.st !== 'revoked' ? `<button class="btn btn-sm btn-ghost-danger lock-off" data-devrev="${x.id}">${esc(T({ en: 'Revoke', am: 'ሰርዝ' }))}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+      : `<p class="muted">${esc(T({ en: 'No devices have connected for this school yet.', am: 'ለዚህ ትምህርት ቤት እስካሁን ምንም መሣሪያ አልተገናኘም።' }))}</p>`;
+    const hasH = s.spark && s.spark.length;
+    q('dpHealth').innerHTML = `<div class="pgrid even">
+      <div class="card">
+        <div class="card-h"><h2 data-en="Heartbeat" data-am="ምልክት">Heartbeat</h2></div>
+        <div class="vitals">
+          <div class="vital"><div class="l">${esc(T({ en: 'Last heartbeat', am: 'የመጨረሻ ምልክት' }))}</div><div class="v">${esc(hbLabel(s.hb))}</div></div>
+          <div class="vital"><div class="l">${esc(T({ en: 'Clock drift', am: 'የሰዓት ልዩነት' }))}</div><div class="v ${s.drift !== null && Math.abs(s.drift) >= 180 ? 'warn-t' : ''}">${esc(driftLabel(s.drift))}</div></div>
+          <div class="vital"><div class="l">${esc(T({ en: 'Disk used', am: 'ዲስክ የተያዘ' }))}</div><div class="v ${s.disk !== null && s.disk > 85 ? 'warn-t' : ''}">${s.disk === null ? '—' : s.disk + '%'}</div>${s.disk !== null ? `<div class="prog" aria-hidden="true"><span style="width:${s.disk}%"></span></div>` : ''}</div>
+          <div class="vital"><div class="l">${esc(T({ en: 'Database size', am: 'የመረጃ ቋት መጠን' }))}</div><div class="v">${esc(s.db)}</div></div>
+        </div>
+        <p class="note-s"><span>${esc(T({ en: 'Drift over 3 minutes or disk over 85 percent marks the school as degraded.', am: 'ከ3 ደቂቃ በላይ ልዩነት ወይም ከ85 በመቶ በላይ ዲስክ ትምህርት ቤቱን ደካማ ያደርገዋል።' }))}</span></p>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2 data-en="Last 12 heartbeat windows" data-am="የመጨረሻዎቹ 12 የምልክት ጊዜያት">Last 12 heartbeat windows</h2></div>
+        <div class="sparkbox">${hasH ? spark(s.spark) : `<span class="muted">${esc(T({ en: 'No heartbeat history yet.', am: 'እስካሁን የምልክት ታሪክ የለም።' }))}</span>`}</div>
+        <p class="note-s"><span>${esc(T({ en: 'Flat line at the top means every window arrived. Gaps mean the school stopped reporting.', am: 'ከላይ ያለ ቀጥታ መስመር ሁሉም ጊዜያት መድረሳቸውን ያሳያል። ክፍተት ማለት ትምህርት ቤቱ ሪፖርት ማድረጉን አቁሟል።' }))}</span></p>
+      </div>
+    </div>`;
+    q('dpBkp').innerHTML = `<div class="pgrid even">
+      <div class="card">
+        <div class="card-h"><h2 data-en="Last backup" data-am="የመጨረሻ ምትኬ">Last backup</h2><span class="badge ${s.bkOk ? 'b-ok' : 'b-warn'}" style="margin-inline-start:auto">${esc(T(s.bkOk ? { en: 'OK', am: 'ጥሩ' } : { en: 'Not reported', am: 'አልተዘገበም' }))}</span></div>
+        <dl class="sumlist">
+          <dt>${esc(T({ en: 'When', am: 'መቼ' }))}</dt><dd>${s.bk ? esc(T(s.bk)) : '—'}</dd>
+          <dt>${esc(T({ en: 'Schedule', am: 'መርሐ ግብር' }))}</dt><dd>${esc(T({ en: 'Every night', am: 'በየሌሊቱ' }))}</dd>
+        </dl>
+        <div class="acts"><button class="btn btn-sm lock-off" data-toast="backup" data-en="Ask for a backup now" data-am="አሁን ምትኬ ይጠየቅ">Ask for a backup now</button></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2 data-en="Rules" data-am="ደንቦች">Rules</h2></div>
+        <p class="muted" data-en="A school can only move to a new version after a backup from the same day. Restores are done by two people and logged." data-am="ትምህርት ቤት ወደ አዲስ ስሪት የሚሸጋገረው በዚያኑ ቀን ምትኬ ካለ ብቻ ነው። መልሶ ማግኘት በሁለት ሰዎች ይከናወናል፤ ይመዘገባል።">A school can only move to a new version after a backup from the same day. Restores are done by two people and logged.</p>
+      </div>
+    </div>`;
+    const au = AUD.filter(a => a.tg === s.id || (typeof a.tg === 'string' && a.tg.startsWith(s.id)));
+    q('dpAud').innerHTML = au.length ? `<div class="feed2">${au.map(a => `<div><span class="tm">${a.t}</span><span class="grow-s">${esc(T(a.act))} · <span class="muted">${esc(T(a.a))}</span></span></div>`).join('')}</div>`
+      : `<p class="muted">${esc(T({ en: 'No changes recorded for this school yet.', am: 'ለዚህ ትምህርት ቤት እስካሁን ምንም ለውጥ አልተመዘገበም።' }))}</p>`;
+  }
+  q('sdHead').addEventListener('click', e => {
+    const b = e.target.closest('[data-sact]'); if (!b || b.disabled) return;
+    if (needsNet()) return;
+    const s = byId(curSchool);
+    if (b.dataset.sact === 'ext') { sheetCtx = s.id; q('extWho').textContent = T(s); q('extR').value = ''; hideErr('extErr'); updExtNew(); openSheet('extDlg'); }
+    if (b.dataset.sact === 'susp') { sheetCtx = s.id; q('suspWho').textContent = T(s); q('suspR').value = ''; hideErr('suspErr'); openSheet('suspDlg'); }
+    if (b.dataset.sact === 'res') { sheetCtx = s.id; q('resWho').textContent = T(s); q('resR').value = ''; hideErr('resErr'); openSheet('resDlg'); }
+    if (b.dataset.sact === 'rev') { sheetCtx = s.id; q('revWant').textContent = s.id; q('revCode').value = ''; q('revR').value = ''; q('revGo').disabled = true; hideErr('revErr'); openSheet('revDlg'); }
+  });
+  q('dpDev').addEventListener('click', e => { const b = e.target.closest('[data-devrev]'); if (!b || b.disabled) return; if (needsNet()) return; sheetCtx = b.dataset.devrev; const dv = DEV.find(x => x.id === sheetCtx); q('devWho').textContent = T(dv) + ' · ' + T(byId(dv.sch)); q('devR').value = ''; hideErr('devErr'); openSheet('devDlg'); });
+  q('dpLic').addEventListener('click', e => {
+    const b = e.target.closest('[data-feat]'); if (!b || b.disabled) return;
+    if (needsNet()) return;
+    const s = byId(curSchool), k = b.dataset.feat;
+    s.feats[k] = !s.feats[k];
+    const label = { qr: 'QR', nfc: 'NFC', id: 'ID card', imp: 'Import' }[k];
+    AUD.unshift({ t: '09:14', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: `${label} ${s.feats[k] ? 'switched on' : 'switched off'}`, am: `${label} ${s.feats[k] ? 'ተከፍቷል' : 'ተዘግቷል'}` }, cat: 'feature', tg: s.id, res: 'done', why: { en: 'Changed from school detail', am: 'ከትምህርት ቤቱ ዝርዝር ተቀይሯል' }, ds: 0 });
+    toast(T({ en: `${label} ${s.feats[k] ? 'on' : 'off'} for ${s.id}. Logged.`, am: `${label} ለ${s.id} ${s.feats[k] ? 'ተከፍቷል' : 'ተዘግቷል'}። ተመዝግቧል።` }));
+    renderDetail();
+  });
+  document.querySelectorAll('.dtabs [data-dt]').forEach(b => b.addEventListener('click', () => { dTab = b.dataset.dt; renderDetail(); }));
+
+  function updExtNew() {
+    const s = byId(sheetCtx), n = parseInt(q('extTerm').value, 10);
+    const base = s.exp === '—' || daysBetween(TODAY, s.exp) < 0 ? TODAY : s.exp;
+    const d = new Date(base + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+    const iso = d.toISOString().slice(0, 10);
+    q('extNew').textContent = T({ en: `New expiry: ${dateLabel(iso)}`, am: `አዲስ የሚያልቅበት ቀን፦ ${dateLabel(iso)}` });
+    return iso;
+  }
+  q('extTerm').addEventListener('change', updExtNew);
+  q('extGo').addEventListener('click', () => {
+    if (needsNet()) return;
+    const r = q('extR').value.trim();
+    if (r.length < 5) { showErr('extErr', { en: 'Give a short reason, for example the payment reference type.', am: 'አጭር ምክንያት ይስጡ፣ ለምሳሌ የክፍያ ማጣቀሻ ዓይነት።' }); return; }
+    const s = byId(sheetCtx), iso = updExtNew(), n = q('extTerm').value;
+    s.exp = iso; if (s.st === 'expired' || s.st === 'suspended') { if (s.st === 'expired') s.st = 'active'; }
+    AUD.unshift({ t: '09:20', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: `Licence extended by ${n} days`, am: `ፍቃድ በ${n} ቀን ተራዝሟል` }, cat: 'licence', tg: s.id, res: 'done', why: { en: r, am: r }, ds: 0 });
+    closeSheet(q('extDlg'));
+    toast(T({ en: 'Licence extended. The school sees the new date on its next heartbeat.', am: 'ፍቃዱ ተራዝሟል። ትምህርት ቤቱ በሚቀጥለው ምልክት አዲሱን ቀን ያያል።' }));
+    renderDetail();
+  });
+  q('suspGo').addEventListener('click', () => {
+    if (needsNet()) return;
+    const r = q('suspR').value.trim();
+    if (r.length < 10) { showErr('suspErr', { en: 'Write at least 10 characters so the audit trail makes sense.', am: 'የኦዲት ዱካው ትርጉም እንዲኖረው ቢያንስ 10 ፊደላት ይጻፉ።' }); return; }
+    const s = byId(sheetCtx); s.st = 'suspended'; s.reason = { en: r, am: r };
+    AUD.unshift({ t: '09:22', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: 'Licence suspended', am: 'ፍቃድ ታግዷል' }, cat: 'licence', tg: s.id, res: 'done', why: { en: r, am: r }, ds: 0 });
+    closeSheet(q('suspDlg'));
+    toast(T({ en: 'Licence suspended. Logged.', am: 'ፍቃዱ ታግዷል። ተመዝግቧል።' }));
+    renderDetail();
+  });
+  q('resGo').addEventListener('click', () => {
+    if (needsNet()) return;
+    const r = q('resR').value.trim();
+    if (r.length < 5) { showErr('resErr', { en: 'Give a short reason, at least 5 characters.', am: 'አጭር ምክንያት ይስጡ፣ ቢያንስ 5 ፊደላት።' }); return; }
+    const s = byId(sheetCtx); s.st = 'active'; s.reason = null;
+    AUD.unshift({ t: '09:23', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: 'Licence resumed', am: 'ፍቃድ ተመልሷል' }, cat: 'licence', tg: s.id, res: 'done', why: { en: r, am: r }, ds: 0 });
+    closeSheet(q('resDlg'));
+    toast(T({ en: 'Licence resumed. Logged.', am: 'ፍቃዱ ተመልሷል። ተመዝግቧል።' }));
+    renderDetail();
+  });
+  q('revCode').addEventListener('input', () => { q('revGo').disabled = q('revCode').value.trim() !== sheetCtx; });
+  q('revGo').addEventListener('click', () => {
+    if (needsNet()) return;
+    const r = q('revR').value.trim();
+    if (r.length < 10) { showErr('revErr', { en: 'Write at least 10 characters.', am: 'ቢያንስ 10 ፊደላት ይጻፉ።' }); return; }
+    if (q('revCode').value.trim() !== sheetCtx) { showErr('revErr', { en: 'The school ID does not match.', am: 'የትምህርት ቤቱ መለያ አይዛመድም።' }); return; }
+    const s = byId(sheetCtx); s.st = 'revoked'; s.reason = { en: r, am: r };
+    AUD.unshift({ t: '09:25', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: 'Licence revoked', am: 'ፍቃድ ተሰርዟል' }, cat: 'licence', tg: s.id, res: 'done', why: { en: r, am: r }, ds: 0 });
+    closeSheet(q('revDlg'));
+    toast(T({ en: 'Licence revoked. Logged.', am: 'ፍቃዱ ተሰርዟል። ተመዝግቧል።' }));
+    renderDetail();
+  });
+  q('devGo').addEventListener('click', () => {
+    if (needsNet()) return;
+    const r = q('devR').value.trim();
+    if (r.length < 10) { showErr('devErr', { en: 'Write at least 10 characters so the reason is clear later.', am: 'በኋላ ምክንያቱ እንዲታወቅ ቢያንስ 10 ፊደላት ይጻፉ።' }); return; }
+    const dv = DEV.find(x => x.id === sheetCtx); dv.st = 'revoked';
+    AUD.unshift({ t: '09:27', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: 'Device revoked', am: 'መሣሪያ ተሰርዟል' }, cat: 'device', tg: `${dv.sch} · ${dv.en}`, res: 'done', why: { en: r, am: r }, ds: 0 });
+    closeSheet(q('devDlg'));
+    toast(T({ en: 'Device revoked. Logged.', am: 'መሣሪያው ተሰርዟል። ተመዝግቧል።' }));
+    renderView();
+  });
+
+  // ===== Licence wizard =====
+  const PLAN_MAX = { Starter: 400, Standard: 900, Plus: 1500 };
+  const PLAN_FEATS = { Starter: { qr: true, nfc: false, id: true, imp: false }, Standard: { qr: true, nfc: false, id: true, imp: true }, Plus: { qr: true, nfc: true, id: true, imp: true } };
+  const FEAT_LABEL = { qr: { en: 'QR pickup and attendance', am: 'QR ማንሳትና መገኘት' }, nfc: { en: 'NFC tap', am: 'NFC ንክኪ' }, id: { en: 'ID card printing', am: 'የመታወቂያ ማተም' }, imp: { en: 'Excel and CSV import', am: 'Excel እና CSV ማስገቢያ' } };
+  let RECENT = [];
+  function resetWizard() { lic = { step: 1, school: null, plan: 'Standard', feats: null, key: null, stored: false }; q('wConfirm').checked = false; q('wStored').checked = false; q('wKey').textContent = ''; hideErr('wErr'); }
+  function fillWizardOptions() {
+    const pick = SCH.filter(s => s.st === 'pending' || s.st === 'expired' || s.st === 'active');
+    q('wSchool').innerHTML = `<option value="">${esc(T({ en: 'Choose a school', am: 'ትምህርት ቤት ይምረጡ' }))}</option>` + pick.map(s => `<option value="${s.id}">${esc(T(s))} · ${s.id}</option>`).join('');
+    q('pcSchool').innerHTML = SCH.filter(s => s.st === 'active' || s.st === 'expired').map(s => `<option value="${s.id}">${esc(T(s))}</option>`).join('');
+  }
+  function renderWizard() {
+    fillWizardOptions();
+    const cur = lic.school ? byId(lic.school) : null;
+    if (cur) q('wSchool').value = cur.id;
+    q('wFeats').innerHTML = Object.keys(FEAT_LABEL).map(k => `<label class="sw-row"><span>${esc(T(FEAT_LABEL[k]))}</span><input type="checkbox" data-wf="${k}" ${lic.feats ? lic.feats[k] : PLAN_FEATS[lic.plan][k] ? 'checked' : ''}></label>`).join('');
+    document.querySelectorAll('input[name="wplan"]').forEach(r => { r.checked = r.value === lic.plan; });
+    q('recBody').innerHTML = RECENT.length ? RECENT.map(r => `<tr><td>${esc(T(byId(r.sch)))}</td><td>${r.plan}</td><td class="mono">ZNV-••••-••••-${r.k4}</td><td>${esc(T(r.when))}</td></tr>`).join('')
+      : `<tr><td colspan="4" class="muted">${esc(T({ en: 'Nothing issued in this session yet.', am: 'በዚህ ክፍለ ጊዜ እስካሁን ምንም አልተሰጠም።' }))}</td></tr>`;
+    document.querySelectorAll('[data-wstep]').forEach(p => p.classList.toggle('on', Number(p.dataset.wstep) === lic.step));
+    document.querySelectorAll('#stepper li').forEach(li => {
+      const n = Number(li.dataset.s);
+      li.classList.toggle('done', n < lic.step);
+      li.classList.toggle('cur', n === lic.step);
+      if (n === lic.step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    const max = PLAN_MAX[lic.plan];
+    q('wSeats').max = String(max);
+    q('wSeatHint').textContent = T({ en: `Up to ${fmtN(max)} seats on ${lic.plan}`, am: `በ${lic.plan} እስከ ${fmtN(max)} መቀመጫ` });
+    q('wBack').disabled = lic.step === 1 || lic.step === 5;
+    q('wNext').textContent = T(lic.step === 4 ? { en: 'Issue licence', am: 'ፍቃድ ስጥ' } : lic.step === 5 ? { en: 'Finish', am: 'ጨርስ' } : { en: 'Next', am: 'ቀጣይ' });
+    q('wNext').disabled = lic.step === 5 && !lic.stored;
+    if (lic.step === 5) { q('wKey').textContent = lic.key || ''; }
+    q('wSum').innerHTML = (() => {
+      const s = lic.school ? byId(lic.school) : null;
+      const n = Number(q('wTerm').value);
+      const feats = lic.feats || PLAN_FEATS[lic.plan];
+      return [
+        [T({ en: 'School', am: 'ትምህርት ቤት' }), s ? `${esc(T(s))} · <span class="mono">${s.id}</span>` : '—'],
+        [T({ en: 'Plan', am: 'ዕቅድ' }), `${lic.plan} · ${fmtN(q('wSeats').value || 0)} ${T({ en: 'seats', am: 'መቀመጫ' })}`],
+        [T({ en: 'Features', am: 'ባህሪያት' }), Object.keys(FEAT_LABEL).filter(k => feats[k]).map(k => T(FEAT_LABEL[k])).join(', ') || '—'],
+        [T({ en: 'Term', am: 'ጊዜ' }), `${n} ${T({ en: 'months from', am: 'ወራት ከ' })} ${dateLabel(q('wStart').value)}`],
+      ].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('');
+    })();
+  }
+  q('wSchool').addEventListener('change', e => { lic.school = e.target.value || null; });
+  document.querySelectorAll('input[name="wplan"]').forEach(r => r.addEventListener('change', () => { lic.plan = r.value; lic.feats = null; renderWizard(); }));
+  q('wFeats').addEventListener('change', e => { const k = e.target.dataset.wf; if (!k) return; lic.feats = lic.feats || Object.assign({}, PLAN_FEATS[lic.plan]); lic.feats[k] = e.target.checked; });
+  q('wStored').addEventListener('change', () => { lic.stored = q('wStored').checked; q('wNext').disabled = !lic.stored; });
+  function wValidate() {
+    if (lic.step === 1) {
+      if (!q('wSchool').value) { showErr('wErr', { en: 'Choose the school first.', am: 'መጀመሪያ ትምህርት ቤት ይምረጡ።' }); return false; }
+      lic.school = q('wSchool').value;
+    }
+    if (lic.step === 3) {
+      const n = parseInt(q('wSeats').value, 10), max = PLAN_MAX[lic.plan];
+      if (!(n >= 1 && n <= max)) { showErr('wErr', { en: `Seats must be from 1 to ${max} on ${lic.plan}.`, am: `መቀመጫ በ${lic.plan} ከ1 እስከ ${max} መሆን አለበት።` }); return false; }
+      if (!q('wStart').value) { showErr('wErr', { en: 'Choose a start date.', am: 'የመጀመሪያ ቀን ይምረጡ።' }); return false; }
+    }
+    if (lic.step === 4 && !q('wConfirm').checked) { showErr('wErr', { en: 'Tick the box to confirm the details.', am: 'ዝርዝሩን ለማረጋገጥ ሳጥኑን ይምረጡ።' }); return false; }
+    hideErr('wErr');
+    return true;
+  }
+  q('wNext').addEventListener('click', () => {
+    if (lic.step === 5) { // finish: key leaves the screen for good
+      const s = byId(lic.school), k4 = lic.key.slice(-4);
+      RECENT.unshift({ sch: s.id, plan: lic.plan, k4, when: { en: 'Today', am: 'ዛሬ' } });
+      AUD.unshift({ t: '09:30', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: `Licence issued (${lic.plan})`, am: `ፍቃድ ተሰጥቷል (${lic.plan})` }, cat: 'licence', tg: s.id, res: 'done', why: { en: 'Issued through the wizard', am: 'በአዋቂው የተሰጠ' }, ds: 0 });
+      if (s.st === 'pending') { s.st = 'active'; s.hb = null; }
+      s.key4 = k4;
+      toast(T({ en: 'Licence issued. The key is now masked.', am: 'ፍቃዱ ተሰጥቷል። ቁልፉ አሁን ተደብቋል።' }));
+      resetWizard(); renderWizard(); return;
+    }
+    if (needsNet()) return;
+    if (!wValidate()) return;
+    if (lic.step === 4) {
+      lic.key = genKey('ZNV');
+      lic.stored = false; q('wStored').checked = false;
+      lic.step = 5; renderWizard(); return;
+    }
+    lic.step += 1; renderWizard();
+  });
+  q('wBack').addEventListener('click', () => { if (lic.step > 1 && lic.step < 5) { lic.step -= 1; hideErr('wErr'); renderWizard(); } });
+  q('wCopy').addEventListener('click', () => copyText(lic.key || ''));
+
+  // ===== Servers and nodes =====
+  function renderNodes() {
+    const rows = DEV.filter(x => {
+      const okF = ndFilter === 'all' || (ndFilter === 'offline' && x.st === 'offline') || (ndFilter === 'revoked' && x.st === 'revoked');
+      const sc = byId(x.sch);
+      const okQ = !ndQ || T(x).toLowerCase().includes(ndQ.toLowerCase()) || T(sc).toLowerCase().includes(ndQ.toLowerCase());
+      return okF && okQ;
+    });
+    q('ndBody').innerHTML = rows.length ? rows.map(x => {
+      const sc = byId(x.sch), canRev = x.type !== 'server' && x.st !== 'revoked';
+      return `<tr><td class="who">${hl(T(x), ndQ)}<small class="mono">${x.id}</small></td><td>${esc(T(sc))}</td><td>${esc(T(DEV_TYPE[x.type]))}</td><td class="mono">${x.ver}</td><td><span class="badge ${DEV_ST[x.st].c}">${esc(T(DEV_ST[x.st]))}</span></td><td>${esc(hbLabel(x.seen))}</td><td class="n">${canRev ? `<button class="btn btn-sm btn-ghost-danger lock-off" data-devrev="${x.id}">${esc(T({ en: 'Revoke', am: 'ሰርዝ' }))}</button>` : ''}</td></tr>`;
+    }).join('') : `<tr><td colspan="7" class="muted">${esc(T({ en: 'No device matches this filter.', am: 'ከዚህ ማጣሪያ ጋር የሚስማማ መሣሪያ የለም።' }))}</td></tr>`;
+  }
+  q('ndQ').addEventListener('input', e => { ndQ = e.target.value.trim(); renderNodes(); });
+  document.querySelectorAll('input[name="ndf"]').forEach(r => r.addEventListener('change', e => { ndFilter = e.target.value; renderNodes(); }));
+  q('ndBody').addEventListener('click', e => { const b = e.target.closest('[data-devrev]'); if (!b || b.disabled) return; if (needsNet()) return; sheetCtx = b.dataset.devrev; const dv = DEV.find(x => x.id === sheetCtx); q('devWho').textContent = T(dv) + ' · ' + T(byId(dv.sch)); q('devR').value = ''; hideErr('devErr'); openSheet('devDlg'); });
+  q('addPcBtn').addEventListener('click', () => {
+    if (needsNet()) return;
+    fillWizardOptions(); q('pcName').value = ''; hideErr('pcErr'); q('pcOut').classList.add('hidden'); pcKey = null;
+    q('pcGo').classList.remove('hidden'); q('pcStored').checked = false; q('pcCode').textContent = ''; pcKey = null;
+    openSheet('pcDlg');
+  });
+  q('pcGo').addEventListener('click', () => {
+    if (needsNet()) return;
+    const name = q('pcName').value.trim();
+    if (name.length < 3) { showErr('pcErr', { en: 'Give it a name staff can recognise, for example Library PC 1.', am: 'ሰራተኞች የሚያውቁት ስም ይስጡት፣ ለምሳሌ የቤተ-መጻሕፍት ፒሲ 1።' }); return; }
+    hideErr('pcErr');
+    pcKey = genKey('ENR');
+    q('pcCode').textContent = pcKey;
+    q('pcOut').classList.remove('hidden'); q('pcGo').classList.add('hidden');
+    AUD.unshift({ t: '09:31', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: 'Enrolment code created', am: 'የምዝገባ ኮድ ተፈጥሯል' }, cat: 'device', tg: `${q('pcSchool').value} · ${name}`, res: 'done', why: { en: 'New PC', am: 'አዲስ ፒሲ' }, ds: 0 });
+  });
+  q('pcStored').addEventListener('change', () => { if (q('pcStored').checked) { closeSheet(q('pcDlg')); toast(T({ en: 'Enrolment code saved. It is now masked.', am: 'የምዝገባ ኮድ ተቀምጧል። አሁን ተደብቋል።' })); renderNodes(); } });
+  q('pcCopy').addEventListener('click', () => copyText(pcKey || ''));
+  document.querySelectorAll('#pcDlg [data-close]').forEach(b => b.addEventListener('click', () => { pcKey = null; }));
+
+  // ===== Updates =====
+  function renderUpdates() {
+    q('chanList').innerHTML = CHAN.map(c => `<article class="chan card">
+      <div class="card-h"><h2>${esc(T(c))}</h2><span class="badge ${c.paused ? 'b-warn' : c.n ? 'b-ok' : 'b-mute'}" style="margin-inline-start:auto">${esc(T(c.paused ? { en: 'Paused', am: 'ቆሟል' } : c.n ? { en: 'Rolling out', am: 'እየተለቀቀ' } : { en: 'Idle', am: 'ስራ ፈት' }))}</span></div>
+      <div class="mono">${c.ver}</div>
+      <div class="meta">${esc(T(c.note))} · ${esc(T({ en: `${c.n} schools`, am: `${c.n} ትምህርት ቤቶች` }))}</div>
+      <div class="prog" aria-hidden="true"><span style="width:${c.pct}%"></span></div>
+      <div class="meta">${c.pct}% ${esc(T({ en: 'on this version', am: 'በዚህ ስሪት ላይ' }))}</div>
+      <div class="acts">
+        <button class="btn btn-sm lock-off" data-chan="${c.id}" data-act="${c.paused ? 'resume' : 'pause'}" ${c.n ? '' : 'disabled'}>${esc(T(c.paused ? { en: 'Resume rollout', am: 'ልቀቱን ቀጥል' } : { en: 'Pause rollout', am: 'ልቀቱን አቁም' }))}</button>
+        ${c.id === 'beta' ? `<button class="btn btn-sm btn-primary lock-off" data-chan="beta" data-act="promote" ${c.n ? '' : 'disabled'}>${esc(T({ en: 'Promote to Stable', am: 'ወደ ዋና ከፍ አድርግ' }))}</button>` : ''}
+      </div>
+    </article>`).join('');
+    q('betaBody').innerHTML = BETA.length ? BETA.map(b => {
+      const s = byId(b.sch);
+      return `<tr><td class="who">${esc(T(s))}<small class="mono">${b.sch}</small></td><td class="mono">${b.ver}</td><td><span class="badge ${b.bk ? 'b-ok' : 'b-warn'}">${esc(T(b.bk ? { en: 'Yes', am: 'አዎ' } : { en: 'No', am: 'አይ' }))}</span></td><td><span class="badge ${b.st.c}">${esc(T(b.st))}</span></td></tr>`;
+    }).join('') : `<tr><td colspan="4" class="muted">${esc(T({ en: 'No beta schools right now.', am: 'አሁን ምንም የቤታ ትምህርት ቤት የለም።' }))}</td></tr>`;
+  }
+  q('chanList').addEventListener('click', e => {
+    const b = e.target.closest('[data-chan]'); if (!b || b.disabled) return;
+    if (needsNet()) return;
+    const c = CHAN.find(x => x.id === b.dataset.chan);
+    if (b.dataset.act === 'promote') { q('proWho').textContent = T({ en: 'Move 2.8.2-rc1 from Beta to Stable for 31 schools.', am: 'ልቀት 2.8.2-rc1 ከቤታ ወደ ዋና ለ31 ትምህርት ቤቶች ይዘዋወራል።' }); q('proBk').checked = false; q('proTest').checked = false; hideErr('proErr'); openSheet('proDlg'); return; }
+    c.paused = b.dataset.act === 'pause';
+    AUD.unshift({ t: '09:33', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: `${c.en} rollout ${c.paused ? 'paused' : 'resumed'}`, am: `${T(c)} ልቀት ${c.paused ? 'ቆሟል' : 'ቀጥሏል'}` }, cat: 'update', tg: c.en, res: 'done', why: { en: 'Changed from Updates', am: 'ከማሻሻያዎች ተቀይሯል' }, ds: 0 });
+    toast(T({ en: `${c.en} rollout ${c.paused ? 'paused' : 'resumed'}. Logged.`, am: `${T(c)} ልቀት ${c.paused ? 'ቆሟል' : 'ቀጥሏል'}። ተመዝግቧል።` }));
+    renderUpdates();
+  });
+  q('proGo').addEventListener('click', () => {
+    if (needsNet()) return;
+    if (!q('proBk').checked || !q('proTest').checked) { showErr('proErr', { en: 'Both checks must be ticked before promoting.', am: 'ከማሳደጉ በፊት ሁለቱም ምልክቶች መመረጥ አለባቸው።' }); return; }
+    const beta = CHAN.find(x => x.id === 'beta'), stable = CHAN.find(x => x.id === 'stable');
+    stable.ver = beta.ver; stable.paused = false; stable.n += beta.n; stable.pct = 92; beta.n = 0; beta.pct = 0; BETA.length = 0;
+    AUD.unshift({ t: '09:35', a: { en: 'Tigist D.', am: 'ትግስት ዲ.' }, act: { en: `Promoted ${stable.ver} to Stable`, am: `${stable.ver} ወደ ዋና ከፍ ተደርጓል` }, cat: 'update', tg: 'Stable', res: 'done', why: { en: 'Checks ticked: backups and tests', am: 'ምልክቶች ተመርጠዋል፦ ምትኬና ፈተና' }, ds: 0 });
+    closeSheet(q('proDlg'));
+    toast(T({ en: 'Promoted to Stable. Logged.', am: 'ወደ ዋና ከፍ ተደርጓል። ተመዝግቧል።' }));
+    renderUpdates();
+  });
+
+  // ===== Tickets =====
+  function renderTickets() {
+    q('tkList').innerHTML = TK.map(t => {
+      const s = byId(t.sch);
+      return `<button class="tk-i" data-tk="${t.id}" aria-pressed="${tkSel === t.id}"><span class="mono">${t.id}</span><span class="grow-s"><strong>${esc(T(t.subj))}</strong><small>${esc(T(s))}</small></span><span class="badge ${PR[t.pr].c}">${esc(T(PR[t.pr]))}</span></button>`;
+    }).join('');
+    const t = TK.find(x => x.id === tkSel) || TK[0];
+    const s = byId(t.sch);
+    q('tkDetail').innerHTML = `<div class="stack">
+      <div class="card-h" style="padding:0"><h2 style="font-size:var(--fs-16);font-weight:600;margin:0;min-width:0">${esc(T(t.subj))}</h2><span class="badge ${TKST[t.st].c}" style="margin-inline-start:auto">${esc(T(TKST[t.st]))}</span></div>
+      <div class="meta"><span class="mono">${t.id}</span> · ${esc(T(s))} · ${esc(T(t.sla))}</div>
+      <div class="thread">${t.msgs.length ? t.msgs.map(m => `<div class="msg-b ${m.who}"><small>${esc(T(m.who === 'school' ? { en: 'School contact', am: 'የትምህርት ቤት ሰው' } : { en: 'ZENOVA support', am: 'የZENOVA ድጋፍ' }))}</small><p>${esc(T(m))}</p></div>`).join('') : `<p class="muted">${esc(T({ en: 'No messages yet.', am: 'እስካሁን መልዕክት የለም።' }))}</p>`}</div>
+      <label class="field-s"><span data-en="Reply" data-am="ምላሽ">Reply</span><textarea class="input" id="tkReply" rows="3" style="resize:vertical;min-height:88px" data-en-ph="Write the reply. No student names or records." data-am-ph="ምላሹን ይጻፉ። የተማሪ ስም ወይም መዝገብ አያካትቱ።" placeholder="Write the reply. No student names or records.">${esc(tkDrafts[tkSel] || '')}</textarea></label>
+      <div class="acts">
+        <button class="btn btn-primary lock-off" data-tkact="reply" data-tk="${t.id}">${esc(T({ en: 'Send reply', am: 'ምላሽ ላክ' }))}</button>
+        <button class="btn lock-off" data-tkact="wait" data-tk="${t.id}">${esc(T({ en: 'Waiting for school', am: 'ከትምህርት ቤቱ እጠብቃለሁ' }))}</button>
+        <button class="btn lock-off" data-tkact="resolve" data-tk="${t.id}">${esc(T({ en: 'Mark resolved', am: 'እንደተፈታ ምልክት አድርግ' }))}</button>
+      </div>
+    </div>`;
+  }
+  q('tkList').addEventListener('click', e => { const b = e.target.closest('[data-tk]'); if (b) { tkSel = b.dataset.tk; renderTickets(); } });
+  q('tkDetail').addEventListener('input', e => { if (e.target.id === 'tkReply') tkDrafts[tkSel] = e.target.value; });
+  q('tkDetail').addEventListener('click', e => {
+    const b = e.target.closest('[data-tkact]'); if (!b) return;
+    if (needsNet()) return;
+    const t = TK.find(x => x.id === b.dataset.tk);
+    if (b.dataset.tkact === 'reply') {
+      const v = q('tkReply').value.trim();
+      if (v.length < 5) { tkDrafts[t.id] = q('tkReply').value; toast(T({ en: 'Write a reply first. Your draft stays here.', am: 'መጀመሪያ ምላሽ ይጻፉ። ረቂቁ እዚህ ይቀራል።' })); return; }
+      t.msgs.push({ who: 'us', en: v, am: v }); t.st = 'waiting'; delete tkDrafts[t.id];
+      toast(T({ en: 'Reply sent to the school contact.', am: 'ምላሹ ለትምህርት ቤቱ ሰው ተልኳል።' }));
+    }
+    if (b.dataset.tkact === 'wait') { t.st = 'waiting'; toast(T({ en: 'Marked as waiting for the school.', am: 'ከትምህርት ቤቱ እንደሚጠበቅ ምልክት ተደርጓል።' })); }
+    if (b.dataset.tkact === 'resolve') { t.st = 'resolved'; toast(T({ en: 'Ticket resolved.', am: 'ጥያቄው ተፈትቷል።' })); }
+    renderTickets();
+  });
+
+  // ===== Audit log =====
+  function renderAudit() {
+    const rows = AUD.filter(a => {
+      const okR = a.ds < auRange;
+      const okC = auCat === 'all' || a.cat === auCat;
+      const tg = typeof a.tg === 'string' ? a.tg : T(a.tg);
+      const txt = (T(a.a) + ' ' + T(a.why) + ' ' + tg).toLowerCase();
+      const okQ = !auQ || txt.includes(auQ.toLowerCase());
+      return okR && okC && okQ;
+    });
+    q('auBody').innerHTML = rows.length ? rows.map(a => `<tr><td>${esc(T(a.ds === 0 ? { en: 'Today', am: 'ዛሬ' } : { en: `${a.ds} d ago`, am: `${a.ds} ቀን በፊት` }))} <span class="mono muted">${a.t}</span></td><td>${esc(T(a.a))}</td><td><span class="badge b-mute">${esc(T(AUCAT[a.cat]))}</span> ${esc(T(a.act))}</td><td class="mono wrapc">${esc(typeof a.tg === 'string' ? a.tg : T(a.tg))}</td><td><span class="badge ${a.res === 'done' ? 'b-ok' : 'b-bad'}">${esc(T(a.res === 'done' ? { en: 'Done', am: 'ተጠናቋል' } : { en: 'Blocked', am: 'ታግዷል' }))}</span></td><td class="wrapc">${esc(T(a.why))}</td></tr>`).join('')
+      : `<tr><td colspan="6" class="muted">${esc(T({ en: 'No entries match these filters.', am: 'ከእነዚህ ማጣሪያዎች ጋር የሚስማማ መዝገብ የለም።' }))}</td></tr>`;
+  }
+  q('auQ').addEventListener('input', e => { auQ = e.target.value.trim(); renderAudit(); });
+  q('auCat').addEventListener('change', e => { auCat = e.target.value; renderAudit(); });
+  document.querySelectorAll('input[name="aur"]').forEach(r => r.addEventListener('change', e => { auRange = Number(e.target.value); renderAudit(); }));
+
+  // ===== Login (MFA) =====
+  q('pwToggle').addEventListener('click', () => {
+    const on = q('lPass').type === 'password';
+    q('lPass').type = on ? 'text' : 'password';
+    q('pwToggle').setAttribute('aria-pressed', String(on));
+    q('pwToggle').textContent = T(on ? { en: 'Hide', am: 'ደብቅ' } : { en: 'Show', am: 'አሳይ' });
+  });
+  q('loginCred').addEventListener('submit', e => {
+    e.preventDefault();
+    const em = q('lEmail').value.trim(), pw = q('lPass').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { showErr('lErr', { en: 'Enter your work email in the form name@company.example.', am: 'የሥራ ኢሜይልዎን በቅርጽ name@company.example ያስገቡ።' }); return; }
+    if (pw.length < 8) { showErr('lErr', { en: 'The password is not right. Check it and try again.', am: 'የይለፍ ቃሉ ትክክል አይደለም። ያረጋግጡና እንደገና ይሞክሩ።' }); return; }
+    hideErr('lErr');
+    mfaStage = true; mfaTries = 0;
+    q('loginCred').classList.add('hidden'); q('loginMfa').classList.remove('hidden'); q('lCode').value = ''; q('lCode').focus();
+  });
+  q('loginMfa').addEventListener('submit', e => {
+    e.preventDefault();
+    if (mfaTries >= 3) { showErr('mErr', { en: 'Too many tries. Wait 5 minutes, then sign in again.', am: 'ብዙ ሙከራዎች። 5 ደቂቃ ይጠብቁ፣ ከዚያ እንደገና ይግቡ።' }); return; }
+    const c = q('lCode').value.trim();
+    if (!/^\d{6}$/.test(c)) { showErr('mErr', { en: 'Enter the 6 digits from your app.', am: 'ከመተግበሪያዎ 6 አሃዞችን ያስገቡ።' }); return; }
+    if (c !== '123456') {
+      mfaTries += 1;
+      showErr('mErr', { en: `That code is not right. Codes change every 30 seconds. ${3 - mfaTries} tries left.`, am: `ኮዱ ትክክል አይደለም። ኮዶች በየ30 ሰከንዱ ይቀየራሉ። ${3 - mfaTries} ሙከራ ቀርቷል።` });
+      return;
+    }
+    hideErr('mErr');
+    mfaStage = false;
+    q('loginCred').classList.remove('hidden'); q('loginMfa').classList.add('hidden');
+    q('lPass').value = ''; q('lCode').value = '';
+    setView('ov');
+    toast(T({ en: 'Signed in. This session is logged.', am: 'ገብተዋል። ይህ ክፍለ ጊዜ ይመዘገባል።' }));
+  });
+  q('mBack').addEventListener('click', () => { mfaStage = false; hideErr('mErr'); q('loginMfa').classList.add('hidden'); q('loginCred').classList.remove('hidden'); });
+
+  // ===== Retry, language, theme, width, state =====
+  document.querySelectorAll('[data-retry]').forEach(b => b.addEventListener('click', () => setState('loading')));
+  q('retryAll').addEventListener('click', () => setState('loading'));
+  function applyLang(l) {
+    lang = l; body.lang = l; html.lang = l;
+    document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset[l === 'am' ? 'am' : 'en'] ?? el.textContent; });
+    document.querySelectorAll('[data-en-label]').forEach(el => el.setAttribute('aria-label', el.dataset[l === 'am' ? 'amLabel' : 'enLabel']));
+    document.querySelectorAll('[data-en-ph]').forEach(el => el.placeholder = el.dataset[l === 'am' ? 'amPh' : 'enPh']);
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    document.querySelectorAll('[data-dens]').forEach(x => x.textContent = T({ en: x.dataset.dens === 'comfy' ? 'Comfortable' : 'Compact', am: x.dataset.dens === 'comfy' ? 'ምቹ' : 'የታመቀ' }));
+    q('pwToggle').textContent = T(q('lPass').type === 'password' ? { en: 'Show', am: 'አሳይ' } : { en: 'Hide', am: 'ደብቅ' });
+    renderView();
+    if (lic.step === 5) q('wKey').textContent = lic.key || '';
+  }
+  function setTheme(m) {
+    html.setAttribute('data-theme', m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m);
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+  }
+  function setWidth(w) {
+    body.className = 'width-' + w + (view === 'login' ? ' is-login' : '');
+    document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+    q('side').classList.remove('open'); q('menuBtn').setAttribute('aria-expanded', 'false');
+  }
+  function setState(s) {
+    body.dataset.state = s;
+    offlineMode = (s === 'offline');
+    document.querySelectorAll('[data-state-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stateSet === s)));
+    if (s === 'loading') setTimeout(() => { if (body.dataset.state === 'loading') setState('normal'); }, 1200);
+    renderView();
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => setWidth(b.dataset.width)));
+  document.querySelectorAll('[data-state-set]').forEach(b => b.addEventListener('click', () => setState(b.dataset.stateSet)));
+
+  // Start on the sign-in view; the design review opens Overview after sign-in.
+  setTheme('auto'); setWidth('360'); setState('normal');
+  setView('login');
+  applyLang('en');
+})();
+</script>
+</body>
+</html>
