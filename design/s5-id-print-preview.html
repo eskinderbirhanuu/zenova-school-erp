@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENOVA — Student ID print preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Ethiopic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS (same family as S1–S4) ===== */
+:root {
+  --brand-50:#ecf6f3; --brand-100:#cfe9e2; --brand-500:#11705e; --brand-600:#0d5b4c; --brand-700:#094539;
+  --ink-900:#14201d; --ink-700:#3b4a46; --ink-500:#6a7874; --ink-300:#b9c4c1;
+  --surface:#ffffff; --canvas:#f7f6f2; --line:#e4e6e1; --hover:#f0f2ee;
+  --success:#1f7a4d; --success-bg:#e6f4ec;
+  --warning:#9a6200; --warning-bg:#fdf3dc;
+  --danger:#b3261e;  --danger-bg:#fbe9e7;
+  --info:#1d5fa8;    --info-bg:#e7f0fb;
+  --focus:#2f7fd1;
+  --font-latin:"Inter", system-ui, sans-serif;
+  --font-ge:"Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow-float:0 12px 32px rgba(20,32,29,.12);
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --topbar-h:60px;
+}
+[data-theme="dark"] {
+  --brand-50:#0f2a25; --brand-100:#143a33; --brand-500:#4fc3a8; --brand-600:#6fd6bc; --brand-700:#9ae6d4;
+  --ink-900:#eef3f1; --ink-700:#c5d0cc; --ink-500:#93a29e; --ink-300:#3a4744;
+  --surface:#18201e; --canvas:#101614; --line:#2a3532; --hover:#1d2725;
+  --success:#7fd8a6; --success-bg:#16301f; --warning:#f2c46b; --warning-bg:#33280f;
+  --danger:#ff9b92; --danger-bg:#3a1c1a; --info:#8ec1ff; --info-bg:#172a40; --focus:#8ec1ff;
+  --shadow-float:0 12px 32px rgba(0,0,0,.5);
+}
+[data-theme="glass"] { --surface:rgba(255,255,255,.66); --canvas:linear-gradient(160deg,#e9f3ef,#f7f6f2 60%); --line:rgba(20,32,29,.10); }
+
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; }
+body { font-family:var(--font-latin); color:var(--ink-900); background:var(--canvas); font-size:var(--fs-14); line-height:1.5; }
+body[lang="am"] { font-family:var(--font-ge); line-height:1.65; }
+button, input, select, textarea { font:inherit; color:inherit; }
+a { color:inherit; text-decoration:none; }
+.hidden { display:none !important; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.muted { color:var(--ink-500); font-size:var(--fs-13); }
+.tab-num { font-variant-numeric:tabular-nums; }
+
+/* Review controls */
+.review { position:fixed; right:12px; bottom:12px; z-index:90; display:flex; gap:4px; flex-wrap:wrap; max-width:calc(100vw - 24px);
+  background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:6px; box-shadow:var(--shadow-float); font-size:12px; }
+.review .grp { display:flex; gap:2px; }
+.review button { border:0; background:transparent; padding:6px 9px; border-radius:999px; cursor:pointer; min-height:32px; color:var(--ink-700); }
+.review button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .review button[aria-pressed="true"] { color:#06201a; }
+.stage { min-height:100%; display:flex; justify-content:center; background:#e6e8e3; }
+[data-theme="dark"] .stage { background:#0b100e; }
+.frame { width:100%; height:100vh; background:var(--canvas); overflow:hidden; display:flex; flex-direction:column; border-inline:1px solid var(--line); margin:0 auto; transition:max-width 220ms var(--ease); }
+body.width-360 .frame { max-width:360px; }
+body.width-768 .frame { max-width:768px; }
+body.width-1280 .frame { max-width:1280px; }
+
+/* Top bar */
+.topbar { height:var(--topbar-h); flex:none; display:flex; align-items:center; gap:12px; padding:0 var(--sp-4); background:var(--surface); border-bottom:1px solid var(--line); }
+.crumbs { display:flex; gap:6px; align-items:center; font-size:var(--fs-13); color:var(--ink-500); }
+.crumbs a:hover { color:var(--ink-900); text-decoration:underline; }
+.top-right { margin-inline-start:auto; display:flex; gap:8px; align-items:center; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:0 14px; border-radius:var(--r-sm); border:1px solid var(--line); background:var(--surface); cursor:pointer; font-weight:500; }
+.btn:hover { background:var(--hover); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.btn.primary { background:var(--brand-600); color:#fff; border-color:var(--brand-600); }
+[data-theme="dark"] .btn.primary { color:#06201a; }
+.btn.primary:hover:not(:disabled) { background:var(--brand-700); }
+.btn.small { min-height:32px; padding:0 10px; font-size:var(--fs-13); }
+.link-btn { border:0; background:transparent; color:var(--brand-600); font-weight:500; cursor:pointer; padding:6px 8px; border-radius:8px; min-height:32px; white-space:nowrap; }
+.link-btn:hover { background:var(--hover); }
+[data-theme="dark"] .link-btn { color:var(--brand-600); }
+
+/* Three-column layout */
+.body { flex:1; min-height:0; display:grid; grid-template-columns:320px minmax(0,1fr) 300px; }
+body.width-768 .body, body.width-360 .body { grid-template-columns:1fr; grid-template-rows:auto auto auto; overflow:auto; }
+.col { min-height:0; overflow:auto; }
+.col-left { border-right:1px solid var(--line); background:var(--surface); display:flex; flex-direction:column; }
+.col-right { border-left:1px solid var(--line); background:var(--surface); padding:var(--sp-4); }
+body.width-768 .col-left, body.width-360 .col-left { border-right:0; border-bottom:1px solid var(--line); }
+body.width-768 .col-right, body.width-360 .col-right { border-left:0; border-top:1px solid var(--line); }
+.col-center { padding:var(--sp-5); display:flex; flex-direction:column; gap:var(--sp-4); align-items:center; overflow:auto; }
+
+/* Batch list */
+.left-head { padding:var(--sp-4); border-bottom:1px solid var(--line); }
+h1 { font-size:var(--fs-20); font-weight:600; margin:0 0 4px; letter-spacing:-.01em; }
+.filters { display:flex; gap:6px; margin-top:var(--sp-3); flex-wrap:wrap; }
+.chip-btn { border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:4px 10px; min-height:32px; cursor:pointer; font-size:var(--fs-13); color:var(--ink-700); }
+.chip-btn[aria-pressed="true"] { background:var(--brand-50); color:var(--brand-600); border-color:transparent; font-weight:500; }
+[data-theme="dark"] .chip-btn[aria-pressed="true"] { color:var(--brand-600); }
+.summary { display:flex; gap:10px; margin-top:var(--sp-3); font-size:var(--fs-13); color:var(--ink-500); flex-wrap:wrap; }
+.summary b { color:var(--ink-900); font-weight:600; }
+.student-list { list-style:none; margin:0; padding:var(--sp-2); }
+.student-row { display:flex; gap:10px; align-items:center; padding:10px; border-radius:var(--r-sm); cursor:pointer; min-height:56px; }
+.student-row:hover { background:var(--hover); }
+.student-row[aria-current="true"] { background:var(--brand-50); }
+.student-row input[type="checkbox"] { width:18px; height:18px; accent-color:var(--brand-600); flex:none; }
+.thumb { width:34px; height:42px; border-radius:6px; background:var(--brand-50); border:1px solid var(--line); display:grid; place-items:center; flex:none; color:var(--brand-600); }
+.thumb.none { background:var(--warning-bg); color:var(--warning); border-color:transparent; }
+.thumb svg { width:20px; height:20px; }
+.srow { min-width:0; flex:1; }
+.srow .n { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.srow .m { font-size:var(--fs-12); color:var(--ink-500); }
+.pill { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:500; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+.pill.ok { background:var(--success-bg); color:var(--success); }
+.pill.block { background:var(--danger-bg); color:var(--danger); }
+.pill.warn { background:var(--warning-bg); color:var(--warning); }
+.pill.info { background:var(--info-bg); color:var(--info); }
+
+/* Preview (CR80 real size: 85.6 x 53.98 mm) */
+.preview-head { width:100%; max-width:560px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.preview-head h2 { font-size:var(--fs-16); font-weight:600; margin:0; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:2px; background:var(--surface); }
+.seg button { border:0; background:transparent; padding:4px 12px; border-radius:999px; cursor:pointer; min-height:30px; font-size:var(--fs-13); color:var(--ink-700); }
+.seg button[aria-pressed="true"] { background:var(--brand-600); color:#fff; }
+[data-theme="dark"] .seg button[aria-pressed="true"] { color:#06201a; }
+.sheet { position:relative; padding:3mm; background:#fff; border-radius:4px; box-shadow:var(--shadow-float); }
+.sheet .bleed-zone { position:absolute; inset:0; outline:1px dashed rgba(203,50,40,.55); pointer-events:none; display:none; }
+.sheet .bleed-zone::before { content:"Bleed 3 mm"; position:absolute; top:-18px; left:0; font-size:10px; color:#b3261e; font-family:var(--font-latin); }
+.sheet.show-bleed .bleed-zone { display:block; }
+.card-area { position:relative; width:85.6mm; height:53.98mm; border-radius:3.18mm; overflow:hidden; background:#fff; }
+.card-area .safe { position:absolute; inset:3mm; border:1px dashed rgba(47,127,209,.75); border-radius:1.5mm; pointer-events:none; display:none; z-index:4; }
+.card-area.show-safe .safe { display:block; }
+.card-area::before { content:"Safe area 3 mm"; position:absolute; bottom:4.5mm; right:4mm; font-size:8px; color:#2f7fd1; display:none; z-index:5; font-family:var(--font-latin); }
+.card-area.show-safe::before { display:block; }
+.design { position:absolute; inset:0; padding:4.5mm 5mm; display:flex; flex-direction:column; justify-content:space-between; color:#fff;
+  background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 1px, transparent 1px 9px), radial-gradient(120% 90% at 0% 0%, #1b8a74 0%, transparent 60%), radial-gradient(90% 80% at 100% 100%, #094539 0%, transparent 65%), linear-gradient(135deg, #0d5b4c, #0a4a3e); }
+.design.back { color:#14201d; background:linear-gradient(180deg,#fbfbf7,#f1f3ee); }
+.design .top { display:flex; justify-content:space-between; gap:6px; }
+.design .school { font-size:10px; font-weight:600; line-height:1.2; }
+.design .school small { display:block; font-weight:400; opacity:.8; font-size:8.5px; }
+.design .mid { display:flex; gap:3mm; align-items:center; }
+.design .photo { width:19mm; height:24mm; border-radius:1.5mm; background:rgba(255,255,255,.14); border:0.3mm solid rgba(255,255,255,.3); display:grid; place-items:center; overflow:hidden; flex:none; }
+.design .photo.none { background:#fff; border:0.3mm dashed #b3261e; color:#b3261e; }
+.design .photo svg { width:12mm; height:12mm; }
+.design .name { font-size:12px; font-weight:600; line-height:1.2; }
+.design .meta { font-size:8.5px; opacity:.9; line-height:1.4; }
+.design .bot { display:flex; justify-content:space-between; align-items:flex-end; font-size:9px; font-variant-numeric:tabular-nums; letter-spacing:.08em; }
+.design .qr { width:17mm; height:17mm; background:#fff; border-radius:1mm; padding:1.2mm; }
+.design .qr svg { width:100%; height:100%; display:block; }
+.design.back .lines { font-size:8.5px; line-height:1.45; }
+.design.back .lines b { font-weight:600; }
+
+.warn-box { width:100%; max-width:560px; display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:var(--r-sm); background:var(--danger-bg); color:var(--danger); }
+.warn-box strong { display:block; font-weight:600; }
+.warn-box .act { margin-inline-start:auto; }
+.ok-box { width:100%; max-width:560px; display:flex; gap:10px; align-items:center; padding:12px 14px; border-radius:var(--r-sm); background:var(--success-bg); color:var(--success); }
+
+/* Checks */
+.checks { width:100%; max-width:560px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); padding:var(--sp-4); }
+.checks h3 { font-size:var(--fs-14); font-weight:600; margin:0 0 8px; }
+.check-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+.check-row:last-child { border-bottom:0; }
+.check-row .lbl { flex:1; min-width:0; }
+.check-row .ok { color:var(--success); }
+.check-row .bad { color:var(--danger); }
+
+/* Right column: settings */
+.set-group { margin-bottom:var(--sp-5); }
+.set-group h3 { font-size:var(--fs-13); font-weight:600; margin:0 0 8px; color:var(--ink-700); }
+.field { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+select, input[type="text"], textarea { width:100%; border:1px solid var(--line); border-radius:var(--r-sm); padding:9px 10px; background:var(--surface); min-height:40px; }
+textarea { min-height:64px; resize:vertical; }
+select:focus-visible, input:focus-visible, textarea:focus-visible { outline:none; border-color:var(--focus); box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 22%,transparent); }
+.toggle { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; font-size:var(--fs-14); }
+.switch { appearance:none; width:40px; height:24px; border-radius:999px; background:var(--line); position:relative; cursor:pointer; transition:background var(--dur) var(--ease); flex:none; }
+.switch::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform var(--dur) var(--ease); box-shadow:0 1px 2px rgba(0,0,0,.2); }
+.switch:checked { background:var(--brand-600); }
+.switch:checked::after { transform:translateX(16px); }
+.reprint { border:1px solid var(--warning); background:var(--warning-bg); border-radius:var(--r-sm); padding:12px; margin-top:var(--sp-3); }
+.reprint strong { color:var(--warning); display:block; margin-bottom:4px; }
+.field-err { color:var(--danger); font-size:var(--fs-12); }
+.sum-line { display:flex; justify-content:space-between; font-size:var(--fs-13); padding:4px 0; color:var(--ink-700); }
+.sum-line b { font-weight:600; color:var(--ink-900); }
+
+.toasts { position:fixed; bottom:20px; inset-inline-start:50%; transform:translateX(-50%); z-index:90; }
+.toast { background:var(--ink-900); color:var(--surface); padding:12px 14px; border-radius:var(--r-sm); box-shadow:var(--shadow-float); min-width:260px; }
+
+/* Print: only the card, at exact size, no chrome */
+@media print {
+  @page { size: 85.6mm 53.98mm; margin:0; }
+  body { background:#fff; }
+  .review, .topbar, .col-left, .col-right, .preview-head, .warn-box, .ok-box, .checks, .toasts, .sheet .bleed-zone { display:none !important; }
+  .frame, .body, .col-center { display:block; padding:0; margin:0; border:0; height:auto; overflow:visible; }
+  .sheet { padding:0; box-shadow:none; background:none; }
+  .card-area { width:85.6mm; height:53.98mm; border-radius:0; }
+  .card-area .safe, .card-area::before { display:none !important; }
+}
+</style>
+</head>
+<body class="width-1280" lang="en">
+
+<!-- Review controls -->
+<div class="review" role="toolbar" aria-label="Design review controls">
+  <div class="grp" role="group" aria-label="Language">
+    <button data-lang="en" aria-pressed="true">EN</button><button data-lang="am" aria-pressed="false">አማ</button>
+  </div>
+  <div class="grp" role="group" aria-label="Theme">
+    <button data-theme-set="auto" aria-pressed="true">Auto</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="glass" aria-pressed="false">Glass</button>
+  </div>
+  <div class="grp" role="group" aria-label="Device width">
+    <button data-width="360" aria-pressed="false">360</button><button data-width="768" aria-pressed="false">768</button><button data-width="1280" aria-pressed="true">1280</button>
+  </div>
+</div>
+
+<div class="stage">
+<div class="frame">
+  <header class="topbar">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="#" data-en="ID cards" data-am="የመታወቂያ ካርዶች">ID cards</a><span>/</span><span data-en="Print preview" data-am="የህትመት ቅድመ-እይታ">Print preview</span>
+    </nav>
+    <div class="top-right">
+      <button class="btn small" id="marginBtn" data-en="Margin test" data-am="የህዳግ ፈተና">Margin test</button>
+      <button class="btn primary" id="printBtn" disabled><span id="printLbl" data-en="Print 0 cards" data-am="0 ካርዶች አትም">Print 0 cards</span></button>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- LEFT: batch -->
+    <section class="col col-left" aria-labelledby="batchTitle">
+      <div class="left-head">
+        <h1 id="batchTitle" data-en="Batch: Grade 6–8" data-am="ስብስብ፦ 6–8 ክፍሎች">Batch: Grade 6–8</h1>
+        <div class="muted" data-en="Choose students to print. Blocked students cannot be printed until fixed." data-am="የሚታተሙ ተማሪዎችን ይምረጡ። የተዘጉ ተማሪዎች እስኪስተካከሉ ድረስ ሊታተሙ አይችሉም።">Choose students to print. Blocked students cannot be printed until fixed.</div>
+        <div class="filters" role="group" aria-label="Filter students">
+          <button class="chip-btn" data-filter="all" aria-pressed="true" data-en="All" data-am="ሁሉም">All</button>
+          <button class="chip-btn" data-filter="ready" aria-pressed="false" data-en="Ready" data-am="ዝግጁ">Ready</button>
+          <button class="chip-btn" data-filter="blocked" aria-pressed="false" data-en="Blocked" data-am="የተዘጉ">Blocked</button>
+        </div>
+        <div class="summary">
+          <span><b id="cReady">0</b> <span data-en="ready" data-am="ዝግጁ">ready</span></span>
+          <span><b id="cBlocked">0</b> <span data-en="blocked" data-am="የተዘጉ">blocked</span></span>
+          <span><b id="cSel">0</b> <span data-en="selected" data-am="የተመረጡ">selected</span></span>
+        </div>
+      </div>
+      <ul class="student-list" id="list" role="listbox" aria-label="Students in batch"></ul>
+    </section>
+
+    <!-- CENTER: preview -->
+    <section class="col col-center" aria-labelledby="prevTitle">
+      <div class="preview-head">
+        <h2 id="prevTitle"><span data-en="Preview:" data-am="ቅድመ-እይታ፦">Preview:</span> <span id="pName">Abel Girma</span></h2>
+        <div class="seg" role="group" aria-label="Side">
+          <button data-side="front" aria-pressed="true" data-en="Front" data-am="ፊት">Front</button>
+          <button data-side="back" aria-pressed="false" data-en="Back" data-am="ጀርባ">Back</button>
+        </div>
+      </div>
+
+      <div class="sheet" id="sheet">
+        <div class="bleed-zone"></div>
+        <div class="card-area show-safe" id="cardArea">
+          <div class="safe"></div>
+          <div class="design" id="design"></div>
+        </div>
+      </div>
+      <div class="muted tab-num" data-en="Shown at 100% size (85.6 × 53.98 mm). Check your screen zoom with the margin test." data-am="በ100% መጠን (85.6 × 53.98 ሚሜ) ይታያል። የማያ ማጉያን በህዳግ ፈተና ያረጋግጡ።">Shown at 100% size (85.6 × 53.98 mm). Check your screen zoom with the margin test.</div>
+
+      <div class="warn-box hidden" id="photoWarn" role="alert">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div>
+          <strong data-en="Cannot print without a photo" data-am="ፎቶ ከሌለ ማተም አይቻልም">Cannot print without a photo</strong>
+          <span data-en="Upload a passport-style photo (at least 300 px wide) to continue." data-am="ለመቀጠል የፓስፖርት አይነት ፎቶ (ቢያንስ 300 ፒክሰል ስፋት) ይጫኑ።">Upload a passport-style photo (at least 300 px wide) to continue.</span>
+        </div>
+        <button class="link-btn act" id="uploadBtn" data-en="Upload photo" data-am="ፎቶ ጫን">Upload photo</button>
+      </div>
+
+      <div class="checks" id="checks" aria-labelledby="checkTitle">
+        <h3 id="checkTitle" data-en="Required before printing" data-am="ከማተም በፊት የሚያስፈልግ">Required before printing</h3>
+        <div id="checkList"></div>
+      </div>
+
+      <div class="ok-box hidden" id="okBox" role="status">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        <span data-en="All checks pass. This card is ready to print." data-am="ሁሉም ፍተሻዎች አልፈዋል። ይህ ካርድ ለማተም ዝግጁ ነው።">All checks pass. This card is ready to print.</span>
+      </div>
+    </section>
+
+    <!-- RIGHT: settings -->
+    <aside class="col col-right" aria-label="Print settings">
+      <div class="set-group">
+        <h3 data-en="Printer and paper" data-am="አታሚ እና ወረቀት">Printer and paper</h3>
+        <div class="field">
+          <label for="printer" class="muted" data-en="Printer" data-am="አታሚ">Printer</label>
+          <select id="printer"><option>Card printer · Office (USB)</option><option>Card printer · Admin room (network)</option></select>
+        </div>
+        <div class="field">
+          <label for="stock" class="muted" data-en="Card stock" data-am="የካርድ ዓይነት">Card stock</label>
+          <select id="stock"><option data-en="PVC 0.76 mm, CR80 (standard)" data-am="PVC 0.76 ሚሜ፣ CR80 (መደበኛ)">PVC 0.76 mm, CR80 (standard)</option><option data-en="PVC 0.76 mm, with holographic strip" data-am="PVC 0.76 ሚሜ፣ ከሆሎግራም ጭረት ጋር">PVC 0.76 mm, with holographic strip</option></select>
+        </div>
+        <div class="field">
+          <label for="copies" class="muted" data-en="Copies per student" data-am="ለእያንዳንዱ ተማሪ ቅጂ">Copies per student</label>
+          <select id="copies"><option>1</option><option>2</option></select>
+        </div>
+        <div class="toggle"><span data-en="Print both sides" data-am="ሁለቱንም ገጾች አትም">Print both sides</span><input type="checkbox" class="switch" id="both" checked aria-label="Print both sides"></div>
+        <div class="toggle"><span data-en="Show bleed (3 mm)" data-am="ብሊድ አሳይ (3 ሚሜ)">Show bleed (3 mm)</span><input type="checkbox" class="switch" id="bleedT" aria-label="Show bleed"></div>
+        <div class="toggle"><span data-en="Show safe area" data-am="ደህንነቱ የተጠበቀ ቦታ አሳይ">Show safe area</span><input type="checkbox" class="switch" id="safeT" checked aria-label="Show safe area"></div>
+      </div>
+
+      <div class="set-group">
+        <h3 data-en="Summary" data-am="ማጠቃለያ">Summary</h3>
+        <div class="sum-line"><span data-en="Cards to print" data-am="የሚታተሙ ካርዶች">Cards to print</span><b class="tab-num" id="sumCards">0</b></div>
+        <div class="sum-line"><span data-en="Sides" data-am="ገጾች">Sides</span><b id="sumSides">2</b></div>
+        <div class="sum-line"><span data-en="Skipped (blocked)" data-am="የተዘለሉ (የተዘጉ)">Skipped (blocked)</span><b class="tab-num" id="sumSkip">0</b></div>
+      </div>
+
+      <div class="reprint hidden" id="reprintBox" role="region" aria-label="Reprint reason">
+        <strong data-en="Reprint needs a reason" data-am="እንደገና ለማተም ምክንያት ያስፈልጋል">Reprint needs a reason</strong>
+        <div class="muted" style="margin-bottom:8px" id="reprintInfo"></div>
+        <label for="rReason" class="muted" data-en="Reason" data-am="ምክንያት">Reason</label>
+        <select id="rReason" style="margin:4px 0 8px">
+          <option value="" data-en="Choose a reason" data-am="ምክንያት ይምረጡ">Choose a reason</option>
+          <option value="lost" data-en="Lost" data-am="ጠፍቷል">Lost</option>
+          <option value="damaged" data-en="Damaged" data-am="ተጎድቷል">Damaged</option>
+          <option value="changed" data-en="Photo or name changed" data-am="ፎቶ ወይም ስም ተቀይሯል">Photo or name changed</option>
+        </select>
+        <textarea id="rNote" maxlength="200" data-en-ph="Optional note for the audit log" data-am-ph="ለኦዲት መዝገብ አማራጭ ማስታወሻ"></textarea>
+        <div class="muted" style="margin-top:6px" data-en="The reason and your name are saved in the audit log." data-am="ምክንያቱ እና ስምዎ በኦዲት መዝገብ ውስጥ ይቀመጣሉ።">The reason and your name are saved in the audit log.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  const html = document.documentElement, body = document.body;
+  let lang = 'en';
+
+  // Students: photo ok, required fields, print history
+  const S = [
+    { id:'a', name:'Abel Girma',    nameAm:'አቤል ግርማ',      cls:'6B', no:'ZNV-2026-0412', photo:true,  phone:true,  printed:2 },
+    { id:'b', name:'Hanna Tesfaye', nameAm:'ሐና ተስፋዬ',       cls:'8A', no:'ZNV-2026-0188', photo:true,  phone:true,  printed:0 },
+    { id:'c', name:'Samuel Bekele', nameAm:'ሳሙኤል በቀለ',      cls:'7C', no:'ZNV-2026-0307', photo:false, phone:true,  printed:0 },
+    { id:'d', name:'Meron Adane',   nameAm:'ሜሮን አዳነ',       cls:'6A', no:'ZNV-2026-0021', photo:true,  phone:false, printed:0 },
+    { id:'e', name:'Dawit Kassa',   nameAm:'ዳዊት ካሳ',         cls:'8B', no:'ZNV-2026-0555', photo:true,  phone:true,  printed:0 },
+    { id:'f', name:'Selam Worku',   nameAm:'ሰላም ወርቁ',        cls:'7A', no:'ZNV-2026-0490', photo:true,  phone:true,  printed:1 }
+  ];
+  const selected = new Set();
+  let current = 'a', side = 'front', filter = 'all';
+
+  const SILHOUETTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  const QR = '<svg viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><rect width="21" height="21" fill="#fff"/><g fill="#0d5b4c"><rect x="1" y="1" width="6" height="6"/><rect x="14" y="1" width="6" height="6"/><rect x="1" y="14" width="6" height="6"/><rect x="9" y="2" width="1" height="1"/><rect x="11" y="4" width="2" height="1"/><rect x="8" y="12" width="2" height="2"/><rect x="14" y="15" width="3" height="2"/><rect x="18" y="11" width="2" height="2"/></g></svg>';
+
+  function isReady(s) {
+    return s.photo && s.phone;
+  }
+  function status(s) {
+    if (!s.photo) return { cls:'block', key:'noPhoto', text:{en:'No photo', am:'ፎቶ የለም'} };
+    if (!s.phone) return { cls:'block', key:'noPhone', text:{en:'Missing phone', am:'ስልክ ይጎድላል'} };
+    if (s.printed > 0) return { cls:'info', key:'reprint', text:{en:'Reprint · ' + s.printed + '×', am:'እንደገና · ' + s.printed + '×'} };
+    return { cls:'ok', key:'new', text:{en:'Ready', am:'ዝግጁ'} };
+  }
+  const t = (o) => o[lang] ?? o.en;
+
+  function renderList() {
+    const list = document.getElementById('list');
+    const rows = S.filter(s => filter === 'all' || (filter === 'ready' ? isReady(s) : !isReady(s)));
+    list.innerHTML = rows.map(s => {
+      const st = status(s);
+      const ready = isReady(s);
+      return `<li class="student-row" role="option" data-id="${s.id}" aria-current="${s.id === current}" aria-selected="${selected.has(s.id)}" tabindex="0">
+        <input type="checkbox" aria-label="Select ${s.name}" data-sel="${s.id}" ${selected.has(s.id) ? 'checked' : ''} ${ready ? '' : 'disabled'}>
+        <span class="thumb ${s.photo ? '' : 'none'}" aria-hidden="true">${SILHOUETTE}</span>
+        <span class="srow"><span class="n">${lang==='am'?s.nameAm:s.name}</span><span class="m tab-num">${s.cls} · ${s.no}</span></span>
+        <span class="pill ${st.cls}">${t(st.text)}</span>
+      </li>`;
+    }).join('') || `<li class="muted" style="padding:16px">—</li>`;
+    updateCounts();
+  }
+
+  function renderPreview() {
+    const s = S.find(x => x.id === current);
+    document.getElementById('pName').textContent = lang==='am' ? s.nameAm : s.name;
+    const photo = s.photo
+      ? `<div class="photo">${SILHOUETTE}</div>`
+      : `<div class="photo none" aria-label="No photo">${SILHOUETTE}</div>`;
+    const design = document.getElementById('design');
+    if (side === 'front') {
+      design.className = 'design';
+      design.innerHTML = `
+        <div class="top"><div class="school">${t({en:'Bahir Dar Model Academy', am:'ባህር ዳር ሞዴል አካዳሚ'})}<small>${t({en:'Student card', am:'የተማሪ ካርድ'})}</small></div></div>
+        <div class="mid">${photo}<div style="display:flex;flex-direction:column;gap:2mm;min-width:0"><div class="name">${lang==='am'?s.nameAm:s.name}</div><div class="meta">${t({en:'Grade', am:'ክፍል'})} ${s.cls}</div></div></div>
+        <div class="bot"><span>${s.no.replace(/^ZNV-2026-/, '•••• ')}</span><span>${t({en:'Valid to 31 Jan 2027', am:'እስከ 31 ጥር 2027'})}</span></div>`;
+    } else {
+      design.className = 'design back';
+      design.innerHTML = `
+        <div class="lines"><b>${t({en:'If found, please return to:', am:'ከተገኘ ለሚከተለው ይመልሱ፦'})}</b><br>${t({en:'Bahir Dar Model Academy, Kebele 04', am:'ባህር ዳር ሞዴል አካዳሚ፣ ቀበሌ 04'})}<br>+251 58 220 1140</div>
+        <div class="bot"><span style="font-size:7.5px;max-width:30mm;line-height:1.3">${t({en:'Valid only while enrolled.', am:'ተማሪው ሲመዘገብ ብቻ ያገለግላል።'})}</span><div class="qr">${QR}</div></div>`;
+    }
+    // Blocked: show the print gate
+    document.getElementById('photoWarn').classList.toggle('hidden', s.photo);
+    renderChecks(s);
+    renderPrint(s);
+    renderList();
+  }
+
+  function renderChecks(s) {
+    const rows = [
+      { ok:s.photo,  en:'Passport-style photo on file', am:'የፓስፖርት አይነት ፎቶ አለ', fix:'Upload', fixAm:'ጫን' },
+      { ok:true,      en:'Student number', am:'የተማሪ ቁጥር', fix:'', fixAm:'' },
+      { ok:true,      en:'Class and section', am:'ክፍል እና ሴክሽን', fix:'', fixAm:'' },
+      { ok:s.phone,  en:'Guardian phone (+251)', am:'የወላጅ ስልክ (+251)', fix:'Add phone', fixAm:'ስልክ ጨምር' },
+      { ok:true,      en:'National ID on registration record (not printed)', am:'የብሔራዊ መታወቂያ ቁጥር በምዝገባ (አይታተምም)', fix:'', fixAm:'' }
+    ];
+    document.getElementById('checkList').innerHTML = rows.map(r => `
+      <div class="check-row">
+        <span class="${r.ok ? 'ok' : 'bad'}" aria-hidden="true">${r.ok
+          ? '<svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
+          : '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>'}</span>
+        <span class="lbl">${t({en:r.en, am:r.am})}</span>
+        ${!r.ok && r.fix ? `<button class="link-btn" data-fix="${r.fix}">${t({en:r.fix, am:r.fixAm})}</button>` : ''}
+      </div>`).join('');
+    document.getElementById('okBox').classList.toggle('hidden', !(s.photo && s.phone));
+    document.querySelectorAll('[data-fix]').forEach(b => b.addEventListener('click', () =>
+      toast(lang === 'am' ? 'ወደ ተማሪው መገለጫ ይሄዳል።' : 'Opens the student profile to fix this.')));
+  }
+
+  function renderPrint(s) {
+    const reprint = document.getElementById('reprintBox');
+    const needsReason = selected.size > 0 && [...selected].some(id => S.find(x => x.id === id).printed > 0);
+    reprint.classList.toggle('hidden', !needsReason);
+    const n = [...selected].filter(id => isReady(S.find(x => x.id === id))).length;
+    document.getElementById('sumCards').textContent = n;
+    document.getElementById('sumSides').textContent = document.getElementById('both').checked ? '2' : '1';
+    document.getElementById('sumSkip').textContent = [...selected].length - n;
+    const lbl = document.getElementById('printLbl');
+    lbl.textContent = lang === 'am' ? `${n} ካርዶች አትም` : `Print ${n} card${n===1?'':'s'}`;
+    const btn = document.getElementById('printBtn');
+    const reasonOk = !needsReason || document.getElementById('rReason').value;
+    btn.disabled = n === 0 || !reasonOk;
+    document.getElementById('reprintInfo').textContent = needsReason
+      ? (lang==='am' ? 'ከዚህ በፊት የታተሙ ካርዶች ተካትተዋል።' : 'Some selected cards were printed before.')
+      : '';
+  }
+
+  function updateCounts() {
+    document.getElementById('cReady').textContent = S.filter(isReady).length;
+    document.getElementById('cBlocked').textContent = S.filter(s => !isReady(s)).length;
+    document.getElementById('cSel').textContent = selected.size;
+  }
+
+  function toast(msg) {
+    const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status');
+    el.textContent = msg; document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  // Events
+  document.getElementById('list').addEventListener('click', e => {
+    const cb = e.target.closest('[data-sel]');
+    if (cb) {
+      const id = cb.dataset.sel;
+      cb.checked ? selected.add(id) : selected.delete(id);
+      renderPreview(); return;
+    }
+    const row = e.target.closest('.student-row');
+    if (row) { current = row.dataset.id; renderPreview(); }
+  });
+  document.getElementById('list').addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('student-row')) {
+      e.preventDefault(); current = e.target.dataset.id; renderPreview();
+    }
+  });
+  document.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => {
+    side = b.dataset.side;
+    document.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderPreview();
+  }));
+  document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+    filter = b.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderList();
+  }));
+  document.getElementById('both').addEventListener('change', () => renderPrint());
+  document.getElementById('rReason').addEventListener('change', () => renderPrint());
+  document.getElementById('bleedT').addEventListener('change', e => document.getElementById('sheet').classList.toggle('show-bleed', e.target.checked));
+  document.getElementById('safeT').addEventListener('change', e => document.getElementById('cardArea').classList.toggle('show-safe', e.target.checked));
+  document.getElementById('uploadBtn').addEventListener('click', () =>
+    toast(lang === 'am' ? 'የፎቶ መስቀያ ይከፈታል (ቢያንስ 300 ፒክሰል)።' : 'Opens the photo upload (at least 300 px wide).'));
+  document.getElementById('marginBtn').addEventListener('click', () =>
+    toast(lang === 'am' ? 'የህዳግ ፈተና ገጽ ለማተም ተዘጋጅቷል። ከ 85.6 ሚሜ ጋር ይለኩ።' : 'Margin test page is ready. Measure against 85.6 mm.'));
+  document.getElementById('printBtn').addEventListener('click', () => {
+    const n = [...selected].filter(id => isReady(S.find(x => x.id === id))).length;
+    const reason = document.getElementById('rReason').value;
+    toast(lang === 'am'
+      ? `${n} ካርዶች ወደ አታሚው ተላኩ። (${reason ? 'ምክንያት: ' + reason : 'አዲስ ህትመት'})`
+      : `${n} card(s) sent to the printer.${reason ? ' Reason: ' + reason + '.' : ''}`);
+  });
+
+  function applyLang(l) {
+    lang = l; body.lang = l; html.lang = l;
+    document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset[l === 'am' ? 'am' : 'en'] ?? el.textContent; });
+    document.querySelectorAll('[data-en-ph]').forEach(el => { el.placeholder = el.dataset[l === 'am' ? 'amPh' : 'enPh']; });
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+    renderPreview();
+  }
+  function setTheme(m) {
+    html.setAttribute('data-theme', m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m);
+    document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+  }
+  function setWidth(w) {
+    body.className = 'width-' + w;
+    document.querySelectorAll('[data-width]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+  document.querySelectorAll('[data-width]').forEach(b => b.addEventListener('click', () => setWidth(b.dataset.width)));
+
+  // Start with two ready students selected so the print gate is visible
+  selected.add('a'); selected.add('b'); selected.add('c');
+  applyLang('en'); setTheme('auto'); setWidth('1280');
+  // Keep the reprint reason check honest when the reason is typed
+  document.getElementById('rReason').addEventListener('input', () => renderPrint());
+})();
+</script>
+</body>
+</html>
