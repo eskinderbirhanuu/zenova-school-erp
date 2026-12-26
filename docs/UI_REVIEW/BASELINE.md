@@ -31,10 +31,63 @@ Logs: `tmp-ui/baseline-*.log`, `tmp-ui/after-*.log` (scratch folder, not committ
 | `vitest run` | exit 1 — 215 passed, 24 failed; 5 files failed, 24 files passed (29). Failing set is **identical** to the baseline (diff of `FAIL` lines is empty). |
 | `git diff --stat 632157b HEAD` | 6 `design/` HTML, 7 `docs/` Markdown, 4 `frontend/` files (`globals.css`, `role-layout.tsx`, `card-print/page.tsx`, `admin/telegram/page.tsx`). No backend, migration, auth, license, Dockerfile or `control-center/` files. |
 
-## Not run here
+## Production build and org-mode console browser check (2026-12-26, second round)
 
-- `next build` on W: the W Docker daemon is not running and earlier notes record native SWC build
-  problems on Windows; the production build is normally done on Linux. Not needed for this
-  branch because nothing in `control-center/` changed.
-- Browser tour, axe, Lighthouse, Playwright screenshot tests: not run in this round; listed in
-  `docs/UI_REVIEW/BACKLOG.md`.
+### Production build
+
+| Step | Command | Result |
+|---|---|---|
+| Build | `npm run build` in `frontend/` (Next.js 16.2.9, webpack) | exit 0 — "Compiled successfully in 53s", 243/243 static pages generated (251 route lines), standalone output + Proxy (Middleware) built. Log: `tmp-ui/build2.log`. |
+| Run | `ZENOVA_APP_MODE=org ./node_modules/.bin/next start -H 127.0.0.1 -p 3100` | Ready; `/super-admin/card-print` returns 307 to `/super-admin/login?redirect=…` without a session cookie, 200 with a SUPER_ADMIN token cookie (org mode confirmed). |
+
+Note: `next start` prints a warning that `output: standalone` wants `node .next/standalone/server.js`.
+For this check `next start` served the real production build; the standalone path was not used.
+
+### Browser check
+
+Script: `docs/ui/org-console-2026-12-26/check.mjs` (Playwright Chromium, headless, 1440×900,
+viewport only). Run from `frontend/`: `node ../docs/ui/org-console-2026-12-26/check.mjs`.
+It uses `context.route("**/api/v1/**")` to answer API calls with synthetic JSON (user
+`SUPER_ADMIN`, empty print queue, no schools) and a synthetic unsigned role cookie
+`access_token` for the middleware. No real backend, no real account, no real data.
+Evidence: `docs/ui/org-console-2026-12-26/` — `card-print-light.png`, `card-print-dark.png`,
+`card-print-print-media-dark-theme.png`, `check-result.json`.
+
+Checked on `/super-admin/card-print` (the SUPER_ADMIN shell = RoleLayout with `role="SUPER_ADMIN"`):
+
+| Check | Result |
+|---|---|
+| `body.org-console` set while the CC shell is mounted | PASS |
+| Light theme (saved `zenova-theme=light`): sidebar `.org-sidebar` background `rgb(10, 11, 16)` (token `230 24% 5%`), header `.org-sidebar.glass` `rgba(12, 13, 19, 0.92)` | PASS |
+| Light theme: page content follows the user theme — body `rgb(245, 247, 250)`, cards white | PASS |
+| Dark theme (saved `zenova-theme=dark`): `html.dark` + `data-theme="dark"`, content card dark (`oklab(0.214 …)`), text light `rgb(242, 245, 248)`, sidebar still dark | PASS |
+| Print media with dark theme active: `:root --background` = `0 0% 100%` (`!important`), body background `rgb(255, 255, 255)`, body text `rgb(15, 23, 41)`, sidebar and header `display: none`, main still visible with `padding: 0` | PASS |
+| Print media with light theme: same light tokens, chrome hidden | PASS |
+| Card-print tiles: 4 tiles (Student / Parent / Teacher-Staff / ZENOVA Employee), each 258×209, each a distinct `linear-gradient(155deg, …)` from `--tier-student`, `--tier-parent`, `--tier-staff`, `--tier-employee`, white text `rgb(255, 255, 255)` | PASS |
+| `--tier-*` tokens on `:root` | PASS |
+| Browser console errors | 0 |
+
+Result: **25/25 checks passed** after the CSS fix below (first run: 21/25 — 1 real CSS bug + 3
+failures caused by bugs in the check script itself: an init script that reset the theme to light
+on every reload, and a luminance parser that did not read `oklab()` colours).
+
+### CSS bug found and fixed
+
+- **Symptom (light theme):** plain text inside the dark CC chrome was illegible — the sidebar
+  wordmark `ZENOVA`, the user name and "Sign Out", and the header's icon buttons inherited the
+  light-theme body colour `rgb(24, 32, 42)` on the dark sidebar/header. Coloured classes
+  (`text-muted-foreground`, `text-primary`) were correct; only inherited text was wrong.
+- **Cause:** `.org-sidebar` (in `frontend/src/app/globals.css`) re-declared the colour tokens
+  (`--foreground`, `--color-foreground`) for its subtree but did not set the CSS `color`
+  property. Descendants inherit the computed `color` from `body` (light theme), not a fresh
+  `hsl(var(--foreground))`.
+- **Fix:** added `color: hsl(var(--foreground));` to the `.org-sidebar` rule in
+  `frontend/src/app/globals.css`. No markup, logic or token values changed.
+- **Verified:** production build repeated (exit 0, 243 pages), browser check re-run — 25/25 PASS;
+  the light and dark screenshots show readable sidebar/header text.
+
+### Still not run
+
+- `axe` accessibility scan, Lighthouse, Playwright screenshot matrix at 360/768/1280 and Amharic
+  text clipping checks — listed in `docs/UI_REVIEW/BACKLOG.md`.
+- The standalone server path (`node .next/standalone/server.js`) was not exercised this round.

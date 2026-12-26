@@ -11,12 +11,13 @@ Branch: `feature/ui-integration-2026-12-26` in `C:/Users/john/Pictures/ZENOVA-ui
 - Applied net of arena `8b78a19` + `4f52bc6` by hand + Telegram copy from `ee4e122`
   — `f41b60e`; cherry-picked `ee4e122` docs — `ce3e2cf`.
 - Checks: `tsc --noEmit` exit 0; `vitest run` 215 passed / 24 pre-existing failed
-  (same set as baseline, 5 files). `next build` not run on W (no Docker daemon).
+  (same set as baseline, 5 files). Production build `npm run build` exit 0 (243 pages).
+  Org-mode console checked in Playwright: 25/25 PASS after fixing `.org-sidebar` text
+  colour in `frontend/src/app/globals.css`; evidence `docs/ui/org-console-2026-12-26/`.
 - Verified U read-only: CC stack healthy, images `p1-20261225`, `:8080` 200.
   No Control Center UI change in branch → nothing deployed/switched on U.
 
 ## Open / blocked
 - S `192.168.1.6` unreachable (ping loss, ssh timeout) → school candidate PENDING.
-- W Docker daemon not running → image build on W not possible now.
 - 24 pre-existing frontend test failures not fixed (out of scope, listed in BASELINE.md).
 - No arena design for S7–S13 / Control Center S12 yet.
