@@ -24,9 +24,9 @@ import {
 const SCHOOL = "https://school.test"
 const realFetch = globalThis.fetch
 
-type Init = { method?: string; headers?: Record<string, string>; body?: string }
+type Init = { method?: string; headers?: Record<string, string>; body?: string; credentials?: string }
 type Handler = (url: string, init?: Init) => Response | Promise<Response>
-type Call = { url: string; method: string; headers: Record<string, string>; body?: string }
+type Call = { url: string; method: string; headers: Record<string, string>; credentials?: string; body?: string }
 
 let calls: Call[] = []
 
@@ -47,6 +47,7 @@ function stubFetch(handler: Handler): void {
       url,
       method: init?.method ?? "GET",
       headers: init?.headers ?? {},
+      credentials: init?.credentials,
       body: init?.body,
     })
     return handler(url, init)
@@ -315,4 +316,72 @@ test("sign-out posts the token and the CSRF pair before clearing the cache", asy
   assert.ok(call)
   assert.equal(call.method, "POST")
   assert.equal(call.headers["X-CSRF-Token"], "csrf-1")
+})
+
+// ---------------------------------------------------------------------------
+// Web platform: the browser owns the HttpOnly session cookies
+// ---------------------------------------------------------------------------
+
+function setPlatform(os: string): void {
+  ;(globalThis as unknown as { __zenovaRnTest: { platformOS: string } }).__zenovaRnTest.platformOS = os
+}
+
+test("web reads authenticate with cookies instead of a bearer token", async () => {
+  setPlatform("web")
+  try {
+    await signIn()
+    stubFetch(() => json({ items: [] }))
+
+    assert.deepEqual(await apiGet(SCHOOL, "/students"), { items: [] })
+    assert.equal(calls[0].credentials, "include")
+    assert.equal(calls[0].headers.Authorization, undefined)
+  } finally {
+    setPlatform("ios")
+  }
+})
+
+test("web writes send only the CSRF header and rely on cookies", async () => {
+  setPlatform("web")
+  try {
+    await signIn()
+    stubFetch((url) =>
+      url.endsWith("/auth/csrf-token") ? json({ csrf_token: "csrf-1" }) : json({ ok: true }),
+    )
+
+    assert.deepEqual(await apiPost(SCHOOL, "/notes", { text: "hi" }), { ok: true })
+    const csrfCall = calls.find((entry) => entry.url.endsWith("/auth/csrf-token"))
+    assert.equal(csrfCall?.credentials, "include", "the CSRF cookie must be stored by the browser")
+    const write = calls.find((entry) => entry.url.endsWith("/notes"))
+    assert.equal(write?.credentials, "include")
+    assert.equal(write?.headers["X-CSRF-Token"], "csrf-1")
+    assert.equal(write?.headers.Cookie, undefined, "browsers set the CSRF cookie themselves")
+    assert.equal(write?.headers.Authorization, undefined)
+  } finally {
+    setPlatform("ios")
+  }
+})
+
+test("web reads with a 401 refresh through the cookie session", async () => {
+  setPlatform("web")
+  try {
+    await setStoredSchoolUrl(SCHOOL)
+    await setStoredSession("web-session", null, {
+      schoolUrl: SCHOOL,
+      userId: "user-1",
+      roleName: "PARENT",
+    })
+    let reads = 0
+    stubFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({})
+      reads += 1
+      return reads === 1 ? json({ detail: "expired" }, 401) : json({ items: [1] })
+    })
+
+    assert.deepEqual(await apiGet(SCHOOL, "/students"), { items: [1] })
+    const refresh = calls.find((entry) => entry.url.endsWith("/auth/refresh"))
+    assert.equal(refresh?.credentials, "include")
+    assert.equal(calls.filter((entry) => entry.url.endsWith("/students")).length, 2)
+  } finally {
+    setPlatform("ios")
+  }
 })

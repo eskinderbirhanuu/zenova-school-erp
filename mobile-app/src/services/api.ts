@@ -1,5 +1,8 @@
 import { bindStoredIdentity, getSessionSnapshot, isSessionCurrent, type SessionSnapshot } from "./storage"
 import { refreshSession } from "./auth"
+import { clearCsrfCache, getCsrfToken, isWebPlatform, requestCredentials } from "./transport"
+
+export { clearCsrfCache, getCsrfToken, WEB_SESSION_TOKEN } from "./transport"
 
 export class ApiError extends Error {
   status: number
@@ -30,8 +33,10 @@ export async function apiGet<T>(baseUrl: string, path: string): Promise<T> {
 
   const run = async (accessToken: string) => {
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
+    const headers: Record<string, string> = isWebPlatform() ? {} : { Authorization: `Bearer ${accessToken}` }
     const res = await fetch(`${baseUrl}/api/v1${path}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      headers,
+      ...requestCredentials(),
     })
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     if (res.status === 401) return null
@@ -50,28 +55,6 @@ export async function apiGet<T>(baseUrl: string, path: string): Promise<T> {
   return result
 }
 
-let csrfCache: { baseUrl: string; token: string; at: number } | null = null
-
-/**
- * Fetch a CSRF token from the school backend and remember the matching cookie
- * value. Required for every non-exempt mutating call under `/api/` (Gap A3).
- */
-export async function getCsrfToken(baseUrl: string): Promise<string | null> {
-  if (csrfCache && csrfCache.baseUrl === baseUrl && Date.now() - csrfCache.at < 60 * 60 * 1000) {
-    return csrfCache.token
-  }
-  try {
-    const res = await fetch(`${baseUrl}/api/v1/auth/csrf-token`)
-    if (!res.ok) return null
-    const body = (await res.json()) as { csrf_token?: string }
-    if (!body.csrf_token) return null
-    csrfCache = { baseUrl, token: body.csrf_token, at: Date.now() }
-    return body.csrf_token
-  } catch {
-    return null
-  }
-}
-
 /**
  * Authenticated POST with CSRF token + matching cookie and automatic refresh on
  * 401 (Gaps A1 + A3). Extra headers (e.g. `X-Idempotency-Key`) can be supplied.
@@ -86,10 +69,7 @@ export async function apiPost<T>(
   return apiSend<T>("POST", baseUrl, path, body, extraHeaders, expected)
 }
 
-/**
- * Authenticated PATCH with CSRF token + matching cookie and automatic refresh
- * on 401 (Gaps A1 + A3).
- */
+/** Authenticated PATCH with CSRF token + matching cookie and automatic refresh on 401. */
 export async function apiPatch<T>(
   baseUrl: string,
   path: string,
@@ -123,19 +103,20 @@ async function apiSend<T>(
   const run = async (accessToken: string) => {
     const csrf = await getCsrfToken(baseUrl)
     const headers: Record<string, string> = {
-      Authorization: `Bearer ${accessToken}`,
       ...extraHeaders,
     }
+    if (!isWebPlatform()) headers.Authorization = `Bearer ${accessToken}`
     if (body !== undefined) headers["Content-Type"] = "application/json"
     if (csrf) {
       headers["X-CSRF-Token"] = csrf
-      headers["Cookie"] = `csrf_token=${csrf}`
+      if (!isWebPlatform()) headers["Cookie"] = `csrf_token=${csrf}`
     }
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     const res = await fetch(`${baseUrl}/api/v1${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...requestCredentials(),
     })
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     if (res.status === 401) return null
@@ -188,22 +169,19 @@ export async function validateSession(
 export async function logoutSession(baseUrl: string, accessToken: string): Promise<void> {
   try {
     const csrf = await getCsrfToken(baseUrl)
-    const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` }
+    const headers: Record<string, string> = isWebPlatform() ? {} : { Authorization: `Bearer ${accessToken}` }
     if (csrf) {
       headers["X-CSRF-Token"] = csrf
-      headers["Cookie"] = `csrf_token=${csrf}`
+      if (!isWebPlatform()) headers["Cookie"] = `csrf_token=${csrf}`
     }
     await fetch(`${baseUrl}/api/v1/auth/logout`, {
       method: "POST",
       headers,
+      ...requestCredentials(),
     })
   } catch {
     // Unreachable backend must not block sign-out.
   } finally {
     clearCsrfCache()
   }
-}
-
-export function clearCsrfCache(): void {
-  csrfCache = null
 }

@@ -8,6 +8,7 @@ import {
   mfaLogin,
   refreshSession,
 } from "./auth.ts"
+import { clearCsrfCache } from "./transport.ts"
 import {
   getSessionSnapshot,
   getStoredToken,
@@ -19,11 +20,23 @@ import {
 const SCHOOL = "https://school.test"
 const realFetch = globalThis.fetch
 
-type Init = { method?: string; headers?: Record<string, string>; body?: string }
+type Init = { method?: string; headers?: Record<string, string>; body?: string; credentials?: string }
 type Handler = (url: string, init?: Init) => Response | Promise<Response>
-type Call = { url: string; method: string; body?: string }
+type Call = { url: string; method: string; headers: Record<string, string>; credentials?: string; body?: string }
 
 let calls: Call[] = []
+
+interface PlatformControls {
+  platformOS: string
+}
+
+function platformControls(): PlatformControls {
+  return (globalThis as unknown as { __zenovaRnTest: PlatformControls }).__zenovaRnTest
+}
+
+function findCall(suffix: string): Call | undefined {
+  return [...calls].reverse().find((call) => call.url.endsWith(suffix))
+}
 
 function json(body: unknown, status = 200, headers?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), { status, headers })
@@ -38,13 +51,23 @@ function cookies(access = "access-1", refresh: string | null = "refresh-1"): Res
 
 function resetStubs(): void {
   ;(globalThis as unknown as { __zenovaSecureStoreReset?: () => void }).__zenovaSecureStoreReset?.()
+  clearCsrfCache()
 }
 
 function stubFetch(handler: Handler): void {
   calls = []
   globalThis.fetch = (async (input: unknown, init?: Init) => {
     const url = String(input)
-    calls.push({ url, method: init?.method ?? "GET", body: init?.body })
+    calls.push({
+      url,
+      method: init?.method ?? "GET",
+      headers: init?.headers ?? {},
+      credentials: init?.credentials,
+      body: init?.body,
+    })
+    if (url.endsWith("/api/v1/auth/csrf-token")) {
+      return json({ csrf_token: "csrf-1" }, 200, { "set-cookie": "csrf_token=csrf-1; Path=/" })
+    }
     return handler(url, init)
   }) as unknown as typeof fetch
 }
@@ -181,7 +204,10 @@ test("MFA bootstrap setup returns the secret and provisioning URI", async () => 
     secret: "ABC123",
     qrCodeUrl: "otpauth://totp/x",
   })
-  assert.deepEqual(JSON.parse(calls[0].body ?? "{}"), { mfa_token: "mfa-token-1" })
+  const write = findCall("/api/v1/auth/mfa/bootstrap/setup")
+  assert.deepEqual(JSON.parse(write?.body ?? "{}"), { mfa_token: "mfa-token-1" })
+  assert.equal(write?.headers["X-CSRF-Token"], "csrf-1", "mutating auth calls must carry the CSRF header")
+  assert.equal(write?.headers.Cookie, "csrf_token=csrf-1", "native sends the matching CSRF cookie")
 })
 
 test("MFA bootstrap setup tolerates a minimal response and reports refusals", async () => {
@@ -196,7 +222,7 @@ test("MFA bootstrap verify returns the backup codes", async () => {
   stubFetch(() => json({ backup_codes: ["a", "b"] }))
 
   assert.deepEqual(await mfaBootstrapVerify(SCHOOL, "t", "123456"), ["a", "b"])
-  assert.deepEqual(JSON.parse(calls[0].body ?? "{}"), { mfa_token: "t", code: "123456" })
+  assert.deepEqual(JSON.parse(findCall("/api/v1/auth/mfa/bootstrap/verify")?.body ?? "{}"), { mfa_token: "t", code: "123456" })
 
   stubFetch(() => json({}))
   assert.deepEqual(await mfaBootstrapVerify(SCHOOL, "t", "123456"), [])
@@ -222,7 +248,10 @@ test("completing an MFA login stores the session like a normal login", async () 
   const result = await mfaLogin(SCHOOL, "mfa-token-1", "123456")
 
   assert.deepEqual(result, { roleName: "ADMIN" })
-  assert.deepEqual(JSON.parse(calls[0].body ?? "{}"), { mfa_token: "mfa-token-1", mfa_code: "123456" })
+  const write = findCall("/api/v1/auth/mfa/login")
+  assert.deepEqual(JSON.parse(write?.body ?? "{}"), { mfa_token: "mfa-token-1", mfa_code: "123456" })
+  assert.equal(write?.headers["X-CSRF-Token"], "csrf-1")
+  assert.equal(write?.headers.Cookie, "csrf_token=csrf-1")
   const snapshot = await getSessionSnapshot(SCHOOL)
   assert.equal(snapshot?.accessToken, "mfa-access")
   assert.equal(snapshot?.scope?.userId, "user-9")
@@ -286,4 +315,81 @@ test("a refresh response without a token leaves the session untouched", async ()
 
   assert.equal(await refreshSession(SCHOOL, before), null)
   assert.equal((await getSessionSnapshot())?.accessToken, "access-1")
+})
+
+// ---------------------------------------------------------------------------
+// Web platform: HttpOnly cookies, no readable Set-Cookie
+// ---------------------------------------------------------------------------
+
+test("web login relies on HttpOnly cookies instead of reading Set-Cookie", async () => {
+  platformControls().platformOS = "web"
+  try {
+    await setStoredSchoolUrl(SCHOOL)
+    stubFetch((url) => {
+      if (url.endsWith("/api/v1/auth/login")) return json({ role_name: "PARENT" }, 200)
+      if (url.endsWith("/api/v1/auth/me")) return json({ id: "user-1", role_name: "PARENT" })
+      return json({ detail: `unexpected ${url}` }, 500)
+    })
+
+    const result = await login(SCHOOL, "parent@school.test", "secret", false)
+
+    assert.equal(result.accessToken, "web-session")
+    assert.equal(result.refreshToken, null)
+    assert.equal(result.roleName, "PARENT")
+    assert.equal(findCall("/api/v1/auth/login")?.credentials, "include")
+    const me = findCall("/api/v1/auth/me")
+    assert.equal(me?.credentials, "include")
+    assert.equal(me?.headers.Authorization, undefined, "the browser sends the session cookie itself")
+    const snapshot = await getSessionSnapshot(SCHOOL)
+    assert.equal(snapshot?.accessToken, "web-session")
+    assert.equal(snapshot?.scope?.userId, "user-1")
+  } finally {
+    platformControls().platformOS = "ios"
+  }
+})
+
+test("web refresh rotates the cookie session without a refresh token in the body", async () => {
+  platformControls().platformOS = "web"
+  try {
+    await setStoredSchoolUrl(SCHOOL)
+    await setStoredSession("web-session", null, {
+      schoolUrl: SCHOOL,
+      userId: "user-1",
+      roleName: "PARENT",
+    })
+    stubFetch(() => json({}))
+
+    assert.equal(await refreshSession(SCHOOL), "web-session")
+    const call = findCall("/api/v1/auth/refresh")
+    assert.equal(call?.credentials, "include")
+    assert.deepEqual(JSON.parse(call?.body ?? "null"), {})
+    assert.equal((await getSessionSnapshot(SCHOOL))?.accessToken, "web-session")
+  } finally {
+    platformControls().platformOS = "ios"
+  }
+})
+
+test("web MFA login sends the CSRF header and stores the cookie-session sentinel", async () => {
+  platformControls().platformOS = "web"
+  try {
+    await setStoredSchoolUrl(SCHOOL)
+    stubFetch((url) => {
+      if (url.endsWith("/api/v1/auth/mfa/login")) return json({ role_name: "ADMIN" }, 200, { "set-cookie": "access_token=leak; Path=/" })
+      if (url.endsWith("/api/v1/auth/me")) return json({ id: "user-9", role_name: "ADMIN" })
+      return json({}, 404)
+    })
+
+    await mfaLogin(SCHOOL, "mfa-token-1", "123456")
+
+    const write = findCall("/api/v1/auth/mfa/login")
+    assert.equal(write?.headers["X-CSRF-Token"], "csrf-1")
+    assert.equal(write?.headers.Cookie, undefined)
+    assert.equal(write?.credentials, "include")
+    const me = findCall("/api/v1/auth/me")
+    assert.equal(me?.headers.Authorization, undefined)
+    assert.equal(me?.credentials, "include")
+    assert.equal((await getSessionSnapshot(SCHOOL))?.accessToken, "web-session")
+  } finally {
+    platformControls().platformOS = "ios"
+  }
 })

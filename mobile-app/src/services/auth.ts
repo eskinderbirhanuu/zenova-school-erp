@@ -1,8 +1,14 @@
 import { clearStoredSession, getSessionGeneration, getSessionSnapshot, isSessionCurrent, normalizeSchoolUrl, rotateStoredSession, setStoredSession, type SessionSnapshot } from "./storage"
+import { csrfHeaders, isWebPlatform, requestCredentials, WEB_SESSION_TOKEN } from "./transport"
+
+function credentialsOption(): RequestInit {
+  return requestCredentials()
+}
 
 async function storeLogin(schoolUrl: string, accessToken: string | null, refreshToken: string | null, generation: number): Promise<void> {
   if (!accessToken) throw new Error("Login did not return an access token")
-  const res = await fetch(`${schoolUrl}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${accessToken}` } })
+  const headers: Record<string, string> = isWebPlatform() ? {} : { Authorization: `Bearer ${accessToken}` }
+  const res = await fetch(`${schoolUrl}/api/v1/auth/me`, { headers, ...credentialsOption() })
   if (!res.ok) throw new Error("Could not verify account identity")
   const me = await res.json() as { id?: string; role_name?: string | null }
   if (typeof me.id !== "string" || !me.id) throw new Error("Account identity is unavailable")
@@ -45,9 +51,10 @@ function extractCookie(headers: Headers, name: string): string | null {
 
 /**
  * Log in against a school's own ZENOVA backend using the existing
- * `POST /api/v1/auth/login` endpoint. The access token is delivered in a
- * Set-Cookie header; we capture it so subsequent calls can use
- * `Authorization: Bearer <token>`.
+ * `POST /api/v1/auth/login` endpoint. On native the access token is delivered
+ * in a Set-Cookie header and captured for Bearer use; on web the browser
+ * stores the HttpOnly cookies itself and the app keeps only a session
+ * sentinel.
  */
 export async function login(
   schoolUrl: string,
@@ -66,6 +73,7 @@ export async function login(
         ? { employee_id: identifier, password }
         : { email: identifier, password },
     ),
+    ...credentialsOption(),
   })
 
   const body = (await res.json().catch(() => ({}))) as {
@@ -81,8 +89,9 @@ export async function login(
     throw new Error(detail)
   }
 
-  const accessToken = extractCookie(res.headers, "access_token")
-  const refreshToken = extractCookie(res.headers, "refresh_token")
+  const web = isWebPlatform()
+  const accessToken = web ? WEB_SESSION_TOKEN : extractCookie(res.headers, "access_token")
+  const refreshToken = web ? null : extractCookie(res.headers, "refresh_token")
 
   if (body.mfa_required) {
     return {
@@ -117,8 +126,9 @@ export async function mfaBootstrapSetup(
 ): Promise<MfaBootstrapSetup> {
   const res = await fetch(`${schoolUrl}/api/v1/auth/mfa/bootstrap/setup`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await csrfHeaders(schoolUrl)) },
     body: JSON.stringify({ mfa_token: mfaToken }),
+    ...credentialsOption(),
   })
   const body = (await res.json().catch(() => ({}))) as {
     secret?: string
@@ -142,8 +152,9 @@ export async function mfaBootstrapVerify(
 ): Promise<string[]> {
   const res = await fetch(`${schoolUrl}/api/v1/auth/mfa/bootstrap/verify`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await csrfHeaders(schoolUrl)) },
     body: JSON.stringify({ mfa_token: mfaToken, code }),
+    ...credentialsOption(),
   })
   const body = (await res.json().catch(() => ({}))) as {
     backup_codes?: string[]
@@ -168,8 +179,9 @@ export async function mfaLogin(
   const url = `${schoolUrl}/api/v1/auth/mfa/login`
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await csrfHeaders(schoolUrl)) },
     body: JSON.stringify({ mfa_token: mfaToken, mfa_code: code }),
+    ...credentialsOption(),
   })
   const body = (await res.json().catch(() => ({}))) as {
     role_name?: string | null
@@ -178,31 +190,41 @@ export async function mfaLogin(
   if (!res.ok) {
     throw new Error(typeof body.detail === "string" ? body.detail : "MFA verification failed")
   }
-  const accessToken = extractCookie(res.headers, "access_token")
-  const refreshToken = extractCookie(res.headers, "refresh_token")
+  const web = isWebPlatform()
+  const accessToken = web ? WEB_SESSION_TOKEN : extractCookie(res.headers, "access_token")
+  const refreshToken = web ? null : extractCookie(res.headers, "refresh_token")
   await storeLogin(schoolUrl, accessToken, refreshToken, generation)
   return { roleName: body.role_name ?? null }
 }
 
 /**
  * Exchange a refresh token for a fresh access token (token rotation handled
- * server-side). Returns the new access token or null on failure.
+ * server-side). Returns the new access token or null on failure. On web the
+ * HttpOnly refresh cookie is rotated by the browser automatically.
  */
 export async function refreshSession(schoolUrl: string, expected?: SessionSnapshot): Promise<string | null> {
   const snapshot = expected ?? await getSessionSnapshot(schoolUrl)
   if (!snapshot || !await isSessionCurrent(snapshot)) return null
   const current = await getSessionSnapshot(schoolUrl)
-  if (!current?.refreshToken) return null
+  const web = isWebPlatform()
+  if (!current) return null
+  if (!web && !current.refreshToken) return null
   const refreshToken = current.refreshToken
   const res = await fetch(`${schoolUrl}/api/v1/auth/refresh`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh_token: refreshToken }),
+    body: JSON.stringify(web ? {} : { refresh_token: refreshToken }),
+    ...credentialsOption(),
   })
   if (!res.ok) return null
+  if (web) {
+    if (!await isSessionCurrent(snapshot)) return null
+    await rotateStoredSession(current, WEB_SESSION_TOKEN, null)
+    return WEB_SESSION_TOKEN
+  }
   const accessToken = extractCookie(res.headers, "access_token")
   const newRefreshToken = extractCookie(res.headers, "refresh_token")
   if (!accessToken || !await isSessionCurrent(snapshot)) return null
-  if (await rotateStoredSession(current, accessToken, newRefreshToken ?? refreshToken)) return accessToken
+  if (await rotateStoredSession(current, accessToken, newRefreshToken ?? (refreshToken as string))) return accessToken
   return await isSessionCurrent(snapshot) ? (await getSessionSnapshot(schoolUrl))?.accessToken ?? null : null
 }
