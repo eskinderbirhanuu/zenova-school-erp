@@ -20,6 +20,12 @@ const text = {
     body: "አገናኙ ያረጀ ወይም ገጹ የተዛወረ ሊሆን ይችላል። ያለዎት መረጃ ላይ ምንም ችግር የለም።",
     home: "ወደ መነሻ ሂድ",
   },
+  om: {
+    code: "404",
+    title: "Fuula sana hin argine",
+    body: "Liinkiin sun moofaa ta'uu ykn fuulli sun jijjiirameera ta'a. Daataan keessan irratti rakkoon hin jiru.",
+    home: "Gara fuula jalqabaa deemi",
+  },
 } as const
 
 export default function NotFound() {

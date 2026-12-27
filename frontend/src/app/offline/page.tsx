@@ -27,6 +27,13 @@ const text = {
     still: "አሁንም ከመስመር ውጭ ነዎት። ግንኙነቱ ሲመለስ እንደገና ይሞክሩ።",
     back: "ተመልሰዋል።",
   },
+  om: {
+    title: "Intarneetiin ala jirta",
+    body: "Fuulli kun interneetii barbaada. Network keessan ilaalaatii irra deebi'ii yaalaa.",
+    retry: "Irra deebi'ii yaali",
+    still: "Ammas intraaneetiin ala jirta. Yeroo qunnamtiin deebi'u irra deebi'ii yaalaa.",
+    back: "Deebi'ee jirta.",
+  },
 } as const
 
 export default function OfflinePage() {

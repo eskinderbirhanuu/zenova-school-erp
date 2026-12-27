@@ -1,0 +1,7 @@
+key,english,current_translation,note
+login.submit,Sign In,Seenaa,confirm the polite imperative
+login.welcome,Welcome Back,Baga nagaan deebitan,
+login.sessionExpired,Session expired. Please sign in again.,Yeroon keessan dhumateera. Maaloo irra deebi'ii seenaa.,
+login.passkey,Sign in with Passkey,Passkey'n seenaa,brand name kept
+notFound.title,We could not find that page,Fuula sana hin argine,
+offline.title,You are offline,Intarneetiin ala jirta,

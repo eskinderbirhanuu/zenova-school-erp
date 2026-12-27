@@ -1,0 +1,7 @@
+key,english,current_translation,note
+login.submit,Sign In,ይግቡ,confirm the polite imperative
+login.welcome,Welcome Back,እንደገና በደህና መጡ,
+login.sessionExpired,Session expired. Please sign in again.,ክፍለ ጊዜው አልፏል። እባክዎ እንደገና ይግቡ።,
+login.passkey,Sign in with Passkey,በPasskey ይግቡ,brand name kept
+notFound.title,We could not find that page,ያ ገጽ አልተገኘም,
+offline.title,You are offline,ከኢንተርኔት ውጭ ነዎት,

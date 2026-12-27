@@ -1,12 +1,7 @@
 "use client"
 
-import { useLang, type Lang } from "@/lib/i18n"
+import { LANGS as OPTIONS, useLang } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-
-const OPTIONS: { id: Lang; label: string; hint: string }[] = [
-  { id: "en", label: "English", hint: "English" },
-  { id: "am", label: "አማርኛ", hint: "Amharic" },
-]
 
 /** Two-button language picker. Presentation only; stored on the device. */
 export function LanguageSwitch({ className }: { className?: string }) {

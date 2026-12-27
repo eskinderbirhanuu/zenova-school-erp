@@ -2,7 +2,9 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-export type ErrorPageLang = "en" | "am"
+import type { Lang } from "@/lib/i18n"
+
+export type ErrorPageLang = Lang
 
 export interface ErrorPageProps {
   /** Short status code shown large, for example "404". Omit for pages without one. */
