@@ -78,6 +78,8 @@ services:
       # Ordered authority URLs: stable name first, LAN fallback second.
       ZENOVA_AUTHORITY_URLS: "${ZENOVA_AUTHORITY_URLS:-}"
       SCHOOL_ID: "${SCHOOL_ID:-}"
+      # Reported to the Control Center fleet view; the image tag is the release.
+      BUILD_ID: "${ZENOVA_VERSION:-0}"
       # Signs heartbeat and sync traffic. install.sh generates it; the same
       # value is registered for this school in the Control Center. Without it
       # the backend refuses to start while a Control Center URL is configured.
