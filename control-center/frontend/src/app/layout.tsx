@@ -18,8 +18,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* Apply the saved theme before paint to avoid a flash. Theme ids map
             to `theme-<id>` classes; dark themes also get `.dark`. Legacy
             "light"/"dark" values are migrated to "day"/"night". The surface

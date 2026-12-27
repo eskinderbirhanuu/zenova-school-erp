@@ -17,6 +17,9 @@ ENV PORT=3001
 ENV HOSTNAME=0.0.0.0
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# Static assets (bundled fonts and icons). Next's standalone output does not copy
+# public/ by itself, so without this line /fonts/inter-latin.woff2 would 404.
+COPY --from=builder /app/public ./public
 # SECURITY (F-09): run as a non-root user. The app code stays root-owned (read-only to it);
 # only the Next.js cache directory is writable.
 RUN addgroup -S zenova && adduser -S -G zenova zenova \
