@@ -15,7 +15,7 @@ export const ROLE_DASHBOARD: Record<string, string> = {
   AUDITOR: "/audit/dashboard",
   PARENT: "/parent/dashboard",
   STUDENT: "/student/dashboard",
-  ZENOVA_CORPORATE_ADMIN: "/super-admin/fleet",
+  ZENOVA_CORPORATE_ADMIN: "/corporate/dashboard",
   ZENOVA_CARD_OFFICER: "/super-admin/card-print",
   ZENOVA_SUPPORT: "/super-admin/support",
 }
@@ -38,7 +38,7 @@ export const ROLE_PREFIXES: Record<string, string[]> = {
   AUDITOR: ["/audit", "/finance"],
   PARENT: ["/parent"],
   STUDENT: ["/student"],
-  ZENOVA_CORPORATE_ADMIN: ["/super-admin/fleet", "/super-admin/revenue"],
+  ZENOVA_CORPORATE_ADMIN: ["/corporate", "/super-admin/fleet", "/super-admin/revenue"],
   ZENOVA_CARD_OFFICER: ["/super-admin/card-print"],
   ZENOVA_SUPPORT: ["/super-admin/support", "/super-admin/fleet"],
 }

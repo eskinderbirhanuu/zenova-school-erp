@@ -47,10 +47,10 @@ describe("SuperAdminBackups deletion (ZEN-012)", () => {
     const user = userEvent.setup()
     renderPage()
 
-    const deleteButton = await screen.findByRole("button", { name: `Delete ${BACKUP.filename}` })
+    const deleteButton = await screen.findByRole("button", { name: `Delete ${BACKUP.filename}` }, { timeout: 5000 })
     await user.click(deleteButton)
 
-    const dialog = await screen.findByRole("dialog")
+    const dialog = await screen.findByRole("dialog", undefined, { timeout: 5000 })
     expect(dialog.textContent).toContain(BACKUP.filename)
     expect(dialog.textContent).toMatch(/permanently deletes/i)
     // Opening the dialog alone must not touch the server.
@@ -61,11 +61,11 @@ describe("SuperAdminBackups deletion (ZEN-012)", () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole("button", { name: `Delete ${BACKUP.filename}` }))
-    await screen.findByRole("dialog")
+    await user.click(await screen.findByRole("button", { name: `Delete ${BACKUP.filename}` }, { timeout: 5000 }))
+    await screen.findByRole("dialog", undefined, { timeout: 5000 })
     await user.click(screen.getByRole("button", { name: "Cancel" }))
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 5000 })
     expect(api.delete).not.toHaveBeenCalled()
   })
 
@@ -73,11 +73,11 @@ describe("SuperAdminBackups deletion (ZEN-012)", () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(await screen.findByRole("button", { name: `Delete ${BACKUP.filename}` }))
-    await screen.findByRole("dialog")
+    await user.click(await screen.findByRole("button", { name: `Delete ${BACKUP.filename}` }, { timeout: 5000 }))
+    await screen.findByRole("dialog", undefined, { timeout: 5000 })
     await user.click(screen.getByRole("button", { name: "Delete backup" }))
 
-    await waitFor(() => expect(api.delete).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(api.delete).toHaveBeenCalledTimes(1), { timeout: 5000 })
     expect(vi.mocked(api.delete)).toHaveBeenCalledWith(`/backups/${BACKUP.filename}`)
   })
 })

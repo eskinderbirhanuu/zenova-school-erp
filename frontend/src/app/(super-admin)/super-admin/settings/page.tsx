@@ -26,12 +26,12 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>System Name</Label>
-                <Input value={general.systemName} onChange={(e) => setGeneral({ ...general, systemName: e.target.value })} />
+                <Label htmlFor="sys-name">System Name</Label>
+                <Input id="sys-name" value={general.systemName} onChange={(e) => setGeneral({ ...general, systemName: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Timezone</Label>
-                <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={general.timezone} onChange={(e) => setGeneral({ ...general, timezone: e.target.value })}>
+                <Label htmlFor="sys-timezone">Timezone</Label>
+                <select id="sys-timezone" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={general.timezone} onChange={(e) => setGeneral({ ...general, timezone: e.target.value })}>
                   <option>UTC</option>
                   <option>America/New_York</option>
                   <option>America/Chicago</option>
@@ -42,8 +42,8 @@ export default function SuperAdminSettings() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Default Language</Label>
-                <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={general.defaultLanguage} onChange={(e) => setGeneral({ ...general, defaultLanguage: e.target.value })}>
+                <Label htmlFor="sys-language">Default Language</Label>
+                <select id="sys-language" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={general.defaultLanguage} onChange={(e) => setGeneral({ ...general, defaultLanguage: e.target.value })}>
                   <option>English</option>
                   <option>Spanish</option>
                   <option>French</option>
@@ -51,10 +51,11 @@ export default function SuperAdminSettings() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Maintenance Mode</Label>
+                <Label id="sys-maintenance">Maintenance Mode</Label>
                 <div className="flex items-center gap-2 pt-2">
                   <button
                     type="button"
+                    aria-labelledby="sys-maintenance"
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${general.maintenanceMode ? "bg-primary" : "bg-input"}`}
                     onClick={() => setGeneral({ ...general, maintenanceMode: !general.maintenanceMode })}
                   >
@@ -72,22 +73,23 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Min Password Length</Label>
-                <Input type="number" value={security.minPasswordLength} onChange={(e) => setSecurity({ ...security, minPasswordLength: e.target.value })} />
+                <Label htmlFor="sec-min-password">Min Password Length</Label>
+                <Input id="sec-min-password" type="number" value={security.minPasswordLength} onChange={(e) => setSecurity({ ...security, minPasswordLength: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Session Timeout (minutes)</Label>
-                <Input type="number" value={security.sessionTimeout} onChange={(e) => setSecurity({ ...security, sessionTimeout: e.target.value })} />
+                <Label htmlFor="sec-session-timeout">Session Timeout (minutes)</Label>
+                <Input id="sec-session-timeout" type="number" value={security.sessionTimeout} onChange={(e) => setSecurity({ ...security, sessionTimeout: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Max Login Attempts</Label>
-                <Input type="number" value={security.maxLoginAttempts} onChange={(e) => setSecurity({ ...security, maxLoginAttempts: e.target.value })} />
+                <Label htmlFor="sec-max-login-attempts">Max Login Attempts</Label>
+                <Input id="sec-max-login-attempts" type="number" value={security.maxLoginAttempts} onChange={(e) => setSecurity({ ...security, maxLoginAttempts: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Two-Factor Authentication</Label>
+                <Label id="sec-two-factor">Two-Factor Authentication</Label>
                 <div className="flex items-center gap-2 pt-2">
                   <button
                     type="button"
+                    aria-labelledby="sec-two-factor"
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${security.twoFactor ? "bg-primary" : "bg-input"}`}
                     onClick={() => setSecurity({ ...security, twoFactor: !security.twoFactor })}
                   >
@@ -105,24 +107,24 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>SMTP Host</Label>
-                <Input value={notifications.smtpHost} onChange={(e) => setNotifications({ ...notifications, smtpHost: e.target.value })} />
+                <Label htmlFor="notif-smtp-host">SMTP Host</Label>
+                <Input id="notif-smtp-host" value={notifications.smtpHost} onChange={(e) => setNotifications({ ...notifications, smtpHost: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>SMTP Port</Label>
-                <Input value={notifications.smtpPort} onChange={(e) => setNotifications({ ...notifications, smtpPort: e.target.value })} />
+                <Label htmlFor="notif-smtp-port">SMTP Port</Label>
+                <Input id="notif-smtp-port" value={notifications.smtpPort} onChange={(e) => setNotifications({ ...notifications, smtpPort: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>From Email</Label>
-                <Input type="email" value={notifications.fromEmail} onChange={(e) => setNotifications({ ...notifications, fromEmail: e.target.value })} />
+                <Label htmlFor="notif-from-email">From Email</Label>
+                <Input id="notif-from-email" type="email" value={notifications.fromEmail} onChange={(e) => setNotifications({ ...notifications, fromEmail: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>SMTP Username</Label>
-                <Input value={notifications.smtpUser} onChange={(e) => setNotifications({ ...notifications, smtpUser: e.target.value })} />
+                <Label htmlFor="notif-smtp-user">SMTP Username</Label>
+                <Input id="notif-smtp-user" value={notifications.smtpUser} onChange={(e) => setNotifications({ ...notifications, smtpUser: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>SMTP Password</Label>
-                <Input type="password" value={notifications.smtpPass} onChange={(e) => setNotifications({ ...notifications, smtpPass: e.target.value })} />
+                <Label htmlFor="notif-smtp-password">SMTP Password</Label>
+                <Input id="notif-smtp-password" type="password" value={notifications.smtpPass} onChange={(e) => setNotifications({ ...notifications, smtpPass: e.target.value })} />
               </div>
             </div>
             <Button onClick={() => toast({ title: "Settings saved", description: "Notification settings updated successfully." })}><Save className="h-4 w-4" /> Save Notification Settings</Button>
@@ -133,8 +135,8 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Backup Frequency</Label>
-                <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={data.backupFrequency} onChange={(e) => setData({ ...data, backupFrequency: e.target.value })}>
+                <Label htmlFor="data-backup-frequency">Backup Frequency</Label>
+                <select id="data-backup-frequency" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={data.backupFrequency} onChange={(e) => setData({ ...data, backupFrequency: e.target.value })}>
                   <option>Hourly</option>
                   <option>Daily</option>
                   <option>Weekly</option>
@@ -142,12 +144,12 @@ export default function SuperAdminSettings() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Log Retention (days)</Label>
-                <Input type="number" value={data.logRetention} onChange={(e) => setData({ ...data, logRetention: e.target.value })} />
+                <Label htmlFor="data-log-retention">Log Retention (days)</Label>
+                <Input id="data-log-retention" type="number" value={data.logRetention} onChange={(e) => setData({ ...data, logRetention: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Max Upload Size (MB)</Label>
-                <Input type="number" value={data.maxUploadSize} onChange={(e) => setData({ ...data, maxUploadSize: e.target.value })} />
+                <Label htmlFor="data-max-upload">Max Upload Size (MB)</Label>
+                <Input id="data-max-upload" type="number" value={data.maxUploadSize} onChange={(e) => setData({ ...data, maxUploadSize: e.target.value })} />
               </div>
             </div>
             <Button onClick={() => toast({ title: "Settings saved", description: "Data settings updated successfully." })}><Save className="h-4 w-4" /> Save Data Settings</Button>

@@ -8,6 +8,14 @@ vi.mock("@/hooks/queries", async (importOriginal) => {
   return { ...actual, useTrialBalance: vi.fn(), useInvoices: vi.fn(), usePayments: vi.fn(), useInvoiceAging: vi.fn() }
 })
 
+// The revenue chart fetches on its own; these tests are about the dashboard's
+// derived numbers, so the widget is replaced with a stub.
+vi.mock("@/components/dashboard/widgets/revenue-chart-widget", () => ({
+  default: function FakeRevenueChart({ widgetId }: { widgetId: string }) {
+    return <div data-testid={`widget-${widgetId}`} />
+  },
+}))
+
 const mockedTrialBalance = vi.mocked(useTrialBalance)
 const mockedInvoices = vi.mocked(useInvoices)
 const mockedPayments = vi.mocked(usePayments)
@@ -24,8 +32,8 @@ const INVOICES = [
 ]
 
 const PAYMENTS = [
-  { id: "p1", amount: 300, status: "completed", payment_date: "2026-10-02T10:00:00Z" },
-  { id: "p2", amount: 150, status: "pending", payment_date: "2026-10-04T10:00:00Z" },
+  { id: "p1", amount: 300, status: "completed", payment_date: "2026-10-02T10:00:00Z", payer_name: "Abebe" },
+  { id: "p2", amount: 150, status: "pending", payment_date: "2026-10-04T10:00:00Z", payer_name: "Kebede" },
 ]
 
 const AGING = { buckets: { current: 1, "1_30": 1, "31_60": 0, "61_90": 0, "90_plus": 1 }, total_overdue: 1234.5 }
@@ -39,53 +47,60 @@ beforeEach(() => {
 })
 
 describe("FinanceDashboard", () => {
-  it("builds the activity feed from real invoices and payments, newest first", () => {
+  it("shows the trial-balance KPIs and the real record counts", () => {
     render(<FinanceDashboard />)
-    expect(screen.getAllByText("Payment received").length).toBe(2)
-    expect(screen.getByText("Invoice INV-1 issued")).toBeInTheDocument()
-    // Newest record first: INV-3 (Oct 5) above INV-2 (Sep 20)
-    const inv3 = screen.getByText("Invoice INV-3 issued")
-    const inv2 = screen.getByText("Invoice INV-2 issued")
-    expect(inv3.compareDocumentPosition(inv2) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText("Total Debit")).toBeInTheDocument()
+    expect(screen.getByText("Total Credit")).toBeInTheDocument()
+    expect(screen.getByText("Invoices")).toBeInTheDocument()
+    expect(screen.getByText("Payments")).toBeInTheDocument()
+    expect(screen.getByText("Balance")).toBeInTheDocument()
+    expect(screen.getByText("Balanced")).toBeInTheDocument()
   })
 
-  it("derives the collections funnel from real invoice sums", () => {
+  it("derives the fee pipeline from the invoices it was given", () => {
     render(<FinanceDashboard />)
+    expect(screen.getByText("Fee Pipeline")).toBeInTheDocument()
     expect(screen.getByText("Invoiced")).toBeInTheDocument()
     expect(screen.getByText("Collected")).toBeInTheDocument()
     expect(screen.getByText("Outstanding")).toBeInTheDocument()
-    // 2800 invoiced, 1400 collected, 1400 outstanding (FunnelCard renders toLocaleString)
+    // 2,800 invoiced / 1,400 collected / 1,400 outstanding
     expect(screen.getByText("2,800")).toBeInTheDocument()
     expect(screen.getAllByText("1,400").length).toBe(2)
   })
 
-  it("derives alerts from real open and overdue counts, not constants", () => {
+  it("builds the transaction feed from the payments, newest first", () => {
     render(<FinanceDashboard />)
-    // 2 open invoices (partial + pending); 2 overdue buckets (1_30 + 90_plus)
-    expect(screen.getByText("Open invoices: 2 awaiting full payment")).toBeInTheDocument()
-    expect(screen.getByText("Overdue invoices: 2 past due date")).toBeInTheDocument()
+    expect(screen.getByText("Recent Transactions")).toBeInTheDocument()
+    const newest = screen.getByText("Kebede")
+    const older = screen.getByText("Abebe")
+    expect(newest.compareDocumentPosition(older) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText("Pending")).toBeInTheDocument()
+    expect(screen.getByText("Completed")).toBeInTheDocument()
   })
 
-  it("renders the aging card with per-bucket counts and the API's total overdue amount", () => {
+  it("derives alerts from the invoices instead of a constant", () => {
     render(<FinanceDashboard />)
-    expect(screen.getByText("Receivables by Age")).toBeInTheDocument()
-    expect(screen.getAllByText("1 invoice").length).toBe(3)
-    expect(screen.getByText("Total overdue amount")).toBeInTheDocument()
-    expect(screen.getByText("Br 1,234.50")).toBeInTheDocument()
+    expect(screen.getByText("Action Alerts")).toBeInTheDocument()
+    // two invoices are not fully paid (partial + pending)
+    expect(screen.getByText("Pending invoices: 2")).toBeInTheDocument()
+    expect(screen.getByText(/Outstanding receivables:/)).toBeInTheDocument()
   })
 
-  it("labels the data scope instead of pretending client-side totals are institution-wide", () => {
+  it("renders the aging card with the outstanding amounts and the total", () => {
     render(<FinanceDashboard />)
-    expect(screen.getAllByText(/Most recent 200 invoices and 200 payments/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText("Outstanding Receivables")).toBeInTheDocument()
+    expect(screen.getByText("Total Outstanding")).toBeInTheDocument()
+    // The bucket labels depend on today's date, so assert one is rendered.
+    expect(screen.getAllByText(/^\d+–\d+ days$|^90\+ days$/).length).toBeGreaterThan(0)
   })
 
-  it("shows empty states when there is no data", () => {
-    mockedInvoices.mockReturnValue(query([]))
+  it("shows the settled state when nothing is outstanding", () => {
+    mockedInvoices.mockReturnValue(query([
+      { id: "i9", invoice_number: "INV-9", total_amount: 100, paid_amount: 100, status: "paid", created_at: "2026-10-01T09:00:00Z" },
+    ]))
     mockedPayments.mockReturnValue(query([]))
-    mockedAging.mockReturnValue(query({ buckets: {}, total_overdue: 0 }))
     render(<FinanceDashboard />)
-    expect(screen.getByText("No invoices or payments yet")).toBeInTheDocument()
-    expect(screen.getByText("No alerts — nothing open or overdue")).toBeInTheDocument()
-    expect(screen.getByText("No open invoices — receivables are clear")).toBeInTheDocument()
+    expect(screen.getByText("No outstanding receivables — every invoice is settled.")).toBeInTheDocument()
+    expect(screen.getByText("No recent activity")).toBeInTheDocument()
   })
 })

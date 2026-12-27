@@ -23,12 +23,16 @@ const APP_DIR = join(__dirname, "..", "app")
 // - "/dashboard" — §10.35 finding: a legacy overview duplicate of the role
 //   dashboards (src/app/dashboard/page.tsx) that no role can reach and no nav
 //   links. Unwired on purpose; delete it or wire it, but flag it here.
+// - "/design" — the dev-only design-system gallery. Its own docstring says it is
+//   reachable by URL only (Playwright screenshots per theme); nobody links to it
+//   from the product.
 // - The rest of the legacy "(legacy)" route-group tree (including all of
 //   /academic except the audited /academic/exams from §10.34): unreviewed
 //   legacy pages deliberately kept behind the gate until they are walked.
 const INTENTIONALLY_UNREACHABLE: string[] = [
   "/",
   "/dashboard",
+  "/design",
   "/academic",
   "/bulk-import",
   "/calendar",

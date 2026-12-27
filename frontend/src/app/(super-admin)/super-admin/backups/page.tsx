@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
 import { useApiQuery, useApiMutation } from "@/hooks/use-api"
@@ -26,8 +28,11 @@ export default function SuperAdminBackups() {
     onError: () => toast({ title: "Delete failed", variant: "destructive" }),
   })
 
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null)
+
   const handleCreate = () => createMutation.mutate()
-  const handleDelete = (filename: string) => deleteMutation.mutate(filename)
+  // ZEN-012: a backup is deleted only after the operator confirms which file.
+  const handleDelete = (filename: string) => setPendingDelete(filename)
 
   const handleDownload = (filename: string) => {
     const a = document.createElement("a")
@@ -90,7 +95,7 @@ export default function SuperAdminBackups() {
                         <Button size="sm" variant="ghost" onClick={() => handleDownload(b.filename)} title="Download">
                           <Download className="h-4 w-4" />
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => handleDelete(b.filename)} title="Delete">
+                        <Button size="sm" variant="ghost" onClick={() => handleDelete(b.filename)} title="Delete" aria-label={`Delete ${b.filename}`}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
@@ -102,6 +107,24 @@ export default function SuperAdminBackups() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => { if (!open) setPendingDelete(null) }}
+        title="Delete backup?"
+        description={
+          <>
+            This permanently deletes <span className="font-mono">{pendingDelete}</span> from the server.
+            It cannot be recovered — download a copy first if you might need it.
+          </>
+        }
+        confirmLabel="Delete backup"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingDelete) deleteMutation.mutate(pendingDelete)
+          setPendingDelete(null)
+        }}
+      />
     </div>
   )
 }

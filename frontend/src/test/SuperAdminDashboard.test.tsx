@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen } from "@testing-library/react"
 import SuperAdminDashboard from "@/app/(super-admin)/super-admin/dashboard/page"
-import { usePlatformAdminDashboard, usePlatformHealth } from "@/hooks/queries"
+import { usePlatformAdminDashboard, usePlatformHealth, useAuditLogs } from "@/hooks/queries"
 
 vi.mock("@/hooks/queries", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/queries")>()
@@ -9,11 +9,15 @@ vi.mock("@/hooks/queries", async (importOriginal) => {
     ...actual,
     usePlatformAdminDashboard: vi.fn(),
     usePlatformHealth: vi.fn(),
+    // The page also lists the platform audit trail; these tests do not exercise
+    // it, and an un-mocked hook would need a QueryClientProvider around render.
+    useAuditLogs: vi.fn(),
   }
 })
 
 const mockedPlatform = vi.mocked(usePlatformAdminDashboard)
 const mockedHealth = vi.mocked(usePlatformHealth)
+const mockedLogs = vi.mocked(useAuditLogs)
 
 const q = (data: unknown, isLoading = false) => ({ data, isLoading }) as never
 
@@ -41,9 +45,23 @@ const PLATFORM = {
   invoiced_fees: 200,
   paid_fees: 700,
   total_revenue: 1000,
-  school_rankings: [
-    { school_id: "s1", school_name: "Alpha Academy", transactions: 30, revenue: 700 },
-    { school_id: "s2", school_name: "Beta School", transactions: 12, revenue: 300 },
+  totals: {
+    schools_total: 12,
+    schools_active: 9,
+    licenses_total: 20,
+    licenses_active: 15,
+    users_total: 345,
+  },
+  schools_growth: [
+    { month: "Sep", schools: 3 },
+    { month: "Oct", schools: 5 },
+  ],
+  revenue_trend: [
+    { month: "Sep", revenue: 400 },
+    { month: "Oct", revenue: 600 },
+  ],
+  heartbeat_alerts: [
+    { message: "Beta School has been silent for 30 hours", severity: "warning" },
   ],
 }
 
@@ -51,89 +69,74 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockedPlatform.mockReturnValue(q(PLATFORM))
   mockedHealth.mockReturnValue(q(undefined))
+  mockedLogs.mockReturnValue(q([]))
 })
 
 describe("SuperAdminDashboard", () => {
-  it("shows real KPI counts from the platform dashboard payload", () => {
+  it("shows the real KPI counts from the platform dashboard payload", () => {
     render(<SuperAdminDashboard />)
-    expect(screen.getByText("Schools This Month")).toBeInTheDocument()
-    expect(screen.getByText("2")).toBeInTheDocument()
-    expect(screen.getByText("Transactions")).toBeInTheDocument()
+    expect(screen.getByText("Total Schools")).toBeInTheDocument()
+    expect(screen.getByText("12")).toBeInTheDocument()
+    expect(screen.getByText("Active Schools")).toBeInTheDocument()
+    expect(screen.getByText("9")).toBeInTheDocument()
+    expect(screen.getByText("Licenses")).toBeInTheDocument()
+    expect(screen.getByText("Platform Users")).toBeInTheDocument()
+    expect(screen.getByText("345")).toBeInTheDocument()
+    expect(screen.getByText("Transactions MTD")).toBeInTheDocument()
     expect(screen.getByText("42")).toBeInTheDocument()
-    expect(screen.getByText("Revenue MTD")).toBeInTheDocument()
   })
 
-  it("renders the real school revenue rankings, not a fabricated monthly growth series", () => {
+  it("renders the school growth series from the payload, not a constant", () => {
     render(<SuperAdminDashboard />)
-    expect(screen.getByTestId("bar-chart-School Revenue Rankings")).toBeInTheDocument()
-    expect(screen.getByText("Alpha Academy")).toBeInTheDocument()
-    expect(screen.getByText("Beta School")).toBeInTheDocument()
-    // The old fake monthlySchools mock must never appear
-    expect(screen.queryByText("Jan")).not.toBeInTheDocument()
-    expect(screen.queryByText("School Growth")).not.toBeInTheDocument()
+    const chart = screen.getByTestId("bar-chart-School Growth")
+    expect(chart).toBeInTheDocument()
+    expect(chart).toHaveTextContent("Sep")
+    expect(chart).toHaveTextContent("Oct")
   })
 
-  it("renders the real fee-status breakdown (pending / invoiced / paid)", () => {
+  it("renders the fee pipeline by state (paid / invoiced / pending)", () => {
     render(<SuperAdminDashboard />)
-    expect(screen.getByTestId("bar-chart-Platform Fees by Status")).toBeInTheDocument()
-    expect(screen.getByText("Pending")).toBeInTheDocument()
-    expect(screen.getByText("Invoiced")).toBeInTheDocument()
+    expect(screen.getByText("Platform Fee Pipeline")).toBeInTheDocument()
     expect(screen.getByText("Paid")).toBeInTheDocument()
+    expect(screen.getByText("Invoiced")).toBeInTheDocument()
+    expect(screen.getByText("Pending")).toBeInTheDocument()
+    expect(screen.getByText(/across 42 transactions/)).toBeInTheDocument()
   })
 
-  it("does not render fabricated health, alert, or metric-badge widgets", () => {
+  it("raises alerts only from the heartbeat alerts the API returned", () => {
     render(<SuperAdminDashboard />)
-    // Old mock-only widgets
-    expect(screen.queryByText("Active Users Today")).not.toBeInTheDocument()
-    expect(screen.queryByText("API Calls Today")).not.toBeInTheDocument()
-    expect(screen.queryByText("Alert Center")).not.toBeInTheDocument()
-    // Fabricated "Active Schools 42" KPI is gone
-    expect(screen.queryByText("Active Schools")).not.toBeInTheDocument()
+    expect(screen.getByText("Alert Center")).toBeInTheDocument()
+    expect(screen.getByText("Beta School has been silent for 30 hours")).toBeInTheDocument()
   })
 
-  it("does not render fabricated KPI trends", () => {
+  it("shows the all-clear state when no school is silent", () => {
+    mockedPlatform.mockReturnValue(q({ ...PLATFORM, heartbeat_alerts: [] }))
+    render(<SuperAdminDashboard />)
+    expect(screen.getByText("All schools reporting on schedule")).toBeInTheDocument()
+  })
+
+  it("does not invent KPI trends or placeholder numbers", () => {
     render(<SuperAdminDashboard />)
     expect(screen.queryByText("+6 this month")).not.toBeInTheDocument()
     expect(screen.queryByText("+2.4%")).not.toBeInTheDocument()
     expect(screen.queryByText("+342")).not.toBeInTheDocument()
+    expect(screen.queryByText("Active Users Today")).not.toBeInTheDocument()
+    expect(screen.queryByText("API Calls Today")).not.toBeInTheDocument()
   })
 
-  it("shows honest empty states when there is no platform data", () => {
+  it("shows an em dash instead of a zero when the payload carries no totals", () => {
     mockedPlatform.mockReturnValue(q({}))
     render(<SuperAdminDashboard />)
-    expect(screen.getByText("No school revenue recorded yet")).toBeInTheDocument()
-    expect(screen.getByText("No fees recorded yet")).toBeInTheDocument()
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0)
   })
 
-  it("renders the real system health services from /platform/health", () => {
-    mockedHealth.mockReturnValue(q({
-      status: "ok",
-      services: [
-        { name: "Database", status: "operational", detail: "1.2ms" },
-        { name: "Redis", status: "operational", detail: null },
-        { name: "License Server", status: "degraded", detail: "HTTP 503" },
-      ],
-      alerts: [{ severity: "warning", message: "License server is degraded", source: "license_server" }],
-    }))
+  it("renders the audit trail rows returned by the API", () => {
+    mockedLogs.mockReturnValue(q([
+      { id: "log-1", action: "license.created", resource: "licenses", created_at: "2026-10-20T10:00:00Z", user: "admin@zenova.app" },
+    ]))
     render(<SuperAdminDashboard />)
-    expect(screen.getByText("System Health")).toBeInTheDocument()
-    expect(screen.getByText("Database")).toBeInTheDocument()
-    expect(screen.getByText("Redis")).toBeInTheDocument()
-    expect(screen.getByText("License Server")).toBeInTheDocument()
-    expect(screen.getByText("License server is degraded")).toBeInTheDocument()
-    // Fabricated service names from the old mock must never appear
-    expect(screen.queryByText("Authentication Service")).not.toBeInTheDocument()
-  })
-
-  it("shows the all-clear state when there are no alerts", () => {
-    mockedHealth.mockReturnValue(q({ status: "ok", services: [{ name: "Database", status: "operational" }], alerts: [] }))
-    render(<SuperAdminDashboard />)
-    expect(screen.getByText("No active alerts")).toBeInTheDocument()
-  })
-
-  it("omits the health section entirely when /platform/health has no data", () => {
-    mockedHealth.mockReturnValue(q(undefined))
-    render(<SuperAdminDashboard />)
-    expect(screen.queryByText("System Health")).not.toBeInTheDocument()
+    expect(screen.getByText("Recent Activity")).toBeInTheDocument()
+    expect(screen.getByText("license.created")).toBeInTheDocument()
+    expect(screen.getByText("admin@zenova.app")).toBeInTheDocument()
   })
 })

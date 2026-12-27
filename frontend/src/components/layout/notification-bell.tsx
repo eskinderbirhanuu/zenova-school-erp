@@ -1,25 +1,42 @@
 "use client"
 
 import { useEffect, useState, useRef, useCallback } from "react"
-import { Bell } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Bell, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useMe } from "@/hooks/queries"
+import { toast } from "@/hooks/use-toast"
 import { getApiUrl, getWsUrl } from "@/lib/runtime-config"
 
+// Roles that may open a student record from a notification. Everyone else (a
+// parent, for example) is told plainly instead of being bounced by the router.
+const STUDENT_RECORD_ROLES = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "DIRECTOR",
+  "REGISTRAR",
+  "TEACHER",
+  "AUDITOR",
+  "ZENOVA_SUPPORT",
+]
+
+const csrfHeaders = () => ({
+  "X-CSRF-Token": document.cookie.replace(/(?:(?:^|.*;\s*)csrf_token\s*=\s*([^;]*).*$)|^.*$/, "$1"),
+})
+
 export function NotificationBell() {
+  const router = useRouter()
   const [notifications, setNotifications] = useState<any[]>([])
   const wsRef = useRef<WebSocket | null>(null)
   const { data: user } = useMe()
   const API_BASE = getApiUrl()
   const WS_BASE = getWsUrl(API_BASE)
+  const unread = notifications.filter((n) => !n.is_read).length
 
   const load = useCallback(() => {
-    const opts: RequestInit = {
-      credentials: "include",
-      headers: { "X-CSRF-Token": document.cookie.replace(/(?:(?:^|.*;\s*)csrf_token\s*=\s*([^;]*).*$)|^.*$/, "$1") },
-    }
-    fetch(`${API_BASE}/notifications?unread_only=true`, opts)
+    const opts: RequestInit = { credentials: "include", headers: csrfHeaders() }
+    fetch(`${API_BASE}/notifications?page=1&page_size=50`, opts)
       .then((r) => r.json())
       .then((data: unknown) => {
         // The API returns a paginated envelope: { items, total, page, ... }.
@@ -50,22 +67,37 @@ export function NotificationBell() {
   }, [user, load])
 
   const markRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
     await fetch(`${API_BASE}/notifications/${id}/read`, {
       method: "POST",
       credentials: "include",
-      headers: { "X-CSRF-Token": document.cookie.replace(/(?:(?:^|.*;\s*)csrf_token\s*=\s*([^;]*).*$)|^.*$/, "$1") },
+      headers: csrfHeaders(),
     })
-    setNotifications(prev => prev.filter((n) => n.id !== id))
+  }
+
+  const openNotification = async (n: any) => {
+    if (!n.is_read) await markRead(n.id)
+    if (n.reference_type === "student" && n.reference_id) {
+      const role = String((user as { role?: string } | undefined)?.role || "").toUpperCase()
+      if (!STUDENT_RECORD_ROLES.includes(role)) {
+        toast({
+          title: "Notification can't be opened",
+          description: "You don't have permission to view this student record.",
+        })
+        return
+      }
+      router.push(`/registrar/students/${n.reference_id}`)
+    }
   }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
           <Bell className="h-5 w-5" />
-          {notifications.length > 0 && (
+          {unread > 0 && (
             <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
-              {notifications.length > 9 ? "9+" : notifications.length}
+              {unread > 9 ? "9+" : unread}
             </span>
           )}
         </Button>
@@ -73,8 +105,15 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" className="w-80">
         {notifications.length === 0 && <DropdownMenuItem className="text-muted-foreground">No new notifications</DropdownMenuItem>}
         {notifications.map((n: any) => (
-          <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-1 py-2" onClick={() => markRead(n.id)}>
-            <span className="font-medium text-sm">{n.title}</span>
+          <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-1 py-2" onClick={() => openNotification(n)}>
+            <span className="flex w-full items-center justify-between gap-2">
+              <span className="font-medium text-sm">{n.title}</span>
+              {n.is_read && (
+                <span aria-label="Read" title="Read">
+                  <Check className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                </span>
+              )}
+            </span>
             {n.message && <span className="text-xs text-muted-foreground line-clamp-2">{n.message}</span>}
             <span className="text-[10px] text-muted-foreground">{new Date(n.created_at).toLocaleDateString()}</span>
           </DropdownMenuItem>
