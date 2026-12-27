@@ -6,9 +6,17 @@ RUN npm ci --no-audit --no-fund
 
 FROM node:20-alpine AS builder
 WORKDIR /app
+# Baked into the client bundle at build time. In production the UI is served
+# through the same origin as the API, so the default is the relative path;
+# without this the bundle falls back to http://localhost:8001/api/v1 and every
+# browser reports "Cannot reach the Control Center server".
+ARG NEXT_PUBLIC_API_URL=/api/v1
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# A fresh git clone has no public/ (git does not track empty directories), but
+# the runtime stage copies it.
+RUN mkdir -p public && npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app
