@@ -5,3 +5,5 @@
 - 16:50 Task 1 tests: login-page.test.tsx 3/3 (Amharic submit label is "ይግቡ" — test updated from "ግባ"), formLabelAssociation 48/48, frontend suite 288/290 before the a11y ids and 290/290 after.
 - 17:20 Task 3 start: scripts/i18n_audit.mjs written; AUDIT.md counts frontend 2875 / CC 296 / mobile 7.
 - 17:30 om locale plumbed (Lang, LANGS, pick fallback, LanguageSwitch); om copy for login, 404, offline; GLOSSARY.md + REVIEW_AM/OM.csv; frontend 290/290, tsc clean.
+- 18:05 Task 2 backend: team_permissions.py, staff.team column + ALTER, team endpoints, login team gate; tests/test_team_portals.py 13 passed; CC backend 191 passed.
+- 18:15 Task 2 frontend: /team/<team>/login and /team/<team> pages; CC frontend tsc clean. Branch pushed (c0116d8).
