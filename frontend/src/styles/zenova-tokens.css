@@ -1,0 +1,115 @@
+/*
+ * ZENOVA design tokens — the approved S1–S13 design set (design/*.html).
+ *
+ * Source of truth for web presentation. The same names and values live in
+ * mobile-app/src/theme/tokens.ts; src/test/design-tokens.test.ts fails if they drift.
+ *
+ * Decisions (see docs/UI_PORT_REPORT_AM.md):
+ * - Where the design files disagreed on a value, the latest set (S7–S13) is used. Those values pass
+ *   WCAG AA on the text pairs we checked (e.g. ink-500 on canvas 4.57:1, warning on warning-bg 5.19:1).
+ * - Glass is the existing "frosted" theme. Its tokens only change chrome (canvas and translucent
+ *   surface). Data surfaces stay solid (see docs/DESIGN_SYSTEM.md rule 3).
+ * - The existing HSL tokens in globals.css are untouched. Nothing here renames them.
+ *
+ * Themes: light tokens apply to :root and to every light-based theme. Dark tokens apply when the
+ * `.dark` class is set (applyTheme adds it for dark, graphite and carbon, and for auto when the
+ * device is dark). Glass applies only to data-theme="frosted".
+ */
+
+:root,
+[data-theme="light"],
+[data-theme="auto"] {
+  /* colour: brand */
+  --brand-50: #ecf6f3;
+  --brand-100: #cfe9e2;
+  --brand-500: #11705e;
+  --brand-600: #0d5b4c;
+  --brand-700: #094539;
+
+  /* colour: ink (text) */
+  --ink-900: #14201d;
+  --ink-700: #3b4a46;
+  --ink-500: #66736f;
+  --ink-300: #b9c4c1;
+
+  /* colour: surfaces */
+  --surface: #ffffff;
+  --canvas: #f7f6f2;
+  --line: #e4e6e1;
+  --hover: #f0f2ee;
+
+  /* colour: status */
+  --success: #1f7a4d;
+  --success-bg: #e6f4ec;
+  --warning: #8f5b00;
+  --warning-bg: #fdf3dc;
+  --danger: #b3261e;
+  --danger-bg: #fbe9e7;
+  --info: #1d5fa8;
+  --info-bg: #e7f0fb;
+  --focus: #2f7fd1;
+  --money: #17663f;
+
+  /* type */
+  --font-latin: "Inter", system-ui, sans-serif;
+  --font-ge: "Noto Sans Ethiopic", "Inter", system-ui, sans-serif;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-32: 32px;
+
+  /* space, radius, elevation, motion, chrome heights */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --shadow-float: 0 12px 32px rgba(20, 32, 29, 0.12);
+  --dur: 180ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --topbar-h: 56px;
+  --tabbar-h: 64px;
+}
+
+.dark,
+[data-theme="dark"],
+[data-theme="graphite"],
+[data-theme="carbon"] {
+  --brand-50: #0f2a25;
+  --brand-100: #143a33;
+  --brand-500: #4fc3a8;
+  --brand-600: #6fd6bc;
+  --brand-700: #9ae6d4;
+  --ink-900: #eef3f1;
+  --ink-700: #c5d0cc;
+  --ink-500: #9aa8a4;
+  --ink-300: #3a4744;
+  --surface: #18201e;
+  --canvas: #101614;
+  --line: #2a3532;
+  --hover: #1d2725;
+  --success: #7fd8a6;
+  --success-bg: #16301f;
+  --warning: #f2c46b;
+  --warning-bg: #33280f;
+  --danger: #ff9b92;
+  --danger-bg: #3a1c1a;
+  --info: #8ec1ff;
+  --info-bg: #172a40;
+  --focus: #8ec1ff;
+  --money: #7fd8a6;
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="frosted"] {
+  --surface: rgba(255, 255, 255, 0.66);
+  --canvas: linear-gradient(160deg, #e9f3ef, #f7f6f2 60%);
+  --line: rgba(20, 32, 29, 0.1);
+}

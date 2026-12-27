@@ -52,6 +52,9 @@ COPY --chown=zenova:zenova . .
 # subtree archive ignored the root .gitattributes, so backend/ has its own.
 RUN chmod +x docker-entrypoint.sh
 
+# Runtime-writable state (identity file, backups) lives outside the copied tree.
+RUN mkdir -p /app/data/backups /app/app/data && chown -R zenova:zenova /app/data /app/app/data
+
 USER zenova
 
 EXPOSE 8000

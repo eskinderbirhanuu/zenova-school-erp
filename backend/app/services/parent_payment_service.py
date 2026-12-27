@@ -181,6 +181,13 @@ def create_payment_session(
     school_id: str
 ) -> PaymentSession:
     """Create a new payment session for online payment."""
+    # SECURITY (F-02): reject zero/negative amounts before touching the DB.
+    try:
+        amt = Decimal(str(amount))
+    except Exception:
+        raise PaymentError("Invalid payment amount")
+    if not amt.is_finite() or amt <= 0:
+        raise PaymentError("Payment amount must be greater than zero")
     # Validate parent-student relationship
     link = db.query(ParentStudentLink).filter(
         ParentStudentLink.parent_id == parent_id,
@@ -369,6 +376,31 @@ def process_chapa_payment(
     return payment
 
 
+def verify_chapa_against_session(session: PaymentSession, verified: Dict[str, Any]) -> None:
+    """SECURITY (A-03/A-04): the Chapa verify response must confirm the status, tx_ref,
+    currency and amount of OUR payment session. Before this check the webhook trusted
+    only data.status, and recorded session.amount, whatever Chapa actually charged.
+    Field names follow Chapa's verify response (data.status, data.tx_ref, data.currency,
+    data.amount). Fails closed: any mismatch or missing field raises PaymentError."""
+    top = verified or {}
+    data = top.get("data") or {}
+    if top.get("status") != "success" or data.get("status") != "success":
+        raise PaymentError("Chapa verification did not confirm success")
+    if data.get("tx_ref") != session.session_id:
+        raise PaymentError("Chapa verification tx_ref does not match the payment session")
+    currency = str(data.get("currency") or "").upper()
+    expected_currency = str(session.currency or "ETB").upper()
+    if currency != expected_currency:
+        raise PaymentError(f"Chapa charged in {currency or 'unknown'}, expected {expected_currency}")
+    try:
+        charged = Decimal(str(data.get("amount")))
+    except Exception:
+        raise PaymentError("Chapa verification has no usable amount")
+    expected = Decimal(str(session.amount)).quantize(Decimal("0.01"))
+    if not charged.is_finite() or charged.quantize(Decimal("0.01")) != expected:
+        raise PaymentError(f"Chapa charged {charged}, expected {expected}")
+
+
 def _validate_chapa_response(payload: dict[str, Any]) -> bool:
     """Validate Chapa response has required fields and a known status (HMAC verified upstream)."""
     required = ["tx_ref", "status", "reference"]
@@ -530,6 +562,21 @@ def request_refund(
         parent_id = link.parent_id if link else None
     if not parent_id:
         raise PaymentError("No parent is linked to this payment's student")
+    # SECURITY (R-1): cap refunds cumulatively. Processed refunds count too. Before this,
+    # once a refund was processed the same payment could be refunded again, without limit.
+    prior = db.query(Refund.amount).filter(
+        Refund.payment_id == payment_id,
+        Refund.status.in_(['pending', 'approved', 'processed']),
+    ).all()
+    already = sum((Decimal(str(row[0])) for row in prior), Decimal("0"))
+    try:
+        payment_total = Decimal(str(payment.amount))
+    except (ArithmeticError, ValueError, TypeError):
+        payment_total = amt  # unreadable amount: fall through to the earlier bound
+    if payment_total is not None and already + amt > payment_total:
+        raise PaymentError(
+            f"Refund would exceed payment amount ({payment.amount}); already refunded or pending: {already}"
+        )
 
     refund = Refund(
         id=str(uuid.uuid4()),
@@ -540,7 +587,7 @@ def request_refund(
         student_id=payment.student_id,
         parent_id=parent_id,
         school_id=payment.school_id,
-        amount=amount,
+        amount=amt,
         reason=reason,
         refund_method="original",
         status="pending",
@@ -561,6 +608,8 @@ def approve_refund(db: Session, refund_id: str, approved_by: str, school_id: str
     ).first()
     if not refund:
         raise PaymentError("Refund not found")
+    # Row lock + re-read: the status check and the update must be atomic (see process_refund).
+    db.refresh(refund, with_for_update=True)
     if refund.status != "pending":
         raise PaymentError(f"Refund is already {refund.status}")
 
@@ -581,6 +630,10 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
     ).first()
     if not refund:
         raise PaymentError("Refund not found")
+    # SECURITY (R-2): lock and re-read the row before checking status. Without this, two
+    # concurrent calls both saw "approved" and both decremented the invoice and posted the
+    # reversal journal entry.
+    db.refresh(refund, with_for_update=True)
     if refund.status != "approved":
         raise PaymentError("Refund must be approved before processing")
 
@@ -625,21 +678,27 @@ def process_refund(db: Session, refund_id: str, processed_by: str, school_id: st
     return refund
 
 
+def _get_or_create_asset_account(db: Session, school_id: str, name: str, number: str) -> Account:
+    acct = db.query(Account).filter(
+        Account.school_id == school_id, Account.name == name, Account.is_active == True  # noqa: E712
+    ).first()
+    if acct is None:
+        acct = Account(account_number=number, name=name, account_type="asset",
+                       normal_side="debit", school_id=school_id, is_active=True)
+        db.add(acct)
+        db.flush()
+    return acct
+
+
 def _create_refund_journal_entry(db: Session, refund: Refund, school_id: str):
     """Journal entry for a processed refund (Dr Receivable / Cr Cash) so the
     books reflect the money returned."""
-    cash_account = db.query(Account).filter(
-        Account.school_id == school_id,
-        Account.account_type == "asset",
-        Account.name.ilike("%cash%")
-    ).first()
-    receivable_account = db.query(Account).filter(
-        Account.school_id == school_id,
-        Account.account_type == "asset",
-        Account.name.ilike("%receivable%")
-    ).first()
-    if not cash_account or not receivable_account:
-        return None
+    # SECURITY (A-25): reverse the SAME accounts the payment posted to (exact names, as in
+    # finance_service._create_payment_journal_entry), and create them if missing. The old
+    # ilike '%cash%' lookup could hit an unrelated account (e.g. "Petty Cash"), and a missing
+    # account returned None, so the refund was processed with no book entry at all.
+    cash_account = _get_or_create_asset_account(db, school_id, "Cash on Hand", "1001")
+    receivable_account = _get_or_create_asset_account(db, school_id, "Student Fees Receivable", "1201")
     entry = JournalEntry(
         id=str(uuid.uuid4()),
         entry_number=_next_sequence_number(db, "JE", school_id),

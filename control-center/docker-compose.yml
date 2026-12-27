@@ -24,6 +24,8 @@ services:
     environment:
       DATABASE_URL: "postgresql://zenova_cc:${CC_DB_PASSWORD:-zenova_cc}@db:5432/zenova_control"
       SECRET_KEY: "${CC_SECRET_KEY:?Set CC_SECRET_KEY}"
+      # SECURITY (A-15): unset means production. Set ENVIRONMENT=development in .env for local work.
+      ENVIRONMENT: "${ENVIRONMENT:-production}"
       ENVIRONMENT: "${ENVIRONMENT:-development}"
       # Browser clients (the Control Center UI, or a web build of the APU) are
       # subject to CORS; the image's default only allows the CC UI origin, so

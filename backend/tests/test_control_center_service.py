@@ -86,8 +86,11 @@ class TestReporting:
         }
         assert result["found"] is True
 
-    def test_unconfigured_control_center_is_a_no_op(self):
-        with patch("app.config.settings.control_center_url", ""):
+    def test_unconfigured_control_center_is_a_no_op(self, tmp_path):
+        # Point the remembered-URL file somewhere empty: a machine that once
+        # talked to a Control Center has one on disk and would not be unconfigured.
+        with patch("app.config.settings.control_center_url", ""),                 patch("app.services.control_center_service._remembered_url_path",
+                      return_value=tmp_path / "control_center.json"):
             assert ccs.configured() is False
             assert ccs.report_to_control_center(trigger="startup") is None
 
@@ -199,8 +202,9 @@ class TestUpdateCheck:
         ):
             assert ccs.check_for_update()["update_available"] is False
 
-    def test_unconfigured_returns_a_stable_shape(self):
-        with patch("app.config.settings.control_center_url", ""):
+    def test_unconfigured_returns_a_stable_shape(self, tmp_path):
+        with patch("app.config.settings.control_center_url", ""),                 patch("app.services.control_center_service._remembered_url_path",
+                      return_value=tmp_path / "control_center.json"):
             result = ccs.check_for_update()
         assert result["configured"] is False
         assert result["update_available"] is False

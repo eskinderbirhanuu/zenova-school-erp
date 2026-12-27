@@ -1,8 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { THEMES, type ThemeId } from "@/lib/themes"
+import { availableThemes, type ThemeId } from "@/lib/themes"
 import { useTheme } from "@/services/theme-context"
+import { LanguageSwitch } from "@/components/layout/language-switch"
 import { cn } from "@/lib/utils"
 import { Check, Sparkles, Monitor, Moon, Sun, Contrast, Layers, FileText, CircleDot, Hexagon, CloudFog } from "lucide-react"
 
@@ -61,7 +62,8 @@ export function AppearanceSettings() {
   const { theme, setTheme, reduceEffects, setReduceEffects } = useTheme()
   const [filter, setFilter] = useState<"all" | "light" | "dark">("all")
 
-  const visible = THEMES.filter((t) => {
+  const themes = availableThemes()
+  const visible = themes.filter((t) => {
     if (filter === "all") return true
     if (filter === "dark") return t.dark || t.glass
     return !t.dark
@@ -69,6 +71,9 @@ export function AppearanceSettings() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <LanguageSwitch />
+      </div>
       <div className="flex items-center gap-2">
         {(["all", "light", "dark"] as const).map((f) => (
           <button
@@ -117,7 +122,7 @@ export function AppearanceSettings() {
         })}
       </div>
 
-      {THEMES.some((t) => t.glass) && (
+      {themes.some((t) => t.glass) && (
         <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border p-3 text-sm">
           <input
             type="checkbox"

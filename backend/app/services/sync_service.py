@@ -31,7 +31,9 @@ def enqueue_sync(
     school_id: str = None,
     branch_id: str = None,
     source_version: str = None,
+    commit: bool = True,
 ) -> SyncQueue:
+    """Queue a sync row. commit=False lets a caller keep one atomic transaction (bulk import)."""
     entry = SyncQueue(
         table_name=table_name,
         record_id=record_id,
@@ -43,7 +45,8 @@ def enqueue_sync(
         source_version=source_version,
     )
     db.add(entry)
-    db.commit()
+    if commit:
+        db.commit()
     return entry
 
 

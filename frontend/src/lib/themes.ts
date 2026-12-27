@@ -44,6 +44,18 @@ export const THEMES: ThemeMeta[] = [
 
 export const DEFAULT_THEME: ThemeId = "auto"
 
+/**
+ * Glass (the `frosted` theme) is optional. It ships behind this build-time flag, which is off unless
+ * NEXT_PUBLIC_ZENOVA_GLASS=1. With the flag off, Glass is hidden from the picker and a stored Glass
+ * choice falls back to the default.
+ */
+export const GLASS_THEMES_ENABLED = process.env.NEXT_PUBLIC_ZENOVA_GLASS === "1"
+
+/** Themes the picker may offer. Pass the flag explicitly in tests. */
+export function availableThemes(glassEnabled: boolean = GLASS_THEMES_ENABLED): ThemeMeta[] {
+  return THEMES.filter((t) => glassEnabled || !t.glass)
+}
+
 /** Themes whose surfaces are dark — they also get the `.dark` class so legacy
  * `dark:` Tailwind utilities and token overrides stay consistent. */
 export const DARK_THEMES: readonly ThemeId[] = ["dark", "graphite", "carbon"]
@@ -60,10 +72,12 @@ export function isThemeId(value: string | null | undefined): value is ThemeId {
 }
 
 /** Read the saved theme; falls back to the default when storage is blocked or invalid. */
-export function readStoredTheme(): ThemeId {
+export function readStoredTheme(glassEnabled: boolean = GLASS_THEMES_ENABLED): ThemeId {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return isThemeId(raw) ? raw : DEFAULT_THEME
+    if (!isThemeId(raw)) return DEFAULT_THEME
+    const glass = THEMES.find((t) => t.id === raw)?.glass ?? false
+    return glass && !glassEnabled ? DEFAULT_THEME : raw
   } catch {
     return DEFAULT_THEME
   }

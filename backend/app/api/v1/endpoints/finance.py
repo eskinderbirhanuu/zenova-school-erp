@@ -502,25 +502,15 @@ def import_payments_excel(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    # SECURITY (F-03): validate every row, then write the whole file in ONE transaction.
+    # Each row still goes through record_payment (period lock, invoice balance, school
+    # scope, journal entry). Re-uploading is a no-op for rows already recorded.
     data = parse_excel(file)
-    created = []
-    for row in data:
-        payment = Payment(
-            invoice_id=row.get("invoice_id"),
-            student_id=row.get("student_id"),
-            amount=row.get("amount"),
-            payment_method=row.get("payment_method", "cash"),
-            reference=row.get("reference"),
-            payment_date=row.get("payment_date"),
-            school_id=current_user.school_id,
-            received_by=current_user.id,
-        )
-        db.add(payment)
-        created.append(payment)
-    db.commit()
-    for p in created:
-        db.refresh(p)
-    return {"message": f"{len(created)} payments imported", "count": len(created)}
+    result = finance_service.import_excel_payments(db, current_user.school_id, data, current_user.id)
+    msg = f"{result['imported']} payments imported"
+    if result["skipped_duplicates"]:
+        msg += f", {result['skipped_duplicates']} already recorded (skipped)"
+    return {"message": msg, "count": result["imported"], **result}
 
 
 @router.get("/payments/export-excel", dependencies=VIEW_FINANCE)

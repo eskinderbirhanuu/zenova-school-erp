@@ -117,6 +117,28 @@ def generate_monthly_invoice(db: Session, school_id: str, month: int, year: int)
     return inv
 
 
+def verify_platform_invoice_payment(inv: "MonthlyPlatformInvoice", tx_ref: str, verified: Dict) -> None:
+    """SECURITY (A-03/A-04 for platform invoices): Chapa must confirm the status, tx_ref,
+    currency and amount of this invoice before it is marked paid. The webhook used to
+    trust its own payload. Fails closed (PlatformCommissionError)."""
+    top = verified or {}
+    data = top.get("data") or {}
+    if top.get("status") != "success" or data.get("status") != "success":
+        raise PlatformCommissionError("Chapa verification did not confirm success")
+    if data.get("tx_ref") != tx_ref:
+        raise PlatformCommissionError("Chapa verification tx_ref does not match the invoice payment")
+    currency = str(data.get("currency") or "").upper()
+    if currency != "ETB":
+        raise PlatformCommissionError(f"Chapa charged in {currency or 'unknown'}, expected ETB")
+    try:
+        charged = Decimal(str(data.get("amount")))
+    except Exception:
+        raise PlatformCommissionError("Chapa verification has no usable amount")
+    expected = Decimal(str(inv.total_amount)).quantize(Decimal("0.01"))
+    if not charged.is_finite() or charged.quantize(Decimal("0.01")) != expected:
+        raise PlatformCommissionError(f"Chapa charged {charged}, invoice total is {expected}")
+
+
 def mark_invoice_paid(
     db: Session,
     invoice_id: str,

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../styles/zenova-tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -879,4 +880,37 @@ html.surface-skeuo.dark .bg-popover {
     inset 0 1px 0 rgb(255 255 255 / 0.08),
     inset 0 -2px 6px rgb(0 0 0 / 0.45),
     0 3px 10px rgb(0 0 0 / 0.45) !important;
+}
+
+/* ── arena design tokens (src/styles/zenova-tokens.css) as Tailwind utilities ──
+   Names used by the newer arena components: bg-surface, text-ink-700, text-money … */
+@theme inline {
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-ink-900: var(--ink-900);
+  --color-ink-700: var(--ink-700);
+  --color-ink-500: var(--ink-500);
+  --color-ink-300: var(--ink-300);
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-success-bg: var(--success-bg);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-info-bg: var(--info-bg);
+  --color-focus: var(--focus);
+  --color-money: var(--money);
+}
+
+:root {
+  /* Audience tier identity (card designs). Muted, deep, premium: not saturated. */
+  --tier-student: 214 70% 46%;
+  --tier-parent: 160 55% 36%;
+  --tier-staff: 32 80% 48%;
+  --tier-employee: 262 60% 50%;
 }

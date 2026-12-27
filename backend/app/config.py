@@ -250,6 +250,13 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.environment == "production"
 
+    @property
+    def docs_enabled(self) -> bool:
+        """API docs are served only when ENVIRONMENT is set explicitly to a development value."""
+        return "environment" in self.model_fields_set and self.environment.lower() in {
+            "development", "dev", "test", "local",
+        }
+
     def validate(self) -> None:
         if self.is_production:
             if self.secret_key in KNOWN_WEAK_KEYS:
@@ -261,6 +268,14 @@ class Settings(BaseSettings):
                 raise ValueError("SECRET_KEY must be at least 32 characters")
             if self.cookie_secure is False:
                 self.cookie_secure = True
+            # SECURITY (B-4): plaintext backups in production are reported as unhealthy by
+            # backup_status(). Warn here so the operator sees it at startup as well.
+            if not (self.backup_encrypt_enabled and self.backup_encryption_key):
+                warnings.warn(
+                    "BACKUP_ENCRYPT_ENABLED with BACKUP_ENCRYPTION_KEY is not set: production "
+                    "backups will be plaintext and backup_status reports them unhealthy.",
+                    RuntimeWarning,
+                )
         else:
             if self.secret_key in KNOWN_WEAK_KEYS or len(self.secret_key) < 32:
                 warnings.warn(
@@ -270,6 +285,17 @@ class Settings(BaseSettings):
                     RuntimeWarning,
                 )
         self._validate_sync_secret()
+        # SECURITY (F-07): production must not run on the built-in default DB password.
+        # Checked after SYNC_SECRET so a misconfigured secret is reported first.
+        if (
+            self.is_production
+            and "zenova_pass" in self.database_url
+            and "database_url" in self.model_fields_set
+        ):
+            raise ValueError(
+                "DATABASE_URL uses the built-in default password; set DATABASE_URL with a unique "
+                "database password in production"
+            )
 
     def _validate_sync_secret(self) -> None:
         """Refuse a placeholder or unusable SYNC_SECRET (audit ZEN-033 / TB-01).
@@ -324,7 +350,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 
-os.environ.setdefault("ENVIRONMENT", "development")
+# SECURITY (A-15): the old os.environ.setdefault("ENVIRONMENT", "development") here made
+# "unset" look like "development", which turned the API docs on. The default is still
+# "development" for the Settings object, but docs_enabled below requires an explicit value.
 _settings_instance = None
 
 

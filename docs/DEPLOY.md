@@ -17,8 +17,10 @@ cd zenova
 cat > .env << 'EOF'
 SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(48))")
 MASTER_SETUP_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))")
+DB_PASSWORD=$(python -c "import secrets; print(secrets.token_urlsafe(24))")
 ENVIRONMENT=production
 EOF
+# docker compose refuses to start without DB_PASSWORD (no built-in default).
 
 # 3. Start all services
 docker compose up --build -d

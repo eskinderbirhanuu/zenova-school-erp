@@ -33,10 +33,13 @@ def _safe_path(filename: str) -> str:
     return resolved
 
 
+# SECURITY (A-10): backup list, create and status were open to any logged-in user (a parent
+# or student could trigger a backup and list file names). They now need SETTINGS_MANAGE,
+# which ADMIN and SUPER_ADMIN hold, so the school admin backup card keeps working.
 @router.get("/backups")
 def list_backups(
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.LICENSE_MANAGE, Permission.SETTINGS_MANAGE),
+    current_user: User = require_permission(Permission.SETTINGS_MANAGE),
 ):
     return {"backups": backup_service.list_backups()}
 
@@ -53,7 +56,7 @@ def backup_status(
 @router.post("/backups")
 def create_backup(
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.LICENSE_MANAGE, Permission.SETTINGS_MANAGE),
+    current_user: User = require_permission(Permission.SETTINGS_MANAGE),
 ):
     try:
         entry = backup_service.create_backup()

@@ -69,12 +69,16 @@ def _call(payload, signature, *, secret=SECRET, production=False, legacy=None, d
 
 
 def _rejects(payload, signature, **kwargs):
+    """A-12: refused heartbeats answer status=rejected and are logged as such.
+
+    Only the refusal audit row may be written — never an accepted heartbeat.
+    """
     db = MagicMock()
-    with pytest.raises(HTTPException) as exc:
-        _call(payload, signature, db=db, **kwargs)
-    assert exc.value.status_code == 401
-    db.add.assert_not_called()
-    return exc.value
+    result = _call(payload, signature, db=db, **kwargs)
+    assert result.status == "rejected"
+    for call in db.add.call_args_list:
+        assert getattr(call.args[0], "status", None) == "rejected"
+    return result
 
 
 class TestFreshnessBounds:
@@ -96,8 +100,8 @@ class TestFreshnessBounds:
         payload = _payload(datetime.now(UTC) + timedelta(days=3))
         _rejects(payload, _sign(payload))
 
-    def test_far_future_rejection_persists_nothing(self):
-        """A rejected request must not create a SchoolHeartbeat row."""
+    def test_far_future_rejection_persists_only_the_refusal(self):
+        """A rejected request is logged as rejected, never as an accepted heartbeat."""
         payload = _payload(datetime.now(UTC) + timedelta(days=30))
         _rejects(payload, _sign(payload))
 
@@ -153,16 +157,16 @@ class TestLegacySignatureIsOptIn:
         fake_settings.heartbeat_allow_legacy_hmac = True
         db = MagicMock()
         with patch("app.api.v1.endpoints.license_authority.settings", fake_settings):
-            with pytest.raises(HTTPException) as exc:
-                license_heartbeat(
-                    payload,
-                    request=MagicMock(),
-                    db=db,
-                    x_server_id="SRV-SOMEONE-ELSE",
-                    x_hmac_signature=signature,
-                )
-        assert exc.value.status_code == 401
-        db.add.assert_not_called()
+            result = license_heartbeat(
+                payload,
+                request=MagicMock(),
+                db=db,
+                x_server_id="SRV-SOMEONE-ELSE",
+                x_hmac_signature=signature,
+            )
+        assert result.status == "rejected"
+        for call in db.add.call_args_list:
+            assert getattr(call.args[0], "status", None) == "rejected"
 
     def test_legacy_signature_still_requires_fresh_timestamp(self):
         payload = _payload(datetime.now(UTC) + timedelta(days=2))
@@ -216,13 +220,14 @@ class TestReplayDedup:
                     payload, request=MagicMock(), db=db, x_server_id=payload.server_id,
                     x_hmac_signature=signature,
                 ).status == "ok"
-                with pytest.raises(HTTPException) as exc:
-                    license_heartbeat(
-                        payload, request=MagicMock(), db=db,
-                        x_server_id=payload.server_id, x_hmac_signature=signature,
-                    )
-        assert exc.value.status_code == 401
-        db.add.assert_called_once()  # the replay inserted nothing
+                replay = license_heartbeat(
+                    payload, request=MagicMock(), db=db,
+                    x_server_id=payload.server_id, x_hmac_signature=signature,
+                )
+        assert replay.status == "rejected"
+        # accepted once, then one refusal row for the replay
+        statuses = [getattr(c.args[0], "status", None) for c in db.add.call_args_list]
+        assert statuses == ["ok", "rejected"]
 
     def test_redis_outage_fails_open(self):
         """Telemetry must not break when Redis is unreachable (fail-open)."""

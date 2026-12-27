@@ -7,7 +7,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p /app/data && chmod 777 /app/data
+# SECURITY (F-09): run as a non-root user. Only the data directory is writable by it
+# (replaces the former world-writable chmod 777).
+RUN groupadd -r zenova && useradd -r -g zenova -d /app -s /sbin/nologin zenova \
+    && mkdir -p /app/data && chown -R zenova:zenova /app/data
+
+USER zenova
 
 EXPOSE 8000
 

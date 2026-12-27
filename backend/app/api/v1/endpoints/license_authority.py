@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.config import is_placeholder_sync_secret, settings
+from app.core.heartbeat_auth import HEARTBEAT_MAX_SKEW_SECONDS
 from app.database import get_db
 from app.models.heartbeat import SchoolHeartbeat
 from app.models.license import License, LicenseStatus
@@ -137,6 +138,75 @@ def _timestamp_within_bounds(ts_value: str) -> bool:
     if ts < now - HEARTBEAT_REPLAY_WINDOW:
         return False
     return True
+
+
+
+# Per-process nonce table (A-12). Redis is used when available; this keeps the
+# replay guard working on a single-node deployment without Redis.
+_NONCE_TTL_SECONDS = 600
+_NONCE_MIN_LENGTH = 8
+_NONCE_MAX_LENGTH = 128
+_local_nonces: dict[str, float] = {}
+
+
+def _nonce_is_well_formed(nonce: str) -> bool:
+    if not (_NONCE_MIN_LENGTH <= len(nonce) <= _NONCE_MAX_LENGTH):
+        return False
+    return all(c.isalnum() or c in "-_" for c in nonce)
+
+
+def _nonce_seen_before(nonce: str, scope: str) -> bool:
+    """True when this nonce was already used by the same caller."""
+    now = datetime.now(UTC).timestamp()
+    for key in [k for k, exp in _local_nonces.items() if exp <= now]:
+        _local_nonces.pop(key, None)
+    key = f"{scope}:{nonce}"
+    try:
+        from app.core.redis_client import get_redis
+        redis = get_redis()
+        if redis is not None:
+            stored = redis.set(f"hb-nonce:{key}", 1, nx=True, ex=_NONCE_TTL_SECONDS)
+            if stored is False:
+                return True
+            return False
+    except Exception as exc:
+        logger.warning("Heartbeat nonce cache unavailable; using process table: %s", exc)
+    if key in _local_nonces:
+        return True
+    _local_nonces[key] = now + _NONCE_TTL_SECONDS
+    return False
+
+
+async def _raw_request_body(request: Request) -> bytes:
+    """Exact request body, for signature schemes that cover the payload bytes (A-12)."""
+    return await request.body()
+
+
+def _verify_hmac_v3(secret: str, payload: HeartbeatPayload, server_id: str | None,
+                    signature: str, timestamp: str | None, nonce: str | None,
+                    raw_body: bytes) -> bool:
+    """A-12 scheme: HMAC over identity + timestamp + nonce + SHA-256(raw body)."""
+    if not timestamp or not nonce:
+        return False
+    try:
+        ts = int(timestamp)
+    except (TypeError, ValueError):
+        return False
+    now = int(datetime.now(UTC).timestamp())
+    if abs(now - ts) > HEARTBEAT_MAX_SKEW_SECONDS:
+        return False
+    from app.core.heartbeat_auth import heartbeat_signature
+
+    expected = heartbeat_signature(
+        secret,
+        payload.school_code or "",
+        payload.server_id,
+        payload.license_key or "",
+        timestamp,
+        nonce,
+        raw_body,
+    )
+    return hmac.compare_digest(expected, signature)
 
 
 def _verify_hmac(secret: str, payload: HeartbeatPayload, x_server_id: str | None,
@@ -258,13 +328,50 @@ def license_school_verify(data: SchoolVerifyRequest, db: Session = Depends(get_d
     )
 
 
+def _refuse_heartbeat(db: Session, payload: HeartbeatPayload, client_ip: str | None,
+                      reason: str) -> HeartbeatResponse:
+    """Record a refused heartbeat and answer 200 with status=rejected (A-12).
+
+    Refusals are persisted so the Control Center can show that a school is
+    being refused (misconfigured secret, clock skew, tampering) instead of the
+    fleet going silently dark.
+    """
+    logger.warning(
+        "Heartbeat REFUSED from %s (%s): %s",
+        payload.server_id, payload.school_code, reason,
+    )
+    try:
+        db.add(SchoolHeartbeat(
+            server_id=payload.server_id,
+            school_code=payload.school_code or payload.server_id,
+            server_role=payload.server_role,
+            version=payload.version,
+            license_key=None,
+            ip_address=client_ip,
+            status="rejected",
+            received_at=datetime.now(timezone.utc),
+        ))
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Could not record refused heartbeat from %s", payload.server_id)
+    return HeartbeatResponse(
+        status="rejected",
+        received_at=datetime.now(UTC).isoformat(),
+        control=ControlDirective(),
+    )
+
+
 @router.post("/heartbeat", response_model=HeartbeatResponse)
 def license_heartbeat(
     payload: HeartbeatPayload,
     request: Request,
+    raw_body: bytes = Depends(_raw_request_body),
     db: Session = Depends(get_db),
     x_server_id: str | None = Header(default=None),
     x_hmac_signature: str | None = Header(default=None),
+    x_heartbeat_timestamp: str | None = Header(default=None),
+    x_heartbeat_nonce: str | None = Header(default=None),
 ):
     """Receive heartbeat from school servers (HMAC-verified when secret configured).
 
@@ -272,8 +379,10 @@ def license_heartbeat(
     are applied by the school promptly (≤1 heartbeat interval).
 
     Signature acceptance (when SYNC_SECRET is configured):
-      - v2: HMAC-SHA256 of ``school_code.server_id.license_key`` (preferred)
-      - legacy: HMAC-SHA256 of ``school_code`` (accepted for rolling upgrades)
+      - v3 (A-12): HMAC-SHA256 over identity + timestamp + nonce + body hash,
+        when X-Heartbeat-Timestamp and X-Heartbeat-Nonce are sent
+      - v2: HMAC-SHA256 over timestamp + server_id + canonical JSON body
+      - legacy: HMAC-SHA256 of ``school_code`` (only when explicitly enabled)
     Missing or invalid signatures are rejected; when no secret is configured
     (dev only) heartbeats are accepted with a warning.
     """
@@ -282,6 +391,9 @@ def license_heartbeat(
     # default into the comparison below.
     signature = x_hmac_signature if isinstance(x_hmac_signature, str) else None
     caller_server_id = x_server_id if isinstance(x_server_id, str) else None
+    ts = x_heartbeat_timestamp if isinstance(x_heartbeat_timestamp, str) else None
+    nonce = x_heartbeat_nonce if isinstance(x_heartbeat_nonce, str) else None
+    client_ip = request.client.host if request.client else None
 
     secret = settings.sync_secret or ""
 
@@ -290,49 +402,36 @@ def license_heartbeat(
         # the placeholder values shipped in the example env files at production
         # startup. The receiver must never treat a repository-published value as
         # authentication either, in case that validation is ever bypassed.
-        logger.error("Heartbeat refused: SYNC_SECRET is a known placeholder value")
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Heartbeat authentication is misconfigured on this server. "
-                "Set SYNC_SECRET to a strong random value on both peers."
-            ),
-        )
+        return _refuse_heartbeat(db, payload, client_ip, "SYNC_SECRET is a placeholder value")
 
+    # Fail closed everywhere (A-12): an unauthenticated heartbeat lets anyone
+    # write liveness rows for schools they do not own, so an unsigned request is
+    # refused whether or not a secret is configured.
     if not secret:
-        # Fail closed in production: an unauthenticated heartbeat lets anyone
-        # write liveness rows for schools they do not own. Outside production we
-        # keep accepting (with a loud warning) so a local stack can be brought
-        # up before secrets are configured.
-        if settings.is_production:
-            logger.error("Heartbeat refused: SYNC_SECRET is not configured")
-            raise HTTPException(
-                status_code=503,
-                detail=(
-                    "Heartbeat authentication is not configured on this server. "
-                    "Set SYNC_SECRET to the same value on both peers."
-                ),
-            )
-        logger.warning(
-            "Heartbeat accepted WITHOUT authentication — SYNC_SECRET is not set "
-            "(allowed outside production only)"
-        )
+        return _refuse_heartbeat(db, payload, client_ip, "SYNC_SECRET is not configured")
+    if not signature:
+        return _refuse_heartbeat(db, payload, client_ip, "missing X-HMAC-Signature")
 
-    if secret:
-        if not signature:
-            raise HTTPException(status_code=401, detail="Missing X-HMAC-Signature")
+    if ts and nonce:
+        # A-12 scheme: timestamp + nonce + body hash, replay-protected.
+        if not _nonce_is_well_formed(nonce):
+            return _refuse_heartbeat(db, payload, client_ip, "malformed nonce")
+        if not _verify_hmac_v3(secret, payload, caller_server_id, signature, ts, nonce,
+                               raw_body or b""):
+            return _refuse_heartbeat(db, payload, client_ip, "invalid v3 signature")
+        if _nonce_seen_before(nonce, f"{payload.school_code}:{payload.server_id}"):
+            return _refuse_heartbeat(db, payload, client_ip, "replayed nonce")
+    else:
+        # Rolling upgrade: schools not yet sending a nonce use the earlier
+        # signature (timestamp + server_id + canonical body). Still authenticated.
         if not _verify_hmac(secret, payload, caller_server_id, signature):
-            logger.warning(
-                "Heartbeat rejected: bad HMAC from %s", caller_server_id or payload.server_id
-            )
-            raise HTTPException(status_code=401, detail="Invalid HMAC signature")
-    # VER-002 replay dedup — run exactly once per request (the underlying
-    # set() marks the request as seen as a side effect).
-    if signature and _heartbeat_seen_before(payload, signature):
-        raise HTTPException(status_code=401, detail="Duplicate heartbeat detected")
+            return _refuse_heartbeat(db, payload, client_ip, "invalid HMAC signature")
+        # VER-002 replay dedup — run exactly once per request (the underlying
+        # set() marks the request as seen as a side effect).
+        if _heartbeat_seen_before(payload, signature):
+            return _refuse_heartbeat(db, payload, client_ip, "duplicate heartbeat")
 
     status = "ok"
-    client_ip = request.client.host if request.client else None
 
     try:
         hb = SchoolHeartbeat(

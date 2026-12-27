@@ -9,7 +9,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: zenova_user
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-zenova_pass}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env - there is no built-in default}
       POSTGRES_DB: zenova_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -36,10 +36,12 @@ services:
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     environment:
-      DATABASE_URL: postgresql://zenova_user:${DB_PASSWORD:-zenova_pass}@db:5432/zenova_db
+      DATABASE_URL: postgresql://zenova_user:${DB_PASSWORD:?set DB_PASSWORD in .env - there is no built-in default}@db:5432/zenova_db
       REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY:-dev-secret-key}
-      ENVIRONMENT: development
+      # SECURITY (A-15): dev-only file, but it now fails closed like the root compose.
+      # Set ENVIRONMENT=development in .env to run it locally with the dev SECRET_KEY.
+      ENVIRONMENT: "${ENVIRONMENT:-production}"
     depends_on:
       db:
         condition: service_healthy

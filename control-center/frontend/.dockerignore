@@ -48,3 +48,12 @@ Desktop.ini
 # logs
 logs
 *.log
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log

@@ -10,10 +10,8 @@ declare global {
   }
 }
 
-// Same-origin relative default: works through nginx in production (proxies
-// /api/v1/ to the backend) and the /api/v1 rewrite in `next dev`. The previous
-// hard fallback (http://localhost:8000/api/v1) silently sent browser calls to
-// the wrong server whenever this module evaluated before /runtime-config.js.
+// Same-origin by default: browser code must never call localhost (the user's browser is not
+// the server). nginx (or the dev proxy) serves /api/v1 on the page origin.
 const DEFAULT_URL = "/api/v1"
 const DEFAULT_MODE = "school"
 
@@ -39,13 +37,8 @@ export function getApiOrigin(): string {
 }
 
 export function getWsUrl(base: string = getApiUrl()): string {
-  let url = base || getApiUrl()
-  if (url.startsWith("/")) {
-    // Origin-relative API contract (nginx prod / next dev proxy): absolutize
-    // against the page origin — `new WebSocket()` requires an absolute URL.
-    if (typeof window !== "undefined") url = window.location.origin + url
-    else return url
-  }
+  const url = base || getApiUrl()
+  if (url.startsWith("/")) return url
   return url.replace(/^http/, "ws")
 }
 

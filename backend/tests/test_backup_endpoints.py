@@ -32,6 +32,9 @@ def client(tmp_path, monkeypatch):
     db_path = tmp_path / "app.db"
     url = f"sqlite:///{db_path}"
     monkeypatch.setattr(settings, "database_url", url, raising=False)
+    # Plain JSON dump path: no encryption key is configured in tests, and a
+    # keyless encrypted backup must raise (covered in test_backup_encryption.py).
+    monkeypatch.setattr(settings, "backup_encrypt_enabled", False, raising=False)
     engine = create_engine(url)
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine)

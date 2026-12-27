@@ -20,6 +20,15 @@ from app.models.receipt import Receipt
 from app.models.student import Student
 from app.models.user import User
 from app.services.parent_payment_service import (
+    verify_chapa_against_session,
+    get_parent_dashboard,
+    get_parent_children_invoices,
+    create_payment_session,
+    process_chapa_payment,
+    request_refund,
+    approve_refund,
+    process_refund,
+    get_receipt_by_id,
     PaymentError,
     approve_refund,
     create_payment_session,
@@ -250,36 +259,37 @@ async def chapa_webhook_handler(
     tx_ref = data.get("tx_ref", "")
     status = data.get("status", "")
 
-    gateway = PaymentGatewayFactory.get_gateway("chapa", db=db)
+    # SECURITY (A-03): resolve the school from OUR payment session first. The signature and
+    # the Chapa verify call then use that school's key (the global key only when the school
+    # has none). Before this, the global key was always used, so a school with its own key
+    # could never pass verification.
+    from app.models.payment_session import PaymentSession
+    ps = db.query(PaymentSession).filter(PaymentSession.session_id == tx_ref).first() if tx_ref else None
+    gateway = PaymentGatewayFactory.get_gateway("chapa", db=db, school_id=ps.school_id if ps else None)
 
     signature = request.headers.get("X-Chapa-Signature", "")
     if not gateway.verify_webhook_signature(payload, signature):
         raise HTTPException(status_code=400, detail="Invalid webhook signature")
+    if ps is None:
+        # Signed by the global key, but no payment session matches: nothing to record.
+        raise HTTPException(status_code=400, detail="Unknown payment reference")
 
     try:
         if status == "success":
-            from decimal import Decimal as _Decimal
-            from app.models.payment_session import PaymentSession
-            ps = db.query(PaymentSession).filter(PaymentSession.session_id == tx_ref).first()
             verification = gateway.verify_transaction(tx_ref)
             if verification.success:
-                # Amount binding against the *provider-verified* values: the
-                # verified amount must match what the session was created
-                # for, and the verified reference must not belong to a
-                # different session. (Amount currency is ETB by construction
-                # — see create_payment_session.)
-                verified_amount = verification.raw.get("data", {}).get("amount")
-                if ps is not None and verified_amount is not None:
-                    try:
-                        if _Decimal(str(verified_amount)) != _Decimal(str(ps.amount)):
-                            raise HTTPException(
-                                status_code=400,
-                                detail=(f"Verified amount {verified_amount} does not match "
-                                        f"the session amount {ps.amount}"))
-                    except ValueError:
-                        raise HTTPException(status_code=400, detail="Verified amount is not numeric")
-                verified_ref = verification.raw.get("data", {}).get("reference")
-                if ps is not None and verified_ref:
+                # SECURITY (A-04): the amount and currency Chapa actually charged must match
+                # our session. A mismatch is refused, not recorded. There is no skip path.
+                try:
+                    verify_chapa_against_session(ps, verification.raw)
+                except PaymentError as exc:
+                    logging.getLogger(__name__).warning(
+                        "Chapa verification mismatch for %s: %s", tx_ref, exc)
+                    raise HTTPException(status_code=400, detail="Chapa verification does not match the payment")
+                # The provider-verified reference must not already belong to a
+                # recorded payment (double-charge protection).
+                verified_ref = (verification.raw or {}).get("data", {}).get("reference")
+                if verified_ref:
                     existing_ref = db.query(Payment).filter(
                         Payment.reference == verified_ref,
                         Payment.school_id == ps.school_id,
@@ -298,8 +308,9 @@ async def chapa_webhook_handler(
                 return {"status": "success", "payment_id": payment.id}
 
         return {"status": "ignored"}
+    except HTTPException:
+        raise
     except Exception:
-        import logging
         logger = logging.getLogger(__name__)
         logger.exception("Payment webhook processing failed")
         raise HTTPException(status_code=500, detail="Webhook processing failed")
@@ -383,7 +394,11 @@ def request_refund_endpoint(
         raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
 
     # Validate payment ownership: payment -> invoice -> student -> parent link
-    payment = db.query(Payment).filter(Payment.id == data.payment_id).first()
+    # SECURITY (A-22): scope the payment to the caller's school (tenant isolation).
+    payment = db.query(Payment).filter(
+        Payment.id == data.payment_id,
+        Payment.school_id == current_user.school_id,
+    ).first()
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
     if not payment.student_id:
@@ -402,6 +417,7 @@ def request_refund_endpoint(
             amount=Decimal(str(data.amount)),
             reason=data.reason,
             requested_by=current_user.id,
+            school_id=current_user.school_id,
         )
         return {
             "refund_id": refund.id,
@@ -446,7 +462,7 @@ def process_refund_endpoint(
             "processed_at": refund.processed_at.isoformat() if refund.processed_at else None,
         }
     except PaymentError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 def _send_payment_notification(payment_id: str, student_id: str, amount: Decimal):

@@ -1,4 +1,7 @@
 import hmac
+
+import uuid
+import secrets
 import logging
 import secrets
 import uuid
@@ -272,6 +275,7 @@ def installer_init_super_admin(data: InitializeSuperAdminRequest, db: Session = 
                             detail="Master setup key not configured. Set MASTER_SETUP_KEY in .env")
     # Constant-time comparison prevents a remote timing side-channel from
     # recovering the master setup key character-by-character.
+    # SECURITY (A-14): constant-time comparison.
     if not hmac.compare_digest(data.master_setup_key.encode(), settings.master_setup_key.encode()):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid master setup key")
 

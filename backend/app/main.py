@@ -25,17 +25,17 @@ from app.database import SessionLocal
 
 logger = configure_logging(settings.environment)
 
-# The API schema is a development aid. In a customer deployment it must be off:
-# /openapi.json describes every route, parameter and role guard, which is a map
-# for an attacker. ENVIRONMENT=production is set by the shipped compose file.
-_IS_PRODUCTION = os.getenv("ENVIRONMENT") == "production"
+# SECURITY (A-15): API docs are served only when ENVIRONMENT is set explicitly to a
+# development value. Unset used to mean "docs on".
+_DOCS_ENABLED = settings.docs_enabled
 
 app = FastAPI(
     title="ZENOVA ERP",
     version="1.0.0",
-    docs_url=None if _IS_PRODUCTION else "/docs",
-    redoc_url=None if _IS_PRODUCTION else "/redoc",
-    openapi_url=None if _IS_PRODUCTION else "/openapi.json",
+    docs_url="/docs" if _DOCS_ENABLED else None,
+    redoc_url="/redoc" if _DOCS_ENABLED else None,
+    # SECURITY (A-15): hiding /docs alone still left the full schema at /openapi.json.
+    openapi_url="/openapi.json" if _DOCS_ENABLED else None,
 )
 
 ALLOWED_ORIGINS = [
@@ -72,29 +72,34 @@ app.add_middleware(
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         response: Response = await call_next(request)
-        if request.url.path.startswith("/api/") or request.url.path.startswith("/docs"):
-            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
-            response.headers["X-Content-Type-Options"] = "nosniff"
-            response.headers["X-Frame-Options"] = "DENY"
-            response.headers["X-XSS-Protection"] = "1; mode=block"
-            response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-            response.headers["Permissions-Policy"] = "accelerometer=(), camera=(), microphone=(), geolocation=()"
-            script_policy = "'self'" if settings.is_production else "'self' 'unsafe-eval'"
-            origin = str(request.headers.get("origin", "")).rstrip("/")
-            connect_src = "'self'"
-            if origin and origin != "null":
-                connect_src += f" {origin} http://localhost:8000"
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; "
-                f"script-src {script_policy}; "
-                "style-src 'self' 'unsafe-inline'; "
-                "img-src 'self' data: https:; "
-                "font-src 'self' data:; "
-                f"connect-src {connect_src}; "
-                "frame-ancestors 'none';"
-            )
-            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
-            response.headers["Pragma"] = "no-cache"
+        # SECURITY (A-16): headers on every response, not only /api/ and /docs. Every
+        # response is set, including errors and redirects.
+        path = request.url.path
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "accelerometer=(), camera=(), microphone=(), geolocation=()"
+        # SECURITY (A-16): 'unsafe-eval' is allowed only on the docs pages, and only outside
+        # production. JSON API responses never need it.
+        docs_page = path.startswith("/docs") or path.startswith("/redoc")
+        script_policy = "'self' 'unsafe-eval'" if (docs_page and not settings.is_production) else "'self'"
+        origin = str(request.headers.get("origin", "")).rstrip("/")
+        connect_src = "'self'"
+        if origin and origin != "null":
+            connect_src += f" {origin} http://localhost:8000"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            f"script-src {script_policy}; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: https:; "
+            "font-src 'self' data:; "
+            f"connect-src {connect_src}; "
+            "frame-ancestors 'none';"
+        )
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        response.headers["Pragma"] = "no-cache"
         return response
 
 
@@ -170,9 +175,18 @@ class TenantMiddleware(BaseHTTPMiddleware):
                             finally:
                                 db.close()
             except Exception:
-                # Don't fail the request if tenant context setup fails
-                pass
-
+                # SECURITY (A-13): fail closed. With no tenant context, require_school_access
+                # allows every school, so an authenticated request must not continue.
+                logger.exception("Tenant context setup failed; refusing the request")
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "detail": "Tenant context unavailable",
+                        "code": ErrorCode.SERVICE_UNAVAILABLE.value,
+                        "request_id": get_request_id(),
+                    },
+                )
+        
         try:
             response = await call_next(request)
             return response

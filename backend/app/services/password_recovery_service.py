@@ -7,25 +7,26 @@ Director → School Owner/Admin, Admin → Director, down to Student → Registr
 Future providers (Email, SMS, 2FA) can be plugged in via the abstract base
 classes at the bottom of this module without changing the core flow.
 """
-import hashlib
-import hmac as _hmac
 import logging
 import secrets
+import hashlib
+import hmac as _hmac
 import time as _time
-from datetime import UTC, datetime, timedelta
-from typing import Protocol
+from datetime import datetime, timedelta, timezone
+from typing import Optional, Protocol
 
 from sqlalchemy.orm import Session
+from sqlalchemy import func, false
 
 from app.config import settings
-from app.core.error_codes import ErrorCode
-from app.core.exceptions import NotFoundException
-from app.core.security import get_password_hash, validate_password_strength, verify_password
-from app.models.audit_log import AuditLog
-from app.models.password_recovery import PasswordAudit, PasswordResetRequest, RecoveryCode
+from app.core.security import get_password_hash, verify_password, validate_password_strength
 from app.models.user import User
-from app.services.auth_service import _record_password_history
-from app.services.auth_service import reset_password as _reset_password
+from app.models.role import Role
+from app.models.password_recovery import PasswordResetRequest, RecoveryCode, PasswordAudit
+from app.models.audit_log import AuditLog
+from app.services.auth_service import reset_password as _reset_password, _record_password_history
+from app.core.exceptions import NotFoundException, ConflictException, BadRequestException
+from app.core.error_codes import ErrorCode
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,24 @@ def can_initiator_reset(initiator_role: str, target_role: str) -> bool:
     """Check if initiator_role is allowed to reset target_role."""
     allowed_initiators = RECOVERY_HIERARCHY.get(target_role.upper(), [])
     return initiator_role.upper() in allowed_initiators
+
+
+def is_platform_actor(actor: User) -> bool:
+    """Platform-level operators (SUPER_ADMIN / superuser) may act across schools."""
+    return bool(actor.is_superuser) or get_user_role_name(actor) == "SUPER_ADMIN"
+
+
+def actor_can_access_school(actor: User, target_school_id: str | None) -> bool:
+    """SECURITY (A-06): a school-level approver may only act on users of their own school.
+
+    Role hierarchy alone let an ADMIN of school A reset a user of school B. Platform
+    operators are exempt. A user with no school is never a school-level match.
+    """
+    if is_platform_actor(actor):
+        return True
+    if not actor.school_id or not target_school_id:
+        return False
+    return str(actor.school_id) == str(target_school_id)
 
 
 # ─── Auditing ────────────────────────────────────────────────────────
@@ -163,10 +182,13 @@ def admin_generate_temp_password(
             f"{initiator_role} cannot reset password for {target_role}. "
             f"Required one of: {RECOVERY_HIERARCHY.get(target_role or '', ['?'])}"
         )
+    # SECURITY (A-06): cross-school reset is refused, whatever the role.
+    if not actor_can_access_school(initiated_by_user, target.school_id):
+        raise PermissionError("Target user belongs to another school")
 
     temp_pw = generate_temp_password()
     temp_hash = get_password_hash(temp_pw)
-    expires_at = datetime.now(UTC) + timedelta(hours=24)
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
 
     request = PasswordResetRequest(
         user_id=target_user_id,
@@ -228,7 +250,7 @@ def generate_recovery_codes(
             user_id=user.id,
             code_hash=_hash_recovery_code(clean),
             code_prefix=clean[:8],
-            expires_at=datetime.now(UTC) + timedelta(days=365),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=365),
         )
         db.add(entry)
 
@@ -264,13 +286,11 @@ def verify_recovery_code(
     if not entry:
         return False
 
-    from app.core.timeutils import is_past
-
-    if is_past(entry.expires_at):
+    if entry.expires_at and entry.expires_at < datetime.now(timezone.utc):
         return False
 
     entry.is_used = True
-    entry.used_at = datetime.now(UTC)
+    entry.used_at = datetime.now(timezone.utc)
     entry.used_by_ip = ip_address
     db.commit()
 
@@ -309,35 +329,105 @@ def _emergency_secret() -> bytes:
     return hashlib.sha256(("emergency:" + settings.secret_key).encode()).digest()
 
 
-def generate_emergency_token(target_user_id: str, ttl_seconds: int = 3600) -> str:
+EMERGENCY_TOKEN_MAX_TTL = 3600  # SECURITY (A-05): cap at 1 hour (was up to 24 h)
+_NO_SCHOOL = "-"
+
+
+def generate_emergency_token(target_user_id: str, ttl_seconds: int = 3600, school_id: str | None = None) -> str:
     """Generate an emergency recovery token for offline (Ubuntu) use.
-    Format: <user_id>.<exp_epoch>.<hmac_hex>
+
+    Format: <user_id>.<exp_epoch>.<jti>.<school_id or '->.<hmac_hex>
+    SECURITY (A-05): the token carries a unique jti (consumed once, see emergency_apply),
+    is capped at EMERGENCY_TOKEN_MAX_TTL, and is bound to the school it was minted for.
     """
-    exp = int(_time.time()) + ttl_seconds
-    msg = f"{target_user_id}.{exp}".encode()
-    sig = _hmac.new(_emergency_secret(), msg, hashlib.sha256).hexdigest()
-    return f"{target_user_id}.{exp}.{sig}"
+    ttl = max(1, min(int(ttl_seconds), EMERGENCY_TOKEN_MAX_TTL))
+    exp = int(_time.time()) + ttl
+    jti = secrets.token_hex(16)
+    school = school_id or _NO_SCHOOL
+    msg = f"{target_user_id}.{exp}.{jti}.{school}"
+    sig = _hmac.new(_emergency_secret(), msg.encode(), hashlib.sha256).hexdigest()
+    return f"{msg}.{sig}"
 
 
-def verify_emergency_token(token: str) -> tuple[bool, str]:
-    """Verify an emergency token. Returns (is_valid, user_id)."""
+def parse_emergency_token(token: str) -> dict | None:
+    """Return the signed claims of a valid, unexpired emergency token, else None."""
     if not token:
-        return False, ""
+        return None
     parts = token.split(".")
-    if len(parts) != 3:
-        return False, ""
-    uid, exp_str, sig = parts
+    if len(parts) != 5:
+        return None
+    uid, exp_str, jti, school, sig = parts
     try:
         exp = int(exp_str)
     except ValueError:
-        return False, ""
+        return None
     if exp < _time.time():
-        return False, ""
-    msg = f"{uid}.{exp}".encode()
-    expected = _hmac.new(_emergency_secret(), msg, hashlib.sha256).hexdigest()
+        return None
+    msg = f"{uid}.{exp}.{jti}.{school}"
+    expected = _hmac.new(_emergency_secret(), msg.encode(), hashlib.sha256).hexdigest()
     if not _hmac.compare_digest(sig, expected):
+        return None
+    return {"user_id": uid, "exp": exp, "jti": jti, "school": school}
+
+
+def verify_emergency_token(token: str) -> tuple[bool, str]:
+    """Verify an emergency token signature and expiry. Returns (is_valid, user_id)."""
+    claims = parse_emergency_token(token)
+    if not claims:
         return False, ""
-    return True, uid
+    return True, claims["user_id"]
+
+
+def issue_emergency_token(
+    db: Session,
+    target_user_id: str,
+    actor: User,
+    ttl_seconds: int = 3600,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> tuple[str, datetime]:
+    """SECURITY (A-05/A-06): mint an emergency token, scoped and audited.
+
+    The actor must be allowed to act on the target's school, and the generation is
+    written to the password audit log (it was not logged before).
+    """
+    from app.models.user import User as UserModel
+    target = db.query(UserModel).filter(
+        UserModel.id == target_user_id,
+        UserModel.deleted_at.is_(None),
+    ).first()
+    if not target:
+        raise ValueError("Target user not found")
+    if not actor_can_access_school(actor, target.school_id):
+        raise PermissionError("Target user belongs to another school")
+
+    ttl = max(1, min(int(ttl_seconds), EMERGENCY_TOKEN_MAX_TTL))
+    token = generate_emergency_token(target.id, ttl_seconds=ttl, school_id=target.school_id)
+    claims = parse_emergency_token(token)
+    expires_at = datetime.fromtimestamp(claims["exp"], tz=timezone.utc)
+
+    _log_password_audit(
+        db, "emergency_token_generated", target.id,
+        school_id=target.school_id,
+        initiated_by_user_id=actor.id,
+        ip_address=ip_address, user_agent=user_agent,
+        reason="Emergency offline token issued",
+        metadata_json={"jti": claims["jti"], "ttl_seconds": ttl},
+    )
+    return token, expires_at
+
+
+def _consumed_marker(jti: str) -> str:
+    # Stored in the plain Text `reason` column: comparing the JSON column in SQL is not
+    # portable across SQLite and PostgreSQL.
+    return f"emergency_token_jti={jti}"
+
+
+def _emergency_token_consumed(db: Session, jti: str) -> bool:
+    return db.query(PasswordAudit).filter(
+        PasswordAudit.action == "emergency_token_consumed",
+        PasswordAudit.reason == _consumed_marker(jti),
+    ).first() is not None
 
 
 # ─── Recovery Request Lifecycle ──────────────────────────────────────
@@ -359,16 +449,17 @@ def initiate_recovery_request(
         (UserModel.email == identifier) | (UserModel.employee_id == identifier)
     ).first()
 
+    # SECURITY (A-08): the response is the same shape and text for known and unknown
+    # identifiers. Unknown identifiers get a random id that matches no row, so the
+    # caller cannot tell an existing account from a missing one.
+    generic_message = "Recovery request submitted. It must be approved by a higher authority."
     if not user:
         return {
-            "message": "If the account exists, recovery instructions are shown",
-            "request_id": None,
-            "requires_approval": False,
-            "alternative_method": None,
+            "message": generic_message,
+            "request_id": secrets.token_hex(16),
+            "requires_approval": True,
+            "alternative_method": "recovery_code",
         }
-
-    role_name = get_user_role_name(user)
-    allowed_initiators = RECOVERY_HIERARCHY.get(role_name or "", [])
 
     request = PasswordResetRequest(
         user_id=user.id,
@@ -388,12 +479,10 @@ def initiate_recovery_request(
     )
 
     return {
-        "message": f"Recovery initiated for {user.full_name}. "
-                   f"This must be approved by: {', '.join(allowed_initiators) if allowed_initiators else 'a higher authority'}",
+        "message": generic_message,
         "request_id": request.id,
         "requires_approval": True,
-        "alternative_method": "recovery_code" if role_name == "SUPER_ADMIN" else None,
-        "target_user_name": user.full_name,
+        "alternative_method": "recovery_code",
     }
 
 
@@ -426,11 +515,14 @@ def approve_recovery_request(
         raise PermissionError(
             f"{initiator_role} cannot approve recovery for {target_role}"
         )
+    # SECURITY (A-06): an approver may only approve recovery for users of their own school.
+    if not actor_can_access_school(approver, target.school_id):
+        raise PermissionError("Target user belongs to another school")
 
     if approved:
         temp_pw = generate_temp_password()
         temp_hash = get_password_hash(temp_pw)
-        expires_at = datetime.now(UTC) + timedelta(hours=24)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
 
         req.status = "approved"
         req.approved_by = approver.id
@@ -484,9 +576,13 @@ def apply_recovery_password(
     if not valid:
         raise ValueError(msg)
 
+    # SECURITY (F-01): only an APPROVED request with a recorded approver may set a password.
+    # 'pending' requests are created by the unauthenticated initiate endpoint, which returns the
+    # request id to the caller; accepting them let anyone take over any account.
     req = db.query(PasswordResetRequest).filter(
         PasswordResetRequest.id == request_id,
-        PasswordResetRequest.status.in_(["approved", "pending"]),
+        PasswordResetRequest.status == "approved",
+        PasswordResetRequest.approved_by.isnot(None),
         PasswordResetRequest.deleted_at.is_(None),
     ).first()
     if not req:
@@ -503,7 +599,7 @@ def apply_recovery_password(
     _reset_password(db, req.user_id, new_password)
 
     req.status = "completed"
-    req.completed_at = datetime.now(UTC)
+    req.completed_at = datetime.now(timezone.utc)
     req.temp_password_hash = None
     db.commit()
 
@@ -534,9 +630,10 @@ def emergency_apply(
     if not valid:
         raise ValueError(msg)
 
-    is_valid, user_id = verify_emergency_token(token)
-    if not is_valid:
+    claims = parse_emergency_token(token)
+    if not claims:
         raise ValueError("Invalid or expired emergency token")
+    user_id = claims["user_id"]
 
     from app.models.user import User as UserModel
     user = db.query(UserModel).filter(
@@ -545,6 +642,20 @@ def emergency_apply(
     ).first()
     if not user:
         raise ValueError("User not found")
+
+    # SECURITY (A-05): the token is bound to the school it was minted for.
+    if (user.school_id or _NO_SCHOOL) != claims["school"]:
+        raise ValueError("Invalid or expired emergency token")
+    # SECURITY (A-05): single use. The consumed marker is written before the reset.
+    if _emergency_token_consumed(db, claims["jti"]):
+        raise ValueError("Emergency token has already been used")
+    _log_password_audit(
+        db, "emergency_token_consumed", user_id,
+        school_id=user.school_id,
+        initiated_by_user_id=user_id,
+        ip_address=ip_address, user_agent=user_agent,
+        reason=_consumed_marker(claims["jti"]),
+    )
 
     _reset_password(db, user_id, new_password)
 
@@ -565,9 +676,19 @@ def list_audit_log(
     action: str | None = None,
     limit: int = 50,
     offset: int = 0,
+    actor: User | None = None,
 ) -> dict:
-    """List password audit entries."""
+    """List password audit entries.
+
+    SECURITY (A-06): when an actor is given and is not a platform operator, the list is
+    limited to that actor's school.
+    """
     query = db.query(PasswordAudit).filter(PasswordAudit.deleted_at.is_(None))
+    if actor is not None and not is_platform_actor(actor):
+        if actor.school_id:
+            query = query.filter(PasswordAudit.school_id == actor.school_id)
+        else:
+            query = query.filter(false())
     if target_user_id:
         query = query.filter(PasswordAudit.target_user_id == target_user_id)
     if action:

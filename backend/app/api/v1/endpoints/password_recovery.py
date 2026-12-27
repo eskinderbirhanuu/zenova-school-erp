@@ -4,33 +4,34 @@ Offline-safe enterprise password recovery with hierarchy-based approval chain.
 Supports future Email, SMS, and 2FA providers via Protocol interfaces.
 """
 import logging
-from datetime import UTC, datetime, timedelta
-
-from fastapi import APIRouter, Depends, HTTPException, Request
+from datetime import datetime, timezone, timedelta
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
-
-from app.api.v1.deps import get_client_ip, get_current_user, get_user_agent
-from app.core.permissions import Permission, has_permission, require_permission
 from app.database import get_db
+from app.api.v1.deps import get_current_user, get_client_ip, get_user_agent
+from app.core.permissions import Permission, require_permission
+from app.core.rate_limit import AUTH_RATE_LIMIT
 from app.models.user import User
 from app.schemas.password_recovery import (
-    ApplyRecoveryRequest,
-    ApplyRecoveryResponse,
-    ApproveRecoveryRequest,
-    EmergencyApplyRequest,
-    EmergencyApplyResponse,
-    GenerateEmergencyTokenRequest,
-    GenerateEmergencyTokenResponse,
-    GenerateRecoveryCodesResponse,
-    GenerateTempPasswordRequest,
-    GenerateTempPasswordResponse,
     InitiateOfflineRecoveryRequest,
     InitiateOfflineRecoveryResponse,
-    ListAuditResponse,
+    ApproveRecoveryRequest,
+    GenerateTempPasswordRequest,
+    GenerateTempPasswordResponse,
+    GenerateRecoveryCodesRequest,
+    GenerateRecoveryCodesResponse,
     ListRecoveryCodesResponse,
     RecoveryCodeItem,
     VerifyRecoveryCodeRequest,
     VerifyRecoveryCodeResponse,
+    ApplyRecoveryRequest,
+    ApplyRecoveryResponse,
+    GenerateEmergencyTokenRequest,
+    GenerateEmergencyTokenResponse,
+    EmergencyApplyRequest,
+    EmergencyApplyResponse,
+    ListAuditResponse,
+    PasswordAuditEntry,
 )
 from app.services import password_recovery_service as prs
 
@@ -43,6 +44,7 @@ def initiate_offline_recovery(
     data: InitiateOfflineRecoveryRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08)
 ):
     """Initiate an offline-safe password recovery by email or employee_id."""
     ip = get_client_ip(request)
@@ -109,11 +111,31 @@ def generate_recovery_codes(
     except Exception as e:
         logger.warning("Recovery code generation failed", exc_info=True)
         raise HTTPException(status_code=400, detail=str(e))
+def list_recovery_codes(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List recovery codes for the authenticated user (masked, no plaintext)."""
+    codes = prs.list_recovery_codes(db, current_user)
+    items = [
+        RecoveryCodeItem(
+            id=c["id"],
+            prefix=c["prefix"],
+            is_used=c["is_used"],
+            created_at=c["created_at"],
+            expires_at=c["expires_at"],
+        )
+        for c in codes
+    ]
+    return ListRecoveryCodesResponse(codes=items)
+
+
 @router.post("/auth/recovery/codes/verify", response_model=VerifyRecoveryCodeResponse)
 def verify_recovery_code(
     data: VerifyRecoveryCodeRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08): stops unlimited code guessing
 ):
     """Verify and consume a recovery code."""
     ip = get_client_ip(request)
@@ -154,6 +176,7 @@ def apply_recovery(
     data: ApplyRecoveryRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08)
 ):
     """Complete a recovery by setting a new password."""
     ip = get_client_ip(request)
@@ -178,10 +201,22 @@ def generate_emergency_token(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.LICENSE_MANAGE),
 ):
-    """Generate an emergency recovery token (requires LICENSE_MANAGE)."""
+    """Generate an emergency recovery token (requires LICENSE_MANAGE).
 
-    token = prs.generate_emergency_token(data.target_user_id, ttl_seconds=data.ttl_seconds)
-    expires_at = datetime.now(UTC) + timedelta(seconds=data.ttl_seconds)
+    SECURITY (A-05/A-06): scoped to the target's school for non-platform operators,
+    audit-logged, TTL capped at 1 hour, and single-use.
+    """
+    ip = get_client_ip(request)
+    ua = get_user_agent(request)
+    try:
+        token, expires_at = prs.issue_emergency_token(
+            db, data.target_user_id, current_user,
+            ttl_seconds=data.ttl_seconds, ip_address=ip, user_agent=ua,
+        )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
     return GenerateEmergencyTokenResponse(
         token=token,
@@ -194,6 +229,7 @@ def emergency_apply(
     data: EmergencyApplyRequest,
     request: Request,
     db: Session = Depends(get_db),
+    _: None = Depends(AUTH_RATE_LIMIT),  # SECURITY (A-08)
 ):
     """Apply an emergency recovery using an offline token (sudo zenova-reset-password)."""
     ip = get_client_ip(request)
@@ -221,5 +257,7 @@ def list_audit(
     current_user: User = require_permission(Permission.AUDIT_VIEW),
 ):
     """List password recovery audit log (requires AUDIT_VIEW)."""
-    result = prs.list_audit_log(db, target_user_id=target_user_id, action=action, limit=limit, offset=offset)
+    result = prs.list_audit_log(
+        db, target_user_id=target_user_id, action=action, limit=limit, offset=offset, actor=current_user,
+    )
     return result

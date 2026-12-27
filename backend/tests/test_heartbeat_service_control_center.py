@@ -88,9 +88,11 @@ def test_payload_uses_school_code_and_licence_key_from_the_database():
     db = _DB(identity, school, licence)
     captured = {}
 
-    def fake_post(url, json=None, headers=None, timeout=None):
+    def fake_post(url, json=None, headers=None, content=None, timeout=None):
+        import json as _json
         captured["url"] = url
-        captured["json"] = json
+        captured["json"] = json if json is not None else _json.loads(content)
+        captured["headers"] = headers
         return _response(200, {"status": "ok", "control": {}})
 
     with patch.object(hb.httpx, "post", side_effect=fake_post), \

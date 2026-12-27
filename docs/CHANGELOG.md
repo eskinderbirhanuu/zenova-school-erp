@@ -8,6 +8,46 @@
 - **Webhook auth (awaiting owner approval)**: `X-Telegram-Bot-Api-Secret-Token` (HMAC-derived), replacing the unused signature header. Webhook path added to CSRF exemptions.
 - **Admin gate (awaiting owner approval)**: connect and disconnect require `SETTINGS_MANAGE`.
 - Tests: `test_telegram_deep_link.py` (16), `test_telegram_absence_delivery.py` (4).
+### Security audit 2026-12-25 (see docs/SECURITY_AUDIT_2026-12-25.md)
+- **Fixed (critical):** pending password-recovery requests could reset any account, including SUPER_ADMIN (`ccb3de9`).
+- **Fixed (critical):** Excel payment import bypassed idempotency, period lock, and invoice checks; re-upload doubled money (`67e2a68`).
+- **Fixed (high):** zero or negative parent payment sessions rejected (`67e2a68`).
+- **Fixed (high):** backup failures (encryption downgrade to plaintext, cloud upload errors) are now reported immediately via `backup_status` (`6c2094f`).
+- **Fixed:** pg_dump URL no longer produces `host:None`; restore validates column names (`6c2094f`, `4dab502`).
+- **Fixed (high):** production refuses to start with the built-in default DB password (`7e224e4`).
+- **Fixed (critical, licensing):** Docker images exclude per-install identity and secrets (`0acf592`).
+- **Fixed (critical, owner-approved "ESHI ketl"):** Chapa payment callbacks were blocked by CSRF (403 `AUTH_013`) before the HMAC check. The real path is now exempt; the stale path was removed. The signature check still fails closed (`ee8acde`).
+- **Fixed (critical, owner-approved):** dependency CVEs in the main backend (`fastapi` 0.135.0, `starlette` 1.11.2, `cryptography` 51.0.1, `python-multipart` 0.0.37, `pytest` 9.0.3, `pytest-asyncio` 1.3.0) and frontend (`next` and `eslint-config-next` 16.5.3, plus transitive fixes; `npm audit --omit=dev` is now 0). Control-center backend pinned to the same fixes (`7a4a3bc`, `47ebe6a`, `6547bac`).
+- **Fixed (F-03):** Excel payment import is one transaction. A mid-file failure rolls back every row. Re-uploads are reported as skipped, not imported. Invoice must match the row's student (`85c8863`).
+- **Fixed (F-10):** refunds are capped by the running total (processed refunds count) and processing is single-shot with a row lock (`bd3b208`).
+- **Fixed (F-11):** student document upload caps the read at 10 MB and rejects files whose content does not match the type (`e1e4972`).
+- **Fixed (F-12):** `docker compose` requires `DB_PASSWORD` and no longer falls back to `zenova_pass`. Operators must set it in `.env` (`f0cdade`).
+- **Fixed (F-13):** production backups without encryption report `unhealthy` (`plaintext_backup_in_production`) and warn at startup (`8678e3c`).
+- **Fixed (F-09):** license-server and control-center images run as non-root (`583008f`). Not built here (no Docker).
+- **Fixed (A-21, owner-approved):** platform invoice webhook was blocked by CSRF (403), so school-to-platform payments never auto-marked paid. Exempted; the HMAC check still fails closed (`920af57`).
+- **Fixed (A-22, owner-approved):** refund request is scoped to the caller's school (`f2f8eb5`).
+- **Fixed (A-25, owner-approved):** refund journal posts to the payment's own accounts and creates them if missing. It no longer skips silently (`a502f61`).
+- **Fixed (A-03/A-04, owner-approved):** Chapa webhook verifies with the session's school key, and checks status, `tx_ref`, currency (ETB) and amount before a payment is recorded (`47364f9`, `2d0a526`).
+- **Fixed (A-05, critical, owner-approved):** emergency recovery tokens are single-use, capped at 1 h, bound to the target's school, and audit-logged. Breaking: tokens minted before this change are rejected, and the offline CLI needs the new format (`d725319`).
+- **Fixed (A-06, owner-approved):** recovery actions are limited to the actor's school (platform operators exempt), and the audit list is scoped (`d725319`).
+- **Fixed (A-08):** recovery endpoints are rate-limited, and the initiate response is the same for known and unknown identifiers (`d725319`).
+- **Fixed (A-09, A-14):** JWT decode errors on HS256 with a public key no longer return 500; installer key compared in constant time (`5eaa36b`).
+- **Fixed (A-10, owner-approved):** backup routes require `SETTINGS_MANAGE` (ADMIN and SUPER_ADMIN hold it). Role mapping to be confirmed (`52454db`).
+- **Fixed (A-13):** tenant context setup failure returns 503 instead of continuing without tenant context (`52454db`).
+- **Fixed (A-12, owner-approved, wire change):** heartbeat v3 is signed over timestamp, nonce and body, and unsigned heartbeats are refused. Upgrade school servers and the license authority together. The license-server receiver is still on the old HMAC (A-12b, open) (`fe27330`).
+- **Fixed (A-15, A-16, owner-approved):** API docs and schema are served only when `ENVIRONMENT` is explicitly a dev value, including the control center. Templates and compose default to production. Security headers apply to every response (`9e2ebd3`, `6312559`).
+- **Fixed (A-24, owner-approved):** control-center frontend has a committed lockfile, Next 16.5.3, and an explicit Tailwind config (`e5d3982`).
+- **Open, needs approval or decision:** A-05b (two-person approval for emergency tokens), A-06b (SUPER_ADMIN missing from `RECOVERY_HIERARCHY`), A-07 (maker-checker), A-11 (plaintext JSON backup fallback), A-12b (license-server heartbeat receiver), A-19, A-20 (confirm). Dependency residue with no published fix: `python-jose` 3.5.0 and `ecdsa` (license server), `pillow` 13.0.0. **Held for business or legal decision:** A-17, A-18, A-23. See the report, section 3.
+
+### Telegram parent notifications (interim channel while SMS is deferred)
+- **Absence alerts delivered**: the attendance path runs in a worker thread with no asyncio loop; the notifier now falls back to `asyncio.run` (tests: `test_telegram_absence_delivery.py`).
+- **One-click deep-link linking**: parent presses Connect Telegram, Telegram Start sends a one-time 15-minute token, webhook links the chat. No passwords in chat; `/link <id> <password>` removed.
+- **Webhook auth (owner approved)**: `X-Telegram-Bot-Api-Secret-Token` (HMAC-derived), replacing the unused signature header. Webhook path added to CSRF exemptions.
+- **Admin gate (owner approved)**: connect and disconnect require `SETTINGS_MANAGE`.
+- Tests: `test_telegram_deep_link.py` (16), `test_telegram_absence_delivery.py` (4).
+
+### Card PDF
+- Student card prints class and section names instead of raw database ids (`72b3f7e`).
 
 ### Limits
 - Real Telegram delivery and `setWebhook` not verified live (sandbox cannot reach `api.telegram.org`).
@@ -365,7 +405,6 @@ This round built `zenova/backend:latest` and `zenova/frontend:latest` from the c
 - **Tests**: `backend/tests/test_payment_session_status.py` (7) + `test_frontend_api_wiring.py` (2) + `frontend/src/test/PaymentResult.test.tsx` (12). Full suites: **633 backend**, **132 frontend**. Verified live in a browser against the dev stack (all four outcomes incl. the two mismatch cases) plus real HTTP checks of the endpoint.
 - **New seed**: `scripts/seed-payment-sessions.py` (idempotent) creates the pending / paid / failed sessions for the E2E parent so the result pages are demoable and testable.
 e4e122 (docs+copy: correct Telegram status; admin failure copy)
-
 ## [1.0.0-two-ip] - 2026-08-24
 
 ### Two-IP Architecture Design — Single Physical Server, Dual ZENOVA Systems

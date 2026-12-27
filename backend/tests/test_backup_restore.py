@@ -48,6 +48,9 @@ def sqlite_db(tmp_path, monkeypatch):
 def backup_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(backup_service, "BACKUP_DIR", str(tmp_path), raising=False)
     monkeypatch.setattr(backup_service, "MANIFEST_PATH", str(tmp_path / "manifest.json"), raising=False)
+    # These tests exercise the plain JSON dump path; encryption is covered by
+    # test_backup_encryption.py (a keyless encrypted backup must raise).
+    monkeypatch.setattr(settings, "backup_encrypt_enabled", False, raising=False)
     return tmp_path
 
 

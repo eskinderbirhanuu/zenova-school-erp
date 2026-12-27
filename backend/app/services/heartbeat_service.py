@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import json
 import logging
+import secrets
+import time
 from datetime import UTC, datetime, timedelta, timezone
 
 import httpx
@@ -190,18 +192,33 @@ def send_heartbeat(db: Session) -> dict:
         logger.warning("cpu_percent for heartbeat failed: %s", exc)
 
     def _do_heartbeat():
+        body = json.dumps(payload, separators=(",", ":"), default=str).encode()
+        ts = str(int(time.time()))
+        nonce = secrets.token_urlsafe(12)
         headers = {
             "X-Server-ID": identity.server_id,
             "X-Timestamp": timestamp,
+            "X-Heartbeat-Timestamp": ts,
+            "X-Heartbeat-Nonce": nonce,
             "Content-Type": "application/json",
         }
         if sync_secret:
-            headers["X-HMAC-Signature"] = _generate_hmac(
-                timestamp, identity.server_id, payload, sync_secret
+            # SECURITY (A-12): the signature covers the identity, a timestamp, a
+            # nonce and the exact body bytes, so a captured heartbeat cannot be
+            # replayed or altered.
+            from app.core.heartbeat_auth import heartbeat_signature
+            headers["X-HMAC-Signature"] = heartbeat_signature(
+                sync_secret,
+                school_code,
+                identity.server_id,
+                payload.get("license_key") or "",
+                ts,
+                nonce,
+                body,
             )
         r = httpx.post(
             f"{LICENSE_SERVER_URL}/api/v1/heartbeat",
-            json=payload,
+            content=body,
             headers=headers,
             timeout=15.0,
         )
