@@ -38,7 +38,7 @@ describe("login page", () => {
     render(<LoginPage />)
     expect(screen.getByRole("button", { name: "Sign In" })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Amharic" }))
-    expect(screen.getByRole("button", { name: "ግባ" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "ይግቡ" })).toBeTruthy()
     expect(localStorage.getItem(LANG_KEY)).toBe("am")
   })
 
