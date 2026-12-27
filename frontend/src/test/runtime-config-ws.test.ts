@@ -35,5 +35,3 @@ describe("runtime-config getWsUrl", () => {
       API_URL: "/api/v1",
     }
     expect(() => new URL(getWsUrl())).not.toThrow()
-  })
-})

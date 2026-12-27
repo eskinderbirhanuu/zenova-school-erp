@@ -39,11 +39,10 @@ export function getApiOrigin(): string {
 export function getWsUrl(base: string = getApiUrl()): string {
   let url = base || getApiUrl()
   if (url.startsWith("/")) {
-    // Origin-relative API contract (nginx prod / next dev proxy): absolutize
-    // against the page origin — `new WebSocket()` requires an absolute URL,
-    // a bare "/api/v1" throws SyntaxError in the browser.
-    if (typeof window !== "undefined") url = window.location.origin + url
-    else return url
+    // Origin-relative API contract (nginx prod / next dev proxy): new WebSocket()
+    // requires an absolute URL, so resolve it against the page origin first.
+    if (typeof window === "undefined") return url
+    url = window.location.origin + url
   }
   return url.replace(/^http/, "ws")
 }

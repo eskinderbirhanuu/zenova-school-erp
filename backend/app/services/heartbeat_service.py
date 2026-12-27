@@ -228,6 +228,14 @@ def send_heartbeat(db: Session) -> dict:
     try:
         data = _heartbeat_breaker.call(_do_heartbeat)
 
+        if isinstance(data, dict) and data.get("status") == "rejected":
+            # A-12: the authority answered 200 with status=rejected. That is a
+            # failed heartbeat, not a success: surface it instead of pretending
+            # the school is reporting normally.
+            identity.last_heartbeat_error = "Heartbeat rejected by the authority (signature or replay check)"
+            db.commit()
+            return data
+
         identity.last_seen = datetime.now(UTC)
         identity.last_heartbeat_error = None
         db.commit()
