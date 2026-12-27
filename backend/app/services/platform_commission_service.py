@@ -1,4 +1,5 @@
 """Platform Commission Service — records fees, generates monthly invoices, handles payment."""
+from typing import Dict
 import uuid
 from datetime import UTC, date, datetime, timezone
 from decimal import Decimal
