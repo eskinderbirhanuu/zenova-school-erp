@@ -1,7 +1,6 @@
 x-common-env: &common-env
   # SECURITY (A-15): unset means production (strict). Set ENVIRONMENT=development in .env for local work.
   ENVIRONMENT: "${ENVIRONMENT:-production}"
-  ENVIRONMENT: "${ENVIRONMENT:-development}"
   LOGIN_RATE_LIMIT: "${LOGIN_RATE_LIMIT:-}"
   MFA_LOGIN_RATE_LIMIT: "${MFA_LOGIN_RATE_LIMIT:-}"
 
