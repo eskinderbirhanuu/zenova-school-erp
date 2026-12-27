@@ -80,6 +80,9 @@ export default function TeamHomePage() {
   const counts = summary
     ? Object.entries(summary).filter(([, value]) => typeof value === "number")
     : []
+  const lists = summary
+    ? Object.entries(summary).filter(([, value]) => Array.isArray(value))
+    : []
 
   return (
     <main className="mx-auto max-w-3xl p-8">
@@ -123,6 +126,53 @@ export default function TeamHomePage() {
             ))
           )}
         </section>
+      )}
+
+      {!loading && !error && summary && lists.length > 0 && (
+        <section className="mt-8 space-y-6">
+          {lists.map(([key, value]) => {
+            const rows = (value as Array<Record<string, unknown>>).slice(0, 25)
+            if (rows.length === 0) return null
+            const columns = Object.keys(rows[0]).slice(0, 5)
+            return (
+              <div key={key}>
+                <h2 className="text-sm font-semibold capitalize">{key.replace(/_/g, " ")}</h2>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-muted-foreground">
+                        {columns.map((col) => (
+                          <th key={col} className="py-1.5 pr-3 font-medium capitalize">
+                            {col.replace(/_/g, " ")}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, i) => (
+                        <tr key={i} className="border-b">
+                          {columns.map((col) => (
+                            <td key={col} className="py-1.5 pr-3">
+                              {row[col] === null || row[col] === undefined ? "—" : String(row[col])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      )}
+
+      {me?.is_owner && (
+        <p className="mt-8 text-sm">
+          <a className="underline" href="/team/staff">
+            Manage team accounts
+          </a>
+        </p>
       )}
 
       {me && (

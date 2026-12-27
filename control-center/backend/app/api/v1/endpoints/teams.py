@@ -146,33 +146,128 @@ def _counts(db: Session) -> dict:
     return {"customers": customers, "licenses": licenses, "heartbeats": heartbeats}
 
 
+def _customer_names(db: Session) -> dict[int, str]:
+    return {row.id: row.name for row in db.query(Customer.id, Customer.name).all()}
+
+
+def _iso(value) -> str | None:
+    return value.isoformat() if value else None
+
+
+def _license_rows(db: Session, names: dict[int, str]) -> list[dict]:
+    rows = db.query(License).order_by(License.expires_at.asc()).all()
+    return [
+        {
+            "id": lic.id,
+            "customer": names.get(lic.customer_id, f"#{lic.customer_id}"),
+            "license_key": lic.license_key,
+            "license_type": lic.license_type.value if hasattr(lic.license_type, "value") else str(lic.license_type),
+            "status": lic.status.value if hasattr(lic.status, "value") else str(lic.status),
+            "plan": lic.plan,
+            "seats": lic.seats,
+            "expires_at": _iso(lic.expires_at),
+        }
+        for lic in rows
+    ]
+
+
+def _renewals(db: Session, names: dict[int, str], within_days: int = 30) -> list[dict]:
+    """Licences that expire inside the window — finance works off this list."""
+    from datetime import datetime, timedelta
+
+    cutoff = datetime.utcnow() + timedelta(days=within_days)
+    rows = (
+        db.query(License)
+        .filter(License.expires_at <= cutoff, License.is_active.is_(True))
+        .order_by(License.expires_at.asc())
+        .all()
+    )
+    return [
+        {
+            "customer": names.get(lic.customer_id, f"#{lic.customer_id}"),
+            "license_key": lic.license_key,
+            "expires_at": _iso(lic.expires_at),
+        }
+        for lic in rows
+    ]
+
+
+def _fleet_rows(db: Session) -> list[dict]:
+    """Each school with its most recent heartbeat — the operations view."""
+    rows = []
+    for customer in db.query(Customer).order_by(Customer.name).all():
+        hb = (
+            db.query(Heartbeat)
+            .filter(Heartbeat.customer_id == customer.id)
+            .order_by(Heartbeat.recorded_at.desc())
+            .first()
+        )
+        rows.append(
+            {
+                "customer": customer.name,
+                "school_code": customer.school_code,
+                "is_active": bool(customer.is_active),
+                "version": hb.version if hb else customer.version,
+                "last_seen_at": _iso(customer.last_seen_at),
+                "db_status": hb.db_status if hb else None,
+                "redis_status": hb.redis_status if hb else None,
+                "disk_percent": hb.disk_percent if hb else None,
+            }
+        )
+    return rows
+
+
 @router.get("/finance/summary")
 def finance_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_FINANCE_VIEW, "finance"))):
     c = _counts(db)
-    return {"team": "finance", "customers": c["customers"], "licenses": c["licenses"], "invoices": [], "overdue": []}
+    names = _customer_names(db)
+    return {
+        "team": "finance",
+        "customers": c["customers"],
+        "licenses": c["licenses"],
+        # Real rows: there is no invoice table yet, so the finance team works from
+        # the issue ledger (licences) and the renewal window.
+        "invoices": _license_rows(db, names),
+        "overdue": _renewals(db, names),
+    }
 
 
 @router.get("/printing/summary")
 def printing_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_PRINT_VIEW, "printing"))):
-    return {"team": "printing", "queue": [], "note": "No print jobs recorded yet"}
+    return {"team": "printing", "queue": [], "note": "Print jobs are not recorded in the Control Center yet"}
 
 
 @router.get("/support/summary")
 def support_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_SUPPORT_VIEW, "support"))):
     c = _counts(db)
-    return {"team": "support", "customers": c["customers"], "tickets": [], "note": "Tickets are not modelled yet"}
+    return {
+        "team": "support",
+        "customers": c["customers"],
+        "tickets": [],
+        "schools": [row["customer"] for row in _fleet_rows(db)],
+        "note": "Support tickets are not modelled yet; the school list is live",
+    }
 
 
 @router.get("/operations/summary")
 def operations_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_OPS_VIEW, "operations"))):
     c = _counts(db)
-    return {"team": "operations", "heartbeats": c["heartbeats"], "fleet": []}
+    return {"team": "operations", "heartbeats": c["heartbeats"], "fleet": _fleet_rows(db)}
 
 
 @router.get("/sales/summary")
 def sales_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_SALES_VIEW, "sales"))):
+    from datetime import datetime, timedelta
+
     c = _counts(db)
-    return {"team": "sales", "customers": c["customers"], "leads": []}
+    licensed = {row.customer_id for row in db.query(License.customer_id).all()}
+    cutoff = datetime.utcnow() - timedelta(days=90)
+    leads = [
+        {"customer": row.name, "school_code": row.school_code, "created_at": _iso(row.created_at)}
+        for row in db.query(Customer).order_by(Customer.created_at.desc()).all()
+        if row.id not in licensed or (row.created_at and row.created_at >= cutoff)
+    ]
+    return {"team": "sales", "customers": c["customers"], "leads": leads}
 
 
 @router.get("/developer/summary")

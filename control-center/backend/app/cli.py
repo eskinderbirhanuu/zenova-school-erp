@@ -190,6 +190,51 @@ def cmd_status(_args) -> int:
         db.close()
 
 
+def cmd_create_team_user(args) -> int:
+    from app.services import admin_auth
+
+    db = _session()
+    try:
+        user, password = admin_auth.create_team_user(db, args.email, args.team)
+    except ValueError as exc:
+        db.close()
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    path = _output_path(args)
+    _write_private_file(path, _first_login_text(user.email, password, f"team account created ({args.team})"), args.owner)
+    print(f"Created {args.team} account: {user.email}")
+    print(f"One-time password file: {path} (mode 600)")
+    if args.quiet:
+        print("Password not shown here (--quiet). Read it from the file.")
+    else:
+        print(f"One-time password: {password}")
+    print("This password is shown once and must be changed at first login.")
+    db.close()
+    return 0
+
+
+def cmd_set_team(args) -> int:
+    from app.core import team_permissions as tp
+    from app.services import admin_auth
+
+    db = _session()
+    try:
+        user = admin_auth.find_user(db, args.email)
+        if user is None:
+            print(f"ERROR: no staff account with email {args.email}", file=sys.stderr)
+            return 1
+        team = tp.normalise_team(args.team)
+        if team is not None and team not in tp.TEAMS:
+            print(f"ERROR: unknown team {args.team} (valid: owner, {', '.join(sorted(tp.TEAMS))})", file=sys.stderr)
+            return 1
+        user.team = team
+        db.commit()
+    finally:
+        db.close()
+    print(f"{args.email} now belongs to team: {team or 'owner'}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="ZENOVA Control Center admin CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -211,6 +256,19 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("reset-mfa", help="Break-glass: clear MFA and recovery codes for an admin")
     p.add_argument("--email", required=True)
     p.set_defaults(func=cmd_reset_mfa)
+
+    p = sub.add_parser("create-team-user", help="Create a team account (one-time password)")
+    p.add_argument("--email", required=True)
+    p.add_argument("--team", required=True, help="finance|printing|support|operations|sales|developer|owner")
+    p.add_argument("--output", default="")
+    p.add_argument("--owner", default="", help="Make the password file owned by UID[:GID] (when run as root)")
+    p.add_argument("--quiet", action="store_true", help="Do not print the password to the terminal")
+    p.set_defaults(func=cmd_create_team_user)
+
+    p = sub.add_parser("set-team", help="Move a staff account into a team (owner = full access)")
+    p.add_argument("--email", required=True)
+    p.add_argument("--team", required=True, help="finance|printing|support|operations|sales|developer|owner")
+    p.set_defaults(func=cmd_set_team)
 
     p = sub.add_parser("list-admins", help="List staff accounts")
     p.set_defaults(func=cmd_list_admins)

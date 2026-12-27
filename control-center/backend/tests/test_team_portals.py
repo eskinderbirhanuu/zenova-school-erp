@@ -98,6 +98,15 @@ def _session_with_team(team):
         def scalar(self):
             return 0
 
+        def all(self):
+            return []
+
+        def order_by(self, *a, **k):
+            return self
+
+        def is_(self, *a, **k):
+            return self
+
     return _S()
 
 
@@ -239,3 +248,77 @@ def test_owner_cannot_disable_their_own_account(client, db_session):
               if row["email"] == "owner-self@zenova.app")
     r = client.patch(f"/api/v1/team/staff/{me['id']}", headers=owner, json={"is_active": False})
     assert r.status_code == 400
+
+
+def test_summaries_return_real_rows_from_the_database(client, db_session):
+    """Finance sees the licence ledger, operations sees the fleet, sales sees the prospect."""
+    from datetime import datetime, timedelta
+
+    from app.models.customer import Customer
+    from app.models.heartbeat import Heartbeat
+    from app.models.license import License, LicenseStatus, LicenseType
+
+    customer = Customer(
+        name="Summ Test Academy",
+        domain="summ.zenova.test",
+        email="summ@zenova.test",
+        school_code="SUMM01",
+        is_active=True,
+    )
+    db_session.add(customer)
+    db_session.commit()
+    db_session.refresh(customer)
+    db_session.add(
+        License(
+            customer_id=customer.id,
+            license_key="ZNV-SUMM-0001",
+            license_type=LicenseType.MAIN,
+            status=LicenseStatus.ACTIVE,
+            plan="standard",
+            seats=200,
+            expires_at=datetime.utcnow() + timedelta(days=7),
+        )
+    )
+    db_session.add(
+        Heartbeat(customer_id=customer.id, version="1.1.3", uptime=3600.0,
+                  cpu_percent=4.0, memory_percent=30.0, disk_percent=41.0,
+                  db_status="ok", redis_status="ok")
+    )
+    db_session.commit()
+
+    owner = _login_headers(client, db_session, "owner-summ@zenova.app", None)
+
+    fin = client.get("/api/v1/team/finance/summary", headers=owner).json()
+    assert any(row["customer"] == "Summ Test Academy" for row in fin["invoices"])
+    assert any(row["license_key"] == "ZNV-SUMM-0001" for row in fin["overdue"])
+
+    ops = client.get("/api/v1/team/operations/summary", headers=owner).json()
+    fleet = next(row for row in ops["fleet"] if row["customer"] == "Summ Test Academy")
+    assert fleet["version"] == "1.1.3"
+    assert fleet["db_status"] == "ok"
+
+    sales = client.get("/api/v1/team/sales/summary", headers=owner).json()
+    assert any(row["school_code"] == "SUMM01" for row in sales["leads"])
+
+
+def test_cli_creates_and_moves_a_team_account(tmp_path, monkeypatch, db_session):
+    """The break-glass path: no browser, assign a team from the server shell."""
+    from app import cli
+    from app.models.staff import StaffUser
+
+    monkeypatch.setattr(cli, "_session", lambda: db_session)
+    out = tmp_path / "first-login.txt"
+
+    assert cli.main(["create-team-user", "--email", "cli-print@zenova.app",
+                     "--team", "printing", "--output", str(out), "--quiet"]) == 0
+    assert out.exists()
+    created = db_session.query(StaffUser).filter(StaffUser.email == "cli-print@zenova.app").first()
+    assert created is not None and created.team == "printing"
+    assert created.must_change_password is True
+
+    assert cli.main(["set-team", "--email", "cli-print@zenova.app", "--team", "operations"]) == 0
+    db_session.expire_all()
+    moved = db_session.query(StaffUser).filter(StaffUser.email == "cli-print@zenova.app").first()
+    assert moved.team == "operations"
+
+    assert cli.main(["set-team", "--email", "cli-print@zenova.app", "--team", "nope"]) == 1
