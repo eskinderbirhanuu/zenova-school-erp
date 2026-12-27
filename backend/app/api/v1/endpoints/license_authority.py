@@ -383,8 +383,9 @@ def license_heartbeat(
         when X-Heartbeat-Timestamp and X-Heartbeat-Nonce are sent
       - v2: HMAC-SHA256 over timestamp + server_id + canonical JSON body
       - legacy: HMAC-SHA256 of ``school_code`` (only when explicitly enabled)
-    Missing or invalid signatures are rejected; when no secret is configured
-    (dev only) heartbeats are accepted with a warning.
+    Everything else is refused, in development as well as production: an
+    unsigned or misconfigured heartbeat answers 200 with ``status="rejected"``
+    and is stored as a rejected row so the Control Center can show it.
     """
     # Through FastAPI these are always str|None. The isinstance guard also keeps
     # direct calls (tests, internal tooling) from passing the unresolved Header

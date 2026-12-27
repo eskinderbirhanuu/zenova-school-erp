@@ -1,20 +1,11 @@
 # REVIEW STATE (independent review, particle1)
 
 Reviewed branch: origin/integration/2026-12-26
-Reviewed SHA: b88db0cf47d13f7d5298beae6dc995d297c3e04c
-Review branch: review/particle1-2026-12-27 (this worktree)
-Base inputs:
-- A = origin/arena/849b259d-zenova-school-erp @ b2dbcfa (ancestor of the reviewed tip)
-- B = origin/feature/round3-real-school @ 7ccbcd4 (shares history at c064ab45; 2 commits not merged)
-- pre-merge integration tip = e542c15 (line actually merged with A)
+Reviewed SHA: b88db0cf47d13f7d5298beae6dc995d297c3e04c (unchanged during the review)
+Review branch: review/particle1-2026-12-27 (pushed)
 
-Progress:
-- [x] setup (own clone + worktree + branch)
-- [ ] R1 merge integrity
-- [ ] R2 licence/heartbeat
-- [ ] R3 secrets
-- [ ] R4 database
-- [ ] R5 tests
-- [ ] R6 security spot-check
-- [ ] R7 UI branch
-- [ ] R8 operations
+Results: R1 PASS, R2 PASS, R3 FAIL (secrets in history, owner action), R4 PASS, R5 PASS, R6 PASS(partial),
+R7 PASS(static)/BLOCKED(tour), R8 PASS(partial). Verdict: SAFE TO DEPLOY after rotating the four secrets.
+
+Fixes on the review branch: a2f61de (mobile tokens), 313bc93 (rejected heartbeat / PG restore / ws URL),
+plus the endpoint docstring and these documents.
