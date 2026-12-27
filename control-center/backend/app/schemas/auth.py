@@ -4,6 +4,9 @@ from pydantic import BaseModel
 class LoginRequest(BaseModel):
     email: str
     password: str
+    # Optional: the team login page the account is signing in from. A user of
+    # another team is refused with the same message as a wrong password.
+    team: str | None = None
     totp_code: str | None = None
     recovery_code: str | None = None
 

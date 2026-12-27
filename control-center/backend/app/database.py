@@ -33,6 +33,13 @@ def init_db():
     Base.metadata.create_all(bind=engine)
     _ensure_customer_columns()
     _ensure_license_columns()
+    _ensure_staff_columns()
+
+
+def _ensure_staff_columns():
+    """`staff_users.team` — additive, idempotent (create_all does not migrate)."""
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS team VARCHAR(50)"))
 
 
 def _ensure_license_columns():

@@ -233,6 +233,16 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
         _record_login_failure(ip)
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
+    # Team portal gate: an account may only sign in through its own team page.
+    # The answer is identical to a wrong password so the page cannot be used to
+    # discover which accounts exist.
+    if req.team:
+        from app.core import team_permissions as _tp
+        if not _tp.is_owner(user.team) and _tp.normalise_team(user.team) != _tp.normalise_team(req.team):
+            _lock_if_needed(db, user, ip)
+            _record_login_failure(ip)
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+
     if user.must_change_password:
         admin_auth.clear_failures(user)
         db.commit()

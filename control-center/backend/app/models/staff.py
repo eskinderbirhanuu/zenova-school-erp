@@ -23,6 +23,9 @@ class StaffUser(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(50), nullable=False, default="super_admin")
+    # Which vendor team this account belongs to (finance, printing, support,
+    # operations, sales, developer). NULL = owner/admin (unrestricted).
+    team: Mapped[str | None] = mapped_column(String(50), nullable=True, default=None)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     # True after create-admin / reset-admin-password: the next login must set a
     # new password before any other action.

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, customers, licenses, updates, monitoring, health, partners
+from app.api.v1.endpoints import auth, customers, licenses, updates, monitoring, health, partners, teams
 
 router = APIRouter()
 router.include_router(auth.router, prefix="/auth", tags=["auth"])
@@ -9,3 +9,4 @@ router.include_router(updates.router, prefix="/updates", tags=["updates"])
 router.include_router(monitoring.router, prefix="/monitoring", tags=["monitoring"])
 router.include_router(health.router, prefix="/health", tags=["health"])
 router.include_router(partners.router, prefix="/public", tags=["public"])
+router.include_router(teams.router, tags=["teams"])

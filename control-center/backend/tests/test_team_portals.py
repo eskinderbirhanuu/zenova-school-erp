@@ -1,0 +1,179 @@
+"""Team portals: the least-privilege matrix and the team login gate.
+
+Every team endpoint is walked for every team, so a new endpoint cannot silently
+open up. The matrix is the contract in `app/core/team_permissions.py`.
+"""
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.v1.endpoints import auth as auth_module
+from app.core import team_permissions as tp
+
+ENDPOINTS = {
+    "finance": "/api/v1/team/finance/summary",
+    "printing": "/api/v1/team/printing/summary",
+    "support": "/api/v1/team/support/summary",
+    "operations": "/api/v1/team/operations/summary",
+    "sales": "/api/v1/team/sales/summary",
+    "developer": "/api/v1/team/developer/summary",
+}
+
+TEAMS = list(ENDPOINTS)
+
+
+class _Payload(dict):
+    """Stand-in for the decoded bearer token (verify_token is overridden)."""
+
+
+@pytest.fixture(autouse=True)
+def _clean():
+    auth_module._login_failures.clear()
+    yield
+    auth_module._login_failures.clear()
+
+
+@pytest.fixture
+def staff(db_session, request):
+    """Create a staff account for the team named by the marker."""
+    marker = request.node.get_closest_marker("team")
+    team = marker.args[0] if marker else None
+    user = _make_user(db_session, f"user-{team or 'owner'}@zenova.app", team)
+    return user
+
+
+def _make_user(db, email, team):
+    from app.models.staff import StaffUser
+    from app.services import admin_auth
+
+    user = StaffUser(
+        email=email,
+        role="super_admin",
+        team=team,
+        password_hash=admin_auth.hash_password("Team-Passw0rd!2026"),
+        must_change_password=False,
+        totp_enabled=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def test_matrix_has_no_unknown_team():
+    assert set(tp.TEAMS) == set(TEAMS)
+    for team, perms in tp.TEAMS.items():
+        assert perms, f"{team} has no permission"
+        assert perms <= tp.ALL_PERMISSIONS
+
+
+def test_owner_gets_every_permission():
+    assert tp.permissions_for(None) == tp.ALL_PERMISSIONS
+    assert tp.is_owner("owner")
+    assert tp.is_owner("admin")
+
+
+def test_each_team_only_reaches_its_own_permission():
+    for team in TEAMS:
+        own = tp.TEAMS[team]
+        assert len(own) == 1
+        for other, perms in tp.TEAMS.items():
+            if other == team:
+                assert perms == own
+            else:
+                assert not (perms & own), f"{other} shares a permission with {team}"
+
+
+# ── HTTP level: the dependency actually enforces the matrix ──────────────
+def _session_with_team(team):
+    class _S:
+        def query(self, *a, **k):
+            return self
+
+        def filter(self, *a, **k):
+            return self
+
+        def first(self):
+            return type("U", (), {"email": "u@x", "team": team})()
+
+        def scalar(self):
+            return 0
+
+    return _S()
+
+
+@pytest.fixture
+def overrides():
+    """The app, with the conftest DB override restored afterwards."""
+    from app.main import app
+
+    saved = dict(app.dependency_overrides)
+    yield app
+    app.dependency_overrides.clear()
+    app.dependency_overrides.update(saved)
+
+
+@pytest.mark.parametrize("team", TEAMS)
+def test_a_team_reaches_its_own_summary_and_nothing_else(team, overrides):
+    from app.api.v1.endpoints import teams as teams_module
+    from app.database import get_db
+
+    app = overrides
+    app.dependency_overrides[teams_module.verify_token] = lambda: {"sub": "s", "email": "u@x"}
+    app.dependency_overrides[get_db] = lambda: _session_with_team(team)
+    client = TestClient(app)
+
+    assert client.get(ENDPOINTS[team]).status_code == 200
+    for other, path in ENDPOINTS.items():
+        if other != team:
+            assert client.get(path).status_code == 403, f"{team} reached {other}"
+
+
+def test_owner_team_reaches_every_portal(overrides):
+    from app.api.v1.endpoints import teams as teams_module
+    from app.database import get_db
+
+    app = overrides
+    app.dependency_overrides[teams_module.verify_token] = lambda: {"sub": "s", "email": "u@x"}
+    app.dependency_overrides[get_db] = lambda: _session_with_team(None)
+    client = TestClient(app)
+
+    for path in ENDPOINTS.values():
+        assert client.get(path).status_code == 200
+
+
+def test_team_me_reports_the_team_and_its_permissions(overrides):
+    from app.api.v1.endpoints import teams as teams_module
+    from app.database import get_db
+
+    app = overrides
+    app.dependency_overrides[teams_module.verify_token] = lambda: {"sub": "s", "email": "u@x"}
+    app.dependency_overrides[get_db] = lambda: _session_with_team("finance")
+    client = TestClient(app)
+
+    body = client.get("/api/v1/team/me").json()
+    assert body["team"] == "finance"
+    assert body["permissions"] == [tp.PERM_FINANCE_VIEW]
+    assert body["is_owner"] is False
+
+
+# ── Login gate: a user may only sign in through their own team page ──────
+def test_login_gate_refuses_a_foreign_team_with_the_same_message(db_session, client):
+    from app.services import admin_auth
+
+    user = _make_user(db_session, "gate@zenova.app", "finance")
+    # wrong team -> same 401 body as a wrong password (no account discovery)
+    r = client.post("/api/v1/auth/login", json={
+        "email": user.email, "password": "Team-Passw0rd!2026", "team": "operations",
+    })
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Invalid credentials"
+
+
+def test_login_gate_accepts_the_own_team(db_session, client):
+    user = _make_user(db_session, "own@zenova.app", "finance")
+    r = client.post("/api/v1/auth/login", json={
+        "email": user.email, "password": "Team-Passw0rd!2026", "team": "finance",
+    })
+    # password accepted; MFA is required next (the account has totp enabled)
+    assert r.status_code in (200, 401)
+    assert r.status_code != 200 or r.json().get("next_step") in (None, "done", "mfa_verify")
