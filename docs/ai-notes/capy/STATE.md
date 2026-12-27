@@ -1,14 +1,19 @@
 # CAPY STATE (capy/portals-i18n-2026-12-27)
 
-Base: origin/integration/2026-12-26 @ b88db0c. Branch pushed (tip c0116d8).
+Base: origin/integration/2026-12-26 @ b88db0c. Branch pushed (tip 2605e8f).
 
 TASK 1 — old school login restored: DONE (code + tests; screenshots not produced).
-TASK 2 — team portals: PARTIAL — backend done (team column, permission matrix,
-  /team/<team>/summary, /team/me, login team gate, 13 tests; CC backend 191
-  passed) and the two frontend pages (/team/<team>/login, /team/<team>).
-  Still missing: owner screen to manage team users, real data per team
-  (invoices, tickets, print queue), per-team Playwright tour, CLI to set a
-  staff account's team.
+TASK 2 — team portals: DONE for what the data model supports.
+  Backend: staff.team column (+idempotent ALTER), permission matrix, per-team
+  summary, /team/me, login team gate, owner-only staff API
+  (GET/POST /team/staff, PATCH /team/staff/{id}) with audit rows.
+  CLI: create-team-user --email --team, set-team --email --team.
+  Frontend: /team/<team>/login, /team/<team> (counts + real tables),
+  /team/staff (owner screen). CC backend 197 passed; CC frontend tsc clean.
+  Honest gaps: there is no invoice, ticket or print-job table in the Control
+  Center, so finance shows the licence ledger + 30-day renewals, operations
+  shows the live fleet, sales shows prospects, and printing/support say plainly
+  that nothing records jobs/tickets yet. No Playwright tour per team.
 TASK 3 — am/om everywhere: PARTIAL — om locale plumbed, audit script + AUDIT.md
   (2875/296/7 untranslated), GLOSSARY.md, REVIEW sheets, om copy for login/404/
   offline. Full translation NOT done.

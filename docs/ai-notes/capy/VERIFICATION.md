@@ -12,8 +12,10 @@ bugs were checked with `tests/test_annotation_names_resolve.py`).
 | School side holds only the public key; no skip/bypass flags | rules | **DONE** | `grep -rn "verify=False\|SKIP_LICENSE\|BYPASS\|DEBUG_LICENSE\|ALLOW_ALL" backend/app` → nothing; `require_licensed_feature` used 27 times |
 | One Alembic head; fresh upgrade; downgrade | task list | **DONE** | `alembic heads` → `b7c9d1e5a2f4` only; on PostgreSQL 16: `upgrade head` from empty OK, `downgrade -1` → `d8a3b1c5e7f2`, re-upgrade OK |
 | Backend tests | task list | **DONE** | `pytest tests -q` → **1384 passed, 5 skipped, 0 failed** (5 skips = bash-guard tests on Windows) |
-| Control Center backend tests | task list | **DONE** | **178 passed** |
+| Control Center backend tests | task list | **DONE** | **178 passed** on the integration branch; **197 passed** on this branch after the team portals (tests/test_team_portals.py 19) |
 | Frontend typecheck + vitest | task list | **DONE** | tsc clean; `vitest run` → **290 passed / 39 files** |
+| Task 1 — the restored login renders like the old one | task list | **DONE (browser)** | production build (`next build`, 244 pages) served by `node .next/standalone/server.js`; Playwright 1440x900 and 360x780: heading "Welcome Back", Email/Employee ID tabs, Email, Password, Sign In, Passkey, "Forgot your password?". Evidence: `docs/ai-notes/capy/EVIDENCE/login/login-en-1440.png`, `login-am-360.png` |
+| Task 3 — the language switch actually switches the login copy | task list | **DONE (browser)** | same run: clicking አማርኛ gives heading "እንደገና በደህና መጡ" + label "የኢሜይል አድራሻ", survives a reload; Afaan Oromoo gives "Baga nagaan deebitan" + "Teessoo Imeelii". Evidence: `login-am-1440.png`, `login-om-1440.png`. Found and fixed in this pass: the welcome subtitle under the heading was hardcoded English |
 | Mobile app | task list | **PARTIAL** | `tsc` failed with 16 missing token exports (merge defect); fixed here → tsc clean, `npm test` **438 passed**. Device/emulator flows NOT run |
 | "24 pre-existing vitest failures were fixed" — how? | previous AI report | **DONE, mixed (code + tests)** | commit `7b4a7d7`: (1) `notification-bell.tsx` — real code fix (aria-label, paginated fetch, mark-read, role-gated navigation); (2) `backups/page.tsx` — real code fix (ConfirmDialog naming the file); (3) `super-admin/settings/page.tsx` — real code fix (14 label/control pairs). Two test files were rewritten to match the pages (`SuperAdminDashboard.test.tsx`, `FinanceDashboard.test.tsx`), keeping equivalent assertions on the same derived numbers |
 | No test deleted or weakened vs the two source lines | task list | **DONE (no deletion)** | `git diff --diff-filter=D --name-only e542c15 HEAD -- 'backend/tests/*' ...` → empty; merges only added tests. The licence-authority tests changed expectations 401→`status="rejected"` because the contract changed (still asserting a refusal) |
@@ -25,3 +27,14 @@ bugs were checked with `tests/test_annotation_names_resolve.py`).
 | First-login flow end to end (CC creates school → licence → owner password → director forced change) | owner list | **NOT VERIFIED** | needs the local stack |
 | Photos mandatory for staff/teachers/students | owner list | **NOT VERIFIED** | needs the local stack |
 | Public exposure / default passwords in docs | audit | **PARTIAL** | `docs/ZENOVA_DEPLOYMENT_STATUS.md` still shows `ChangeMe123!` as a local bootstrap example (no production value) |
+
+Measured again on 2026-12-27 19:50 UTC (capy/portals-i18n-2026-12-27):
+
+- Control Center backend: **197 passed, 0 failed** (`pytest tests -q`).
+- Control Center frontend: `tsc --noEmit` clean. `next build` was NOT run for the Control Center.
+- School frontend: `tsc --noEmit` clean; `next build` → 244 pages, compiled in 83 s;
+  login-page test 3 passed.
+- The local `next dev` server on this Windows box does not hydrate any page
+  (`/login`, `/offline`, 404 all have zero React handlers) — an environment
+  problem, not the page: the production build hydrates and the language switch
+  works. Screenshots are therefore from the production server.

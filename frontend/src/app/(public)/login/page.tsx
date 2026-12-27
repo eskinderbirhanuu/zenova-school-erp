@@ -224,7 +224,7 @@ function LoginForm() {
               <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1.5">
                 {school.name}
               </h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Sign in to your account</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t.schoolSub}</p>
             </>
           ) : (
             <>
@@ -234,7 +234,7 @@ function LoginForm() {
                 </div>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1.5">{t.welcome}</h1>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Sign in to your ZENOVA account</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t.welcomeSub}</p>
             </>
           )}
         </div>

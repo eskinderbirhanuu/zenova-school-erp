@@ -7,3 +7,7 @@
 - 17:30 om locale plumbed (Lang, LANGS, pick fallback, LanguageSwitch); om copy for login, 404, offline; GLOSSARY.md + REVIEW_AM/OM.csv; frontend 290/290, tsc clean.
 - 18:05 Task 2 backend: team_permissions.py, staff.team column + ALTER, team endpoints, login team gate; tests/test_team_portals.py 13 passed; CC backend 191 passed.
 - 18:15 Task 2 frontend: /team/<team>/login and /team/<team> pages; CC frontend tsc clean. Branch pushed (c0116d8).
+- 18:45 Task 2 owner screen: admin_auth.create_team_user + GET/POST /team/staff + PATCH /team/staff/{id} (owner only, audited, self-disable refused); /team/staff page; 4 tests; CC 195 passed. Commit 632c864.
+- 18:55 Task 2 real data: finance/operations/sales/support summaries return live rows (licence ledger, 30-day renewals, fleet with last heartbeat, prospects); printing and tickets say plainly they are not modelled. CLI create-team-user + set-team. Team page renders rows as tables and links owners to /team/staff. cc 197 passed. Commit 2605e8f.
+- 19:05 Task 1 evidence: local `next dev` on :21500 renders the restored login correctly at 1440px and 360px in English. Note: the dev server on this Windows box does not hydrate any page (no React handlers on /login, /offline or 404), so the language switch cannot be exercised there; production build used instead.
+- 19:55 Task 1 evidence landed: production build + standalone server on :21501; Playwright captured en/am/om at 1440px and am at 360px into docs/ai-notes/capy/EVIDENCE/login/. Fixed the hardcoded English welcome subtitle (now t.welcomeSub / t.schoolSub).
