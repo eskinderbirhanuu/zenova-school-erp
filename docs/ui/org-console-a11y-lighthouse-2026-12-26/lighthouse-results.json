@@ -1,0 +1,2421 @@
+{
+  "base": "http://127.0.0.1:3110",
+  "pages": [
+    "/super-admin/login",
+    "/super-admin/dashboard",
+    "/super-admin/schools",
+    "/super-admin/licenses",
+    "/super-admin/card-print",
+    "/super-admin/settings"
+  ],
+  "widths": [
+    360,
+    768
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "categories": [
+    "performance",
+    "accessibility",
+    "best-practices",
+    "seo"
+  ],
+  "runs": [
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 360,
+      "theme": "light",
+      "url": "http://127.0.0.1:3110/super-admin/login?__lh_theme=light",
+      "seconds": 38.4,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3110/super-admin/login?__lh_theme=light",
+      "fetchTime": "2026-12-27T10:59:46.821Z",
+      "scores": {
+        "performance": 73,
+        "accessibility": 86,
+        "best-practices": 96,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "1.1 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "1,460 ms",
+        "si": "3.3 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.14,
+          "weight": 30,
+          "displayValue": "1,460 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.91,
+          "weight": 10,
+          "displayValue": "3.3 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "target-size",
+          "title": "Touch targets do not have sufficient size or spacing.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "landmark-one-main",
+          "title": "Document does not have a main landmark.",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "best-practices",
+          "id": "errors-in-console",
+          "title": "Browser errors were logged to the console",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 360,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3110/super-admin/login?__lh_theme=dark",
+      "seconds": 16.1,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3110/super-admin/login?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:00:16.939Z",
+      "scores": {
+        "performance": 83,
+        "accessibility": 86,
+        "best-practices": 96,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "1.1 s",
+        "fcp": "1.1 s",
+        "cls": 0.0003493202039930555,
+        "tbt": "670 ms",
+        "si": "1.8 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.45,
+          "weight": 30,
+          "displayValue": "670 ms",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "target-size",
+          "title": "Touch targets do not have sufficient size or spacing.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "landmark-one-main",
+          "title": "Document does not have a main landmark.",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "best-practices",
+          "id": "errors-in-console",
+          "title": "Browser errors were logged to the console",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 768,
+      "theme": "light",
+      "url": "http://127.0.0.1:3110/super-admin/login?__lh_theme=light",
+      "seconds": 23.1,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3110/super-admin/login?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:00:32.376Z",
+      "scores": {
+        "performance": 70,
+        "accessibility": 86,
+        "best-practices": 96,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "1.2 s",
+        "fcp": "1.2 s",
+        "cls": 0,
+        "tbt": "1,270 ms",
+        "si": "6.1 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.2 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.19,
+          "weight": 30,
+          "displayValue": "1,270 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.45,
+          "weight": 10,
+          "displayValue": "6.1 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "target-size",
+          "title": "Touch targets do not have sufficient size or spacing.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "landmark-one-main",
+          "title": "Document does not have a main landmark.",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "best-practices",
+          "id": "errors-in-console",
+          "title": "Browser errors were logged to the console",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 768,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3110/super-admin/login?__lh_theme=dark",
+      "seconds": 16.9,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3110/super-admin/login?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:00:56.806Z",
+      "scores": {
+        "performance": 80,
+        "accessibility": 86,
+        "best-practices": 96,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "1.3 s",
+        "fcp": "1.3 s",
+        "cls": 0.0001066724459330241,
+        "tbt": "890 ms",
+        "si": "1.3 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.3 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.32,
+          "weight": 30,
+          "displayValue": "890 ms",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "target-size",
+          "title": "Touch targets do not have sufficient size or spacing.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "landmark-one-main",
+          "title": "Document does not have a main landmark.",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "best-practices",
+          "id": "errors-in-console",
+          "title": "Browser errors were logged to the console",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 360,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=light",
+      "seconds": 23.4,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:01:13.693Z",
+      "scores": {
+        "performance": 48,
+        "accessibility": 93,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "6.3 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "2,350 ms",
+        "si": "3.8 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.11,
+          "weight": 25,
+          "displayValue": "6.3 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.05,
+          "weight": 30,
+          "displayValue": "2,350 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.84,
+          "weight": 10,
+          "displayValue": "3.8 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 360,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=dark",
+      "seconds": 26.8,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:01:37.214Z",
+      "scores": {
+        "performance": 45,
+        "accessibility": 93,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "6.9 s",
+        "fcp": "1.2 s",
+        "cls": 0,
+        "tbt": "2,420 ms",
+        "si": "4.5 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.2 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.07,
+          "weight": 25,
+          "displayValue": "6.9 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.05,
+          "weight": 30,
+          "displayValue": "2,420 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.73,
+          "weight": 10,
+          "displayValue": "4.5 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 768,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=light",
+      "seconds": 29.2,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:02:04.769Z",
+      "scores": {
+        "performance": 43,
+        "accessibility": 98,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "7.1 s",
+        "fcp": "1.2 s",
+        "cls": 0,
+        "tbt": "3,700 ms",
+        "si": "4.9 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.2 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.05,
+          "weight": 25,
+          "displayValue": "7.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.01,
+          "weight": 30,
+          "displayValue": "3,700 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.65,
+          "weight": 10,
+          "displayValue": "4.9 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 768,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=dark",
+      "seconds": 25.1,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/dashboard?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:02:32.151Z",
+      "scores": {
+        "performance": 45,
+        "accessibility": 98,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "6.9 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "2,350 ms",
+        "si": "4.7 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.06,
+          "weight": 25,
+          "displayValue": "6.9 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.05,
+          "weight": 30,
+          "displayValue": "2,350 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.69,
+          "weight": 10,
+          "displayValue": "4.7 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 360,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=light",
+      "seconds": 34.6,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:03:03.237Z",
+      "scores": {
+        "performance": 45,
+        "accessibility": 90,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "6.5 s",
+        "fcp": "1.2 s",
+        "cls": 0.0006386737738715278,
+        "tbt": "4,070 ms",
+        "si": "4.3 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.2 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.09,
+          "weight": 25,
+          "displayValue": "6.5 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.01,
+          "weight": 30,
+          "displayValue": "4,070 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.76,
+          "weight": 10,
+          "displayValue": "4.3 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 4
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 360,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=dark",
+      "seconds": 18.4,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:03:31.559Z",
+      "scores": {
+        "performance": 57,
+        "accessibility": 90,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.7 s",
+        "fcp": "1.1 s",
+        "cls": 0.0006386737738715278,
+        "tbt": "1,140 ms",
+        "si": "4.1 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.32,
+          "weight": 25,
+          "displayValue": "4.7 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.22,
+          "weight": 30,
+          "displayValue": "1,140 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.79,
+          "weight": 10,
+          "displayValue": "4.1 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 768,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=light",
+      "seconds": 19.9,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:03:50.189Z",
+      "scores": {
+        "performance": 58,
+        "accessibility": 95,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.6 s",
+        "fcp": "1.1 s",
+        "cls": 0.003054516098927706,
+        "tbt": "1,280 ms",
+        "si": "3.2 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.34,
+          "weight": 25,
+          "displayValue": "4.6 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.18,
+          "weight": 30,
+          "displayValue": "1,280 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.91,
+          "weight": 10,
+          "displayValue": "3.2 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 4
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 768,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=dark",
+      "seconds": 15.4,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/schools?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:04:09.419Z",
+      "scores": {
+        "performance": 60,
+        "accessibility": 95,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.8 s",
+        "fcp": "1.1 s",
+        "cls": 0.003054516098927706,
+        "tbt": "1,030 ms",
+        "si": "2.8 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.3,
+          "weight": 25,
+          "displayValue": "4.8 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.26,
+          "weight": 30,
+          "displayValue": "1,030 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.95,
+          "weight": 10,
+          "displayValue": "2.8 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 360,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=light",
+      "seconds": 16.3,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:04:24.430Z",
+      "scores": {
+        "performance": 60,
+        "accessibility": 90,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.4 s",
+        "fcp": "1.1 s",
+        "cls": 0.001109757486979167,
+        "tbt": "1,190 ms",
+        "si": "3.6 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.39,
+          "weight": 25,
+          "displayValue": "4.4 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.21,
+          "weight": 30,
+          "displayValue": "1,190 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.86,
+          "weight": 10,
+          "displayValue": "3.6 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 360,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=dark",
+      "seconds": 14.7,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:04:41.525Z",
+      "scores": {
+        "performance": 60,
+        "accessibility": 90,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.7 s",
+        "fcp": "1.1 s",
+        "cls": 0.001109757486979167,
+        "tbt": "1,070 ms",
+        "si": "2.2 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.32,
+          "weight": 25,
+          "displayValue": "4.7 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.25,
+          "weight": 30,
+          "displayValue": "1,070 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "2.2 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 768,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=light",
+      "seconds": 14.5,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:04:56.408Z",
+      "scores": {
+        "performance": 52,
+        "accessibility": 95,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "5.4 s",
+        "fcp": "1.1 s",
+        "cls": 0.002237222603677461,
+        "tbt": "2,030 ms",
+        "si": "2.8 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.2,
+          "weight": 25,
+          "displayValue": "5.4 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.07,
+          "weight": 30,
+          "displayValue": "2,030 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.96,
+          "weight": 10,
+          "displayValue": "2.8 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 768,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=dark",
+      "seconds": 14.6,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/licenses?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:05:10.129Z",
+      "scores": {
+        "performance": 61,
+        "accessibility": 95,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "5.0 s",
+        "fcp": "1.1 s",
+        "cls": 0.002237222603677461,
+        "tbt": "900 ms",
+        "si": "2.3 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.26,
+          "weight": 25,
+          "displayValue": "5.0 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.32,
+          "weight": 30,
+          "displayValue": "900 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "2.3 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 360,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=light",
+      "seconds": 16.9,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:05:25.292Z",
+      "scores": {
+        "performance": 55,
+        "accessibility": 89,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.7 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "1,920 ms",
+        "si": "2.8 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.33,
+          "weight": 25,
+          "displayValue": "4.7 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.08,
+          "weight": 30,
+          "displayValue": "1,920 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.95,
+          "weight": 10,
+          "displayValue": "2.8 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 360,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=dark",
+      "seconds": 15.4,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:05:42.434Z",
+      "scores": {
+        "performance": 57,
+        "accessibility": 89,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "5.0 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "1,260 ms",
+        "si": "2.2 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.26,
+          "weight": 25,
+          "displayValue": "5.0 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.19,
+          "weight": 30,
+          "displayValue": "1,260 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "2.2 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 768,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=light",
+      "seconds": 13.4,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:05:56.530Z",
+      "scores": {
+        "performance": 56,
+        "accessibility": 94,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "5.0 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "1,340 ms",
+        "si": "2.3 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.26,
+          "weight": 25,
+          "displayValue": "5.0 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.17,
+          "weight": 30,
+          "displayValue": "1,340 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "2.3 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 768,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=dark",
+      "seconds": 17.7,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/card-print?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:06:13.595Z",
+      "scores": {
+        "performance": 56,
+        "accessibility": 94,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "5.1 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "1,350 ms",
+        "si": "2.4 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.25,
+          "weight": 25,
+          "displayValue": "5.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.17,
+          "weight": 30,
+          "displayValue": "1,350 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.98,
+          "weight": 10,
+          "displayValue": "2.4 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "color-contrast",
+          "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+          "score": 0,
+          "weight": 7,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 360,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=light",
+      "seconds": 22.9,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:06:34.887Z",
+      "scores": {
+        "performance": 51,
+        "accessibility": 83,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "5.3 s",
+        "fcp": "1.2 s",
+        "cls": 0,
+        "tbt": "2,490 ms",
+        "si": "2.9 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.2 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.22,
+          "weight": 25,
+          "displayValue": "5.3 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.04,
+          "weight": 30,
+          "displayValue": "2,490 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.95,
+          "weight": 10,
+          "displayValue": "2.9 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label",
+          "title": "Form elements do not have associated labels",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "select-name",
+          "title": "Select elements do not have associated label elements.",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 360,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=dark",
+      "seconds": 13.4,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:06:51.034Z",
+      "scores": {
+        "performance": 62,
+        "accessibility": 83,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.3 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "1,090 ms",
+        "si": "1.9 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.41,
+          "weight": 25,
+          "displayValue": "4.3 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.24,
+          "weight": 30,
+          "displayValue": "1,090 ms",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label",
+          "title": "Form elements do not have associated labels",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "select-name",
+          "title": "Select elements do not have associated label elements.",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 768,
+      "theme": "light",
+      "url": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=light",
+      "seconds": 16.1,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=light",
+      "fetchTime": "2026-12-27T11:07:06.017Z",
+      "scores": {
+        "performance": 58,
+        "accessibility": 83,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.6 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "1,340 ms",
+        "si": "2.4 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.34,
+          "weight": 25,
+          "displayValue": "4.6 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.17,
+          "weight": 30,
+          "displayValue": "1,340 ms",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "speed-index",
+          "title": "Speed Index",
+          "score": 0.98,
+          "weight": 10,
+          "displayValue": "2.4 s",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label",
+          "title": "Form elements do not have associated labels",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "select-name",
+          "title": "Select elements do not have associated label elements.",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 768,
+      "theme": "dark",
+      "url": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=dark",
+      "seconds": 17.2,
+      "lighthouseVersion": "13.9.1",
+      "finalUrl": "http://127.0.0.1:3112/super-admin/settings?__lh_theme=dark",
+      "fetchTime": "2026-12-27T11:07:21.210Z",
+      "scores": {
+        "performance": 64,
+        "accessibility": 83,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "lcp": "4.6 s",
+        "fcp": "1.1 s",
+        "cls": 0,
+        "tbt": "800 ms",
+        "si": "1.8 s"
+      },
+      "failing": [
+        {
+          "category": "performance",
+          "id": "first-contentful-paint",
+          "title": "First Contentful Paint",
+          "score": 0.99,
+          "weight": 10,
+          "displayValue": "1.1 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.34,
+          "weight": 25,
+          "displayValue": "4.6 s",
+          "items": 0
+        },
+        {
+          "category": "performance",
+          "id": "total-blocking-time",
+          "title": "Total Blocking Time",
+          "score": 0.36,
+          "weight": 30,
+          "displayValue": "800 ms",
+          "items": 0
+        },
+        {
+          "category": "accessibility",
+          "id": "button-name",
+          "title": "Buttons do not have an accessible name",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "heading-order",
+          "title": "Heading elements are not in a sequentially-descending order",
+          "score": 0,
+          "weight": 3,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label",
+          "title": "Form elements do not have associated labels",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "select-name",
+          "title": "Select elements do not have associated label elements.",
+          "score": 0,
+          "weight": 10,
+          "displayValue": "",
+          "items": 2
+        },
+        {
+          "category": "seo",
+          "id": "robots-txt",
+          "title": "robots.txt is not valid",
+          "score": 0,
+          "weight": 1,
+          "displayValue": "1 error found",
+          "items": 1
+        },
+        {
+          "category": "accessibility",
+          "id": "label-content-name-mismatch",
+          "title": "Elements with visible text labels do not have matching accessible names.",
+          "score": 0,
+          "weight": 0,
+          "displayValue": "",
+          "items": 1
+        }
+      ],
+      "runtimeError": null
+    }
+  ]
+}

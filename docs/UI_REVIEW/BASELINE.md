@@ -167,3 +167,38 @@ Script: `docs/ui/org-console-standalone-2026-12-26/check.mjs` (Playwright Chromi
 
 - Standalone behind real nginx/TLS on U; the production Control Center stack on U was not changed.
 - `axe`, Lighthouse, 360/768/1280 matrix, Amharic clipping checks.
+
+## Axe + Lighthouse check (2026-12-26, fourth round)
+
+Same standalone org-mode build behind the local nginx-like proxy, with a real local backend
+login on a fresh temp SQLite demo DB (fakeredis for rate limits). The temp DB used Amharic names
+(school `ባሕር ዳር ሞዴል አካዳሚ`, SUPER_ADMIN `ኤስኪንደር ብርሃኑ`). No product source changed.
+
+- **Axe 4.12:** 52 runs — 6 pages (`/super-admin/login`, `/super-admin/dashboard`,
+  `/super-admin/schools`, `/super-admin/licenses`, `/super-admin/card-print`,
+  `/super-admin/settings`) × 360/768 × light/dark × English UI + Amharic-text pass; tags WCAG
+  2.0/2.1/2.2 A+AA and best-practice. 48 main runs + 4 login-Amharic runs; 0 page errors.
+- **Lighthouse 13.9.1:** 24 runs — same 6 pages × 360/768 × light/dark, mobile form factor with
+  simulated throttling, screen emulation 360×800 / 768×1024, DPR 2; login audited anonymously
+  and the 5 console pages with a real session (a cookie-adding proxy kept the session in memory
+  only). Scores: performance 43–83 (24/24 below 90), accessibility 83–98 (10/24 below 90),
+  best-practices 96–100, SEO 91 on all pages. CLS ≤ 0.003 everywhere.
+- **Amharic:** no clipped or overflowing text at 360/768 in either theme (0 document overflows,
+  0 clipped elements, 0 off-screen Amharic elements across 52 runs). The console has no Amharic
+  UI strings and keeps `html lang="en"`; the Amharic pass injected sampled Amharic labels in the
+  page, so it verifies rendering/layout only.
+- **Failures found are listed with page/width/theme and source pointers in
+  `docs/UI_REVIEW/BACKLOG.md`** (A11Y-01..10, LH-01..04, I18N-01..03): unnamed icon buttons
+  (Sign Out at 360, login password eye, Maintenance toggle), colour contrast on small primary
+  buttons and status badges, unlinked settings labels, dashboard scroll region, heading order,
+  login landmarks, schools empty table header, Lighthouse performance (LCP/TBT), robots.txt,
+  401 console error on login.
+- Evidence + scripts: `docs/ui/org-console-a11y-lighthouse-2026-12-26/` (`axe-results.json`,
+  `axe-login-am.json`, `lighthouse-results.json`, 5 screenshots, 4 scripts, `README.md`).
+  First Lighthouse attempt sent no session cookie and audited the login page for every URL; it
+  was discarded and re-run with the cookie proxy (final URLs verified as the requested pages).
+
+### Still not checked
+
+- 1280 width, zoom 200%, keyboard-only and screen-reader passes; Lighthouse on a translated
+  Amharic UI (none exists); standalone behind real nginx/TLS on U.

@@ -1,0 +1,4758 @@
+{
+  "base": "http://127.0.0.1:3100",
+  "pages": [
+    "/super-admin/login",
+    "/super-admin/dashboard",
+    "/super-admin/schools",
+    "/super-admin/licenses",
+    "/super-admin/card-print",
+    "/super-admin/settings"
+  ],
+  "widths": [
+    360,
+    768
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "langs": [
+    "en",
+    "am"
+  ],
+  "runs": [
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 360,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 360,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 360,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 360,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 768,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 768,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 768,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "login",
+      "path": "/super-admin/login",
+      "width": 768,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ZENOVA Control Center",
+        "url": "http://127.0.0.1:3100/super-admin/login"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": []
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/landmark-one-main?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "html"
+          ],
+          "summaries": [
+            "Fix all of the following: Document does not have a main landmark"
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/region?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "best-practice",
+            "RGAAv4",
+            "RGAA-9.2.1"
+          ],
+          "wcag": false,
+          "nodes": 8,
+          "targets": [
+            "h1",
+            ".mb-8 > .mt-1\\.5",
+            ".mt-4",
+            "form > div:nth-child(1)"
+          ],
+          "summaries": [
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks",
+            "Fix any of the following: Some page content is not contained by landmarks"
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/target-size?application=axeAPI",
+          "tags": [
+            "cat.sensory-and-visual-cues",
+            "wcag22aa",
+            "wcag258"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".absolute"
+          ],
+          "summaries": [
+            "Fix any of the following: Target has insufficient size (16px by 16px, should be at least 24px by 24px) Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 16px instead of at lea"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 360,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "Mission Control",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "help": "Scrollable region must have keyboard access",
+          "description": "Ensure elements that have scrollable content are accessible by keyboard in Safari",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/scrollable-region-focusable?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "wcag2a",
+            "wcag211",
+            "wcag213",
+            "TTv5",
+            "TT4.a",
+            "EN-301-549",
+            "EN-9.2.1.1",
+            "EN-9.2.1.3",
+            "RGAAv4",
+            "RGAA-7.3.2"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".overflow-x-auto"
+          ],
+          "summaries": [
+            "Fix any of the following: Element should have focusable content Element should be focusable"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 360,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 24,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "የቁጥጥር ማዕከል",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 14,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "help": "Scrollable region must have keyboard access",
+          "description": "Ensure elements that have scrollable content are accessible by keyboard in Safari",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/scrollable-region-focusable?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "wcag2a",
+            "wcag211",
+            "wcag213",
+            "TTv5",
+            "TT4.a",
+            "EN-301-549",
+            "EN-9.2.1.1",
+            "EN-9.2.1.3",
+            "RGAAv4",
+            "RGAA-7.3.2"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".overflow-x-auto"
+          ],
+          "summaries": [
+            "Fix any of the following: Element should have focusable content Element should be focusable"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 360,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "Mission Control",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "help": "Scrollable region must have keyboard access",
+          "description": "Ensure elements that have scrollable content are accessible by keyboard in Safari",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/scrollable-region-focusable?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "wcag2a",
+            "wcag211",
+            "wcag213",
+            "TTv5",
+            "TT4.a",
+            "EN-301-549",
+            "EN-9.2.1.1",
+            "EN-9.2.1.3",
+            "RGAAv4",
+            "RGAA-7.3.2"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".overflow-x-auto"
+          ],
+          "summaries": [
+            "Fix any of the following: Element should have focusable content Element should be focusable"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 360,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 24,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "የቁጥጥር ማዕከል",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 14,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "help": "Scrollable region must have keyboard access",
+          "description": "Ensure elements that have scrollable content are accessible by keyboard in Safari",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/scrollable-region-focusable?application=axeAPI",
+          "tags": [
+            "cat.keyboard",
+            "wcag2a",
+            "wcag211",
+            "wcag213",
+            "TTv5",
+            "TT4.a",
+            "EN-301-549",
+            "EN-9.2.1.1",
+            "EN-9.2.1.3",
+            "RGAAv4",
+            "RGAA-7.3.2"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".overflow-x-auto"
+          ],
+          "summaries": [
+            "Fix any of the following: Element should have focusable content Element should be focusable"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 768,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "Mission Control",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 768,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 24,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "የቁጥጥር ማዕከል",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 19,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 768,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "Mission Control",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "dashboard",
+      "path": "/super-admin/dashboard",
+      "width": 768,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 24,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "የቁጥጥር ማዕከል",
+        "url": "http://127.0.0.1:3100/super-admin/dashboard"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 19,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > div > .rounded-2xl.border-border\\/40.bg-card\\/80 > .flex-row.justify-between.pb-2 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 360,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "All Schools",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 12,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ",
+          "ባህር ዳር ሞዴል አካዳሚ",
+          "ባህር ዳር ሞዴል አካዳሚ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 4,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            "dd > .bg-emerald-500\\/10.text-emerald-600.dark\\:text-emerald-400",
+            "dd > .bg-red-500\\/10.text-red-600.dark\\:text-red-400"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.31 (foreground color: #009966, background color: #e5f8f2, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 360,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 27,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ሁሉም ትምህርት ቤቶች",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 26,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 4,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            "dd > .bg-emerald-500\\/10.text-emerald-600.dark\\:text-emerald-400",
+            "dd > .bg-red-500\\/10.text-red-600.dark\\:text-red-400"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.31 (foreground color: #009966, background color: #e5f8f2, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 360,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "All Schools",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 12,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ",
+          "ባህር ዳር ሞዴል አካዳሚ",
+          "ባህር ዳር ሞዴል አካዳሚ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 360,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 27,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ሁሉም ትምህርት ቤቶች",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 26,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 768,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "All Schools",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 12,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ",
+          "ባህር ዳር ሞዴል አካዳሚ",
+          "ባህር ዳር ሞዴል አካዳሚ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 4,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            "td:nth-child(5) > .bg-emerald-500\\/10.text-emerald-600.dark\\:text-emerald-400",
+            "td:nth-child(6) > .bg-red-500\\/10.text-red-600.dark\\:text-red-400"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.31 (foreground color: #009966, background color: #e5f8f2, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "empty-table-header",
+          "impact": "minor",
+          "help": "Table header text should not be empty",
+          "description": "Ensure table headers have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/empty-table-header?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "th:nth-child(9)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have text that is visible to screen readers"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 768,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 27,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ሁሉም ትምህርት ቤቶች",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 43,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 4,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            "td:nth-child(5) > .bg-emerald-500\\/10.text-emerald-600.dark\\:text-emerald-400",
+            "td:nth-child(6) > .bg-red-500\\/10.text-red-600.dark\\:text-red-400"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 3.31 (foreground color: #009966, background color: #e5f8f2, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "empty-table-header",
+          "impact": "minor",
+          "help": "Table header text should not be empty",
+          "description": "Ensure table headers have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/empty-table-header?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "th:nth-child(9)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have text that is visible to screen readers"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 768,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "All Schools",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 12,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ",
+          "ባህር ዳር ሞዴል አካዳሚ",
+          "ባህር ዳር ሞዴል አካዳሚ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "empty-table-header",
+          "impact": "minor",
+          "help": "Table header text should not be empty",
+          "description": "Ensure table headers have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/empty-table-header?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "th:nth-child(9)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have text that is visible to screen readers"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "schools",
+      "path": "/super-admin/schools",
+      "width": 768,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 27,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ሁሉም ትምህርት ቤቶች",
+        "url": "http://127.0.0.1:3100/super-admin/schools"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 43,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".sm\\:justify-end > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary",
+            ".flex-wrap.gap-2.flex > .gap-2.flex > .hover\\:bg-primary\\/90.active\\:bg-primary\\/95.bg-primary"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "empty-table-header",
+          "impact": "minor",
+          "help": "Table header text should not be empty",
+          "description": "Ensure table headers have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/empty-table-header?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "th:nth-child(9)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have text that is visible to screen readers"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 360,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "License Keys",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 360,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 25,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "የፈቃድ ቁልፎች",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 8,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 360,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "License Keys",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 360,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 25,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "የፈቃድ ቁልፎች",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 8,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 768,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "License Keys",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 768,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 25,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "የፈቃድ ቁልፎች",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 23,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 768,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "License Keys",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "licenses",
+      "path": "/super-admin/licenses",
+      "width": 768,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 25,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "የፈቃድ ቁልፎች",
+        "url": "http://127.0.0.1:3100/super-admin/licenses"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 23,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 360,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "Card Printing",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 360,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 33,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ካርድ ማተም",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 72,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 360,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "Card Printing",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 360,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 33,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ካርድ ማተም",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 72,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".ml-auto.gap-2.flex > .\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 768,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "Card Printing",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 768,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 33,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "ካርድ ማተም",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 77,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 3.02 (foreground color: #18202a, background color: #1266d3, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 768,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "Card Printing",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "card-print",
+      "path": "/super-admin/card-print",
+      "width": 768,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 33,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "ካርድ ማተም",
+        "url": "http://127.0.0.1:3100/super-admin/card-print"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 77,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".hover\\:bg-primary\\/90"
+          ],
+          "summaries": [
+            "Fix any of the following: Element has insufficient color contrast of 2.6 (foreground color: #f2f5f8, background color: #4f9bf8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "div:nth-child(1) > .border-border\\/40.bg-card\\/80.backdrop-blur-sm > .flex-row.pb-2.gap-1 > .tracking-wide"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 360,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)",
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist",
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 360,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 23,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 5,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)",
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist",
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 360,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)",
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist",
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 360,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 23,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 360,
+        "viewport": 360,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 5,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".\\[\\&_svg\\]\\:size-3\\.5.h-8.active\\:bg-accent\\/70:nth-child(2)",
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist",
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 768,
+      "theme": "light",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 768,
+      "theme": "light",
+      "lang": "am",
+      "replaced": 23,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat",
+        "dataTheme": "light",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 10,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 768,
+      "theme": "dark",
+      "lang": "en",
+      "replaced": 0,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 0,
+        "amharicSamples": [
+          "ኤስኪንደር ብርሃኑ"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "settings",
+      "path": "/super-admin/settings",
+      "width": 768,
+      "theme": "dark",
+      "lang": "am",
+      "replaced": 23,
+      "state": {
+        "htmlClass": "__variable_0ad046 __variable_4a860e __variable_65571c theme-day surface-flat dark",
+        "dataTheme": "dark",
+        "h1": "System Settings",
+        "url": "http://127.0.0.1:3100/super-admin/settings"
+      },
+      "clip": {
+        "documentOverflowX": false,
+        "scrollWidth": 768,
+        "viewport": 768,
+        "clipped": [],
+        "offscreen": [],
+        "htmlLang": "en",
+        "amharicTextNodes": 10,
+        "amharicSamples": [
+          "ዳሽቦርድ",
+          "ሁሉም ትምህርት ቤቶች",
+          "አዲስ ትምህርት ቤት",
+          "የመርከቦች ጤና",
+          "የፈቃድ ቁልፎች",
+          "ፈቃድ ፍጠር",
+          "የመሣሪያ ለውጦች",
+          "ካርድ ማተም"
+        ]
+      },
+      "violations": [
+        {
+          "id": "button-name",
+          "impact": "critical",
+          "help": "Buttons must have discernible text",
+          "description": "Ensure buttons have discernible text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/button-name?application=axeAPI",
+          "tags": [
+            "cat.name-role-value",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.a",
+            "TTv5",
+            "TT6.a",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.9.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            ".w-11"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have inner text that is visible to screen readers aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references elements that do not exist"
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/heading-order?application=axeAPI",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "wcag": false,
+          "nodes": 1,
+          "targets": [
+            "h3"
+          ],
+          "summaries": [
+            "Fix any of the following: Heading order invalid"
+          ]
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "help": "Form elements must have labels",
+          "description": "Ensure every form element has a label",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/label?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 1,
+          "targets": [
+            "input"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/select-name?application=axeAPI",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "wcag": true,
+          "nodes": 2,
+          "targets": [
+            ".space-y-2:nth-child(2) > select",
+            ".space-y-2:nth-child(3) > select"
+          ],
+          "summaries": [
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references",
+            "Fix any of the following: Element does not have an implicit (wrapped) <label> Element does not have an explicit <label> aria-label attribute does not exist or is empty aria-labelledby attribute does not exist, references"
+          ]
+        }
+      ]
+    }
+  ],
+  "pageErrors": []
+}
