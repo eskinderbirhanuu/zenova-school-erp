@@ -28,6 +28,20 @@ during the review (verified by `git rev-parse` at start and end of the session).
   environment, not by the code. Exact commands for the owner are in
   `MUST_DO_BY_OWNER.md`.
 
+## Commits on this branch (review of b88db0c)
+
+```
+a5884d7 docs(review): record review state and log
+b1eb691 fix(compose): drop the duplicated ENVIRONMENT key left by the merge
+7e97c73 fix(cc): remove the stray docker daemon.json committed as a compose file
+057daaf style(frontend): normalize CRLF line endings in library/returns page
+ee3151f fix(frontend): restore origin-absolute ws:// URL in getWsUrl (merge regression)
+100c79d chore(git): widen .gitignore secret patterns
+7de6505 fix(cc-ui): bundle Inter locally instead of @import from fonts.googleapis.com
+110d69e fix(mobile): restore the round3 design-token module the merge dropped
+32db29d fix(mobile): keep both halves of the tokens.ts add/add conflict
+```
+
 ## Progress
 
 - [x] R1 merge integrity
