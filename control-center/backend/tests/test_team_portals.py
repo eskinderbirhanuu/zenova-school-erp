@@ -177,3 +177,65 @@ def test_login_gate_accepts_the_own_team(db_session, client):
     # password accepted; MFA is required next (the account has totp enabled)
     assert r.status_code in (200, 401)
     assert r.status_code != 200 or r.json().get("next_step") in (None, "done", "mfa_verify")
+
+
+# ── Owner screen: manage team users (audited) ───────────────────────────
+def _login_headers(client, db, email, team, password="Team-Passw0rd!2026"):
+    """Create the account with MFA already satisfied and return bearer headers."""
+    from app.api.v1.endpoints import auth as auth_module
+
+    user = _make_user(db, email, team)
+    token = auth_module._full_token(user)
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_only_the_owner_can_list_staff(client, db_session):
+    finance = _login_headers(client, db_session, "fin-staff@zenova.app", "finance")
+    assert client.get("/api/v1/team/staff", headers=finance).status_code == 403
+
+    owner = _login_headers(client, db_session, "owner-staff@zenova.app", None)
+    r = client.get("/api/v1/team/staff", headers=owner)
+    assert r.status_code == 200
+    emails = {row["email"] for row in r.json()["items"]}
+    assert {"fin-staff@zenova.app", "owner-staff@zenova.app"} <= emails
+
+
+def test_owner_creates_a_team_user_and_it_is_audited(client, db_session):
+    from app.models.audit_log import AuditLog
+
+    owner = _login_headers(client, db_session, "owner-create@zenova.app", None)
+    r = client.post("/api/v1/team/staff", headers=owner,
+                    json={"email": "new-finance@zenova.app", "team": "finance"})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["team"] == "finance"
+    assert body["one_time_password"], "a one-time password must be returned once"
+    assert body["must_change_password"] is True
+
+    actions = [a.action for a in db_session.query(AuditLog).all()]
+    assert "staff.create" in actions
+
+
+def test_owner_assigns_a_team_and_disables_an_account(client, db_session):
+    from app.models.audit_log import AuditLog
+
+    owner = _login_headers(client, db_session, "owner-patch@zenova.app", None)
+    created = client.post("/api/v1/team/staff", headers=owner,
+                          json={"email": "move-me@zenova.app", "team": "support"}).json()
+
+    r = client.patch(f"/api/v1/team/staff/{created['id']}", headers=owner,
+                     json={"team": "operations", "is_active": False})
+    assert r.status_code == 200, r.text
+    assert r.json()["team"] == "operations"
+    assert r.json()["is_active"] is False
+
+    actions = [a.action for a in db_session.query(AuditLog).all()]
+    assert "staff.update" in actions
+
+
+def test_owner_cannot_disable_their_own_account(client, db_session):
+    owner = _login_headers(client, db_session, "owner-self@zenova.app", None)
+    me = next(row for row in client.get("/api/v1/team/staff", headers=owner).json()["items"]
+              if row["email"] == "owner-self@zenova.app")
+    r = client.patch(f"/api/v1/team/staff/{me['id']}", headers=owner, json={"is_active": False})
+    assert r.status_code == 400

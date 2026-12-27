@@ -188,6 +188,44 @@ def clear_failures(user: StaffUser) -> None:
     user.locked_until = None
 
 
+
+def create_team_user(db: Session, email: str, team: str) -> tuple[StaffUser, str]:
+    """Create a staff account for one team with a one-time password.
+
+    Unlike bootstrap_admin this does not require an empty staff table: it is the
+    owner screen's "add a team member" action. The account still must change the
+    password at first login and enrol MFA like every other staff account.
+    """
+    from app.core import team_permissions as tp
+
+    email = (email or "").strip().lower()
+    if "@" not in email or len(email) < 5:
+        raise ValueError("A valid email address is required.")
+    normalised = tp.normalise_team(team)
+    if normalised is not None and normalised not in tp.TEAMS:
+        raise ValueError(f"Unknown team: {team}")
+    if find_user(db, email) is not None:
+        raise ValueError("A staff user with that email already exists.")
+
+    password = generate_password()
+    user = StaffUser(
+        email=email,
+        role="super_admin",
+        team=normalised,
+        password_hash=hash_password(password),
+        must_change_password=True,
+        totp_secret="",
+        totp_enabled=False,
+        recovery_codes="[]",
+        failed_attempts=0,
+        locked_until=None,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user, password
+
 def bootstrap_admin(db: Session, email: str) -> tuple[StaffUser, str]:
     """Create the first super admin. Refuses when one already exists."""
     existing = get_super_admin(db)
