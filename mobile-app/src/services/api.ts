@@ -40,7 +40,14 @@ export async function apiGet<T>(baseUrl: string, path: string): Promise<T> {
     })
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     if (res.status === 401) return null
-    if (!res.ok) throw new ApiError(`Request failed (${res.status})`, res.status)
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => ({}))) as { detail?: string; code?: string }
+      throw new ApiError(
+        typeof errBody.detail === "string" ? errBody.detail : `Request failed (${res.status})`,
+        res.status,
+        errBody.code,
+      )
+    }
     return res.json() as Promise<T>
   }
 

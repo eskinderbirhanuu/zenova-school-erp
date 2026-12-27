@@ -97,16 +97,17 @@ test("a read without a session fails as an expired session, not a network error"
   await assert.rejects(() => apiGet(SCHOOL, "/students"), SessionExpiredError)
 })
 
-test("a failed read surfaces the HTTP status", async () => {
+test("a failed read surfaces the HTTP status and the server's detail", async () => {
   await signIn()
-  stubFetch(() => json({ detail: "nope" }, 500))
+  stubFetch(() => json({ detail: "nope", code: "ERR_X" }, 500))
 
   await assert.rejects(
     () => apiGet(SCHOOL, "/students"),
     (error: unknown) => {
       assert.ok(error instanceof ApiError)
       assert.equal(error.status, 500)
-      assert.equal(error.message, "Request failed (500)")
+      assert.equal(error.code, "ERR_X")
+      assert.equal(error.message, "nope")
       return true
     },
   )
@@ -340,7 +341,53 @@ test("web reads authenticate with cookies instead of a bearer token", async () =
   }
 })
 
-test("web writes send only the CSRF header and rely on cookies", async () => {
+// ---------------------------------------------------------------------------
+// Contract for backend error bodies: the server's human `detail` message must
+// survive into ApiError.message so screens show the operator's wording (for
+// example the licence gate's "Your licence plan does not include qr...")
+// instead of a raw "Request failed (403)".
+// ---------------------------------------------------------------------------
+
+test("a failed GET surfaces the backend's human detail and error code", async () => {
+  await signIn()
+  stubFetch(() =>
+    json(
+      {
+        detail: "Your licence plan does not include qr. Contact ZENOVA to upgrade.",
+        code: "PERM_001",
+      },
+      403,
+    ),
+  )
+
+  await assert.rejects(
+    () => apiGet(SCHOOL, "/qr/card-1"),
+    (err: unknown) => {
+      assert.ok(err instanceof ApiError)
+      assert.equal(err.status, 403)
+      assert.equal(err.code, "PERM_001")
+      assert.equal(err.message, "Your licence plan does not include qr. Contact ZENOVA to upgrade.")
+      return true
+    },
+  )
+})
+
+test("a failed GET without a JSON body still reports the status", async () => {
+  await signIn()
+  stubFetch(() => new Response("bad gateway", { status: 502 }))
+
+  await assert.rejects(
+    () => apiGet(SCHOOL, "/students"),
+    (err: unknown) => {
+      assert.ok(err instanceof ApiError)
+      assert.equal(err.status, 502)
+      assert.equal(err.message, "Request failed (502)")
+      return true
+    },
+  )
+})
+
+test("a web writes send only the CSRF header and rely on cookies", async () => {
   setPlatform("web")
   try {
     await signIn()
