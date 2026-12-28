@@ -8,15 +8,66 @@ import { Cloud, Database, Gauge, Server, CheckCircle, XCircle, AlertTriangle, Cl
 import { useIgaMetrics, useIgaHealthSummary } from "@/hooks/queries"
 import { formatCurrency } from "@/lib/currency"
 import { timeAgo } from "@/lib/time-ago"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "System Health", description: "Platform-wide monitoring and performance metrics",
+    serverStatus: "Server Status", database: "Database", serverIdentity: "Server Identity",
+    revenue30: "Revenue (30d)", expiring30: "Licenses Expiring (30d)",
+    healthy: "Healthy", degraded: "Degraded", connected: "Connected", unhealthy: "Unhealthy",
+    registered: "Registered", missing: "Missing",
+    serversTitle: "Registered Servers", serversDesc: "All server identities across the platform",
+    serverId: "Server ID", role: "Role", vps: "VPS", sync: "Sync", noServers: "No servers registered",
+    summaryTitle: "Platform Summary", summaryDesc: "Aggregate platform metrics",
+    totalSchools: "Total Schools", activeLicenses: "Active Licenses", expiring: "Expiring (30d)",
+    totalRevenue: "Total Revenue", students: "Students", teachers: "Teachers", staff: "Staff",
+    parents: "Parents", branches: "Branches",
+    auditTitle: "Recent Audit Activity", auditDesc: "Latest 20 audit events across the platform",
+    action: "Action", table: "Table", user: "User", time: "Time", noAudit: "No audit events",
+  },
+  am: {
+    title: "የስርዓት ጤና", description: "በመድረኩ ሁሉ ክትትልና የአፈጻጸም መለኪያዎች",
+    serverStatus: "የአገልጋይ ሁኔታ", database: "ዳታቤዝ", serverIdentity: "የአገልጋይ መለያ",
+    revenue30: "ገቢ (30 ቀን)", expiring30: "በ30 ቀን የሚያልቁ ፍቃዶች",
+    healthy: "ጤናማ", degraded: "የተቀነሰ", connected: "ተገናኝቷል", unhealthy: "ያልጤናማ",
+    registered: "ተመዝግቧል", missing: "የለም",
+    serversTitle: "የተመዘገቡ አገልጋዮች", serversDesc: "በመድረኩ ሁሉ ያሉ የአገልጋይ መለያዎች",
+    serverId: "የአገልጋይ መለያ", role: "ሚና", vps: "VPS", sync: "ማመሳሰል", noServers: "የተመዘገበ አገልጋይ የለም",
+    summaryTitle: "የመድረክ ማጠቃለያ", summaryDesc: "የመድረኩ ጥቅል መለኪያዎች",
+    totalSchools: "ጠቅላላ ትምህርት ቤቶች", activeLicenses: "ንቁ ፍቃዶች", expiring: "በ30 ቀን የሚያልቁ",
+    totalRevenue: "ጠቅላላ ገቢ", students: "ተማሪዎች", teachers: "መምህራን", staff: "ሰራተኞች",
+    parents: "ወላጆች", branches: "ቅርንጫፎች",
+    auditTitle: "የቅርብ ጊዜ ኦዲት እንቅስቃሴ", auditDesc: "በመድረኩ ሁሉ የቅርብ ጊዜ 20 የኦዲት ክስተቶች",
+    action: "እርምጃ", table: "ሰንጠረዥ", user: "ተጠቃሚ", time: "ሰዓት", noAudit: "የኦዲት ክስተት የለም",
+  },
+  om: {
+    title: "Fayyaa Sirnaa", description: "Hordoffii fi madaallii raawwii poolatformaa guutuu",
+    serverStatus: "Haala Seervaraa", database: "Kuusaa Deetaa", serverIdentity: "Eenyummaa Seervaraa",
+    revenue30: "Galii (guyyaa 30)", expiring30: "Eeyyama Guyyaa 30 Keessatti Xumuraman",
+    healthy: "Fayya qaba", degraded: "Hir'ateera", connected: "Walqunnamteera", unhealthy: "Fayya hin qabu",
+    registered: "Galmaa'eera", missing: "Hin jiru",
+    serversTitle: "Seervaroota Galmaa'an", serversDesc: "Eenyummaa seervaraa poolatformaa hunda",
+    serverId: "Eenyummeessa Seervaraa", role: "Gahee", vps: "VPS", sync: "Wal-simsiisuu", noServers: "Seervarri galmaa'e hin jiru",
+    summaryTitle: "Cuunfaa Poolatformaa", summaryDesc: "Madaallii poolatformaa walitti qabame",
+    totalSchools: "Manneen Barnootaa Waliigalaa", activeLicenses: "Eeyyama Hojii Irra Jiran", expiring: "Guyyaa 30 Keessatti Xumuraman",
+    totalRevenue: "Galii Waliigalaa", students: "Barattoota", teachers: "Barsitoota", staff: "Hojjettoota",
+    parents: "Maatii", branches: "Dameewwan",
+    auditTitle: "Sochii Odiitii Dhihoo", auditDesc: "Taatteewwan odiitii 20 dhihoo poolatformaa hunda keessatti",
+    action: "Gocha", table: "Gabatee", user: "Fayyadamaa", time: "Yeroo", noAudit: "Taatteen odiitii hin jiru",
+  },
+}
 
 export default function SuperAdminMonitoring() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: metrics, isLoading: metricsLoading } = useIgaMetrics()
   const { data: health, isLoading: healthLoading } = useIgaHealthSummary()
 
   if (metricsLoading || healthLoading) {
     return (
       <div className="space-y-6">
-        <PageHeader title="System Health" description="Platform-wide monitoring and performance metrics" />
+        <PageHeader title={t.title} description={t.description} />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
           {[...Array(5)].map((_, i) => <div key={i} className="h-28 rounded-xl bg-muted/40 animate-pulse" />)}
         </div>
@@ -34,30 +85,30 @@ export default function SuperAdminMonitoring() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="System Health" description="Platform-wide monitoring and performance metrics" />
+      <PageHeader title={t.title} description={t.description} />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <KPICard
-          title="Server Status"
-          value={healthy ? "Healthy" : "Degraded"}
+          title={t.serverStatus}
+          value={healthy ? t.healthy : t.degraded}
           icon={Server}
           iconColor={healthy ? "text-emerald-600" : "text-amber-600"}
         />
         <KPICard
-          title="Database"
-          value={health?.checks?.database === "healthy" ? "Connected" : "Unhealthy"}
+          title={t.database}
+          value={health?.checks?.database === "healthy" ? t.connected : t.unhealthy}
           icon={Database}
           iconColor={health?.checks?.database === "healthy" ? "text-emerald-600" : "text-red-600 dark:text-red-400"}
         />
         <KPICard
-          title="Server Identity"
-          value={health?.checks?.server_identity === "healthy" ? "Registered" : "Missing"}
+          title={t.serverIdentity}
+          value={health?.checks?.server_identity === "healthy" ? t.registered : t.missing}
           icon={Cloud}
           iconColor={health?.checks?.server_identity === "healthy" ? "text-emerald-600" : "text-red-600 dark:text-red-400"}
         />
-        <KPICard title="Revenue (30d)" value={formatCurrency(f.revenue_last_30d || 0)} icon={Gauge} />
+        <KPICard title={t.revenue30} value={formatCurrency(f.revenue_last_30d || 0)} icon={Gauge} />
         <KPICard
-          title="Licenses Expiring (30d)"
+          title={t.expiring30}
           value={expiring}
           icon={AlertTriangle}
           iconColor={expiring > 0 ? "text-amber-600" : "text-emerald-600"}
@@ -67,22 +118,22 @@ export default function SuperAdminMonitoring() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Registered Servers</CardTitle>
-            <CardDescription>All server identities across the platform</CardDescription>
+            <CardTitle className="text-lg">{t.serversTitle}</CardTitle>
+            <CardDescription>{t.serversDesc}</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Server ID</th>
-                  <th className="px-4 py-3 font-medium">Role</th>
-                  <th className="px-4 py-3 font-medium">VPS</th>
-                  <th className="px-4 py-3 font-medium">Sync</th>
+                  <th className="px-4 py-3 font-medium">{t.serverId}</th>
+                  <th className="px-4 py-3 font-medium">{t.role}</th>
+                  <th className="px-4 py-3 font-medium">{t.vps}</th>
+                  <th className="px-4 py-3 font-medium">{t.sync}</th>
                 </tr>
               </thead>
               <tbody>
                 {servers.length === 0 && (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No servers registered</td></tr>
+                  <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">{t.noServers}</td></tr>
                 )}
                 {servers.map((sv: any, i: number) => (
                   <tr key={i} className="border-b last:border-0 hover:bg-muted/50">
@@ -103,22 +154,22 @@ export default function SuperAdminMonitoring() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Platform Summary</CardTitle>
-            <CardDescription>Aggregate platform metrics</CardDescription>
+            <CardTitle className="text-lg">{t.summaryTitle}</CardTitle>
+            <CardDescription>{t.summaryDesc}</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             <table className="w-full text-sm">
               <tbody>
                 {[
-                  { name: "Total Schools", value: String(s.total_schools || 0) },
-                  { name: "Active Licenses", value: String(s.active_licenses || 0) },
-                  { name: "Expiring (30d)", value: String(expiring), warn: expiring > 0 },
-                  { name: "Total Revenue", value: formatCurrency(f.total_revenue || 0) },
-                  { name: "Students", value: String(u.students || 0) },
-                  { name: "Teachers", value: String(u.teachers || 0) },
-                  { name: "Staff", value: String(u.staff || 0) },
-                  { name: "Parents", value: String(u.parents || 0) },
-                  { name: "Branches", value: String(u.branches || 0) },
+                  { name: t.totalSchools, value: String(s.total_schools || 0) },
+                  { name: t.activeLicenses, value: String(s.active_licenses || 0) },
+                  { name: t.expiring, value: String(expiring), warn: expiring > 0 },
+                  { name: t.totalRevenue, value: formatCurrency(f.total_revenue || 0) },
+                  { name: t.students, value: String(u.students || 0) },
+                  { name: t.teachers, value: String(u.teachers || 0) },
+                  { name: t.staff, value: String(u.staff || 0) },
+                  { name: t.parents, value: String(u.parents || 0) },
+                  { name: t.branches, value: String(u.branches || 0) },
                 ].map((m, i) => (
                   <tr key={i} className="border-b last:border-0 hover:bg-muted/50">
                     <td className="px-4 py-3 font-medium">{m.name}</td>
@@ -137,23 +188,23 @@ export default function SuperAdminMonitoring() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <ClipboardList className="h-4 w-4 text-primary" aria-hidden="true" /> Recent Audit Activity
+            <ClipboardList className="h-4 w-4 text-primary" aria-hidden="true" /> {t.auditTitle}
           </CardTitle>
-          <CardDescription>Latest 20 audit events across the platform</CardDescription>
+          <CardDescription>{t.auditDesc}</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th className="px-4 py-3 font-medium">Action</th>
-                <th className="px-4 py-3 font-medium">Table</th>
-                <th className="px-4 py-3 font-medium">User</th>
-                <th className="px-4 py-3 font-medium">Time</th>
+                <th className="px-4 py-3 font-medium">{t.action}</th>
+                <th className="px-4 py-3 font-medium">{t.table}</th>
+                <th className="px-4 py-3 font-medium">{t.user}</th>
+                <th className="px-4 py-3 font-medium">{t.time}</th>
               </tr>
             </thead>
             <tbody>
               {(metrics?.activity?.recent_audit || []).length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No audit events</td></tr>
+                <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">{t.noAudit}</td></tr>
               )}
               {(metrics?.activity?.recent_audit || []).map((a: any, i: number) => (
                 <tr key={i} className="border-b last:border-0 hover:bg-muted/50">

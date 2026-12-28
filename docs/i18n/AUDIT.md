@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 271 | 2670 |
+| frontend | 420 | 271 | 2645 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -14,7 +14,6 @@
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 32 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
-| `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 29 | no |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 28 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 28 | no |
@@ -35,6 +34,7 @@
 | `frontend/src/app/(admin)/admin/timetable/page.tsx` | 22 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/[poId]/grn/[grnId]/page.tsx` | 22 | no |
 | `frontend/src/app/(parent)/parent/profile/page.tsx` | 22 | no |
+| `frontend/src/app/(student)/student/profile/page.tsx` | 22 | no |
 
 ## control-center — top 25 files
 

@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2670 strings in 271 files
+## frontend — 2645 strings in 271 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -8,7 +8,6 @@
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 32 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
-| `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 29 | no |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 28 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 28 | no |
@@ -186,6 +185,7 @@
 | `frontend/src/app/(public)/documentation/page.tsx` | 4 | no |
 | `frontend/src/app/(public)/license/page.tsx` | 4 | no |
 | `frontend/src/app/(public)/press/page.tsx` | 4 | no |
+| `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 4 | yes |
 | `frontend/src/app/(teacher)/teacher/attendance/page.tsx` | 4 | no |
 | `frontend/src/components/auth/passkey-manager.tsx` | 4 | no |
 | `frontend/src/components/dashboard/class-attendance-card.tsx` | 4 | no |
