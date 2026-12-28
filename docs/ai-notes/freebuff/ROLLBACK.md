@@ -22,11 +22,12 @@ Expected: license/backend/frontend healthy, https 200, live 200 (measured in reh
 If Caddy or the browser hits 502 after a backend recreate, run `docker restart zenova-u-caddy` (the Caddyfile sets `admin off`, so `caddy reload` fails with connection refused on :2019).
 
 ### U — licence routing + v3 heartbeat changes (2026-12-28, Phase 1.10)
-Forward state: Caddyfile routes `/api/v1/heartbeat*` + `/api/v1/license/*` → `license-server:8000`; licence image `zenova/license-server:deploy-20261228c-b88db0c` (adds v3 heartbeat verification); U `.env` `LS_HEARTBEAT_SECRET` = S `SYNC_SECRET`. Backups kept on U:
+Forward state: Caddyfile routes `/api/v1/heartbeat*` + `/api/v1/license/*` → `license-server:8000`; licence image `zenova/license-server:deploy-20261228d-b88db0c` (clean rebuild from the b88db0c source archive with v3 heartbeat verification, Phase 1.11); U `.env` `LS_HEARTBEAT_SECRET` = S `SYNC_SECRET`. Backups kept on U:
 - `/home/john/zenova-deploy/caddy/Caddyfile.bak-fb-20261228` (pre-routing Caddyfile)
-- `/home/john/zenova-deploy/docker-compose.yml.bak-fb-20261228` (pre image-tag bump)
+- `/home/john/zenova-deploy/docker-compose.yml.bak-fb-20261228` (pre image-tag bump, licence image `deploy-20261227-b88db0c`)
+- `/home/john/zenova-deploy/docker-compose.yml.bak-fb-20261228d-pre-clean` (tag `deploy-20261228c-b88db0c`, the derived image)
 - `/home/john/zenova-deploy/.env.fb-bak-20261228-pre-hbsecret` (pre secret alignment, 0600)
-- `/app/data/zenova_cloud.db.bak-fb-20261228` inside the `zenova-u_license-data` volume (sqlite copy before the new image)
+- `/app/data/zenova_cloud.db.bak-fb-20261228` (before the v3 image) and `/app/data/zenova_cloud.db.bak-fb-20261228d-pre-clean` (before the clean rebuild) inside the `zenova-u_license-data` volume
 
 Roll back ONLY together (a half rollback breaks S):
 ```bash
@@ -42,7 +43,7 @@ docker compose -f docker-compose.yml --env-file .env up -d license-server
 # 3) old secret — ONLY if you also rolled back the Caddy routing (old secret does not match S SYNC_SECRET)
 cp -p .env.fb-bak-20261228-pre-hbsecret .env && docker compose -f docker-compose.yml --env-file .env up -d license-server
 ```
-Note: rolling back only the licence image (keeping the routing) makes S's v3 heartbeat return 401 again; rolling back only the Caddy routing (keeping the new image + paired secret) makes S's heartbeat 404 on cc-backend, and S then falls back to the CC public heartbeat. Forward again: restore the files above and `docker compose up -d license-server` + `docker restart zenova-u-caddy`. Old image tag `zenova/license-server:deploy-20261227-b88db0c` stays on U.
+Note: rolling back only the licence image (keeping the routing) makes S's v3 heartbeat return 401 again; rolling back only the Caddy routing (keeping the new image + paired secret) makes S's heartbeat 404 on cc-backend, and S then falls back to the CC public heartbeat. Forward again: restore the files above and `docker compose up -d license-server` + `docker restart zenova-u-caddy`. Rollback image tags kept on U: `zenova/license-server:deploy-20261228c-b88db0c` (derived layer, v3 receiver) and `zenova/license-server:deploy-20261227-b88db0c` (plain b88db0c). To go back only one step (clean d -> derived c): `cp -p docker-compose.yml.bak-fb-20261228d-pre-clean docker-compose.yml && docker compose up -d license-server`.
 SQLite restore if ever needed: `docker compose stop license-server`, copy `zenova_cloud.db.bak-fb-20261228` over `zenova_cloud.db` inside the volume (uid 999), start again. No schema migration was made.
 
 Database: CC DB has no Alembic version; the new backend only adds rows/tables. A dump was taken before the switch:
