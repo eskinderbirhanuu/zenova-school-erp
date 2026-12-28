@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2620 strings in 271 files
+## frontend — 2600 strings in 271 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -8,7 +8,6 @@
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 32 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
-| `frontend/src/app/(admin)/admin/telegram/page.tsx` | 28 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
 | `frontend/src/app/(director)/director/staff/new/page.tsx` | 27 | no |
 | `frontend/src/app/(inventory)/inventory/suppliers/[supplierId]/statement/page.tsx` | 27 | no |
@@ -137,6 +136,7 @@
 | `frontend/src/components/dashboard/approvals-inbox.tsx` | 9 | no |
 | `frontend/src/components/dashboard/now-teaching-card.tsx` | 9 | no |
 | `frontend/src/app/(admin)/admin/students/[studentId]/page.tsx` | 8 | no |
+| `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
 | `frontend/src/app/(director)/director/audit/page.tsx` | 8 | no |
 | `frontend/src/app/(hr)/hr/leave-requests/page.tsx` | 8 | no |
 | `frontend/src/app/(legacy)/academic/promotion/page.tsx` | 8 | no |
