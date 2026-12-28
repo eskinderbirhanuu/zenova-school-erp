@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 561 strings in 173 files
+## frontend — 462 strings in 159 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -9,21 +9,6 @@
 | `frontend/src/components/branding/Logo.tsx` | 10 | yes |
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
-| `frontend/src/components/dashboard/school-year-progress-card.tsx` | 8 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/pos/page.tsx` | 7 | no |
-| `frontend/src/app/(corporate)/corporate/setup/page.tsx` | 7 | no |
-| `frontend/src/app/(legacy)/academic/page.tsx` | 7 | no |
-| `frontend/src/app/(public)/forgot-password/page.tsx` | 7 | no |
-| `frontend/src/app/(student)/student/timetable/page.tsx` | 7 | no |
-| `frontend/src/app/(teacher)/teacher/timetable/page.tsx` | 7 | no |
-| `frontend/src/components/layout/theme-picker.tsx` | 7 | no |
-| `frontend/src/components/settings/appearance-settings.tsx` | 7 | no |
-| `frontend/src/app/(admin)/admin/branches/[id]/page.tsx` | 6 | no |
-| `frontend/src/app/(finance)/finance/ap-aging/page.tsx` | 6 | no |
-| `frontend/src/app/(finance)/finance/approvals/page.tsx` | 6 | no |
-| `frontend/src/app/(inventory)/inventory/procurement/page.tsx` | 6 | no |
-| `frontend/src/app/(parent)/parent/wallet/page.tsx` | 6 | no |
-| `frontend/src/app/(registrar)/registrar/students/[id]/page.tsx` | 6 | no |
 | `frontend/src/app/(super-admin)/super-admin/branches/page.tsx` | 6 | no |
 | `frontend/src/components/dashboard/widgets/activity-feed-widget.tsx` | 6 | no |
 | `frontend/src/components/dashboard/widgets/kpi-grid-widget.tsx` | 6 | no |
@@ -160,6 +145,7 @@
 | `frontend/src/app/(public)/activate/branch/page.tsx` | 1 | yes |
 | `frontend/src/app/(public)/activate/page.tsx` | 1 | yes |
 | `frontend/src/app/(public)/activate/reset-password/page.tsx` | 1 | yes |
+| `frontend/src/app/(public)/forgot-password/page.tsx` | 1 | yes |
 | `frontend/src/app/(student)/student/profile/page.tsx` | 1 | yes |
 | `frontend/src/app/(super-admin)/super-admin/branches/new/page.tsx` | 1 | yes |
 | `frontend/src/app/(super-admin)/super-admin/card-print/page.tsx` | 1 | yes |
