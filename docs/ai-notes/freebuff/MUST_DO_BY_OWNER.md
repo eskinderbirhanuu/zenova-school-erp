@@ -7,18 +7,8 @@ All `sudo` steps run by you (Paste one block at a time). Never paste secrets int
 - The recovery-CLI image `deploy-20261227c-b88db0c` is now deployed on S (backend c + frontend c tag alias). Nothing to do for that.
 
 ## 1. Phase 2 — auto-start, watchdog, reboot (U and S)
-### On U (`ssh u`)
-```bash
-# see why the old unit failed, then re-install the template for /home/john/zenova-deploy
-systemctl status zenova.service --no-pager
-sudo sed "s|__STACK_DIR__|/home/john/zenova-deploy|" /home/john/zenova-deploy/.../deploy/systemd/zenova.service | sudo tee /etc/systemd/system/zenova.service >/dev/null
-# (the file is in the repo: deploy/systemd/zenova.service — copy it to U first, or fetch it)
-sudo systemctl daemon-reload
-sudo systemctl reset-failed zenova.service
-sudo systemctl enable --now zenova.service
-sudo systemd-analyze verify /etc/systemd/system/zenova.service
-systemctl is-enabled docker containerd zenova.service zenova-watchdog.timer
-```
+### On U (`ssh u`) — DONE by owner on 2026-12-28 08:25 EAT
+Checked read-only on 2026-12-28 09:27 EAT: `zenova.service` enabled + active (exited 0, WorkingDirectory=/home/john/zenova-deploy, ran after the 08:23 boot); `zenova-watchdog.timer` enabled + active (every 2 min, exit 0). Nothing left here. Still to do on U: the backup timer (section 5).
 ### On S (`ssh s`) — files already prepared in `/home/p/fb-systemd/`
 ```bash
 sudo systemctl disable --now zenova-org.service      # failed old unit, not the school stack

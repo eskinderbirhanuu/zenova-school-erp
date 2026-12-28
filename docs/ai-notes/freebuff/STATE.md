@@ -2,6 +2,12 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~06:27Z (09:27 EAT) — Phase 2 status
+- U `zenova.service`: installed + enabled (owner fix); ran at boot 08:25:44 EAT, exit 0, WorkingDirectory=/home/john/zenova-deploy; U watchdog timer active (every 2 min, exit 0). U auto-start DONE.
+- S: `zenova-school.service`, `zenova-watchdog.timer` not installed; `zenova-org.service` still enabled+failed; S reboot test pending. Backup timers on U and S not installed. All still need owner sudo.
+- CC customer 7 still `is_active=f`; S `remote_suspend=True` (licence 7 ACTIVE). Owner action pending.
+- Evidence: `EVIDENCE/phase2-systemd-state-20261228.txt`.
+
 ## UPDATE 2026-12-28 ~06:25Z — Caddy licence routing + v3 heartbeat
 - U Caddyfile (`/home/john/zenova-deploy/caddy/Caddyfile`, backup `Caddyfile.bak-fb-20261228`): `/api/v1/heartbeat`, `/api/v1/heartbeat/*`, `/api/v1/license/*` → `license-server:8000`; `/api/*` → `cc-backend:8001` (plural `/api/v1/licenses/*` stays on CC); UI → `cc-frontend:3001`; same in alias and LAN `:8080` blocks. `caddy validate` OK; applied with `docker restart zenova-u-caddy` (`caddy reload` impossible: `admin off`).
 - Public-name checks (W `--resolve`): `/api/v1/license/ping` 200 (was 404), `/api/v1/heartbeat` GET 405 / POST bad sig 401 (was 404), `validate-public` still CC (422 on empty body), `/api/v1/health/live` 200, CC `/` 200, alias ping 200, LAN :8080 200.
