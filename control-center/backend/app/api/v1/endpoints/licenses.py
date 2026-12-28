@@ -586,3 +586,69 @@ def reveal_license_key(
                  detail=f"customer_id={lic.customer_id}", actor=email, ip=ip)
     db.commit()
     return LicenseKeyRevealResponse(license_key=lic.license_key)
+
+
+@router.post("/{license_id}/reissue", response_model=LicenseResponse, status_code=201)
+def reissue_license_key(
+    license_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Rotate a licence key: mint a fresh key, invalidate the old one.
+
+    The old key is revoked at the Control Center and at the licence authority
+    (best effort) so it can never verify again; the new key inherits the
+    customer, plan, seats and expiry of the old one. The new raw key is
+    returned once (every later read path masks it) and the whole action is
+    audited.
+    """
+    old = db.query(License).filter(License.id == license_id).first()
+    if not old:
+        raise HTTPException(status_code=404, detail="License not found")
+
+    customer = db.query(Customer).filter(Customer.id == old.customer_id).first()
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+
+    features = license_features.parse_features(old.features)
+    result = asyncio.run(generate_license_on_server(
+        school_id=str(customer.id),
+        license_type=old.license_type.value if hasattr(old.license_type, "value") else str(old.license_type),
+        valid_until=old.expires_at.isoformat() if old.expires_at else "",
+        max_users=old.seats,
+        max_branches=1,
+        school_code=customer.school_code,
+        school_name=customer.name,
+        plan=old.plan,
+        features=features,
+    ))
+    if not result:
+        raise HTTPException(status_code=502, detail="Failed to re-issue the licence on the licence server")
+
+    new_lic = License(
+        customer_id=old.customer_id,
+        license_key=result["key"],
+        license_type=old.license_type,
+        plan=old.plan,
+        features=old.features,
+        seats=old.seats,
+        expires_at=old.expires_at,
+        notes=f"Re-issued from licence #{old.id}",
+        status=LicenseStatus.ACTIVE,
+        activated_at=datetime.now(timezone.utc),
+        is_active=True,
+    )
+    db.add(new_lic)
+
+    old.status = LicenseStatus.REVOKED
+    old.is_active = False
+    old.revoked_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(new_lic)
+
+    synced = asyncio.run(revoke_license_on_server(old.license_key))
+    record_audit(db, "license.reissue", "license", new_lic.id,
+                 detail=(f"rotated licence #{old.id} -> #{new_lic.id}"
+                         + ("" if synced else " (licence server propagation FAILED)")))
+    db.commit()
+    return new_lic

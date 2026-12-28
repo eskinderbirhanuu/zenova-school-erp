@@ -35,8 +35,20 @@ def _staff(db, email, team):
 
 @pytest.fixture
 def licence(db_session):
+    from app.models.customer import Customer
+
+    customer = Customer(
+        name="LR-TEST Reveal School",
+        school_code="LR-TEST-REV-1",
+        domain="lr-test-rev-1.zenova.test",
+        email="lr-test-rev@zenova.test",
+    )
+    db_session.add(customer)
+    db_session.commit()
+    db_session.refresh(customer)
+
     lic = License(
-        customer_id=1,
+        customer_id=customer.id,
         license_key=RAW_KEY,
         license_type=LicenseType.MAIN,
         status=LicenseStatus.ACTIVE,
@@ -138,3 +150,36 @@ def test_unknown_licence_is_404(db_session, licence, client_for):
     client = client_for(owner)
     res = client.post("/api/v1/licenses/999999/reveal", json={"password": PASSWORD})
     assert res.status_code == 404
+
+
+def test_reissue_rotates_the_key_and_revokes_the_old_one(db_session, licence, client_for):
+    from app.models.audit_log import AuditLog
+
+    owner = _staff(db_session, "owner4@zenova.app", None)
+    client = client_for(owner)
+
+    res = client.post(f"/api/v1/licenses/{licence.id}/reissue")
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["license_key"] != RAW_KEY
+    assert body["customer_id"] == licence.customer_id
+    assert body["status"] == "active"
+
+    old = db_session.query(License).filter(License.id == licence.id).one()
+    assert old.status == LicenseStatus.REVOKED
+    assert old.is_active is False
+    assert old.revoked_at is not None
+
+    actions = [row.action for row in db_session.query(AuditLog).all()]
+    assert "license.reissue" in actions
+
+
+def test_reissued_key_is_also_stored_encrypted(db_session, licence, client_for):
+    from app.services.secret_box import decrypt_secret
+
+    owner = _staff(db_session, "owner5@zenova.app", None)
+    client = client_for(owner)
+    new_id = client.post(f"/api/v1/licenses/{licence.id}/reissue").json()["id"]
+    row = db_session.query(License).filter(License.id == new_id).one()
+    assert row.license_key_encrypted
+    assert decrypt_secret(row.license_key_encrypted) == row.license_key
