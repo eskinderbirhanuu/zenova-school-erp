@@ -13,30 +13,141 @@ import FeedCard from "@/components/dashboard/feed-card"
 import PlaceholderCard from "@/components/dashboard/placeholder-card"
 import QuickActionsWidget from "@/components/dashboard/widgets/quick-actions-widget"
 import ChartsGrid from "@/components/dashboard/charts-grid"
+import { pick, useLang } from "@/lib/i18n"
 
-const BADGE_BY_STATUS: Record<string, { text: string; variant: "success" | "warning" | "info" | "purple" | "destructive" | "default" }> = {
-  completed: { text: "Completed", variant: "success" },
-  delivered: { text: "Delivered", variant: "success" },
-  ready: { text: "Ready", variant: "info" },
-  preparing: { text: "Preparing", variant: "purple" },
-  pending: { text: "Pending", variant: "warning" },
-  cancelled: { text: "Cancelled", variant: "destructive" },
+const COPY = {
+  en: {
+    completed: "Completed",
+    delivered: "Delivered",
+    ready: "Ready",
+    preparing: "Preparing",
+    pending: "Pending",
+    cancelled: "Cancelled",
+    justNow: "just now",
+    minAgo: "{mins} min ago",
+    hourAgo: "{hours} hour ago",
+    hoursAgo: "{hours} hours ago",
+    dayAgo: "{days} day ago",
+    daysAgo: "{days} days ago",
+    customOrder: "Custom order",
+    title: "Cafeteria Hub",
+    description: "Sales, inventory, and order management.",
+    products: "Products",
+    orders: "Orders",
+    recentRevenue: "Recent Revenue (5)",
+    posStatus: "POS Status",
+    liveOrders: "Live Orders",
+    liveOrdersDesc: "Latest transactions from the point of sale",
+    recentOrders: "Recent Orders",
+    recentOrdersDesc: "Latest transactions",
+    noOrders: "No orders yet — sales will appear here after the first checkout.",
+    salesAnalytics: "Sales Analytics",
+    salesAnalyticsDesc: "Daily sales trends (needs historical data)",
+    revenueBreakdown: "Revenue Breakdown",
+    revenueBreakdownDesc: "By product category",
+    quickActions: "Quick Actions",
+    quickActionsDesc: "Common cafeteria tasks",
+    newOrder: "New Order",
+    manageProducts: "Manage Products",
+    viewReports: "View Reports",
+  },
+  am: {
+    completed: "ተጠናቅቋል",
+    delivered: "ተላክቷል",
+    ready: "ዝግጁ",
+    preparing: "በመዘጋጀት ላይ",
+    pending: "በመጠባበቅ ላይ",
+    cancelled: "ተሰርዟል",
+    justNow: "አሁን",
+    minAgo: "ከ{mins} ደቂቃ በፊት",
+    hourAgo: "ከ{hours} ሰዓት በፊት",
+    hoursAgo: "ከ{hours} ሰዓት በፊት",
+    dayAgo: "ከ{days} ቀን በፊት",
+    daysAgo: "ከ{days} ቀን በፊት",
+    customOrder: "ብጁ ትዕዛዝ",
+    title: "የካፊቴሪያ ማዕከል",
+    description: "ሽያጭ፣ ንብረት ክምችት እና የትዕዛዝ አስተዳደር።",
+    products: "ምርቶች",
+    orders: "ትዕዛዞች",
+    recentRevenue: "የቅርብ ጊዜ ገቢ (5)",
+    posStatus: "የPOS ሁኔታ",
+    liveOrders: "ቀጥታ ትዕዛዞች",
+    liveOrdersDesc: "ከሽያጭ ነጥብ የመጡ የቅርብ ጊዜ ግብይቶች",
+    recentOrders: "የቅርብ ጊዜ ትዕዛዞች",
+    recentOrdersDesc: "የቅርብ ጊዜ ግብይቶች",
+    noOrders: "እስካሁን ትዕዛዝ የለም — ሽያጮች ከመጀመሪያው ክፍያ በኋላ እዚህ ይታያሉ።",
+    salesAnalytics: "የሽያጭ ትንተና",
+    salesAnalyticsDesc: "የዕለት ተዕለት የሽያጭ አዝማሚያዎች (የታሪክ መረጃ ያስፈልጋል)",
+    revenueBreakdown: "የገቢ ዝርዝር",
+    revenueBreakdownDesc: "በምርት ምድብ",
+    quickActions: "ፈጣን እርምጃዎች",
+    quickActionsDesc: "የተለመዱ የካፊቴሪያ ተግባራት",
+    newOrder: "አዲስ ትዕዛዝ",
+    manageProducts: "ምርቶችን ያስተዳድሩ",
+    viewReports: "ሪፖርቶችን ይመልከቱ",
+  },
+  om: {
+    completed: "Xumurameera",
+    delivered: "Dabarfameera",
+    ready: "Qophaa'eera",
+    preparing: "Qopheessaa jira",
+    pending: "Eegaa jira",
+    cancelled: "Haqameera",
+    justNow: "amma",
+    minAgo: "daqiiqaa {mins} dura",
+    hourAgo: "sa'aatii {hours} dura",
+    hoursAgo: "sa'aatii {hours} dura",
+    dayAgo: "guyyaa {days} dura",
+    daysAgo: "guyyaa {days} dura",
+    customOrder: "Ajaja Addaa",
+    title: "Giddu-gala Kafiteeriyaa",
+    description: "Gurgurtaa, kuusaa qabeenyaa fi bulchiinsa ajajaa.",
+    products: "Oomishaalee",
+    orders: "Ajajawwan",
+    recentRevenue: "Galii Dhiyoo (5)",
+    posStatus: "Haala POS",
+    liveOrders: "Ajajawwan Kallattii",
+    liveOrdersDesc: "Daldalaawwan dhiyoo paayintii gurgurtaa irraa",
+    recentOrders: "Ajajawwan Dhiyoo",
+    recentOrdersDesc: "Daldalaawwan dhiyoo",
+    noOrders: "Ammaaf ajajni hin jiru — gurgurtaan kaffaltii jalqabaa booda asitti mul'ata.",
+    salesAnalytics: "Xiinxala Gurgurtaa",
+    salesAnalyticsDesc: "Sadarkaa gurgurtaa guyyaa guyyaan (daataa seenaa barbaachisa)",
+    revenueBreakdown: "Ibsa Galii",
+    revenueBreakdownDesc: "Ramaddii oomishaatiin",
+    quickActions: "Gochawwan Ariifataan",
+    quickActionsDesc: "Hojiiwwan kafiteeriyaa baramaa",
+    newOrder: "Ajaja Haaraa",
+    manageProducts: "Oomishaalee Bulchi",
+    viewReports: "Gabaasawwan Ilaali",
+  },
 }
 
-function timeAgo(iso?: string | null): string {
+const BADGE_BY_STATUS: Record<string, { label: keyof typeof COPY.en; variant: "success" | "warning" | "info" | "purple" | "destructive" | "default" }> = {
+  completed: { label: "completed", variant: "success" },
+  delivered: { label: "delivered", variant: "success" },
+  ready: { label: "ready", variant: "info" },
+  preparing: { label: "preparing", variant: "purple" },
+  pending: { label: "pending", variant: "warning" },
+  cancelled: { label: "cancelled", variant: "destructive" },
+}
+
+function timeAgo(iso: string | null | undefined, t: typeof COPY.en): string {
   if (!iso) return ""
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return ""
   const mins = Math.max(0, Math.round((Date.now() - then) / 60000))
-  if (mins < 1) return "just now"
-  if (mins < 60) return `${mins} min ago`
+  if (mins < 1) return t.justNow
+  if (mins < 60) return t.minAgo.replace("{mins}", String(mins))
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`
+  if (hours < 24) return (hours === 1 ? t.hourAgo : t.hoursAgo).replace("{hours}", String(hours))
   const days = Math.floor(hours / 24)
-  return `${days} day${days === 1 ? "" : "s"} ago`
+  return (days === 1 ? t.dayAgo : t.daysAgo).replace("{days}", String(days))
 }
 
 export default function CafeteriaDashboard() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   // `recent` is the newest 5 orders (window) returned alongside the paginated payload.
   const { data: orders } = useCafeteriaOrders({ limit: 5, recent: 1 })
   const { data: totals } = useCafeteriaTotals()
@@ -45,12 +156,15 @@ export default function CafeteriaDashboard() {
     const items = Array.isArray(o.items) ? o.items : []
     const summary = items.length
       ? items.map((i: any) => `${i.name || i.product_id} x${i.quantity}`).join(", ")
-      : "Custom order"
-    const badge = BADGE_BY_STATUS[o.status] || { text: o.status || "Pending", variant: "default" as const }
+      : t.customOrder
+    const known = BADGE_BY_STATUS[o.status]
+    const badge = known
+      ? { text: t[known.label], variant: known.variant }
+      : { text: o.status || t.pending, variant: "default" as const }
     return {
       label: summary,
       detail: formatCurrency(o.total),
-      time: timeAgo(o.created_at),
+      time: timeAgo(o.created_at, t),
       icon: Coffee,
       badge,
     }
@@ -62,41 +176,41 @@ export default function CafeteriaDashboard() {
     <DashboardShell
       header={
         <FadeInUp>
-          <PageHeader title="Cafeteria Hub" description="Sales, inventory, and order management." />
+          <PageHeader title={t.title} description={t.description} />
         </FadeInUp>
       }
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Products" value={totals?.products ?? 0} icon={Coffee} /></StaggerItem>
-            <StaggerItem><KPICard title="Orders" value={totals?.orders ?? 0} icon={ShoppingCart} /></StaggerItem>
-            <StaggerItem><KPICard title="Recent Revenue (5)" value={formatCurrency(revenue)} icon={DollarSign} iconColor="text-success" /></StaggerItem>
-            <StaggerItem><KPICard title="POS Status" value="Ready" icon={CheckCircle} /></StaggerItem>
+            <StaggerItem><KPICard title={t.products} value={totals?.products ?? 0} icon={Coffee} /></StaggerItem>
+            <StaggerItem><KPICard title={t.orders} value={totals?.orders ?? 0} icon={ShoppingCart} /></StaggerItem>
+            <StaggerItem><KPICard title={t.recentRevenue} value={formatCurrency(revenue)} icon={DollarSign} iconColor="text-success" /></StaggerItem>
+            <StaggerItem><KPICard title={t.posStatus} value={t.ready} icon={CheckCircle} /></StaggerItem>
           </div>
         </StaggerContainer>,
-        <FadeInUp delay={0.2} key="section"><SectionHeader title="Live Orders" description="Latest transactions from the point of sale" /></FadeInUp>,
+        <FadeInUp delay={0.2} key="section"><SectionHeader title={t.liveOrders} description={t.liveOrdersDesc} /></FadeInUp>,
         <ChartsGrid key="charts">
           <FeedCard
-            title="Recent Orders"
-            description="Latest transactions"
+            title={t.recentOrders}
+            description={t.recentOrdersDesc}
             items={feedItems}
             icon={ClipboardCheck}
             delay={0.4}
-            emptyMessage="No orders yet — sales will appear here after the first checkout."
+            emptyMessage={t.noOrders}
           />
-          <PlaceholderCard title="Sales Analytics" description="Daily sales trends (needs historical data)" icon={BarChart3} />
+          <PlaceholderCard title={t.salesAnalytics} description={t.salesAnalyticsDesc} icon={BarChart3} />
         </ChartsGrid>,
         <ChartsGrid key="more">
-          <PlaceholderCard title="Revenue Breakdown" description="By product category" icon={TrendingUp} />
+          <PlaceholderCard title={t.revenueBreakdown} description={t.revenueBreakdownDesc} icon={TrendingUp} />
           <QuickActionsWidget
             widgetId="cafeteria-quick-actions"
-            title="Quick Actions"
-            description="Common cafeteria tasks"
+            title={t.quickActions}
+            description={t.quickActionsDesc}
             icon={Clock}
             links={[
-              { href: "/cafeteria/pos", label: "New Order", icon: Plus },
-              { href: "/cafeteria/products", label: "Manage Products", icon: Coffee },
-              { href: "/cafeteria/reports", label: "View Reports", icon: BarChart3 },
+              { href: "/cafeteria/pos", label: t.newOrder, icon: Plus },
+              { href: "/cafeteria/products", label: t.manageProducts, icon: Coffee },
+              { href: "/cafeteria/reports", label: t.viewReports, icon: BarChart3 },
             ]}
           />
         </ChartsGrid>,

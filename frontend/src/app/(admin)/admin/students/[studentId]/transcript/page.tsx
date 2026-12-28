@@ -6,9 +6,69 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import { Printer, Download, Loader2 } from "lucide-react"
 import { useStudentTranscript } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    noData: "No transcript data available for this student.",
+    title: "Academic Transcript",
+    print: "Print",
+    semester: "Semester",
+    subject: "Subject",
+    average: "Average",
+    grade: "Grade",
+    studentName: "Student Name",
+    studentId: "Student ID",
+    currentClass: "Current Class",
+    gradeHistory: "Grade History",
+    cumulativeAverage: "Cumulative Average",
+    cumulativeGrade: "Cumulative Grade",
+    noSemesters: "No graded semesters on record.",
+    averageLabel: "Average:",
+    percentage: "Percentage",
+  },
+  am: {
+    noData: "ለዚህ ተማሪ የውጤት ካርድ መረጃ የለም።",
+    title: "የትምህርት ውጤት ካርድ",
+    print: "አትም",
+    semester: "ሴምስተር",
+    subject: "ትምህርት አይነት",
+    average: "አማካይ",
+    grade: "ውጤት",
+    studentName: "የተማሪ ስም",
+    studentId: "የተማሪ መታወቂያ",
+    currentClass: "አሁን ያለው ክፍል",
+    gradeHistory: "የውጤት ታሪክ",
+    cumulativeAverage: "አጠቃላይ አማካይ",
+    cumulativeGrade: "አጠቃላይ ውጤት",
+    noSemesters: "በመዝገብ ውስጥ ውጤት ያለው ሴምስተር የለም።",
+    averageLabel: "አማካይ፡",
+    percentage: "መቶኛ",
+  },
+  om: {
+    noData: "Barataa kanaaf daataan kaardii bu'aa hin jiru.",
+    title: "Kaardii Bu'aa Barnootaa",
+    print: "Maxxansi",
+    semester: "Simistira",
+    subject: "Barnoota",
+    average: "Giddu-galeessa",
+    grade: "Qabxii",
+    studentName: "Maqaa Barataa",
+    studentId: "ID Barataa",
+    currentClass: "Kutaa Ammaa",
+    gradeHistory: "Seenaa Qabxii",
+    cumulativeAverage: "Giddu-galeessa Waliigalaa",
+    cumulativeGrade: "Qabxii Waliigalaa",
+    noSemesters: "Galmee keessatti simistira qabxii qabu hin jiru.",
+    averageLabel: "Giddu-galeessa:",
+    percentage: "Dhibbeentaa",
+  },
+}
 
 export default function StudentTranscriptPage() {
   const params = useParams()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: transcript, isLoading: loading } = useStudentTranscript(params.studentId as string)
 
   if (loading) {
@@ -18,7 +78,7 @@ export default function StudentTranscriptPage() {
   if (!transcript) {
     return (
       <Card><CardContent className="py-12 text-center text-gray-500">
-        No transcript data available for this student.
+        {t.noData}
       </CardContent></Card>
     )
   }
@@ -30,15 +90,15 @@ export default function StudentTranscriptPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Academic Transcript</h1>
+          <h1 className="text-2xl font-bold">{t.title}</h1>
           <p className="text-gray-600">{transcript.student_name} — {transcript.student_id}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => window.print()}>
-            <Printer className="h-4 w-4 mr-1" /> Print
+            <Printer className="h-4 w-4 mr-1" /> {t.print}
           </Button>
           <Button variant="outline" onClick={() => {
-            const rows = [["Semester", "Subject", "Average", "Grade"]]
+            const rows = [[t.semester, t.subject, t.average, t.grade]]
             transcript.semesters.forEach((s: any) =>
               s.subjects.forEach((sub: any) =>
                 rows.push([s.semester_name, sub.subject, String(sub.average), sub.grade])
@@ -60,31 +120,31 @@ export default function StudentTranscriptPage() {
         <CardContent className="p-6 space-y-2">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-sm text-gray-500">Student Name</p>
+              <p className="text-sm text-gray-500">{t.studentName}</p>
               <p className="font-medium">{transcript.student_name}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Student ID</p>
+              <p className="text-sm text-gray-500">{t.studentId}</p>
               <p className="font-medium">{transcript.student_id}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Current Class</p>
+              <p className="text-sm text-gray-500">{t.currentClass}</p>
               <p className="font-medium">{transcript.class}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Grade History</p>
+              <p className="text-sm text-gray-500">{t.gradeHistory}</p>
               <p className="font-medium">{transcript.grade_history?.join(" → ") || transcript.class}</p>
             </div>
           </div>
           <div className="flex gap-4 pt-4 border-t mt-4">
             <div className="text-center px-6 py-3 bg-indigo-50 rounded-lg">
-              <p className="text-sm text-gray-500">Cumulative Average</p>
+              <p className="text-sm text-gray-500">{t.cumulativeAverage}</p>
               <p className={`text-2xl font-bold ${gradeColor(transcript.cumulative_average)}`}>
                 {transcript.cumulative_average}%
               </p>
             </div>
             <div className="text-center px-6 py-3 bg-indigo-50 rounded-lg">
-              <p className="text-sm text-gray-500">Cumulative Grade</p>
+              <p className="text-sm text-gray-500">{t.cumulativeGrade}</p>
               <p className="text-2xl font-bold text-indigo-600">{transcript.cumulative_grade}</p>
             </div>
           </div>
@@ -92,7 +152,7 @@ export default function StudentTranscriptPage() {
       </Card>
 
       {transcript.semesters.length === 0 ? (
-        <Card><CardContent className="py-8 text-center text-gray-500">No graded semesters on record.</CardContent></Card>
+        <Card><CardContent className="py-8 text-center text-gray-500">{t.noSemesters}</CardContent></Card>
       ) : (
         transcript.semesters.map((sem: any, si: number) => (
           <Card key={si}>
@@ -100,7 +160,7 @@ export default function StudentTranscriptPage() {
               <CardTitle className="text-lg flex items-center justify-between">
                 <span>{sem.semester_name}</span>
                 <span className="text-sm font-normal flex items-center gap-2">
-                  Average: <span className={`font-bold ${gradeColor(sem.overall_percentage)}`}>{sem.overall_percentage}%</span>
+                  {t.averageLabel} <span className={`font-bold ${gradeColor(sem.overall_percentage)}`}>{sem.overall_percentage}%</span>
                   <StatusBadge status={sem.overall_grade} />
                 </span>
               </CardTitle>
@@ -109,10 +169,10 @@ export default function StudentTranscriptPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-gray-500">
-                    <th className="text-left py-2 font-medium">Subject</th>
-                    <th className="text-center py-2 font-medium">Average</th>
-                    <th className="text-center py-2 font-medium">Percentage</th>
-                    <th className="text-center py-2 font-medium">Grade</th>
+                    <th className="text-left py-2 font-medium">{t.subject}</th>
+                    <th className="text-center py-2 font-medium">{t.average}</th>
+                    <th className="text-center py-2 font-medium">{t.percentage}</th>
+                    <th className="text-center py-2 font-medium">{t.grade}</th>
                   </tr>
                 </thead>
                 <tbody>
