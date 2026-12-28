@@ -82,6 +82,9 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 - Rebuilt clean image `zenova/license-server:deploy-20261228e-b88db0c` (id `sha256:d7f438e15287...`), deployed; sqlite + compose backups `*bak-fb-20261228e-pre-review`; healthy, 0 errors, ping 200; tamper suites repeated (v2 200 + 6x401, v3 200 + 8x401), synthetic rows cleaned, real S heartbeat `received` (last_seen 06:50:51Z). `remote_suspend` still True (customer 7 unchanged).
 - Evidence: `EVIDENCE/phase1e-heartbeat-v3-review.txt`.
 
+### Finding 2026-12-28 — 192.168.1.6 is on both U and S
+- Read-only check: U (`john`) has `.6` dynamic via DHCP on `wlx607072458af5` (default route `src 192.168.1.6`) plus static `.240`; S (`pp`) has `.6` static on `wlo1` plus dynamic `.8`. The SSH host-key change on `.6` was U's own sshd (`XanUt…` = root@john). W ARP maps `.6` to U's MAC; HTTPS `.6` serves U's Caddy 200 instead of S's 307. Router, known_hosts and host network configs were not changed. Owner steps in `MUST_DO_BY_OWNER.md`; evidence `EVIDENCE/phase1f-ip6-conflict.txt`.
+
 ### Not run in Phase 1 (honest gaps)
 - (Resolved in Phase 1.10: signed heartbeat v2 + v3 tamper tests now run over the public name through Caddy.)
 - suspend → S blocks, resume → works, expire → grace, revoke → blocked: CC admin API needs a DB super_admin login with TOTP (`staff_users` has 2 super_admins); I do not have that TOTP. Steps for the owner are in `MUST_DO_BY_OWNER.md`.

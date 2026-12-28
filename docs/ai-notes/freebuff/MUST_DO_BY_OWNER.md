@@ -2,6 +2,14 @@
 
 All `sudo` steps run by you (Paste one block at a time). Never paste secrets into chat.
 
+## OPEN — LAN IP conflict: 192.168.1.6 is on BOTH U and S (found 2026-12-28 06:57Z)
+- U (`john`) has `192.168.1.6/24` dynamic (DHCP, default route `src 192.168.1.6`) on Wi-Fi `wlx607072458af5`, plus static `192.168.1.240/24`. S (`pp`) has `192.168.1.6/24` static on `wlo1`, plus dynamic `192.168.1.8/24`. So `ssh s` / `https://192.168.1.6` can reach U instead of S (today W's ARP maps .6 to U's MAC `60:70:72:45:8a:f5`; `.6` serves U's Caddy 200, not S's 307).
+- I did not change any network config, the router or `known_hosts`. Evidence: `docs/ai-notes/freebuff/EVIDENCE/phase1f-ip6-conflict.txt`.
+- Fix (choose one, as admin on the host; this is network config, so it is yours):
+  - Option A (keep the documented layout U=.240, S=.6): on U make Wi-Fi static `192.168.1.240/24` with gateway `192.168.1.1` and no DHCP (then `sudo netplan apply` / reconnect Wi-Fi; check with `ip -br -4 addr`), and keep S static `.6`. If the DHCP `.6` comes back after a reconnect, add a router DHCP reservation for U's MAC `60:70:72:45:8a:f5` to `.240` and for S's MAC `48:89:e7:b0:e1:3b` to `.6`.
+  - Option B: accept S=.8 and remove `.6` from S (`nmcli con mod xo -ipv4.addresses 192.168.1.6/24` etc.), but then update W hosts file / docs that point school names to `.6`.
+- After the fix check: on W `arp -a | findstr 192.168.1.6` must show S's MAC `48-89-e7-b0-e1-3b`, `curl -skI https://192.168.1.6/` returns 307, `ssh s` connects (key `LndnNHEOUgT…`), and `ssh u 'ip -br -4 addr'` no longer shows `.6` on U.
+
 ## 0. U reboot at 2026-12-28 05:12Z (resolved by itself)
 - U went offline at 05:12Z and rebooted (boot 08:23:06 U local). All containers returned healthy by themselves (`restart: unless-stopped`), CC https 200. Cause unknown — please check the power/UPS and Wi-Fi on U. If this was not you, find out why it rebooted.
 - The recovery-CLI image `deploy-20261227c-b88db0c` is now deployed on S (backend c + frontend c tag alias). Nothing to do for that.

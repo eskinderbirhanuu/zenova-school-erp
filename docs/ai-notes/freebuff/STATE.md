@@ -2,6 +2,10 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~06:57Z — LAN IP conflict on 192.168.1.6 (finding)
+- 192.168.1.6 is on BOTH hosts: U (`john`) has it dynamic on Wi-Fi `wlx607072458af5` (DHCP default route src .6, plus static .240); S (`pp`) has it static secondary on `wlo1` (plus dynamic .8). The "changed host key" on .6 was U's sshd (ECDSA XanUt… = root@john), not a foreign device. W's ARP for .6 points to U's MAC 60:70:72:45:8a:f5; HTTPS .6 returns U's Caddy 200, not S's 307.
+- Read-only check only; known_hosts and router not changed. Owner: give U .240 only and S .6 (or router reservations); see MUST_DO_BY_OWNER. Evidence: `EVIDENCE/phase1f-ip6-conflict.txt`.
+
 ## UPDATE 2026-12-28 ~06:52Z — v3 heartbeat review (Phase 1.12)
 - v2/legacy paths unchanged from b88db0c. Nonce table: added only after valid HMAC + timestamp; now TTL 15 min (skew + replay window) and hard cap 4096 (evict nearest expiry); ASCII nonce check (8..128 chars). Small cleanups in `_verify_heartbeat_v3`. Two new tests; pytest 54 passed (W and image).
 - Clean image rebuilt `zenova/license-server:deploy-20261228e-b88db0c` (id `d7f438e15287...`), deployed; backups `*bak-fb-20261228e-pre-review`; healthy, 0 errors, ping 200; tamper suites v2 (200 + 6×401) and v3 (200 + 8×401); synthetic rows 0; real S heartbeat `received` (last_seen 06:50:51Z). Customer 7 still `is_active=f`.

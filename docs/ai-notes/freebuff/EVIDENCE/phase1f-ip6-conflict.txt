@@ -1,0 +1,60 @@
+Finding — 192.168.1.6 is held by both U and S (LAN IP conflict)
+Date: 2026-12-28 ~06:57Z. Read-only checks. known_hosts and the router were not changed.
+
+## Summary
+192.168.1.6 is configured on BOTH machines:
+- U (hostname `john`, 192.168.1.240) has 192.168.1.6 as a DHCP address on Wi-Fi
+  (interface `wlx607072458af5`, MAC 60:70:72:45:8a:f5).
+- S (hostname `pp`, 192.168.1.8) has 192.168.1.6 as a static secondary address on
+  Wi-Fi (interface `wlo1`, MAC 48:89:e7:b0:e1:3b).
+
+So the "changed host key" on 192.168.1.6 was U's SSH server answering, not a
+foreign device. W's ARP entry for 192.168.1.6 points to U's MAC.
+
+## Evidence — who answers 192.168.1.6
+
+### From W (Git Bash, read-only)
+- ARP/neighbor table: 192.168.1.6 -> 60-70-72-45-8A-F5 (U's Wi-Fi MAC);
+  192.168.1.8 -> 48-89-E7-B0-E1-3B (S's Wi-Fi MAC); 192.168.1.240 -> 60-70-72-45-8A-F5.
+- ping 192.168.1.6: 0% loss (~2 ms).
+- SSH banner on 192.168.1.6: `SSH-2.0-OpenSSH_10.2p1 Ubuntu-2ubuntu3.8`.
+- HTTPS 192.168.1.6: Caddy, HTTP 200 (not S's 307 redirect); HTTP 301 -> https.
+- SSH host key served on 192.168.1.6 (ECDSA): SHA256:XanUt/+RLo4Zn/A9Etgiw3OHxE7m3Z9rqi0xc7o3S1U
+  (this is U's key, see below; the old known_hosts entry for .6 has S's key
+  SHA256:LndnNHEOUgT3SMpbt5rsdhVFR3z/yMMnmaxAv/6RtnM).
+
+### From U (`ssh u`, hostname `john`)
+- `ip -br -4 addr`: `wlx607072458af5 192.168.1.6/24 192.168.1.240/24`.
+- `ip -4 -o addr show dev wlx607072458af5`:
+  - `192.168.1.6/24 ... scope global dynamic` valid_lft 80932s, preferred 80932s
+  - `192.168.1.240/24 ... scope global secondary noprefixroute` forever
+- `ip route`: `default via 192.168.1.1 dev wlx607072458af5 proto dhcp src 192.168.1.6 metric 1024`.
+- `nmcli -g ipv4.method,ipv4.addresses,ipv4.gateway con show xo` -> manual / 192.168.1.240/24 / (none)
+  (the DHCP .6 comes from another layer: systemd-networkd is running; exact source not changed/probed).
+- `nmcli -t device show wlx607072458af5`: IP4.ADDRESS[1]=192.168.1.6/24, [2]=192.168.1.240/24, gateway 192.168.1.1.
+- SSH host keys on U: ECDSA SHA256:XanUt/+RLo4Zn/A9Etgiw3OHxE7m3Z9rqi0xc7o3S1U root@john,
+  ED25519 SHA256:F9+vt38xw/7ObtTe4ChIaw3PQKLR91KXw9lPZNGNSDQ root@john,
+  RSA SHA256:Fj+pU6cID5nrMKP7QQfU8+pL/BObp0vEpHV9Wyfr8XQ root@john — match what .6 serves.
+- HTTPS 192.168.1.6: Caddy cert CN=www.control.zenova.test, issuer ZENOVA Local Root CA;
+  `/api/v1/health/live` -> `{"status":"ok"}` (CC stack).
+
+### From S (reached at 192.168.1.8 with HostKeyAlias 192.168.1.6, hostname `pp`)
+- `ip -br addr`: `wlo1 192.168.1.8/24 192.168.1.6/24`.
+- `ip -4 -o addr show dev wlo1`:
+  - `192.168.1.8/24 ... scope global dynamic` valid_lft 79098s
+  - `192.168.1.6/24 ... scope global secondary noprefixroute` forever
+- `nmcli -g ipv4.method,ipv4.addresses,ipv4.gateway con show xo` -> manual / 192.168.1.6/24 / 192.168.1.1.
+- `ip route`: `default via 192.168.1.1 dev wlo1 proto static metric 600` and
+  `default via 192.168.1.1 dev wlo1 proto dhcp src 192.168.1.8 metric 1024`.
+- SSH host keys on S: ECDSA SHA256:LndnNHEOUgT3SMpbt5rsdhVFR3z/yMMnmaxAv/6RtnM root@pp
+  (matches the old known_hosts entry for .6), ED25519 YmnRWN..., RSA XySjzH...;
+  .8 serves the same keys.
+- ping 192.168.1.6 from S: 0.041 ms (S answers itself).
+
+## Impact
+- Clients that resolve 192.168.1.6 to U's MAC reach U's Caddy/SSH, not S. Today
+  W's ARP points .6 to U, so `https://192.168.1.6/` returns CC 200 instead of S 307,
+  and `ssh s` fails host-key checking.
+- Which host should own what (per deployment notes): U = 192.168.1.240, S = 192.168.1.6
+  (S also has 192.168.1.8). The router gave .6 to U by DHCP while S keeps .6 static.
+- No service was changed and no router/DHCP setting was touched by me.
