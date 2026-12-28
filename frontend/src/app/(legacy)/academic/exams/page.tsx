@@ -10,6 +10,7 @@ import { useClasses, useCreateExam, useExamResults, useExams, useExamTypes, useS
 import { toast } from "@/hooks/use-toast"
 import type { Exam, ExamResult } from "@/types/api"
 import { Plus } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
 
 // §10.34 audit of the only exam-management page in the app.
 //
@@ -27,17 +28,163 @@ const EMPTY_FORM = { name: "", exam_type_id: "", class_id: "", subject_id: "", e
 
 type Tab = "exams" | "results"
 
-const PERIODS = [
-  { label: "Exams", value: "exams" },
-  { label: "Results", value: "results" },
-]
+const COPY = {
+  en: {
+    title: "Exams & Results",
+    description: "Exam schedule for your school, and the results recorded against it.",
+    breadcrumbAcademic: "Academic",
+    breadcrumbExams: "Exams",
+    tabExams: "Exams",
+    tabResults: "Results",
+    searchExamsPlaceholder: "Search by name, type, subject or class...",
+    newExam: "New Exam",
+    noExams: "No exams found",
+    noExamsDesc: "Create the first exam to schedule one, or clear your search.",
+    colName: "Name",
+    colType: "Type",
+    colSubject: "Subject",
+    colClass: "Class",
+    colMax: "Max",
+    colDate: "Date",
+    failedLoadExams: "Failed to load exams",
+    failedLoadResults: "Failed to load results",
+    searchResultsPlaceholder: "Search by student, exam or subject...",
+    noResults: "No results found",
+    noResultsDesc: "Results appear here once teachers record exam scores.",
+    filterByExam: "Filter by exam",
+    allExams: "All Exams",
+    colStudent: "Student",
+    colExam: "Exam",
+    colScore: "Score",
+    colGrade: "Grade",
+    colRemarks: "Remarks",
+    createExamTitle: "Create Exam",
+    examNamePlaceholder: "Exam name (e.g. Mid-Term Mathematics) *",
+    examTypePlaceholder: "Exam type *",
+    classPlaceholder: "Class *",
+    subjectPlaceholder: "Subject *",
+    pickClassFirst: "Pick a class first *",
+    examDateLabel: "Exam date",
+    maxScoreLabel: "Max score",
+    maxScorePlaceholder: "Max score",
+    creating: "Creating…",
+    createExam: "Create Exam",
+    cancel: "Cancel",
+    requiredMessage: "Name, exam type, class and subject are required",
+    createdToast: "Exam created",
+    createdDesc: "{name} added to the exam schedule.",
+    permissionDenied: "You don't have permission to create exams",
+    createFailed: "Failed to create exam",
+  },
+  am: {
+    title: "ፈተናዎች እና ውጤቶች",
+    description: "የትምህርት ቤትዎ የፈተና መርሃ ግብር እና በእሱ ላይ የተመዘገቡ ውጤቶች።",
+    breadcrumbAcademic: "ትምህርት",
+    breadcrumbExams: "ፈተናዎች",
+    tabExams: "ፈተናዎች",
+    tabResults: "ውጤቶች",
+    searchExamsPlaceholder: "በስም፣ በዓይነት፣ በትምህርት አይነት ወይም በክፍል ፈልግ...",
+    newExam: "አዲስ ፈተና",
+    noExams: "ፈተናዎች አልተገኙም",
+    noExamsDesc: "ለመመዝገብ የመጀመሪያውን ፈተና ይፍጠሩ ወይም ፍለጋዎን ያጽዱ።",
+    colName: "ስም",
+    colType: "ዓይነት",
+    colSubject: "ትምህርት አይነት",
+    colClass: "ክፍል",
+    colMax: "ከፍተኛ",
+    colDate: "ቀን",
+    failedLoadExams: "ፈተናዎችን መጫን አልተሳካም",
+    failedLoadResults: "ውጤቶችን መጫን አልተሳካም",
+    searchResultsPlaceholder: "በተማሪ፣ በፈተና ወይም በትምህርት አይነት ፈልግ...",
+    noResults: "ውጤቶች አልተገኙም",
+    noResultsDesc: "መምህራን የፈተና ውጤቶችን ከመዘገቡ በኋላ ውጤቶች እዚህ ይታያሉ።",
+    filterByExam: "በፈተና ማጣራት",
+    allExams: "ሁሉም ፈተናዎች",
+    colStudent: "ተማሪ",
+    colExam: "ፈተና",
+    colScore: "ነጥብ",
+    colGrade: "ደረጃ",
+    colRemarks: "አስተያየት",
+    createExamTitle: "ፈተና ፍጠር",
+    examNamePlaceholder: "የፈተና ስም (ለምሳሌ የአጋማሽ ሂሳብ) *",
+    examTypePlaceholder: "የፈተና ዓይነት *",
+    classPlaceholder: "ክፍል *",
+    subjectPlaceholder: "ትምህርት አይነት *",
+    pickClassFirst: "መጀመሪያ ክፍል ይምረጡ *",
+    examDateLabel: "የፈተና ቀን",
+    maxScoreLabel: "ከፍተኛ ነጥብ",
+    maxScorePlaceholder: "ከፍተኛ ነጥብ",
+    creating: "በመፍጠር ላይ…",
+    createExam: "ፈተና ፍጠር",
+    cancel: "ሰርዝ",
+    requiredMessage: "ስም፣ የፈተና ዓይነት፣ ክፍል እና ትምህርት አይነት ያስፈልጋሉ",
+    createdToast: "ፈተና ተፈጥሯል",
+    createdDesc: "{name} ወደ ፈተና መርሃ ግብር ተጨምሯል።",
+    permissionDenied: "ፈተናዎችን የመፍጠር ፈቃድ የለዎትም",
+    createFailed: "ፈተና መፍጠር አልተሳካም",
+  },
+  om: {
+    title: "Qormaata fi Bu'aa",
+    description: "Sagantaa qormaataa mana barumsaa keessanii, fi bu'aa irratti galmeeffame.",
+    breadcrumbAcademic: "Barnoota",
+    breadcrumbExams: "Qormaata",
+    tabExams: "Qormaata",
+    tabResults: "Bu'aa",
+    searchExamsPlaceholder: "Maqaa, gosa, barnoota yookaan kutaan barbaadi...",
+    newExam: "Qormaata Haaraa",
+    noExams: "Qormaanonni hin argamne",
+    noExamsDesc: "Sagantaa kessuuf qormaata jalqabaa uumi, yookaan barbaacha kee haqi.",
+    colName: "Maqaa",
+    colType: "Gosa",
+    colSubject: "Barnoota",
+    colClass: "Kutaa",
+    colMax: "Ol'aanaa",
+    colDate: "Guyyaa",
+    failedLoadExams: "Qormaanota fe'uu hin dandeenye",
+    failedLoadResults: "Bu'aa fe'uu hin dandeenye",
+    searchResultsPlaceholder: "Barataa, qormaata yookaan barnootaan barbaadi...",
+    noResults: "Bu'aan hin argamne",
+    noResultsDesc: "Barsiisonni qabxii qormaataa galmeessanii booda bu'aan asitti mul'ata.",
+    filterByExam: "Qormaataan filter godhi",
+    allExams: "Qormaata Hunda",
+    colStudent: "Barataa",
+    colExam: "Qormaata",
+    colScore: "Qabxii",
+    colGrade: "Sadarkaa",
+    colRemarks: "Yaada",
+    createExamTitle: "Qormaata Uumi",
+    examNamePlaceholder: "Maqaa qormaataa (fakkeenyaaf Herrega Giddugaleessaa) *",
+    examTypePlaceholder: "Gosa qormaataa *",
+    classPlaceholder: "Kutaa *",
+    subjectPlaceholder: "Barnoota *",
+    pickClassFirst: "Dura kutaa filadhu *",
+    examDateLabel: "Guyyaa qormaataa",
+    maxScoreLabel: "Qabxii ol'aanaa",
+    maxScorePlaceholder: "Qabxii ol'aanaa",
+    creating: "Uumaa jira…",
+    createExam: "Qormaata Uumi",
+    cancel: "Haqi",
+    requiredMessage: "Maqaa, gosa qormaataa, kutaa fi barnootni barbaachisu",
+    createdToast: "Qormaata uumameera",
+    createdDesc: "{name} sagantaa qormaataatti dabalaman.",
+    permissionDenied: "Qormaata uumuuf eeyyama hin qabdu",
+    createFailed: "Qormaata uumuu hin dandeenye",
+  },
+}
 
 export default function ExamsPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [tab, setTab] = useState<Tab>("exams")
   const [search, setSearch] = useState("")
   const [examFilter, setExamFilter] = useState("")
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
+
+  const periods = [
+    { label: t.tabExams, value: "exams" },
+    { label: t.tabResults, value: "results" },
+  ]
 
   const { data: exams, isLoading: examsLoading, error: examsError, refetch: refetchExams } = useExams()
   const { data: results, isLoading: resultsLoading, error: resultsError, refetch: refetchResults } = useExamResults()
@@ -80,7 +227,7 @@ export default function ExamsPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name.trim() || !form.exam_type_id || !form.class_id || !form.subject_id) {
-      toast({ title: "Name, exam type, class and subject are required", variant: "destructive" })
+      toast({ title: t.requiredMessage, variant: "destructive" })
       return
     }
     try {
@@ -93,13 +240,13 @@ export default function ExamsPage() {
         ...(form.exam_date ? { exam_date: form.exam_date } : {}),
         max_score: form.max_score === "" ? undefined : Number(form.max_score),
       } as Partial<Exam>)
-      toast({ title: "Exam created", description: `${form.name.trim()} added to the exam schedule.` })
+      toast({ title: t.createdToast, description: t.createdDesc.replace("{name}", form.name.trim()) })
       setForm(EMPTY_FORM)
       setShowForm(false)
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status
       toast({
-        title: status === 403 ? "You don't have permission to create exams" : "Failed to create exam",
+        title: status === 403 ? t.permissionDenied : t.createFailed,
         description: message(err, "") || undefined,
         variant: "destructive",
       })
@@ -115,31 +262,31 @@ export default function ExamsPage() {
     <div className="space-y-6">
       {tab === "exams" ? (
         <GenericListPage<Exam>
-          title="Exams & Results"
-          description="Exam schedule for your school, and the results recorded against it."
-          breadcrumbs={[{ label: "Academic" }, { label: "Exams" }]}
+          title={t.title}
+          description={t.description}
+          breadcrumbs={[{ label: t.breadcrumbAcademic }, { label: t.breadcrumbExams }]}
           totalItems={filteredExams.length}
-          periods={PERIODS}
+          periods={periods}
           selectedPeriod={tab}
           onPeriodChange={switchTab}
           loading={examsLoading}
-          error={examsError ? message(examsError, "Failed to load exams") : undefined}
+          error={examsError ? message(examsError, t.failedLoadExams) : undefined}
           onRetry={() => refetchExams()}
-          searchPlaceholder="Search by name, type, subject or class..."
+          searchPlaceholder={t.searchExamsPlaceholder}
           onSearch={setSearch}
-          onCreateLabel="New Exam"
+          onCreateLabel={t.newExam}
           onCreateClick={() => setShowForm(!showForm)}
-          emptyTitle="No exams found"
-          emptyDescription="Create the first exam to schedule one, or clear your search."
+          emptyTitle={t.noExams}
+          emptyDescription={t.noExamsDesc}
           columns={[
-            { key: "name", header: "Name", render: (e) => <span className="font-medium">{e.name}</span> },
-            { key: "type", header: "Type", render: (e) => <span>{e.exam_type_name || "—"}</span> },
-            { key: "subject", header: "Subject", render: (e) => <span>{e.subject_name || "—"}</span> },
-            { key: "class", header: "Class", render: (e) => <span>{e.class_name || "—"}</span> },
-            { key: "max", header: "Max", align: "right", render: (e) => <span className="tnum">{e.max_score ?? "—"}</span> },
+            { key: "name", header: t.colName, render: (e) => <span className="font-medium">{e.name}</span> },
+            { key: "type", header: t.colType, render: (e) => <span>{e.exam_type_name || "—"}</span> },
+            { key: "subject", header: t.colSubject, render: (e) => <span>{e.subject_name || "—"}</span> },
+            { key: "class", header: t.colClass, render: (e) => <span>{e.class_name || "—"}</span> },
+            { key: "max", header: t.colMax, align: "right", render: (e) => <span className="tnum">{e.max_score ?? "—"}</span> },
             {
               key: "date",
-              header: "Date",
+              header: t.colDate,
               // exam_date, not `date` — the old column read a field the API never sent.
               render: (e) => (
                 <span className="text-muted-foreground">
@@ -153,28 +300,28 @@ export default function ExamsPage() {
         />
       ) : (
         <GenericListPage<ExamResult>
-          title="Exams & Results"
-          description="Exam schedule for your school, and the results recorded against it."
-          breadcrumbs={[{ label: "Academic" }, { label: "Exams" }]}
+          title={t.title}
+          description={t.description}
+          breadcrumbs={[{ label: t.breadcrumbAcademic }, { label: t.breadcrumbExams }]}
           totalItems={filteredResults.length}
-          periods={PERIODS}
+          periods={periods}
           selectedPeriod={tab}
           onPeriodChange={switchTab}
           loading={resultsLoading}
-          error={resultsError ? message(resultsError, "Failed to load results") : undefined}
+          error={resultsError ? message(resultsError, t.failedLoadResults) : undefined}
           onRetry={() => refetchResults()}
-          searchPlaceholder="Search by student, exam or subject..."
+          searchPlaceholder={t.searchResultsPlaceholder}
           onSearch={setSearch}
-          emptyTitle="No results found"
-          emptyDescription="Results appear here once teachers record exam scores."
+          emptyTitle={t.noResults}
+          emptyDescription={t.noResultsDesc}
           extraFilters={
             <select
               value={examFilter}
               onChange={(e) => setExamFilter(e.target.value)}
-              aria-label="Filter by exam"
+              aria-label={t.filterByExam}
               className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
-              <option value="">All Exams</option>
+              <option value="">{t.allExams}</option>
               {(exams ?? []).map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.name}
@@ -185,12 +332,12 @@ export default function ExamsPage() {
             </select>
           }
           columns={[
-            { key: "student", header: "Student", render: (r) => <span className="font-medium">{r.student_name || "—"}</span> },
-            { key: "exam", header: "Exam", render: (r) => <span>{r.exam_name || "—"}</span> },
-            { key: "subject", header: "Subject", render: (r) => <span>{r.subject_name || "—"}</span> },
+            { key: "student", header: t.colStudent, render: (r) => <span className="font-medium">{r.student_name || "—"}</span> },
+            { key: "exam", header: t.colExam, render: (r) => <span>{r.exam_name || "—"}</span> },
+            { key: "subject", header: t.colSubject, render: (r) => <span>{r.subject_name || "—"}</span> },
             {
               key: "score",
-              header: "Score",
+              header: t.colScore,
               align: "right",
               render: (r) => (
                 <span className="tnum">
@@ -199,17 +346,17 @@ export default function ExamsPage() {
                 </span>
               ),
             },
-            { key: "grade", header: "Grade", render: (r) => <span className="font-medium">{r.grade || "—"}</span> },
+            { key: "grade", header: t.colGrade, render: (r) => <span className="font-medium">{r.grade || "—"}</span> },
             {
               key: "date",
-              header: "Date",
+              header: t.colDate,
               render: (r) => (
                 <span className="text-muted-foreground">
                   {r.exam_date ? new Date(r.exam_date).toLocaleDateString() : "—"}
                 </span>
               ),
             },
-            { key: "remarks", header: "Remarks", render: (r) => <span className="text-muted-foreground">{r.remarks || "—"}</span> },
+            { key: "remarks", header: t.colRemarks, render: (r) => <span className="text-muted-foreground">{r.remarks || "—"}</span> },
           ]}
           data={filteredResults}
           keyExtractor={(r) => r.id}
@@ -219,26 +366,26 @@ export default function ExamsPage() {
       {showForm && (
         <Card>
           <CardHeader>
-            <CardTitle>Create Exam</CardTitle>
+            <CardTitle>{t.createExamTitle}</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleCreate} className="grid gap-4 md:grid-cols-3">
-              <Input placeholder="Exam name (e.g. Mid-Term Mathematics) *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <Input placeholder={t.examNamePlaceholder} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
               <Select value={form.exam_type_id} onValueChange={(v) => setForm({ ...form, exam_type_id: v })}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Exam type *" />
+                  <SelectValue placeholder={t.examTypePlaceholder} />
                 </SelectTrigger>
                 <SelectContent>
-                  {(examTypes ?? []).map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.name}
+                  {(examTypes ?? []).map((et) => (
+                    <SelectItem key={et.id} value={et.id}>
+                      {et.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Select value={form.class_id} onValueChange={(v) => setForm({ ...form, class_id: v, subject_id: "" })}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Class *" />
+                  <SelectValue placeholder={t.classPlaceholder} />
                 </SelectTrigger>
                 <SelectContent>
                   {(classes ?? []).map((c) => (
@@ -250,7 +397,7 @@ export default function ExamsPage() {
               </Select>
               <Select value={form.subject_id} onValueChange={(v) => setForm({ ...form, subject_id: v })}>
                 <SelectTrigger>
-                  <SelectValue placeholder={form.class_id ? "Subject *" : "Pick a class first *"} />
+                  <SelectValue placeholder={form.class_id ? t.subjectPlaceholder : t.pickClassFirst} />
                 </SelectTrigger>
                 <SelectContent>
                   {subjectOptions.map((s) => (
@@ -260,15 +407,15 @@ export default function ExamsPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Input type="date" aria-label="Exam date" value={form.exam_date} onChange={(e) => setForm({ ...form, exam_date: e.target.value })} />
-              <Input type="number" min="1" placeholder="Max score" aria-label="Max score" value={form.max_score} onChange={(e) => setForm({ ...form, max_score: e.target.value })} />
+              <Input type="date" aria-label={t.examDateLabel} value={form.exam_date} onChange={(e) => setForm({ ...form, exam_date: e.target.value })} />
+              <Input type="number" min="1" placeholder={t.maxScorePlaceholder} aria-label={t.maxScoreLabel} value={form.max_score} onChange={(e) => setForm({ ...form, max_score: e.target.value })} />
               <div className="flex gap-2 md:col-span-3">
                 <Button type="submit" disabled={createExam.isPending}>
                   <Plus className="mr-1 h-4 w-4" />
-                  {createExam.isPending ? "Creating…" : "Create Exam"}
+                  {createExam.isPending ? t.creating : t.createExam}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
-                  Cancel
+                  {t.cancel}
                 </Button>
               </div>
             </form>
