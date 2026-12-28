@@ -165,6 +165,22 @@ if (process.argv.includes("--json")) {
   }
   mkdirSync("docs/i18n", { recursive: true })
   writeFileSync("docs/i18n/AUDIT.md", lines.join("\n") + "\n")
+
+  // Full worklist: every file, ordered by how much is left, so the remaining
+  // translation can be handed out in parallel without re-running the scan.
+  const work = ["# i18n WORKLIST (every file, most strings first)", ""]
+  for (const [name, r] of Object.entries(report)) {
+    work.push(`## ${name} — ${r.total} strings in ${r.files} files`)
+    work.push("")
+    work.push("| file | strings | uses i18n helper |")
+    work.push("|------|---------|-------------------|")
+    for (const row of r.perFile) {
+      work.push(`| \`${row.file}\` | ${row.count} | ${row.usesI18n ? "yes" : "no"} |`)
+    }
+    work.push("")
+  }
+  writeFileSync("docs/i18n/WORKLIST.md", work.join("\n") + "\n")
+
   console.log(lines.slice(0, 12).join("\n"))
-  console.log("\nwritten docs/i18n/AUDIT.md")
+  console.log("\nwritten docs/i18n/AUDIT.md and docs/i18n/WORKLIST.md")
 }
