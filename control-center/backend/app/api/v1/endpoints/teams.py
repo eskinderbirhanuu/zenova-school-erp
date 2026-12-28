@@ -317,8 +317,31 @@ def sales_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_requir
 
 @router.get("/developer/summary")
 def developer_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_DEV_VIEW, "developer"))):
+    """Read-only health: versions in the field and schools with a failing component.
+
+    No licence keys, no signing material, no school data beyond the fleet health
+    the operations team already sees.
+    """
     c = _counts(db)
-    return {"team": "developer", "customers": c["customers"], "licenses": c["licenses"], "read_only": True}
+    fleet = _fleet_rows(db)
+    versions: dict[str, int] = {}
+    for row in fleet:
+        version = row.get("version") or "unknown"
+        versions[version] = versions.get(version, 0) + 1
+    degraded = [
+        row for row in fleet
+        if (row.get("db_status") not in (None, "ok")) or (row.get("redis_status") not in (None, "ok"))
+    ]
+    return {
+        "team": "developer",
+        "customers": c["customers"],
+        "licenses": c["licenses"],
+        "heartbeats": c["heartbeats"],
+        "versions": versions,
+        "degraded": degraded,
+        "fleet": fleet,
+        "read_only": True,
+    }
 
 
 # ── Finance: real invoices + payments ──────────────────────────────────────
