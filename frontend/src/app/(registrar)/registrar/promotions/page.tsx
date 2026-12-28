@@ -8,8 +8,86 @@ import { useClasses } from "@/hooks/queries"
 import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { GraduationCap, ArrowRight } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Student Promotions",
+    fromClass: "From Class",
+    toClass: "To Class",
+    selectClass: "Select class",
+    selectTarget: "Select target",
+    loading: "Loading...",
+    loadStudents: "Load Students",
+    students: "Students",
+    selected: "selected",
+    deselectAll: "Deselect All",
+    selectAll: "Select All",
+    promoting: "Promoting...",
+    promote: "Promote ({count})",
+    name: "Name",
+    id: "ID",
+    currentClass: "Current Class",
+    noStudentsInClass: "No students found in this class",
+    selectClassHint: "Select a class and click Load Students to begin",
+    loadFailed: "Failed to load students",
+    selectStudentsTarget: "Select students and target class",
+    promotionSuccess: "Promotion successful",
+    promotionFailed: "Promotion failed",
+  },
+  am: {
+    heading: "የተማሪዎች ደረጃ ማሳደግ",
+    fromClass: "ከክፍል",
+    toClass: "ወደ ክፍል",
+    selectClass: "ክፍል ይምረጡ",
+    selectTarget: "መድረሻ ይምረጡ",
+    loading: "በመጫን ላይ...",
+    loadStudents: "ተማሪዎችን ጫን",
+    students: "ተማሪዎች",
+    selected: "ተመርጠዋል",
+    deselectAll: "ሁሉንም አትምረጥ",
+    selectAll: "ሁሉንም ምረጥ",
+    promoting: "በማሳደግ ላይ...",
+    promote: "አሳድግ ({count})",
+    name: "ስም",
+    id: "መታወቂያ",
+    currentClass: "የአሁኑ ክፍል",
+    noStudentsInClass: "በዚህ ክፍል ውስጥ ተማሪዎች አልተገኙም",
+    selectClassHint: "ለመጀመር ክፍል ይምረጡና ተማሪዎችን ጫን ይጫኑ",
+    loadFailed: "ተማሪዎችን መጫን አልተሳካም",
+    selectStudentsTarget: "ተማሪዎችንና የመድረሻ ክፍልን ይምረጡ",
+    promotionSuccess: "ደረጃ ማሳደግ ተሳክቷል",
+    promotionFailed: "ደረጃ ማሳደግ አልተሳካም",
+  },
+  om: {
+    heading: "Sadarkaa Barattoota Guddisuu",
+    fromClass: "Kutaa Irraa",
+    toClass: "Kutaa Gara",
+    selectClass: "Kutaa filadhu",
+    selectTarget: "Gara argamaa filadhu",
+    loading: "Fe'aa jira...",
+    loadStudents: "Barattoota Fe'i",
+    students: "Barattoota",
+    selected: "filatame",
+    deselectAll: "Hunda filachuu dhiisi",
+    selectAll: "Hunda filadhu",
+    promoting: "Guddisaa jira...",
+    promote: "Guddisi ({count})",
+    name: "Maqaa",
+    id: "ID",
+    currentClass: "Kutaa Ammaa",
+    noStudentsInClass: "Kutaa kana keessa barattoonni hin argamne",
+    selectClassHint: "Jalqabuuf kutaa filadhuutii Barattoota Fe'i tuqi",
+    loadFailed: "Barattoota fe'uu hin dandeenye",
+    selectStudentsTarget: "Barattoota fi kutaa gara filadhaa",
+    promotionSuccess: "Sadarkaa guddisuun milkaa'eera",
+    promotionFailed: "Sadarkaa guddisuu hin milkoofne",
+  },
+}
 
 export default function PromotionsPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: classesData } = useClasses()
   const [students, setStudents] = useState<any[]>([])
   const [fromClassId, setFromClassId] = useState("")
@@ -27,7 +105,7 @@ export default function PromotionsPage() {
       const res = await studentService.list({ class_id: fromClassId, limit: 200 })
       setStudents(res.data || [])
       setSelectedIds(new Set())
-    } catch { toast({ title: "Failed to load students", variant: "destructive" }) }
+    } catch { toast({ title: t.loadFailed, variant: "destructive" }) }
     setLoading(false)
   }
 
@@ -43,52 +121,52 @@ export default function PromotionsPage() {
   }
 
   const doPromote = async () => {
-    if (selectedIds.size === 0 || !toClassId) { toast({ title: "Select students and target class", variant: "destructive" }); return }
+    if (selectedIds.size === 0 || !toClassId) { toast({ title: t.selectStudentsTarget, variant: "destructive" }); return }
     setPromoting(true)
     try {
       const res = await api.post("/promotions/bulk", { student_ids: Array.from(selectedIds), to_class_id: toClassId })
-      toast({ title: res.data.message || "Promotion successful" })
+      toast({ title: res.data.message || t.promotionSuccess })
       setSelectedIds(new Set())
       loadStudents()
-    } catch { toast({ title: "Promotion failed", variant: "destructive" }) }
+    } catch { toast({ title: t.promotionFailed, variant: "destructive" }) }
     setPromoting(false)
   }
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Student Promotions</h1>
+      <h1 className="text-3xl font-bold">{t.heading}</h1>
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">From Class</label>
+          <label className="text-sm font-medium">{t.fromClass}</label>
           <select value={fromClassId} onChange={e => setFromClassId(e.target.value)} className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm w-60">
-            <option value="">Select class</option>
+            <option value="">{t.selectClass}</option>
             {classes.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <ArrowRight className="h-5 w-5 text-muted-foreground mb-3" />
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">To Class</label>
+          <label className="text-sm font-medium">{t.toClass}</label>
           <select value={toClassId} onChange={e => setToClassId(e.target.value)} className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm w-60">
-            <option value="">Select target</option>
+            <option value="">{t.selectTarget}</option>
             {classes.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
-        <Button onClick={loadStudents} disabled={!fromClassId || loading}>{loading ? "Loading..." : "Load Students"}</Button>
+        <Button onClick={loadStudents} disabled={!fromClassId || loading}>{loading ? t.loading : t.loadStudents}</Button>
       </div>
       {students.length > 0 ? (
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
-                <GraduationCap className="h-5 w-5" /> {students.length} Students
-                <span className="text-sm font-normal text-muted-foreground">({selectedIds.size} selected)</span>
+                <GraduationCap className="h-5 w-5" /> {students.length} {t.students}
+                <span className="text-sm font-normal text-muted-foreground">({selectedIds.size} {t.selected})</span>
               </CardTitle>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={selectAll}>
-                  {selectedIds.size === students.length ? "Deselect All" : "Select All"}
+                  {selectedIds.size === students.length ? t.deselectAll : t.selectAll}
                 </Button>
                 <Button size="sm" onClick={doPromote} disabled={promoting || selectedIds.size === 0 || !toClassId}>
-                  {promoting ? "Promoting..." : `Promote (${selectedIds.size})`}
+                  {promoting ? t.promoting : t.promote.replace("{count}", String(selectedIds.size))}
                 </Button>
               </div>
             </div>
@@ -98,7 +176,7 @@ export default function PromotionsPage() {
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
                   <th className="p-4 font-medium w-12"></th>
-                  <th className="p-4 font-medium">Name</th><th className="p-4 font-medium">ID</th><th className="p-4 font-medium">Current Class</th>
+                  <th className="p-4 font-medium">{t.name}</th><th className="p-4 font-medium">{t.id}</th><th className="p-4 font-medium">{t.currentClass}</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,12 +198,12 @@ export default function PromotionsPage() {
         </Card>
       ) : fromClassId && !loading ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">No students found in this class</CardContent>
+          <CardContent className="py-8 text-center text-muted-foreground">{t.noStudentsInClass}</CardContent>
         </Card>
       ) : (
         !loading && (
           <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">Select a class and click Load Students to begin</CardContent>
+            <CardContent className="py-8 text-center text-muted-foreground">{t.selectClassHint}</CardContent>
           </Card>
         )
       )}
