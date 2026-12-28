@@ -3,7 +3,7 @@
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
 | frontend | 420 | 272 | 2873 |
-| control-center | 25 | 19 | 247 |
+| control-center | 25 | 19 | 217 |
 | mobile-app | 31 | 6 | 7 |
 
 ## frontend — top 25 files
@@ -40,11 +40,11 @@
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `control-center/frontend/src/app/customers/page.tsx` | 44 | no |
 | `control-center/frontend/src/app/licenses/page.tsx` | 35 | no |
 | `control-center/frontend/src/app/licenses/[id]/page.tsx` | 30 | no |
 | `control-center/frontend/src/app/settings/page.tsx` | 28 | no |
 | `control-center/frontend/src/app/customers/[id]/page.tsx` | 24 | no |
+| `control-center/frontend/src/app/customers/page.tsx` | 14 | yes |
 | `control-center/frontend/src/app/team/staff/page.tsx` | 12 | no |
 | `control-center/frontend/src/app/updates/page.tsx` | 11 | yes |
 | `control-center/frontend/src/app/components/LoginScreen.tsx` | 10 | yes |
