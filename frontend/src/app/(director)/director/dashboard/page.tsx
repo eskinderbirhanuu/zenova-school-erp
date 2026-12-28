@@ -19,8 +19,113 @@ import BarChartCard from "@/components/dashboard/bar-chart-card"
 import AreaChartCard from "@/components/dashboard/area-chart-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
 import FeedCard from "@/components/dashboard/feed-card"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Executive Analytics",
+    description: "High-level overview of institutional performance and departmental health.",
+    viewReports: "View Reports",
+    addStaff: "Add Staff",
+    addTeacher: "Add Teacher",
+    students: "Students",
+    teachers: "Teachers",
+    staff: "Staff",
+    classes: "Classes",
+    subjects: "Subjects",
+    totalRevenue: "Total Revenue",
+    resourceOverview: "Resource Overview",
+    keyMetrics: "Key institutional metrics",
+    count: "Count",
+    enrollmentTrend: "Enrollment Trend",
+    enrollmentDesc: "Student enrollment over time",
+    recentActivity: "Recent Activity",
+    active: "Active",
+    updated: "Updated",
+    studentsEnrolled: "{count} students enrolled",
+    totalAcross: "Total across {classes} classes",
+    staffMembers: "{count} staff members",
+    teachersStaff: "{teachers} teachers, {staff} staff",
+    totalRevenueValue: "Total Revenue: {amount}",
+    allIncomeSources: "Including all income sources",
+    managementTasks: "Management Tasks",
+    managementTasksDesc: "Frequently used management tasks",
+    sep: "Sep",
+    oct: "Oct",
+    nov: "Nov",
+    dec: "Dec",
+  },
+  am: {
+    title: "የአስፈጻሚ ትንተና",
+    description: "የተቋሙን አጠቃላይ አፈጻጸም እና የክፍሎችን ሁኔታ አጠቃላይ እይታ።",
+    viewReports: "ሪፖርቶችን ተመልከት",
+    addStaff: "ሰራተኛ ጨምር",
+    addTeacher: "መምህር ጨምር",
+    students: "ተማሪዎች",
+    teachers: "መምህራን",
+    staff: "ሰራተኞች",
+    classes: "ክፍሎች",
+    subjects: "ትምህርት አይነቶች",
+    totalRevenue: "አጠቃላይ ገቢ",
+    resourceOverview: "የሀብት አጠቃላይ እይታ",
+    keyMetrics: "ዋና የተቋም መለኪያዎች",
+    count: "ብዛት",
+    enrollmentTrend: "የምዝገባ አዝማሚያ",
+    enrollmentDesc: "የተማሪዎች ምዝገባ በጊዜ ሂደት",
+    recentActivity: "የቅርብ ጊዜ እንቅስቃሴ",
+    active: "ንቁ",
+    updated: "ተዘምኗል",
+    studentsEnrolled: "{count} ተማሪዎች ተመዝግበዋል",
+    totalAcross: "በጠቅላላ {classes} ክፍሎች",
+    staffMembers: "{count} ሰራተኞች",
+    teachersStaff: "{teachers} መምህራን፣ {staff} ሰራተኞች",
+    totalRevenueValue: "አጠቃላይ ገቢ፡ {amount}",
+    allIncomeSources: "ሁሉንም የገቢ ምንጮች ጨምሮ",
+    managementTasks: "የአስተዳደር ተግባራት",
+    managementTasksDesc: "በተደጋጋሚ የሚጠቀሙ የአስተዳደር ተግባራት",
+    sep: "መስከረም",
+    oct: "ጥቅምት",
+    nov: "ኅዳር",
+    dec: "ታኅሣሥ",
+  },
+  om: {
+    title: "Xiinxala Raawwii Olaanaa",
+    description: "Ilaalcha waliigalaa raawwii dhaabbataa fi fayyaa waajjiraalee.",
+    viewReports: "Gabaasaa Ilaali",
+    addStaff: "Hojjetaa Dabali",
+    addTeacher: "Barsiisaa Dabali",
+    students: "Barattoota",
+    teachers: "Barsiisota",
+    staff: "Hojjettoota",
+    classes: "Kutaa",
+    subjects: "Barnoota",
+    totalRevenue: "Galii Waliigalaa",
+    resourceOverview: "Ilaalcha Qabeenyaa",
+    keyMetrics: "Madaallii ijoo dhaabbataa",
+    count: "Lakkoofsa",
+    enrollmentTrend: "Adeemsa Galmee",
+    enrollmentDesc: "Galmee barattoota yeroo waliin",
+    recentActivity: "Sochii Dhiyoo",
+    active: "Sochaa",
+    updated: "Haaromeera",
+    studentsEnrolled: "Barattoonni {count} galmaa'aniru",
+    totalAcross: "Waliigala kutaa {classes} keessatti",
+    staffMembers: "Miseensota hojjettootaa {count}",
+    teachersStaff: "Barsiisota {teachers}, hojjettoota {staff}",
+    totalRevenueValue: "Galii Waliigalaa: {amount}",
+    allIncomeSources: "Maddoota galii hunda dabalatee",
+    managementTasks: "Hojii Bulchiinsaa",
+    managementTasksDesc: "Hojiiwwan bulchiinsaa yeroo baay'ee itti fayyadaman",
+    sep: "Fuulbana",
+    oct: "Onkololeessa",
+    nov: "Sadaasa",
+    dec: "Muddee",
+  },
+}
 
 export default function DirectorDashboard() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: overview, isLoading: overviewLoading } = useDashboardOverview()
   const { data: classes, isLoading: classesLoading } = useClasses()
   const { data: subjects, isLoading: subjectsLoading } = useSubjects()
@@ -41,44 +146,44 @@ export default function DirectorDashboard() {
   const totalRevenue = formatCurrency(debit + credit)
 
   const directorQuickLinks = [
-    { href: "/director/staff/new", label: "Add Staff", icon: UserPlus },
-    { href: "/director/teachers/new", label: "Add Teacher", icon: GraduationCap },
-    { href: "/director/reports", label: "View Reports", icon: FileText },
+    { href: "/director/staff/new", label: t.addStaff, icon: UserPlus },
+    { href: "/director/teachers/new", label: t.addTeacher, icon: GraduationCap },
+    { href: "/director/reports", label: t.viewReports, icon: FileText },
   ]
 
   const resourceData = [
-    { name: "Students", value: studentsCount },
-    { name: "Teachers", value: teachersCount },
-    { name: "Staff", value: staffCount },
-    { name: "Classes", value: classCount },
-    { name: "Subjects", value: subjectCount },
+    { name: t.students, value: studentsCount },
+    { name: t.teachers, value: teachersCount },
+    { name: t.staff, value: staffCount },
+    { name: t.classes, value: classCount },
+    { name: t.subjects, value: subjectCount },
   ]
 
   const enrollmentTrend = [
-    { month: "Sep", students: Math.round(studentsCount * 0.7) },
-    { month: "Oct", students: Math.round(studentsCount * 0.85) },
-    { month: "Nov", students: Math.round(studentsCount * 0.95) },
-    { month: "Dec", students: studentsCount },
+    { month: t.sep, students: Math.round(studentsCount * 0.7) },
+    { month: t.oct, students: Math.round(studentsCount * 0.85) },
+    { month: t.nov, students: Math.round(studentsCount * 0.95) },
+    { month: t.dec, students: studentsCount },
   ]
 
   const recentActivity = [
     {
-      label: `${studentsCount} students enrolled`,
-      detail: `Total across ${classCount} classes`,
+      label: t.studentsEnrolled.replace("{count}", String(studentsCount)),
+      detail: t.totalAcross.replace("{classes}", String(classCount)),
       icon: GraduationCap,
-      badge: { text: "Active", variant: "success" as const },
+      badge: { text: t.active, variant: "success" as const },
     },
     {
-      label: `${teachersCount + staffCount} staff members`,
-      detail: `${teachersCount} teachers, ${staffCount} staff`,
+      label: t.staffMembers.replace("{count}", String(teachersCount + staffCount)),
+      detail: t.teachersStaff.replace("{teachers}", String(teachersCount)).replace("{staff}", String(staffCount)),
       icon: UserPlus,
-      badge: { text: "Active", variant: "info" as const },
+      badge: { text: t.active, variant: "info" as const },
     },
     {
-      label: `Total Revenue: ${totalRevenue}`,
-      detail: "Including all income sources",
+      label: t.totalRevenueValue.replace("{amount}", totalRevenue),
+      detail: t.allIncomeSources,
       icon: DollarSign,
-      badge: { text: "Updated", variant: "purple" as const },
+      badge: { text: t.updated, variant: "purple" as const },
     },
   ]
 
@@ -87,11 +192,11 @@ export default function DirectorDashboard() {
       isLoading={loading}
       header={
         <PageHeader
-          title="Executive Analytics"
-          description="High-level overview of institutional performance and departmental health."
+          title={t.title}
+          description={t.description}
           actions={
             <Link href="/director/reports">
-              <Button variant="outline" size="sm"><Eye className="h-4 w-4 mr-2" /> View Reports</Button>
+              <Button variant="outline" size="sm"><Eye className="h-4 w-4 mr-2" /> {t.viewReports}</Button>
             </Link>
           }
         />
@@ -99,33 +204,33 @@ export default function DirectorDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <StaggerItem><KPICard title="Students" value={studentsCount} icon={GraduationCap} iconColor="text-blue-600 dark:text-blue-400" /></StaggerItem>
-            <StaggerItem><KPICard title="Teachers" value={teachersCount} icon={Users} iconColor="text-emerald-600 dark:text-emerald-400" /></StaggerItem>
-            <StaggerItem><KPICard title="Staff" value={staffCount} icon={Building2} iconColor="text-purple-600 dark:text-purple-400" /></StaggerItem>
-            <StaggerItem><KPICard title="Total Revenue" value={totalRevenue} icon={DollarSign} accentColor="bg-emerald-500" /></StaggerItem>
-            <StaggerItem><KPICard title="Classes" value={classCount} icon={Activity} iconColor="text-orange-600 dark:text-orange-400" /></StaggerItem>
-            <StaggerItem><KPICard title="Subjects" value={subjectCount} icon={ScrollText} iconColor="text-cyan-600 dark:text-cyan-400" /></StaggerItem>
+            <StaggerItem><KPICard title={t.students} value={studentsCount} icon={GraduationCap} iconColor="text-blue-600 dark:text-blue-400" /></StaggerItem>
+            <StaggerItem><KPICard title={t.teachers} value={teachersCount} icon={Users} iconColor="text-emerald-600 dark:text-emerald-400" /></StaggerItem>
+            <StaggerItem><KPICard title={t.staff} value={staffCount} icon={Building2} iconColor="text-purple-600 dark:text-purple-400" /></StaggerItem>
+            <StaggerItem><KPICard title={t.totalRevenue} value={totalRevenue} icon={DollarSign} accentColor="bg-emerald-500" /></StaggerItem>
+            <StaggerItem><KPICard title={t.classes} value={classCount} icon={Activity} iconColor="text-orange-600 dark:text-orange-400" /></StaggerItem>
+            <StaggerItem><KPICard title={t.subjects} value={subjectCount} icon={ScrollText} iconColor="text-cyan-600 dark:text-cyan-400" /></StaggerItem>
           </div>
         </StaggerContainer>,
         <div key="mid" className="grid gap-6 lg:grid-cols-7">
           <div className="lg:col-span-4">
             <ChartsGrid>
               <BarChartCard
-                title="Resource Overview"
-                description="Key institutional metrics"
+                title={t.resourceOverview}
+                description={t.keyMetrics}
                 data={resourceData}
                 xKey="name"
                 dataKey="value"
-                name="Count"
+                name={t.count}
                 delay={0.3}
                 height={250}
               />
               <AreaChartCard
-                title="Enrollment Trend"
-                description="Student enrollment over time"
+                title={t.enrollmentTrend}
+                description={t.enrollmentDesc}
                 data={enrollmentTrend}
                 xKey="month"
-                series={[{ dataKey: "students", name: "Students", color: "hsl(var(--primary))" }]}
+                series={[{ dataKey: "students", name: t.students, color: "hsl(var(--primary))" }]}
                 delay={0.35}
                 height={250}
               />
@@ -133,7 +238,7 @@ export default function DirectorDashboard() {
           </div>
           <div className="lg:col-span-3">
             <FeedCard
-              title="Recent Activity"
+              title={t.recentActivity}
               items={recentActivity}
             />
           </div>
@@ -143,7 +248,7 @@ export default function DirectorDashboard() {
             <ApprovalsInbox />
           </div>
           <div className="lg:col-span-3">
-            <QuickActionsWidget widgetId="director-actions" links={directorQuickLinks} title="Management Tasks" description="Frequently used management tasks" icon={Award} />
+            <QuickActionsWidget widgetId="director-actions" links={directorQuickLinks} title={t.managementTasks} description={t.managementTasksDesc} icon={Award} />
           </div>
         </div>,
       ]}
