@@ -8,6 +8,94 @@ import { useMyProfile, useMe } from "@/hooks/queries"
 import { teacherService } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { User, Mail, Phone, Building2, BookOpen, Calendar, Loader2, Save } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "My Profile",
+    couldNotLoad: "Could not load profile",
+    cancel: "Cancel",
+    editProfile: "Edit Profile",
+    teacher: "Teacher",
+    joined: "Joined",
+    professionalInfo: "Professional Info",
+    professionalSub: "Your teaching and departmental details",
+    firstName: "First Name",
+    lastName: "Last Name",
+    email: "Email",
+    phone: "Phone",
+    department: "Department",
+    specialization: "Specialization",
+    qualifications: "Qualifications",
+    address: "Address",
+    saving: "Saving...",
+    saveChanges: "Save Changes",
+    notSet: "Not set",
+    teaching: "Teaching",
+    teachingSub: "Subjects and classes assigned",
+    teachingHintPrefix: "View your assigned subjects and classes in the",
+    timetable: "Timetable",
+    teachingHintSuffix: "section.",
+    profileUpdated: "Profile updated",
+    profileUpdateFailed: "Failed to update profile",
+  },
+  am: {
+    heading: "የእኔ መገለጫ",
+    couldNotLoad: "መገለጫውን መጫን አልተቻለም",
+    cancel: "ሰርዝ",
+    editProfile: "መገለጫ አስተካክል",
+    teacher: "መምህር",
+    joined: "የተቀላቀሉት",
+    professionalInfo: "የሙያ መረጃ",
+    professionalSub: "የማስተማርና የሥራ ክፍል ዝርዝር መረጃዎ",
+    firstName: "የመጀመሪያ ስም",
+    lastName: "የአያት ስም",
+    email: "ኢሜይል",
+    phone: "ስልክ",
+    department: "የሥራ ክፍል",
+    specialization: "ስፔሻላይዜሽን",
+    qualifications: "ብቃቶች",
+    address: "አድራሻ",
+    saving: "በማስቀመጥ ላይ...",
+    saveChanges: "ለውጦችን አስቀምጥ",
+    notSet: "አልተዘጋጀም",
+    teaching: "ማስተማር",
+    teachingSub: "የተመደቡ ትምህርት አይነቶችና ክፍሎች",
+    teachingHintPrefix: "ለእርስዎ የተመደቡትን ትምህርት አይነቶችና ክፍሎች በ",
+    timetable: "የጊዜ ሰሌዳ",
+    teachingHintSuffix: " ክፍል ውስጥ ይመልከቱ።",
+    profileUpdated: "መገለጫው ተሻሽሏል",
+    profileUpdateFailed: "መገለጫውን ማሻሻል አልተሳካም",
+  },
+  om: {
+    heading: "Eenyummeessa Koo",
+    couldNotLoad: "Eenyummeessa fe'uu hin dandeenye",
+    cancel: "Haqi",
+    editProfile: "Eenyummeessa Gulaali",
+    teacher: "Barsiisaa",
+    joined: "Seene",
+    professionalInfo: "Odeeffannoo Ogummaa",
+    professionalSub: "Bal'ina barnootaa fi kutaa hojii kee",
+    firstName: "Maqaa Jalqabaa",
+    lastName: "Maqaa Akaakayyuu",
+    email: "Imeelii",
+    phone: "Bilbila",
+    department: "Kutaa Hojii",
+    specialization: "Ogummaa Addaa",
+    qualifications: "Gahumsa",
+    address: "Teessoo",
+    saving: "Olkaa'aa jira...",
+    saveChanges: "Jijjiirama Olkaa'i",
+    notSet: "Hin qindaa'amne",
+    teaching: "Barsiisuu",
+    teachingSub: "Barnoota fi kutaa ramadaman",
+    teachingHintPrefix: "Barnoota fi kutaa siif ramadaman",
+    timetable: "Sagantaa Yeroo",
+    teachingHintSuffix: " keessatti ilaali.",
+    profileUpdated: "Eenyummeessaan haaromfameera",
+    profileUpdateFailed: "Eenyummeessa haaromsuun hin milkoofne",
+  },
+}
 
 interface TeacherProfile {
   id: string
@@ -24,6 +112,8 @@ interface TeacherProfile {
 }
 
 export default function TeacherProfile() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [profile, setProfile] = useState<TeacherProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
@@ -82,10 +172,10 @@ export default function TeacherProfile() {
         department: form.department,
         qualification: form.qualifications,
       } as any)
-      toast({ title: "Profile updated" })
+      toast({ title: t.profileUpdated })
       setEditing(false)
     } catch {
-      toast({ title: "Failed to update profile", variant: "destructive" })
+      toast({ title: t.profileUpdateFailed, variant: "destructive" })
     }
     setSaving(false)
   }
@@ -93,7 +183,7 @@ export default function TeacherProfile() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold">My Profile</h1>
+        <h1 className="text-3xl font-bold">{t.heading}</h1>
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -104,11 +194,11 @@ export default function TeacherProfile() {
   if (!profile) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold">My Profile</h1>
+        <h1 className="text-3xl font-bold">{t.heading}</h1>
         <Card>
           <CardContent className="flex flex-col items-center py-12">
             <User className="h-10 w-10 text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">Could not load profile</p>
+            <p className="text-muted-foreground">{t.couldNotLoad}</p>
           </CardContent>
         </Card>
       </div>
@@ -118,12 +208,12 @@ export default function TeacherProfile() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">My Profile</h1>
+        <h1 className="text-3xl font-bold">{t.heading}</h1>
         <Button
           variant={editing ? "outline" : "default"}
           onClick={() => setEditing(!editing)}
         >
-          {editing ? "Cancel" : "Edit Profile"}
+          {editing ? t.cancel : t.editProfile}
         </Button>
       </div>
 
@@ -137,7 +227,7 @@ export default function TeacherProfile() {
               {profile.first_name} {profile.last_name}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {profile.employee_id ? `ID: ${profile.employee_id}` : "Teacher"}
+              {profile.employee_id ? `ID: ${profile.employee_id}` : t.teacher}
             </p>
             <div className="mt-4 w-full space-y-2 text-sm">
               <div className="flex items-center gap-2">
@@ -153,7 +243,7 @@ export default function TeacherProfile() {
               {profile.join_date && (
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span>Joined {new Date(profile.join_date).toLocaleDateString()}</span>
+                  <span>{t.joined} {new Date(profile.join_date).toLocaleDateString()}</span>
                 </div>
               )}
             </div>
@@ -165,16 +255,16 @@ export default function TeacherProfile() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="h-5 w-5" />
-                Professional Info
+                {t.professionalInfo}
               </CardTitle>
-              <CardDescription>Your teaching and departmental details</CardDescription>
+              <CardDescription>{t.professionalSub}</CardDescription>
             </CardHeader>
             <CardContent>
               {editing ? (
                 <form onSubmit={handleSave} className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-first-name">First Name</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-first-name">{t.firstName}</label>
                       <Input id="teacher-profile-first-name"
                         value={form.first_name}
                         onChange={(e) => setForm({ ...form, first_name: e.target.value })}
@@ -182,7 +272,7 @@ export default function TeacherProfile() {
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-last-name">Last Name</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-last-name">{t.lastName}</label>
                       <Input id="teacher-profile-last-name"
                         value={form.last_name}
                         onChange={(e) => setForm({ ...form, last_name: e.target.value })}
@@ -190,7 +280,7 @@ export default function TeacherProfile() {
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-email">Email</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-email">{t.email}</label>
                       <Input id="teacher-profile-email"
                         type="email"
                         value={form.email}
@@ -199,35 +289,35 @@ export default function TeacherProfile() {
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-phone">Phone</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-phone">{t.phone}</label>
                       <Input id="teacher-profile-phone"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-department">Department</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-department">{t.department}</label>
                       <Input id="teacher-profile-department"
                         value={form.department}
                         onChange={(e) => setForm({ ...form, department: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-specialization">Specialization</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-specialization">{t.specialization}</label>
                       <Input id="teacher-profile-specialization"
                         value={form.specialization}
                         onChange={(e) => setForm({ ...form, specialization: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5 md:col-span-2">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-qualifications">Qualifications</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-qualifications">{t.qualifications}</label>
                       <Input id="teacher-profile-qualifications"
                         value={form.qualifications}
                         onChange={(e) => setForm({ ...form, qualifications: e.target.value })}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5 md:col-span-2">
-                      <label className="text-sm font-medium" htmlFor="teacher-profile-address">Address</label>
+                      <label className="text-sm font-medium" htmlFor="teacher-profile-address">{t.address}</label>
                       <Input id="teacher-profile-address"
                         value={form.address}
                         onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -237,27 +327,27 @@ export default function TeacherProfile() {
                   <div className="flex justify-end">
                     <Button type="submit" disabled={saving}>
                       <Save className="mr-2 h-4 w-4" />
-                      {saving ? "Saving..." : "Save Changes"}
+                      {saving ? t.saving : t.saveChanges}
                     </Button>
                   </div>
                 </form>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 text-sm">
                   <div>
-                    <span className="text-muted-foreground">Department</span>
-                    <p className="font-medium">{profile.department || "Not set"}</p>
+                    <span className="text-muted-foreground">{t.department}</span>
+                    <p className="font-medium">{profile.department || t.notSet}</p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Specialization</span>
-                    <p className="font-medium">{profile.specialization || "Not set"}</p>
+                    <span className="text-muted-foreground">{t.specialization}</span>
+                    <p className="font-medium">{profile.specialization || t.notSet}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="text-muted-foreground">Qualifications</span>
-                    <p className="font-medium">{profile.qualifications || "Not set"}</p>
+                    <span className="text-muted-foreground">{t.qualifications}</span>
+                    <p className="font-medium">{profile.qualifications || t.notSet}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="text-muted-foreground">Address</span>
-                    <p className="font-medium">{profile.address || "Not set"}</p>
+                    <span className="text-muted-foreground">{t.address}</span>
+                    <p className="font-medium">{profile.address || t.notSet}</p>
                   </div>
                 </div>
               )}
@@ -268,17 +358,17 @@ export default function TeacherProfile() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BookOpen className="h-5 w-5" />
-                Teaching
+                {t.teaching}
               </CardTitle>
-              <CardDescription>Subjects and classes assigned</CardDescription>
+              <CardDescription>{t.teachingSub}</CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                View your assigned subjects and classes in the{" "}
+                {t.teachingHintPrefix}{" "}
                 <a href="/teacher/timetable" className="text-primary underline underline-offset-4">
-                  Timetable
+                  {t.timetable}
                 </a>{" "}
-                section.
+                {t.teachingHintSuffix}
               </p>
             </CardContent>
           </Card>

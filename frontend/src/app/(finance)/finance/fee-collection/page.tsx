@@ -11,9 +11,90 @@ import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-a
 import { formatCurrency, toNumber } from "@/lib/currency"
 import { formatDualDate } from "@/lib/ethiopian-date"
 import type { Invoice, Student } from "@/types/api"
+import { pick, useLang } from "@/lib/i18n"
 
 const LIMIT = 200
-const UNASSIGNED = "Unassigned"
+
+const COPY = {
+  en: {
+    pageTitle: "Fee Collection",
+    pageDesc: "Invoiced, collected and outstanding fees by grade.",
+    invoiced: "Invoiced",
+    collected: "Collected",
+    outstanding: "Outstanding",
+    collectionRate: "Collection Rate",
+    byGrade: "By Grade",
+    asOf: "As of {date}",
+    collectionByGrade: "Collection by Grade",
+    aggregatedOne: "Aggregated from the {count} most recently loaded invoice.",
+    aggregatedMany: "Aggregated from the {count} most recently loaded invoices.",
+    truncatedPrefix: "The fetch hit its {limit}-record limit, so these figures may be partial. An exact, server-side collection report needs the",
+    truncatedSuffix: "aggregate.",
+    noInvoices: "No invoices yet — collection figures appear once fees are billed.",
+    tableLabel: "Fee collection by grade",
+    grade: "Grade",
+    invoices: "Invoices",
+    invoicedCol: "Invoiced",
+    collectedCol: "Collected",
+    outstandingCol: "Outstanding",
+    rate: "Rate",
+    gradeRateLabel: "{grade} collection rate",
+    total: "Total",
+    unassigned: "Unassigned",
+  },
+  am: {
+    pageTitle: "የክፍያ መሰብሰብ",
+    pageDesc: "በክፍል ደረጃ የተደረሰነ፣ የተሰበሰበ እና ያልተከፈለ ክፍያ።",
+    invoiced: "የተጠየቀ",
+    collected: "የተሰበሰበ",
+    outstanding: "ያልተከፈለ",
+    collectionRate: "የመሰብሰብ ምጣኔ",
+    byGrade: "በክፍል ደረጃ",
+    asOf: "እስከ {date}",
+    collectionByGrade: "በክፍል ደረጃ መሰብሰብ",
+    aggregatedOne: "ከቅርብ ጊዜ ከተጫነው {count} ደረሰኝ ጥያቄ የተጠቃለለ።",
+    aggregatedMany: "ከቅርብ ጊዜ ከተጫኑት {count} ደረሰኝ ጥያቄዎች የተጠቃለለ።",
+    truncatedPrefix: "ጭነቱ የ{limit} መዝገብ ገደቡን ደርሷል፣ ስለዚህ እነዚህ አኃዞች ከፊል ሊሆኑ ይችላሉ። ትክክለኛ የአገልጋይ ጎን የመሰብሰቢያ ሪፖርት",
+    truncatedSuffix: "የሚለውን አጠቃላይ ነጥብ ይፈልጋል።",
+    noInvoices: "እስካሁን ደረሰኝ ጥያቄ የለም — ክፍያዎች ሲደረሰኑ የመሰብሰቢያ አኃዞች ይታያሉ።",
+    tableLabel: "በክፍል ደረጃ የክፍያ መሰብሰብ",
+    grade: "ክፍል",
+    invoices: "ደረሰኝ ጥያቄዎች",
+    invoicedCol: "የተጠየቀ",
+    collectedCol: "የተሰበሰበ",
+    outstandingCol: "ያልተከፈለ",
+    rate: "ምጣኔ",
+    gradeRateLabel: "የ{grade} የመሰብሰብ ምጣኔ",
+    total: "ጠቅላላ",
+    unassigned: "ያልተመደበ",
+  },
+  om: {
+    pageTitle: "Walitti Qabuu Kaffaltii",
+    pageDesc: "Kaffaltii gaafatame, walitti qabame fi hafe sadarkaa kutaa irratti.",
+    invoiced: "Gaafatame",
+    collected: "Walitti qabame",
+    outstanding: "Hafe",
+    collectionRate: "Madaallii Walitti Qabuu",
+    byGrade: "Sadarkaa Kutaan",
+    asOf: "Hanga {date}",
+    collectionByGrade: "Walitti Qabuu Sadarkaa Kutaan",
+    aggregatedOne: "Nagahee gaafannoo {count} dhiyeenyaan fe'ame irraa walitti qabame.",
+    aggregatedMany: "Nagaheewwan gaafannoo {count} dhiyeenyaan fe'aman irraa walitti qabame.",
+    truncatedPrefix: "Argachuun daangaa galmee {limit} ga'eera, kanaaf lakkoofsi kun gartokkee ta'uu danda'a. Gabaasni walitti qabaa ogeessa serverii sirrii ta'e",
+    truncatedSuffix: "walitti qabaa barbaada.",
+    noInvoices: "Ammaaf nagaheen gaafannoo hin jiru — kaffaltiin yeroo gaafatamu lakkoofsi walitti qabuu mul'ata.",
+    tableLabel: "Walitti qabuu kaffaltii sadarkaa kutaan",
+    grade: "Sadarkaa",
+    invoices: "Gaafannoo",
+    invoicedCol: "Gaafatame",
+    collectedCol: "Walitti qabame",
+    outstandingCol: "Hafe",
+    rate: "Madaallii",
+    gradeRateLabel: "Madaallii walitti qabuu {grade}",
+    total: "Waliigala",
+    unassigned: "Hin ramadamne",
+  },
+}
 
 interface GradeRow {
   grade: string
@@ -31,6 +112,8 @@ interface GradeRow {
  * exact report needs the GET /finance/analytics/collection aggregate endpoint.
  */
 export default function FeeCollectionPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: invoices, isLoading: loadingInvoices } = useInvoices({ limit: LIMIT } as Record<string, unknown>)
   const { data: students, isLoading: loadingStudents } = useStudents({ limit: LIMIT } as Record<string, unknown>)
 
@@ -40,15 +123,16 @@ export default function FeeCollectionPage() {
   const mayBeTruncated = invoiceList.length >= LIMIT || studentList.length >= LIMIT
 
   const { rows, totals } = useMemo(() => {
+    const unassigned = t.unassigned
     const gradeByStudent = new Map<string, string>()
-    for (const s of studentList) gradeByStudent.set(s.id, s.grade_name || UNASSIGNED)
+    for (const s of studentList) gradeByStudent.set(s.id, s.grade_name || unassigned)
 
     const map = new Map<string, GradeRow>()
     let invoiced = 0
     let collected = 0
 
     for (const inv of invoiceList) {
-      const grade = (inv.student_id && gradeByStudent.get(inv.student_id)) || UNASSIGNED
+      const grade = (inv.student_id && gradeByStudent.get(inv.student_id)) || unassigned
       const total = toNumber(inv.total_amount ?? inv.amount)
       const paid = toNumber(inv.paid_amount)
       invoiced += total
@@ -74,46 +158,46 @@ export default function FeeCollectionPage() {
         rate: invoiced > 0 ? (collected / invoiced) * 100 : 0,
       },
     }
-  }, [invoiceList, studentList])
+  }, [invoiceList, studentList, t])
 
   return (
     <div className="space-y-8">
       <FadeInUp>
         <PageHeader
-          title="Fee Collection"
-          description="Invoiced, collected and outstanding fees by grade."
+          title={t.pageTitle}
+          description={t.pageDesc}
         />
       </FadeInUp>
 
       <StaggerContainer>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <StaggerItem>
-            <KPICard title="Invoiced" value={isLoading ? "—" : formatCurrency(totals.invoiced)} icon={Coins} />
+            <KPICard title={t.invoiced} value={isLoading ? "—" : formatCurrency(totals.invoiced)} icon={Coins} />
           </StaggerItem>
           <StaggerItem>
-            <KPICard title="Collected" value={isLoading ? "—" : formatCurrency(totals.collected)} icon={PiggyBank} iconColor="text-success" />
+            <KPICard title={t.collected} value={isLoading ? "—" : formatCurrency(totals.collected)} icon={PiggyBank} iconColor="text-success" />
           </StaggerItem>
           <StaggerItem>
-            <KPICard title="Outstanding" value={isLoading ? "—" : formatCurrency(totals.outstanding)} icon={Wallet} iconColor="text-destructive" />
+            <KPICard title={t.outstanding} value={isLoading ? "—" : formatCurrency(totals.outstanding)} icon={Wallet} iconColor="text-destructive" />
           </StaggerItem>
           <StaggerItem>
-            <KPICard title="Collection Rate" value={isLoading ? "—" : `${totals.rate.toFixed(1)}%`} icon={TrendingUp} />
+            <KPICard title={t.collectionRate} value={isLoading ? "—" : `${totals.rate.toFixed(1)}%`} icon={TrendingUp} />
           </StaggerItem>
         </div>
       </StaggerContainer>
 
       <FadeInUp delay={0.15}>
-        <SectionHeader title="By Grade" description={`As of ${formatDualDate(new Date())}`} />
+        <SectionHeader title={t.byGrade} description={t.asOf.replace("{date}", formatDualDate(new Date()))} />
       </FadeInUp>
 
       <FadeInUp delay={0.2}>
         <Card shadow="colored">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Coins className="h-4 w-4 text-primary" /> Collection by Grade
+              <Coins className="h-4 w-4 text-primary" /> {t.collectionByGrade}
             </CardTitle>
             <CardDescription>
-              Aggregated from the {invoiceList.length} most recently loaded invoice{invoiceList.length !== 1 ? "s" : ""}.
+              {(invoiceList.length === 1 ? t.aggregatedOne : t.aggregatedMany).replace("{count}", String(invoiceList.length))}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -121,8 +205,9 @@ export default function FeeCollectionPage() {
               <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/5 p-4">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
                 <p className="text-xs text-muted-foreground">
-                  The fetch hit its {LIMIT}-record limit, so these figures may be partial. An exact,
-                  server-side collection report needs the <code>GET /finance/analytics/collection</code> aggregate.
+                  {t.truncatedPrefix.replace("{limit}", String(LIMIT))}{" "}
+                  <code>GET /finance/analytics/collection</code>{" "}
+                  {t.truncatedSuffix}
                 </p>
               </div>
             )}
@@ -135,19 +220,19 @@ export default function FeeCollectionPage() {
               </div>
             ) : rows.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No invoices yet — collection figures appear once fees are billed.
+                {t.noInvoices}
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm" aria-label="Fee collection by grade">
+                <table className="w-full text-sm" aria-label={t.tableLabel}>
                   <thead>
                     <tr className="border-b border-border/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <th scope="col" className="py-2 pr-4 font-medium">Grade</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-medium">Invoices</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-medium">Invoiced</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-medium">Collected</th>
-                      <th scope="col" className="py-2 pr-4 text-right font-medium">Outstanding</th>
-                      <th scope="col" className="py-2 text-right font-medium">Rate</th>
+                      <th scope="col" className="py-2 pr-4 font-medium">{t.grade}</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">{t.invoices}</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">{t.invoicedCol}</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">{t.collectedCol}</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">{t.outstandingCol}</th>
+                      <th scope="col" className="py-2 text-right font-medium">{t.rate}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -166,7 +251,7 @@ export default function FeeCollectionPage() {
                               aria-valuenow={Math.round(r.rate)}
                               aria-valuemin={0}
                               aria-valuemax={100}
-                              aria-label={`${r.grade} collection rate`}
+                              aria-label={t.gradeRateLabel.replace("{grade}", r.grade)}
                             >
                               <div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, Math.max(0, r.rate))}%` }} />
               
@@ -179,7 +264,7 @@ export default function FeeCollectionPage() {
                   </tbody>
                   <tfoot>
                     <tr className="border-t border-border/60 font-semibold">
-                      <td className="py-2.5 pr-4">Total</td>
+                      <td className="py-2.5 pr-4">{t.total}</td>
                       <td className="py-2.5 pr-4 text-right tabular-nums">{invoiceList.length}</td>
                       <td className="py-2.5 pr-4 text-right tabular-nums">{formatCurrency(totals.invoiced)}</td>
                       <td className="py-2.5 pr-4 text-right tabular-nums text-success">{formatCurrency(totals.collected)}</td>
