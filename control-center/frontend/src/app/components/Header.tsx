@@ -3,6 +3,14 @@
 import { Bell, User, LogOut, Menu, ChevronDown, Moon, Sun, Settings } from "lucide-react"
 import { useState, useRef, useEffect } from "react"
 import { THEMES, useTheme } from "../hooks/useTheme"
+import { LanguageSwitch } from "./LanguageSwitch"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { notifications: "Notifications", none: "No notifications yet", toggleMenu: "Toggle menu" },
+  am: { notifications: "ማሳወቂያዎች", none: "እስካሁን ማሳወቂያ የለም", toggleMenu: "ምናሌ ቀያይር" },
+  om: { notifications: "Beeksisawwan", none: "Beeksisni ammaaf hin jiru", toggleMenu: "Menu jijjiiri" },
+}
 
 interface TopBarProps {
   title: string
@@ -18,6 +26,8 @@ export function TopBar({ title, subtitle, action, onMenuClick, onLogout }: TopBa
   const userMenuRef = useRef<HTMLDivElement>(null)
   const notificationsRef = useRef<HTMLDivElement>(null)
   const { theme, toggleMode } = useTheme()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const currentTheme = THEMES.find((t) => t.id === theme) ?? THEMES[0]
   const siblingTheme = THEMES.find((t) => t.id === currentTheme.sibling) ?? THEMES[0]
 
@@ -41,7 +51,7 @@ export function TopBar({ title, subtitle, action, onMenuClick, onLogout }: TopBa
         <button
           onClick={onMenuClick}
           className="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-          aria-label="Toggle menu"
+          aria-label={t.toggleMenu}
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -55,6 +65,7 @@ export function TopBar({ title, subtitle, action, onMenuClick, onLogout }: TopBa
 
       <div className="flex items-center gap-3">
         {action}
+        <LanguageSwitch className="hidden sm:inline-flex" />
 
         <div className="flex items-center gap-2">
           {/* Notifications */}
@@ -62,7 +73,7 @@ export function TopBar({ title, subtitle, action, onMenuClick, onLogout }: TopBa
             <button
               onClick={() => { setShowNotifications(!showNotifications); setShowUserMenu(false) }}
               className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
-              aria-label="Notifications"
+              aria-label={t.notifications}
               aria-expanded={showNotifications}
             >
               <Bell className="h-5 w-5" />
@@ -70,11 +81,11 @@ export function TopBar({ title, subtitle, action, onMenuClick, onLogout }: TopBa
             {showNotifications && (
               <div className="absolute right-0 top-full mt-2 w-80 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl animate-slide-in-down">
                 <div className="p-4 border-b border-slate-200 dark:border-slate-700">
-                  <h3 className="font-semibold text-slate-900 dark:text-white">Notifications</h3>
+                  <h3 className="font-semibold text-slate-900 dark:text-white">{t.notifications}</h3>
                 </div>
                 <div className="max-h-80 overflow-y-auto">
                   <div className="p-4 text-center text-slate-500 dark:text-slate-400">
-                    No notifications yet
+                    {t.none}
                   </div>
                 </div>
               </div>

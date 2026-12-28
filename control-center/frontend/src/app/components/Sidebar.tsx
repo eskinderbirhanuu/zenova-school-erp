@@ -8,20 +8,57 @@ import {
 } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useMediaQuery } from "@/app/hooks/useMediaQuery"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    dashboard: "Dashboard",
+    schools: "Schools",
+    licenses: "Licenses",
+    monitoring: "Monitoring",
+    updates: "Updates",
+    settings: "Settings",
+    management: "Management",
+    signOut: "Sign Out",
+    directorate: "Directorate",
+  },
+  am: {
+    dashboard: "ዳሽቦርድ",
+    schools: "ትምህርት ቤቶች",
+    licenses: "ፍቃዶች",
+    monitoring: "ክትትል",
+    updates: "ዝማኔዎች",
+    settings: "ቅንብሮች",
+    management: "አስተዳደር",
+    signOut: "ውጣ",
+    directorate: "ዳይሬክቶሬት",
+  },
+  om: {
+    dashboard: "Daashboordii",
+    schools: "Manneen Barnootaa",
+    licenses: "Eeyyama",
+    monitoring: "Hordoffii",
+    updates: "Haaromsa",
+    settings: "Qindaa'ina",
+    management: "Bulchiinsa",
+    signOut: "Ba'i",
+    directorate: "Daayirektoreetii",
+  },
+}
 
 interface NavItem {
-  label: string
+  labelKey: keyof (typeof COPY)["en"]
   href: string
   icon: React.ComponentType<{ className?: string }>
 }
 
 const navigationItems: NavItem[] = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard },
-  { label: "Schools", href: "/customers", icon: Building2 },
-  { label: "Licenses", href: "/licenses", icon: Key },
-  { label: "Monitoring", href: "/monitoring", icon: Activity },
-  { label: "Updates", href: "/updates", icon: Package },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { labelKey: "dashboard", href: "/", icon: LayoutDashboard },
+  { labelKey: "schools", href: "/customers", icon: Building2 },
+  { labelKey: "licenses", href: "/licenses", icon: Key },
+  { labelKey: "monitoring", href: "/monitoring", icon: Activity },
+  { labelKey: "updates", href: "/updates", icon: Package },
+  { labelKey: "settings", href: "/settings", icon: Settings },
 ]
 
 interface SidebarProps {
@@ -34,6 +71,8 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
   const [tooltips, setTooltips] = useState<Record<string, boolean>>({})
   const isMobile = useMediaQuery("(max-width: 768px)")
   const pathname = usePathname()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   useEffect(() => {
     if (isMobile && !collapsed) {
@@ -82,7 +121,7 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
           {!collapsed && (
             <div className="flex-1 min-w-0 overflow-hidden">
             <p className="sidebar-title text-sm font-bold text-white tracking-wide truncate">ZENOVA</p>
-            <p className="sidebar-sub text-xs text-brand-300 truncate">Directorate</p>
+            <p className="sidebar-sub text-xs text-brand-300 truncate">{t.directorate}</p>
             </div>
           )}
           {isMobile && (
@@ -100,10 +139,12 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
         <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4 flex flex-col" role="navigation" aria-label="Main navigation">
           {!collapsed && (
             <p className="sidebar-label mb-2 px-3 text-xs font-semibold uppercase tracking-widest text-brand-300">
-              Management
+              {t.management}
             </p>
           )}
-          {navigationItems.map(({ label, href, icon: Icon }) => (
+          {navigationItems.map(({ labelKey, href, icon: Icon }) => {
+            const label = t[labelKey]
+            return (
             <Link
               key={href}
               href={href}
@@ -128,7 +169,8 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
                 </div>
               )}
             </Link>
-          ))}
+            )
+          })}
 
           {/* Bottom - Sign Out */}
           <div className="border-t border-white/10 mt-auto pt-4">
@@ -143,11 +185,11 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
               aria-label="Sign Out"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              {!collapsed && <span>Sign Out</span>}
+              {!collapsed && <span>{t.signOut}</span>}
               {collapsed && tooltips["logout"] && (
                 <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50">
                   <div className="bg-slate-900 text-white text-sm px-3 py-1.5 rounded-lg shadow-lg whitespace-nowrap">
-                    Sign Out
+                    {t.signOut}
                   </div>
                 </div>
               )}

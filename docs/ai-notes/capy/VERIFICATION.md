@@ -38,3 +38,7 @@ Measured again on 2026-12-27 19:50 UTC (capy/portals-i18n-2026-12-27):
   (`/login`, `/offline`, 404 all have zero React handlers) — an environment
   problem, not the page: the production build hydrates and the language switch
   works. Screenshots are therefore from the production server.
+- Control Center frontend `next build` now runs clean (Next 14.2.35, all routes
+  including /team/[team], /team/[team]/login, /team/staff). Its login screen was
+  driven in a browser: English -> አማርኛ -> reload (still Amharic) -> Afaan Oromoo.
+  Evidence: `docs/ai-notes/capy/EVIDENCE/cc-login/`.

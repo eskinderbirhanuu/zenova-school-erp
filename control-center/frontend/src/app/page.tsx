@@ -12,6 +12,121 @@ import { StatCard } from "./components/StatCard"
 import { DataTable, Column } from "./components/DataTable"
 import { useAuth } from "./hooks/useAuth"
 import { useToast } from "./components/Toast"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    dashboard: "Dashboard",
+    dashboardSub: "ZENOVA Control Center — schools, licenses, and monitoring",
+    schools: "Registered Schools",
+    activeLicenses: "Active Licenses",
+    expiring: "Expiring (30 days)",
+    onlineWindow: "Online (last {h} h)",
+    serviceHealth: "Service Health",
+    backend: "Control Center backend",
+    database: "Database",
+    licenseServer: "License server",
+    demo: "Demo environment",
+    checking: "Checking…",
+    responding: "API responding",
+    unreachable: "Unreachable",
+    notSeeded: "Not seeded",
+    ok: "OK",
+    down: "Down",
+    licenseStatus: "License Status",
+    noLicenses: "No licenses issued yet.",
+    trialSchools: "Trial / pending schools",
+    expiringTitle: "Expiring Licenses",
+    noExpiring: "No active licenses expire in the next 30 days.",
+    manageSchools: "Manage schools",
+    manageLicenses: "Manage licenses",
+    monitoring: "Monitoring",
+    recentSchools: "Recent Schools",
+    noSchools: "No schools registered yet. Add your first school from the Schools page.",
+    loadFailed: "Could not load licenses",
+    loadFailedBody: "Check the Control Center server.",
+    dbFailed: "Database health check failed.",
+    licenseUnreachable: "License server unreachable — license validation falls back to local checks.",
+    school: "School",
+    domain: "Domain",
+    code: "Code",
+    version: "Version",
+  },
+  am: {
+    dashboard: "ዳሽቦርድ",
+    dashboardSub: "ZENOVA የቁጥጥር ማዕከል — ትምህርት ቤቶች፣ ፍቃዶች እና ክትትል",
+    schools: "የተመዘገቡ ትምህርት ቤቶች",
+    activeLicenses: "ንቁ ፍቃዶች",
+    expiring: "በሚቀጥሉት 30 ቀናት የሚያልቁ",
+    onlineWindow: "በመስመር ላይ (ያለፉት {h} ሰዓት)",
+    serviceHealth: "የአገልግሎት ጤና",
+    backend: "የቁጥጥር ማዕከል ባክኤንድ",
+    database: "ዳታቤዝ",
+    licenseServer: "የፍቃድ አገልጋይ",
+    demo: "የሙከራ አካባቢ",
+    checking: "በመመርመር ላይ…",
+    responding: "API እየሰራ ነው",
+    unreachable: "አይደረስበትም",
+    notSeeded: "አልተዘጋጀም",
+    ok: "ጥሩ",
+    down: "ወድቋል",
+    licenseStatus: "የፍቃድ ሁኔታ",
+    noLicenses: "እስካሁን ፍቃድ አልተሰጠም።",
+    trialSchools: "የሙከራ / በመጠባበቅ ላይ ትምህርት ቤቶች",
+    expiringTitle: "የሚያልቁ ፍቃዶች",
+    noExpiring: "በሚቀጥሉት 30 ቀናት የሚያልቅ ንቁ ፍቃድ የለም።",
+    manageSchools: "ትምህርት ቤቶችን አስተዳድር",
+    manageLicenses: "ፍቃዶችን አስተዳድር",
+    monitoring: "ክትትል",
+    recentSchools: "የቅርብ ጊዜ ትምህርት ቤቶች",
+    noSchools: "እስካሁን የተመዘገበ ትምህርት ቤት የለም። የመጀመሪያውን ትምህርት ቤት ከትምህርት ቤቶች ገጽ ያክሉ።",
+    loadFailed: "ፍቃዶችን መጫን አልተቻለም",
+    loadFailedBody: "የቁጥጥር ማዕከል አገልጋዩን ያረጋግጡ።",
+    dbFailed: "የዳታቤዝ ጤና ምርመራ አልተሳካም።",
+    licenseUnreachable: "የፍቃድ አገልጋይ አይደረስበትም — የፍቃድ ማረጋገጫ በአካባቢ ምርመራ ይቀጥላል።",
+    school: "ትምህርት ቤት",
+    domain: "ዶሜይን",
+    code: "ኮድ",
+    version: "ስሪት",
+  },
+  om: {
+    dashboard: "Daashboordii",
+    dashboardSub: "ZENOVA Giddu-gala To'annoo — manneen barnootaa, eeyyama fi hordoffii",
+    schools: "Manneen Barnootaa Galmaa'an",
+    activeLicenses: "Eeyyama Hojii Irra Jiran",
+    expiring: "Kanu Dhufan 30 Guyyaa Keessatti Xumuraman",
+    onlineWindow: "Toora irra (sa'aatii {h} darbe)",
+    serviceHealth: "Fayyaa Tajaajilaa",
+    backend: "Backend giddu-gala to'annoo",
+    database: "Kuusaa Deetaa",
+    licenseServer: "Seervara eeyyamaa",
+    demo: "Naannoo yaalii",
+    checking: "Sakatta'aa jira…",
+    responding: "API deebisaa jira",
+    unreachable: "Hin dhaqqabamu",
+    notSeeded: "Hin qindeeffamne",
+    ok: "Gaarii",
+    down: "Gad bu'eera",
+    licenseStatus: "Haala Eeyyamaa",
+    noLicenses: "Eeyyamni ammaaf hin kennamne.",
+    trialSchools: "Manneen barnootaa yaalii / eeggachaa jiran",
+    expiringTitle: "Eeyyama Xumuraman",
+    noExpiring: "Guyyoota 30 dhufan keessatti eeyyamni hojii irra jiru hin xumuramu.",
+    manageSchools: "Manneen barnootaa bulchi",
+    manageLicenses: "Eeyyama bulchi",
+    monitoring: "Hordoffii",
+    recentSchools: "Manneen Barnootaa Dhihoo",
+    noSchools: "Ammaaf mana barnootaa hin galmaa'ne. Mana barnootaa jalqabaa fuula Manneen Barnootaa irraa dabalaa.",
+    loadFailed: "Eeyyama fe'uu hin dandeenye",
+    loadFailedBody: "Seervara giddu-gala to'annoo ilaalaa.",
+    dbFailed: "Sakatta'insi fayyaa kuusaa deetaa hin milkoofne.",
+    licenseUnreachable: "Seervarri eeyyamaa hin dhaqqabamu — mirkaneessi eeyyamaa sakatta'iinsa naannoo irratti hirkata.",
+    school: "Mana Barnootaa",
+    domain: "Domeenii",
+    code: "Koodii",
+    version: "Fooyya'insa",
+  },
+}
 
 interface DashboardStats {
   total_customers: number
@@ -80,7 +195,7 @@ function DashboardContent() {
     if (d && !d.__error) setStats(d)
     if (h && !h.__error) setHealth(h)
     if (l && !l.__error) setLicenses(Array.isArray(l) ? l : l.items || [])
-    else showToast({ type: "error", title: "Could not load licenses", message: "Check the Control Center server." })
+    else showToast({ type: "error", title: t.loadFailed, message: t.loadFailedBody })
     if (c && !c.__error) setCustomers(c.items || [])
     if (a && !a.__error) setAudit(a.events || [])
     setLoading(false)
@@ -90,6 +205,9 @@ function DashboardContent() {
     load()
   }, [load])
 
+  const [lang] = useLang()
+  const copy = pick(COPY, lang)
+  const t = { ...copy, online: copy.onlineWindow.replace("{h}", String(Math.round((stats?.online_window_minutes ?? 120) / 60))) }
   const now = Date.now()
   const in30 = now + 30 * 24 * 3600 * 1000
   const effective = (l: LicenseRow) => l.effective_status || l.status
@@ -108,16 +226,16 @@ function DashboardContent() {
   const customerColumns: Column<CustomerRow>[] = [
     {
       key: "name",
-      header: "School",
+      header: t.school,
       render: (row) => (
         <Link href={`/customers/${row.id}`} className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
           {row.name}
         </Link>
       ),
     },
-    { key: "domain", header: "Domain" },
-    { key: "school_code", header: "Code", render: (row) => <span className="font-mono text-xs">{row.school_code || "—"}</span> },
-    { key: "version", header: "Version" },
+    { key: "domain", header: t.domain },
+    { key: "school_code", header: t.code, render: (row) => <span className="font-mono text-xs">{row.school_code || "—"}</span> },
+    { key: "version", header: t.version },
   ]
 
   return (
@@ -127,9 +245,9 @@ function DashboardContent() {
         <div className="flex items-start gap-3 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 dark:border-warning-800 dark:bg-warning-900/20">
           <AlertTriangle className="h-5 w-5 shrink-0 text-warning-600 dark:text-warning-400" />
           <div className="text-body-sm text-warning-800 dark:text-warning-200">
-            {health.database !== "ok" && <p>Database health check failed.</p>}
+            {health.database !== "ok" && <p>{t.dbFailed}</p>}
             {!health.license_server?.reachable && (
-              <p>License server unreachable — license validation falls back to local checks. Detail: {health.license_server?.detail}</p>
+              <p>{t.licenseUnreachable} {health.license_server?.detail}</p>
             )}
           </div>
         </div>
@@ -137,15 +255,15 @@ function DashboardContent() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Registered Schools" value={stats?.total_customers ?? 0} loading={loading}
+        <StatCard label={t.schools} value={stats?.total_customers ?? 0} loading={loading}
           icon={<Building2 />} color="text-brand-600" bg="bg-brand-50 dark:bg-brand-900/30" />
-        <StatCard label="Active Licenses" value={stats?.active_licenses ?? 0} loading={loading}
+        <StatCard label={t.activeLicenses} value={stats?.active_licenses ?? 0} loading={loading}
           icon={<Key />} color="text-success-600" bg="bg-success-50 dark:bg-success-900/30" />
         {/* Presence, not http pings: a school reports hourly, so the window is
             measured in the school's own reporting interval. */}
-        <StatCard label={`Online (last ${Math.round((stats?.online_window_minutes ?? 120) / 60)} h)`} value={stats?.online_now ?? 0} loading={loading}
+        <StatCard label={t.online} value={stats?.online_now ?? 0} loading={loading}
           icon={<Wifi />} color="text-info-600" bg="bg-info-50 dark:bg-info-900/30" />
-        <StatCard label="Expiring (30 days)" value={expiringSoon.length} loading={loading}
+        <StatCard label={t.expiring} value={expiringSoon.length} loading={loading}
           icon={<AlertTriangle />} color="text-warning-600" bg="bg-warning-50 dark:bg-warning-900/30" />
       </div>
 
@@ -153,20 +271,20 @@ function DashboardContent() {
         {/* Service health */}
         <div className="card xl:col-span-1">
           <div className="card-header">
-            <h2 className="text-h4 flex items-center gap-2"><Activity className="h-4 w-4 text-brand-600" /> Service Health</h2>
+            <h2 className="text-h4 flex items-center gap-2"><Activity className="h-4 w-4 text-brand-600" /> {t.serviceHealth}</h2>
           </div>
           <div className="card-body space-y-4">
-            <HealthRow label="Control Center backend" ok={health?.status === "ok"} detail={loading ? "Checking…" : health ? "API responding" : "Unreachable"} />
-            <HealthRow label="Database" ok={health?.database === "ok"} detail={health?.database ?? "—"} />
+            <HealthRow label={t.backend} ok={health?.status === "ok"} detail={loading ? t.checking : health ? t.responding : t.unreachable} />
+            <HealthRow label={t.database} ok={health?.database === "ok"} detail={health?.database ?? "—"} />
             <HealthRow
-              label="License server"
+              label={t.licenseServer}
               ok={health?.license_server?.reachable ?? false}
               detail={health?.license_server?.detail ?? "—"}
             />
             <HealthRow
-              label="Demo environment"
+              label={t.demo}
               ok={health?.demo?.configured ?? false}
-              detail={health?.demo?.configured ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? " (active)" : " (inactive)"}` : "Not seeded"}
+              detail={health?.demo?.configured ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? " (active)" : " (inactive)"}` : t.notSeeded}
             />
           </div>
         </div>
@@ -174,7 +292,7 @@ function DashboardContent() {
         {/* License status breakdown */}
         <div className="card xl:col-span-1">
           <div className="card-header">
-            <h2 className="text-h4 flex items-center gap-2"><Key className="h-4 w-4 text-brand-600" /> License Status</h2>
+            <h2 className="text-h4 flex items-center gap-2"><Key className="h-4 w-4 text-brand-600" /> {t.licenseStatus}</h2>
           </div>
           <div className="card-body">
             {loading ? (
@@ -182,7 +300,7 @@ function DashboardContent() {
                 <div className="skeleton h-8" /><div className="skeleton h-8" /><div className="skeleton h-8" />
               </div>
             ) : licenses.length === 0 ? (
-              <p className="text-body-sm text-slate-500 dark:text-slate-400">No licenses issued yet.</p>
+              <p className="text-body-sm text-slate-500 dark:text-slate-400">{t.noLicenses}</p>
             ) : (
               <ul className="space-y-3">
                 {["active", "pending", "suspended", "expired", "revoked"].map(s =>
@@ -194,7 +312,7 @@ function DashboardContent() {
                   ) : null
                 )}
                 <li className="flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-700">
-                  <span className="text-body-sm text-slate-500 dark:text-slate-400">Trial / pending schools</span>
+                  <span className="text-body-sm text-slate-500 dark:text-slate-400">{t.trialSchools}</span>
                   <span className="text-body-sm font-medium text-slate-700 dark:text-slate-300">{trialSchools}</span>
                 </li>
               </ul>
@@ -205,13 +323,13 @@ function DashboardContent() {
         {/* Expiration alerts + quick actions */}
         <div className="card xl:col-span-1">
           <div className="card-header">
-            <h2 className="text-h4 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning-600" /> Expiring Licenses</h2>
+            <h2 className="text-h4 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning-600" /> {t.expiringTitle}</h2>
           </div>
           <div className="card-body">
             {loading ? (
               <div className="skeleton h-16" />
             ) : expiringSoon.length === 0 ? (
-              <p className="text-body-sm text-slate-500 dark:text-slate-400">No active licenses expire in the next 30 days.</p>
+              <p className="text-body-sm text-slate-500 dark:text-slate-400">{t.noExpiring}</p>
             ) : (
               <ul className="space-y-2">
                 {expiringSoon.slice(0, 5).map(l => (
@@ -228,15 +346,15 @@ function DashboardContent() {
             )}
             <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
               <Link href="/customers" className="flex items-center justify-between rounded-lg px-2 py-2 text-body-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
-                <span className="flex items-center gap-2"><Building2 className="h-4 w-4 text-brand-600" /> Manage schools</span>
+                <span className="flex items-center gap-2"><Building2 className="h-4 w-4 text-brand-600" /> {t.manageSchools}</span>
                 <ArrowRight className="h-4 w-4 text-slate-400" />
               </Link>
               <Link href="/licenses" className="flex items-center justify-between rounded-lg px-2 py-2 text-body-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
-                <span className="flex items-center gap-2"><Key className="h-4 w-4 text-brand-600" /> Manage licenses</span>
+                <span className="flex items-center gap-2"><Key className="h-4 w-4 text-brand-600" /> {t.manageLicenses}</span>
                 <ArrowRight className="h-4 w-4 text-slate-400" />
               </Link>
               <Link href="/monitoring" className="flex items-center justify-between rounded-lg px-2 py-2 text-body-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
-                <span className="flex items-center gap-2"><Activity className="h-4 w-4 text-brand-600" /> Monitoring</span>
+                <span className="flex items-center gap-2"><Activity className="h-4 w-4 text-brand-600" /> {t.monitoring}</span>
                 <ArrowRight className="h-4 w-4 text-slate-400" />
               </Link>
             </div>
@@ -246,13 +364,13 @@ function DashboardContent() {
 
       {/* Recent schools */}
       <div>
-        <h2 className="text-h4 mb-3">Recent Schools</h2>
+        <h2 className="text-h4 mb-3">{t.recentSchools}</h2>
         <DataTable
           data={customers}
           columns={customerColumns}
           loading={loading}
           pagination={false}
-          emptyMessage="No schools registered yet. Add your first school from the Schools page."
+          emptyMessage={t.noSchools}
           emptyIcon={<Building2 className="empty-state-icon" />}
         />
       </div>
@@ -292,6 +410,8 @@ function DashboardContent() {
 }
 
 function HealthRow({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
+  const [lang] = useLang()
+  const copy = pick(COPY, lang)
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
@@ -300,7 +420,7 @@ function HealthRow({ label, ok, detail }: { label: string; ok: boolean; detail: 
       </div>
       <span className={`badge shrink-0 ${ok ? "badge-success" : loadingBadge(ok)}`}>
         <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-success-500" : "bg-error-500"}`} aria-hidden="true" />
-        {ok ? "OK" : "Down"}
+        {ok ? copy.ok : copy.down}
       </span>
     </div>
   )
@@ -312,6 +432,8 @@ function loadingBadge(ok: boolean) {
 
 export default function Home() {
   const { token, ready } = useAuth()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   if (!ready) {
     return (
@@ -324,7 +446,7 @@ export default function Home() {
   if (!token) return <LoginScreen />
 
   return (
-    <AppShell title="Dashboard" subtitle="ZENOVA Control Center — schools, licenses, and monitoring">
+    <AppShell title={t.dashboard} subtitle={t.dashboardSub}>
       <DashboardContent />
     </AppShell>
   )

@@ -2,8 +2,8 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 273 | 2875 |
-| control-center | 21 | 16 | 296 |
+| frontend | 420 | 272 | 2873 |
+| control-center | 25 | 19 | 277 |
 | mobile-app | 31 | 6 | 7 |
 
 ## frontend — top 25 files
@@ -44,17 +44,20 @@
 | `control-center/frontend/src/app/licenses/page.tsx` | 35 | no |
 | `control-center/frontend/src/app/licenses/[id]/page.tsx` | 30 | no |
 | `control-center/frontend/src/app/settings/page.tsx` | 28 | no |
-| `control-center/frontend/src/app/page.tsx` | 25 | no |
 | `control-center/frontend/src/app/customers/[id]/page.tsx` | 24 | no |
-| `control-center/frontend/src/app/components/LoginScreen.tsx` | 23 | no |
 | `control-center/frontend/src/app/monitoring/page.tsx` | 19 | no |
 | `control-center/frontend/src/app/components/DataTable.tsx` | 16 | no |
 | `control-center/frontend/src/app/updates/page.tsx` | 16 | no |
-| `control-center/frontend/src/app/components/Header.tsx` | 14 | no |
-| `control-center/frontend/src/app/components/Sidebar.tsx` | 13 | no |
+| `control-center/frontend/src/app/team/staff/page.tsx` | 12 | no |
+| `control-center/frontend/src/app/components/LoginScreen.tsx` | 10 | yes |
+| `control-center/frontend/src/app/components/Sidebar.tsx` | 9 | yes |
+| `control-center/frontend/src/app/components/Header.tsx` | 8 | yes |
+| `control-center/frontend/src/app/team/[team]/login/page.tsx` | 7 | no |
+| `control-center/frontend/src/app/team/[team]/page.tsx` | 6 | no |
+| `control-center/frontend/src/app/page.tsx` | 5 | yes |
 | `control-center/frontend/src/app/components/Breadcrumb.tsx` | 3 | no |
-| `control-center/frontend/src/app/not-found.tsx` | 3 | no |
 | `control-center/frontend/src/app/components/AppShell.tsx` | 2 | no |
+| `control-center/frontend/src/app/components/LanguageSwitch.tsx` | 2 | yes |
 | `control-center/frontend/src/app/components/ConfirmModal.tsx` | 1 | no |
 
 ## mobile-app — top 25 files

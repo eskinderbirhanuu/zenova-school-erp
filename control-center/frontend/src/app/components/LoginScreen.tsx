@@ -4,6 +4,155 @@ import { FormEvent, useState } from "react"
 import { Shield, Eye, EyeOff, KeyRound, Smartphone, ShieldCheck, Copy, Check } from "lucide-react"
 import { useAuth } from "@/app/hooks/useAuth"
 import { useToast } from "./Toast"
+import { LanguageSwitch } from "./LanguageSwitch"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "ZENOVA Control Center",
+    tagline: "Central administration for schools, licenses, and monitoring",
+    email: "Email",
+    password: "Password",
+    totp: "Authenticator code (6 digits)",
+    recovery: "Recovery code",
+    useRecovery: "Use a recovery code instead",
+    useAuthenticator: "Use authenticator code instead",
+    signIn: "Sign In",
+    signingIn: "Signing in…",
+    signedIn: "Signed in",
+    signedInBody: "Welcome to the ZENOVA Control Center.",
+    newPasswordTitle: "Set a new password",
+    newPasswordSub: "Your one-time password must be changed before you can use the Control Center.",
+    newPassword: "New password",
+    confirmPassword: "Confirm new password",
+    newPasswordHint: "At least 12 characters",
+    savePassword: "Save password & continue",
+    saving: "Saving…",
+    mfaTitle: "Set up your authenticator app",
+    mfaSub: "Two-factor sign-in is required for Control Center staff.",
+    mfaStep1: "Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or similar).",
+    mfaStep2: "Scan this QR code with the app.",
+    mfaStep3: "If you cannot scan it, add the setup key manually.",
+    mfaStep4: "Enter the 6-digit code the app shows below.",
+    enrollCode: "6-digit code from your app",
+    enableMfa: "Verify and enable MFA",
+    codesTitle: "Save your recovery codes",
+    codesSub: "These codes are shown only once. Each code signs you in one time if you lose your phone.",
+    codesSaved: "I have saved these recovery codes somewhere safe (password manager or printed paper).",
+    verifyTitle: "Two-factor verification",
+    verifySub: "Enter the code from your authenticator app to finish signing in.",
+    verify: "Verify & sign in",
+    verifying: "Verifying…",
+    errMfaSetup: "Could not start authenticator setup.",
+    errRequired: "Email and password are required.",
+    errRecovery: "Enter one of your recovery codes.",
+    errLogin: "Login failed.",
+    errMismatch: "The two new passwords do not match.",
+    errChangePassword: "Could not change the password.",
+    errTotp: "Enter the 6-digit code from your authenticator app.",
+    errEnableMfa: "Could not enable MFA.",
+    errCodesSaved: "Confirm that you saved the recovery codes to continue.",
+    errVerify: "Verification failed.",
+    totpHint: "Required after you enroll an authenticator app. Leave empty at first login.",
+    footer: "Authorized administrators only. All actions are audited.",
+  },
+  am: {
+    title: "ZENOVA የቁጥጥር ማዕከል",
+    tagline: "የትምህርት ቤቶች፣ የፍቃዶች እና የክትትል ማዕከላዊ አስተዳደር",
+    email: "ኢሜይል",
+    password: "የይለፍ ቃል",
+    totp: "የአረጋጋጭ መተግበሪያ ኮድ (6 አሃዝ)",
+    recovery: "የድጋፍ ኮድ",
+    useRecovery: "በድጋፍ ኮድ ይግቡ",
+    useAuthenticator: "በአረጋጋጭ ኮድ ይግቡ",
+    signIn: "ይግቡ",
+    signingIn: "በመግባት ላይ…",
+    signedIn: "ገብተዋል",
+    signedInBody: "ወደ ZENOVA የቁጥጥር ማዕከል እንኳን በደህና መጡ።",
+    newPasswordTitle: "አዲስ የይለፍ ቃል ያስገቡ",
+    newPasswordSub: "ማዕከሉን ከመጠቀምዎ በፊት የአንድ ጊዜ የይለፍ ቃልዎን መቀየር አለብዎት።",
+    newPassword: "አዲስ የይለፍ ቃል",
+    confirmPassword: "አዲሱን የይለፍ ቃል ያረጋግጡ",
+    newPasswordHint: "ቢያንስ 12 ቁምፊዎች",
+    savePassword: "የይለፍ ቃል አስቀምጥና ቀጥል",
+    saving: "በማስቀመጥ ላይ…",
+    mfaTitle: "የአረጋጋጭ መተግበሪያዎን ያዋቅሩ",
+    mfaSub: "ለማዕከሉ ሰራተኞች ባለሁለት ደረጃ መግቢያ ያስፈልጋል።",
+    mfaStep1: "በስልክዎ ላይ የአረጋጋጭ መተግበሪያ ይጫኑ (Google Authenticator፣ Microsoft Authenticator፣ Authy ወይም ተመሳሳይ)።",
+    mfaStep2: "ይህን QR ኮድ በመተግበሪያው ይቃኙ።",
+    mfaStep3: "ባይችሉት የማዋቀሪያ ቁልፉን በእጅ ያስገቡ።",
+    mfaStep4: "መተግበሪያው ከታች የሚያሳየውን ባለ 6 አሃዝ ኮድ ያስገቡ።",
+    enrollCode: "ከመተግበሪያዎ የመጣ ባለ 6 አሃዝ ኮድ",
+    enableMfa: "አረጋግጥና MFA አንቃ",
+    codesTitle: "የድጋፍ ኮዶችዎን ያስቀምጡ",
+    codesSub: "እነዚህ ኮዶች አንድ ጊዜ ብቻ ይታያሉ። ስልክዎን ካጡ እያንዳንዱ ኮድ አንድ ጊዜ ያስገባዎታል።",
+    codesSaved: "እነዚህን የድጋፍ ኮዶች በአስተማማኝ ቦታ አስቀምጫለሁ (የይለፍ ቃል አስተዳዳሪ ወይም የታተመ ወረቀት)።",
+    verifyTitle: "ባለሁለት ደረጃ ማረጋገጫ",
+    verifySub: "መግባቱን ለመጨረስ ከአረጋጋጭ መተግበሪያዎ የተገኘውን ኮድ ያስገቡ።",
+    verify: "አረጋግጥና ግባ",
+    verifying: "በማረጋገጥ ላይ…",
+    errMfaSetup: "የአረጋጋጭ ማዋቀር አልተጀመረም።",
+    errRequired: "ኢሜይልና የይለፍ ቃል ያስፈልጋሉ።",
+    errRecovery: "ከድጋፍ ኮዶችዎ አንዱን ያስገቡ።",
+    errLogin: "መግባት አልተሳካም።",
+    errMismatch: "ሁለቱም አዲስ የይለፍ ቃላት አይመሳሰሉም።",
+    errChangePassword: "የይለፍ ቃሉን መቀየር አልተሳካም።",
+    errTotp: "ከአረጋጋጭ መተግበሪያዎ የተገኘውን ባለ 6 አሃዝ ኮድ ያስገቡ።",
+    errEnableMfa: "MFA ማንቃት አልተሳካም።",
+    errCodesSaved: "ለመቀጠል የድጋፍ ኮዶቹን ማስቀመጥዎን ያረጋግጡ።",
+    errVerify: "ማረጋገጫ አልተሳካም።",
+    totpHint: "የአረጋጋጭ መተግበሪያ ካዋቀሩ በኋላ ያስፈልጋል። ለመጀመሪያ ጊዜ ሲገቡ ባዶ ይተዉት።",
+    footer: "የተፈቀደላቸው አስተዳዳሪዎች ብቻ። ሁሉም እርምጃ በኦዲት ይመዘገባል።",
+  },
+  om: {
+    title: "ZENOVA Giddu-gala To'annoo",
+    tagline: "Bulchiinsa giddu-galeessaa manneen barnootaa, eeyyamaa fi hordoffii",
+    email: "Imeelii",
+    password: "Jecha Darbii",
+    totp: "Koodii mirkaneessaa (6 lakkoofsa)",
+    recovery: "Koodii deebii",
+    useRecovery: "Koodii deebii fayyadami",
+    useAuthenticator: "Koodii mirkaneessaa fayyadami",
+    signIn: "Seenaa",
+    signingIn: "Seenaa jira…",
+    signedIn: "Seentanii jirtu",
+    signedInBody: "Baga gara giddu-gala to'annoo ZENOVA dhuftan.",
+    newPasswordTitle: "Jecha darbii haaraa galchaa",
+    newPasswordSub: "Giddu-gala fayyadamuu keessan dura jecha darbii yeroo tokkoo keessan jijjiiruu qabdu.",
+    newPassword: "Jecha darbii haaraa",
+    confirmPassword: "Jecha darbii haaraa mirkaneessi",
+    newPasswordHint: "Yoo xiqqaate 12 qubee",
+    savePassword: "Jecha darbii olkaa'iitii itti fufi",
+    saving: "Olkaa'aa jira…",
+    mfaTitle: "App mirkaneessaa keessan qindeessaa",
+    mfaSub: "Hojjettoota giddu-galaf seenaan sadarkaa lamaan barbaachisa.",
+    mfaStep1: "Bilbilaa keessan irratti app mirkaneessaa kaa'aa (Google Authenticator, Microsoft Authenticator, Authy yookaan kan biraa).",
+    mfaStep2: "Koodii QR kana appiin isaa iskaanii godhaa.",
+    mfaStep3: "Yoo iskaanii gochuu hin dandeenye furtuu qindaa'inaa harkaan galchaa.",
+    mfaStep4: "Koodii lakkoofsa 6 appiin tuquu gadii irratti argisiisu galchaa.",
+    enrollCode: "Koodii lakkoofsa 6 app keessan irraa",
+    enableMfa: "Mirkaneessii MFA bansi",
+    codesTitle: "Koodota deebii keessan olkaa'aa",
+    codesSub: "Koodoonni kun yeroo tokko qofa agarsiifamu. Bilbila keessan yoo badde koodiin tokkoon tokkoon yeroo tokko isin seenaa.",
+    codesSaved: "Koodota deebii kana bakka amanamaa olkaa'ee jira (jecha darbii bulchaa yookaan waraqaa maxxame).",
+    verifyTitle: "Mirkaneessa sadarkaa lamaa",
+    verifySub: "Segaa keessan xumuruuf koodii app mirkaneessaa keessan irraa galchaa.",
+    verify: "Mirkaneessii seenaa",
+    verifying: "Mirkaneessaa jira…",
+    errMfaSetup: "Qindaa'inni mirkaneessaa hin jalqabne.",
+    errRequired: "Imeelii fi jecha darbii barbaachisu.",
+    errRecovery: "Koodota deebii keessan keessaa tokko galchaa.",
+    errLogin: "Seenuun hin milkoofne.",
+    errMismatch: "Jechoonni darbii haaraa lamaan wal hin fakkaatan.",
+    errChangePassword: "Jecha darbii jijjiiruu hin dandeenye.",
+    errTotp: "Koodii lakkoofsa 6 app mirkaneessaa keessan irraa galchaa.",
+    errEnableMfa: "MFA bansi uun hin dandeenye.",
+    errCodesSaved: "Itti fufuuf koodota deebii olkaa'uu keessan mirkaneessaa.",
+    errVerify: "Mirkaneessuun hin milkoofne.",
+    totpHint: "App mirkaneessaa erga qindeessitanii booda barbaachisa. Yeroo jalqabaaf yoo seenan duwwaa dhiisaa.",
+    footer: "Bulchitoota eeyyamaniif qofa. Gochawwan hundi ni galmeeffamu.",
+  },
+}
 
 type Step = "login" | "change_password" | "mfa_setup" | "recovery_codes" | "mfa_verify"
 
@@ -16,6 +165,8 @@ interface MfaSetupData {
 export function LoginScreen() {
   const { login, changePassword, mfaSetup, mfaConfirm, mfaVerify, completeLogin } = useAuth()
   const { showToast } = useToast()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   const [step, setStep] = useState<Step>("login")
   const [email, setEmail] = useState("")
@@ -42,13 +193,13 @@ export function LoginScreen() {
   const [verifyRecoveryInput, setVerifyRecoveryInput] = useState("")
 
   const signedIn = () => {
-    showToast({ type: "success", title: "Signed in", message: "Welcome to the ZENOVA Control Center." })
+    showToast({ type: "success", title: t.signedIn, message: t.signedInBody })
   }
 
   const startMfaEnrollment = async (token: string) => {
     const res = await mfaSetup(token)
     if (!res.ok || !res.data) {
-      setError(res.error || "Could not start authenticator setup.")
+      setError(res.error || t.errMfaSetup)
       return
     }
     setMfa({
@@ -64,11 +215,11 @@ export function LoginScreen() {
     e.preventDefault()
     setError("")
     if (!email.trim() || !password) {
-      setError("Email and password are required.")
+      setError(t.errRequired)
       return
     }
     if (useRecovery && !recoveryInput.trim()) {
-      setError("Enter one of your recovery codes.")
+      setError(t.errRecovery)
       return
     }
     setSubmitting(true)
@@ -80,7 +231,7 @@ export function LoginScreen() {
     )
     setSubmitting(false)
     if (!result.ok) {
-      setError(result.error || "Login failed.")
+      setError(result.error || t.errLogin)
       return
     }
     if (result.nextStep === "done" || !result.nextStep) {
@@ -107,14 +258,14 @@ export function LoginScreen() {
     e.preventDefault()
     setError("")
     if (newPassword !== confirmPassword) {
-      setError("The two new passwords do not match.")
+      setError(t.errMismatch)
       return
     }
     setSubmitting(true)
     const res = await changePassword(setupToken, password, newPassword)
     setSubmitting(false)
     if (!res.ok) {
-      setError(res.error || "Could not change the password.")
+      setError(res.error || t.errChangePassword)
       return
     }
     const token = res.token || setupToken
@@ -139,14 +290,14 @@ export function LoginScreen() {
     e.preventDefault()
     setError("")
     if (!/^\d{6}$/.test(enrollCode.trim())) {
-      setError("Enter the 6-digit code from your authenticator app.")
+      setError(t.errTotp)
       return
     }
     setSubmitting(true)
     const res = await mfaConfirm(setupToken, enrollCode.trim())
     setSubmitting(false)
     if (!res.ok) {
-      setError(res.error || "Could not enable MFA.")
+      setError(res.error || t.errEnableMfa)
       return
     }
     setRecoveryCodes(res.data?.recovery_codes || [])
@@ -157,7 +308,7 @@ export function LoginScreen() {
 
   const handleFinishRecovery = () => {
     if (!codesSaved) {
-      setError("Confirm that you saved the recovery codes to continue.")
+      setError(t.errCodesSaved)
       return
     }
     setError("")
@@ -176,7 +327,7 @@ export function LoginScreen() {
     )
     setSubmitting(false)
     if (!res.ok) {
-      setError(res.error || "Verification failed.")
+      setError(res.error || t.errVerify)
       return
     }
     completeLogin(res.token || setupToken)
@@ -225,8 +376,9 @@ export function LoginScreen() {
   if (step === "login") {
     return (
       <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="fixed right-4 top-4 z-50"><LanguageSwitch /></div>
         <div className="w-full max-w-md">
-          {header("ZENOVA Control Center", "Central administration for schools, licenses, and monitoring",
+          {header(t.title, t.tagline,
             <Shield className="h-6 w-6 text-white" />)}
 
           <div className="card p-8">
@@ -234,7 +386,7 @@ export function LoginScreen() {
               <div className="space-y-4">
                 <div>
                   <label htmlFor="login-email" className="form-label">
-                    Email <span className="text-error-500" aria-hidden="true">*</span>
+                    {t.email} <span className="text-error-500" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="login-email"
@@ -249,7 +401,7 @@ export function LoginScreen() {
                 </div>
                 <div>
                   <label htmlFor="login-password" className="form-label">
-                    Password <span className="text-error-500" aria-hidden="true">*</span>
+                    {t.password} <span className="text-error-500" aria-hidden="true">*</span>
                   </label>
                   <div className="relative">
                     <input
@@ -276,7 +428,7 @@ export function LoginScreen() {
                 {!useRecovery ? (
                   <div>
                     <label htmlFor="login-totp" className="form-label">
-                      Authenticator code (6 digits)
+                      {t.totp}
                     </label>
                     <input
                       id="login-totp"
@@ -290,13 +442,13 @@ export function LoginScreen() {
                       onChange={e => setTotpCode(e.target.value.replace(/\D/g, ""))}
                     />
                     <p className="mt-1 text-caption text-slate-500 dark:text-slate-400">
-                      Required after you enroll an authenticator app. Leave empty at first login.
+                      {t.totpHint}
                     </p>
                   </div>
                 ) : (
                   <div>
                     <label htmlFor="login-recovery" className="form-label">
-                      Recovery code
+                      {t.recovery}
                     </label>
                     <input
                       id="login-recovery"
@@ -315,17 +467,17 @@ export function LoginScreen() {
                   className="text-caption text-brand-600 hover:text-brand-700 dark:text-brand-400"
                   onClick={() => { setUseRecovery(v => !v); setError("") }}
                 >
-                  {useRecovery ? "Use authenticator code instead" : "Use a recovery code instead"}
+                  {useRecovery ? t.useAuthenticator : t.useRecovery}
                 </button>
 
                 {errorLine}
-                {submitButton("Sign In", "Signing in…")}
+                {submitButton(t.signIn, t.signingIn)}
               </div>
             </form>
           </div>
 
           <p className="mt-6 text-center text-caption text-slate-400 dark:text-slate-400">
-            Authorized administrators only. All actions are audited.
+            {t.footer}
           </p>
         </div>
       </div>
@@ -336,8 +488,9 @@ export function LoginScreen() {
   if (step === "change_password") {
     return (
       <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="fixed right-4 top-4 z-50"><LanguageSwitch /></div>
         <div className="w-full max-w-md">
-          {header("Set a new password", "Your one-time password must be changed before you can use the Control Center.",
+          {header(t.newPasswordTitle, t.newPasswordSub,
             <KeyRound className="h-6 w-6 text-white" />)}
           <div className="card p-8">
             <form onSubmit={handleChangePassword} noValidate>
@@ -347,14 +500,14 @@ export function LoginScreen() {
                 </p>
                 <div>
                   <label htmlFor="new-password" className="form-label">
-                    New password <span className="text-error-500" aria-hidden="true">*</span>
+                    {t.newPassword} <span className="text-error-500" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="new-password"
                     type="password"
                     autoComplete="new-password"
                     className="form-input"
-                    placeholder="At least 12 characters"
+                    placeholder={t.newPasswordHint}
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
                     required
@@ -365,7 +518,7 @@ export function LoginScreen() {
                 </div>
                 <div>
                   <label htmlFor="confirm-password" className="form-label">
-                    Confirm new password <span className="text-error-500" aria-hidden="true">*</span>
+                    {t.confirmPassword} <span className="text-error-500" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="confirm-password"
@@ -378,7 +531,7 @@ export function LoginScreen() {
                   />
                 </div>
                 {errorLine}
-                {submitButton("Save password & continue", "Saving…")}
+                {submitButton(t.savePassword, t.saving)}
               </div>
             </form>
           </div>
@@ -394,15 +547,16 @@ export function LoginScreen() {
       : ""
     return (
       <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="fixed right-4 top-4 z-50"><LanguageSwitch /></div>
         <div className="w-full max-w-lg">
-          {header("Set up your authenticator app", "Two-factor sign-in is required for Control Center staff.",
+          {header(t.mfaTitle, t.mfaSub,
             <Smartphone className="h-6 w-6 text-white" />)}
           <div className="card p-8">
             <ol className="mb-4 list-decimal space-y-1 pl-5 text-body-sm text-slate-600 dark:text-slate-300">
-              <li>Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or similar).</li>
-              <li>Scan this QR code with the app.</li>
-              <li>If you cannot scan it, add the setup key manually.</li>
-              <li>Enter the 6-digit code the app shows below.</li>
+              <li>{t.mfaStep1}</li>
+              <li>{t.mfaStep2}</li>
+              <li>{t.mfaStep3}</li>
+              <li>{t.mfaStep4}</li>
             </ol>
 
             {qrSrc && (
@@ -436,7 +590,7 @@ export function LoginScreen() {
               <div className="space-y-4">
                 <div>
                   <label htmlFor="enroll-code" className="form-label">
-                    6-digit code from your app
+                    {t.enrollCode}
                   </label>
                   <input
                     id="enroll-code"
@@ -452,7 +606,7 @@ export function LoginScreen() {
                   />
                 </div>
                 {errorLine}
-                {submitButton("Verify and enable MFA", "Verifying…")}
+                {submitButton(t.enableMfa, t.verifying)}
               </div>
             </form>
           </div>
@@ -465,8 +619,9 @@ export function LoginScreen() {
   if (step === "recovery_codes") {
     return (
       <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="fixed right-4 top-4 z-50"><LanguageSwitch /></div>
         <div className="w-full max-w-lg">
-          {header("Save your recovery codes", "These codes are shown only once. Each code signs you in one time if you lose your phone.",
+          {header(t.codesTitle, t.codesSub,
             <ShieldCheck className="h-6 w-6 text-white" />)}
           <div className="card p-8">
             <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-4 font-mono text-body-sm text-slate-900 dark:bg-slate-800/60 dark:text-white">
@@ -490,7 +645,7 @@ export function LoginScreen() {
                 checked={codesSaved}
                 onChange={e => setCodesSaved(e.target.checked)}
               />
-              <span>I have saved these recovery codes somewhere safe (password manager or printed paper).</span>
+              <span>{t.codesSaved}</span>
             </label>
 
             {errorLine}
@@ -511,15 +666,16 @@ export function LoginScreen() {
   // ── Step: MFA verification after a password reset ──────────────────────
   return (
     <div className="login-shell flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-slate-900">
+        <div className="fixed right-4 top-4 z-50"><LanguageSwitch /></div>
       <div className="w-full max-w-md">
-        {header("Two-factor verification", "Enter the code from your authenticator app to finish signing in.",
+        {header(t.verifyTitle, t.verifySub,
           <ShieldCheck className="h-6 w-6 text-white" />)}
         <div className="card p-8">
           <form onSubmit={handleMfaVerify} noValidate>
             <div className="space-y-4">
               {!verifyRecovery ? (
                 <div>
-                  <label htmlFor="verify-code" className="form-label">Authenticator code (6 digits)</label>
+                  <label htmlFor="verify-code" className="form-label">{t.totp}</label>
                   <input
                     id="verify-code"
                     type="text"
@@ -535,7 +691,7 @@ export function LoginScreen() {
                 </div>
               ) : (
                 <div>
-                  <label htmlFor="verify-recovery" className="form-label">Recovery code</label>
+                  <label htmlFor="verify-recovery" className="form-label">{t.recovery}</label>
                   <input
                     id="verify-recovery"
                     type="text"
@@ -553,10 +709,10 @@ export function LoginScreen() {
                 className="text-caption text-brand-600 hover:text-brand-700 dark:text-brand-400"
                 onClick={() => { setVerifyRecovery(v => !v); setError("") }}
               >
-                {verifyRecovery ? "Use authenticator code instead" : "Use a recovery code instead"}
+                {verifyRecovery ? t.useAuthenticator : t.useRecovery}
               </button>
               {errorLine}
-              {submitButton("Verify & sign in", "Verifying…")}
+              {submitButton(t.verify, t.verifying)}
             </div>
           </form>
         </div>

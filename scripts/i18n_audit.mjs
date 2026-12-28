@@ -44,11 +44,44 @@ function stripComments(src) {
     .replace(/(^|[^:])\/\/[^\n]*/g, (m, p) => p + " ".repeat(m.length - p.length))
 }
 
+/**
+ * Drop the translated copy itself: `en: { ... }, am: { ... }, om: { ... }`
+ * dictionaries are the answer to the audit, not a finding. A block is removed
+ * from its opening key to the brace that closes it, counting nested braces.
+ */
+function stripLocaleBlocks(text) {
+  const re = /(^|\n)([ \t]*)(en|am|om):[ \t]*\{/g
+  let out = ""
+  let last = 0
+  let m
+  while ((m = re.exec(text))) {
+    let i = m.index + m[1].length + m[2].length + m[3].length
+    let depth = 0
+    let end = -1
+    for (; i < text.length; i++) {
+      const ch = text[i]
+      if (ch === "{") depth++
+      else if (ch === "}") {
+        depth--
+        if (depth === 0) {
+          end = i + 1
+          break
+        }
+      }
+    }
+    if (end === -1) break
+    out += text.slice(last, m.index + m[1].length)
+    last = end
+    re.lastIndex = end
+  }
+  return out + text.slice(last)
+}
+
 const LETTERS = /[A-Za-z]{3,}/
 const CODE_LIKE = /[{}()=;<>]|=>|\b(const|let|var|function|return|import|export)\b/
 
 function findStrings(src) {
-  const text = stripComments(src)
+  const text = stripLocaleBlocks(stripComments(src))
   const found = []
 
   // JSX text: >Some words<
