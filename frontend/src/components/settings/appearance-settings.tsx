@@ -3,6 +3,34 @@
 import { Check } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SURFACES, THEMES, useTheme } from "@/hooks/use-theme"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    appearance: "Appearance",
+    description: "Choose how ZENOVA looks. Color themes set the palette; surface styles set depth and texture.",
+    colorTheme: "Color theme",
+    surfaceStyle: "Surface style",
+    light: "light",
+    dark: "dark",
+  },
+  am: {
+    appearance: "አቀራረብ",
+    description: "ZENOVA እንዴት እንደሚታይ ይምረጡ። ቀለም ገጽታዎች ቀለሙን፤ የገጽ ዘይቤዎች ጥናትና ሸካራነትን ይወስናሉ።",
+    colorTheme: "ቀለም ገጽታ",
+    surfaceStyle: "የገጽ ዘይቤ",
+    light: "ብሩህ",
+    dark: "ጨለማ",
+  },
+  om: {
+    appearance: "Bifa",
+    description: "ZENOVA akkamitti akka mul'atu filadhaa. Moodii halluu halluuwwan murteessa; bifa dhaabbataa gadi fageenya fi qaama uuma.",
+    colorTheme: "Moodii Halluu",
+    surfaceStyle: "Bifa Dhaabbataa",
+    light: "ifaa",
+    dark: "dunkanaa",
+  },
+}
 
 /**
  * Appearance settings — the settings-page home of the ZENOVA theme system
@@ -17,29 +45,31 @@ import { SURFACES, THEMES, useTheme } from "@/hooks/use-theme"
  * no reload, no lost form state, no session touch.
  */
 export function AppearanceSettings() {
+  const [lang] = useLang()
+  const c = pick(COPY, lang)
   const { theme, setTheme, surface, setSurface } = useTheme()
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Appearance</CardTitle>
+        <CardTitle className="text-lg">{c.appearance}</CardTitle>
         <CardDescription>
-          Choose how ZENOVA looks. Color themes set the palette; surface styles set depth and texture.
+          {c.description}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div>
-          <p className="mb-2 text-sm font-medium">Color theme</p>
-          <div role="radiogroup" aria-label="Color theme" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {THEMES.map((t) => {
-              const active = t.id === theme
+          <p className="mb-2 text-sm font-medium">{c.colorTheme}</p>
+          <div role="radiogroup" aria-label={c.colorTheme} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {THEMES.map((th) => {
+              const active = th.id === theme
               return (
                 <button
-                  key={t.id}
+                  key={th.id}
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() => setTheme(t.id)}
+                  onClick={() => setTheme(th.id)}
                   className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors duration-[var(--dur-fast)] ${
                     active
                       ? "border-primary bg-primary/5 ring-2 ring-ring"
@@ -49,12 +79,12 @@ export function AppearanceSettings() {
                   <span
                     aria-hidden="true"
                     className="h-8 w-8 shrink-0 rounded-md border border-black/10"
-                    style={{ background: t.swatch }}
+                    style={{ background: th.swatch }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{t.name}</span>
+                    <span className="block truncate text-sm font-medium">{th.name}</span>
                     <span className="block text-[10px] uppercase tracking-wide text-muted-foreground/70">
-                      {t.mode}
+                      {th.mode === "dark" ? c.dark : c.light}
                     </span>
                   </span>
                   {active && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
@@ -65,8 +95,8 @@ export function AppearanceSettings() {
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-medium">Surface style</p>
-          <div role="radiogroup" aria-label="Surface style" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <p className="mb-2 text-sm font-medium">{c.surfaceStyle}</p>
+          <div role="radiogroup" aria-label={c.surfaceStyle} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {SURFACES.map((s) => {
               const active = s.id === surface
               return (
