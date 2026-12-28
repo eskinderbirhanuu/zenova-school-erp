@@ -12,8 +12,44 @@ import { useCorporateEmployee, useCorporateDepartments, useUpdateCorporateEmploy
 import { Loader2 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    updated: "Employee updated", updateFailed: "Update failed",
+    checkForm: "Please check the form and try again",
+    notFoundTitle: "Employee not found", notFoundDescription: "This employee does not exist or was deleted",
+    backToEmployees: "Back to Employees", editTitle: "Edit — {name}", employeeIdText: "Employee ID {id}",
+    back: "Back", fullNameLabel: "Full name *", emailLabel: "Email *", phoneLabel: "Phone",
+    departmentLabel: "Department", noDepartment: "— No department —", positionLabel: "Position",
+    statusLabel: "Status", active: "Active", inactive: "Inactive", suspended: "Suspended",
+    saveChanges: "Save Changes", cancel: "Cancel",
+  },
+  am: {
+    updated: "ሰራተኛው ተዘምኗል", updateFailed: "ማሻሻያ አልተሳካም",
+    checkForm: "እባክዎ ቅጹን አረጋግጠው እንደገና ይሞክሩ",
+    notFoundTitle: "ሰራተኛው አልተገኘም", notFoundDescription: "ይህ ሰራተኛ አይኖርም ወይም ተሰርዟል",
+    backToEmployees: "ወደ ሰራተኞች ተመለስ", editTitle: "አስተካክል — {name}", employeeIdText: "የሰራተኛ መለያ {id}",
+    back: "ተመለስ", fullNameLabel: "ሙሉ ስም *", emailLabel: "ኢሜይል *", phoneLabel: "ስልክ",
+    departmentLabel: "ክፍል", noDepartment: "— ክፍል የለም —", positionLabel: "የስራ ድርሻ",
+    statusLabel: "ሁኔታ", active: "ንቁ", inactive: "ያልነቃ", suspended: "ታግዷል",
+    saveChanges: "ለውጦችን አስቀምጥ", cancel: "ሰርዝ",
+  },
+  om: {
+    updated: "Hojjetaan haaromfameera", updateFailed: "Haaromchuun hin milkoofne",
+    checkForm: "Maaloo foomii ilaalii irra deebi'ii yaali",
+    notFoundTitle: "Hojjetaan hin argamne", notFoundDescription: "Hojjetaan kun hin jiru yookaan haqameera",
+    backToEmployees: "Deebi'i Hojjettootatti", editTitle: "Gulaali — {name}", employeeIdText: "Eenyummaa Hojjetaa {id}",
+    back: "Deebi'i", fullNameLabel: "Maqaa guutuu *", emailLabel: "Imeelii *", phoneLabel: "Bilbila",
+    departmentLabel: "Waajjira", noDepartment: "— Waajjira hin jiru —", positionLabel: "Gahee",
+    statusLabel: "Haala", active: "Sochii jira", inactive: "Sochii hin jiru", suspended: "Tarsiifameera",
+    saveChanges: "Jijjiirama Olkaa'i", cancel: "Haqi",
+  },
+}
 
 export default function EditEmployeePage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const id = params?.id
@@ -62,12 +98,12 @@ export default function EditEmployeePage() {
           status: form.status,
         },
       })
-      toast({ title: "Employee updated" })
+      toast({ title: t.updated })
       router.push("/corporate/employees")
     } catch (err: any) {
       toast({
-        title: "Update failed",
-        description: err?.response?.data?.detail || "Please check the form and try again",
+        title: t.updateFailed,
+        description: err?.response?.data?.detail || t.checkForm,
         variant: "destructive",
       })
     } finally {
@@ -81,8 +117,8 @@ export default function EditEmployeePage() {
   if (!employee) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Employee not found" description="This employee does not exist or was deleted"
-                    actions={<Link href="/corporate/employees"><Button variant="outline">Back to Employees</Button></Link>} />
+        <PageHeader title={t.notFoundTitle} description={t.notFoundDescription}
+                    actions={<Link href="/corporate/employees"><Button variant="outline">{t.backToEmployees}</Button></Link>} />
       </div>
     )
   }
@@ -90,13 +126,13 @@ export default function EditEmployeePage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <PageHeader
-        title={`Edit — ${(employee as any).full_name}`}
-        description={`Employee ID ${(employee as any).employee_id}`}
+        title={t.editTitle.replace("{name}", (employee as any).full_name)}
+        description={t.employeeIdText.replace("{id}", (employee as any).employee_id)}
         actions={
           <div className="flex items-center gap-3">
-            <StatusBadge status={(employee as any).status === "active" ? "Active" : "Inactive"}
+            <StatusBadge status={(employee as any).status === "active" ? t.active : t.inactive}
                          variant={(employee as any).status === "active" ? "success" : "default"} />
-            <Link href="/corporate/employees"><Button variant="outline">Back</Button></Link>
+            <Link href="/corporate/employees"><Button variant="outline">{t.back}</Button></Link>
           </div>
         }
       />
@@ -105,47 +141,47 @@ export default function EditEmployeePage() {
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="emp-name">Full name *</Label>
+              <Label htmlFor="emp-name">{t.fullNameLabel}</Label>
               <Input id="emp-name" value={form.full_name} onChange={e => setField("full_name", e.target.value)} required maxLength={200} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="emp-email">Email *</Label>
+              <Label htmlFor="emp-email">{t.emailLabel}</Label>
               <Input id="emp-email" type="email" value={form.email} onChange={e => setField("email", e.target.value)} required maxLength={200} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="emp-phone">Phone</Label>
+              <Label htmlFor="emp-phone">{t.phoneLabel}</Label>
               <Input id="emp-phone" value={form.phone} onChange={e => setField("phone", e.target.value)} maxLength={50} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="emp-dept">Department</Label>
+              <Label htmlFor="emp-dept">{t.departmentLabel}</Label>
               <select id="emp-dept" value={form.department_id} onChange={e => setField("department_id", e.target.value)}
                       className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm">
-                <option value="">— No department —</option>
+                <option value="">{t.noDepartment}</option>
                 {(departments || []).map((d: any) => (
                   <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="emp-position">Position</Label>
+              <Label htmlFor="emp-position">{t.positionLabel}</Label>
               <Input id="emp-position" value={form.position} onChange={e => setField("position", e.target.value)} maxLength={100} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="emp-status">Status</Label>
+              <Label htmlFor="emp-status">{t.statusLabel}</Label>
               <select id="emp-status" value={form.status} onChange={e => setField("status", e.target.value)}
                       className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm">
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="suspended">Suspended</option>
+                <option value="active">{t.active}</option>
+                <option value="inactive">{t.inactive}</option>
+                <option value="suspended">{t.suspended}</option>
               </select>
             </div>
             <div className="flex gap-3 pt-2">
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Save Changes
+                {t.saveChanges}
               </Button>
               <Button type="button" variant="outline" onClick={() => router.push("/corporate/employees")}>
-                Cancel
+                {t.cancel}
               </Button>
             </div>
           </form>
