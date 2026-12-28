@@ -8,9 +8,54 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
 import { useSetup } from "@/services/setup-context"
 import { useValidateLicense } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    welcome: "Welcome to ZENOVA", tagline: "Enterprise School Management Platform",
+    activateInstitution: "Activate your institution and begin setup",
+    activateSystem: "Activate Your System", enterMainKey: "Enter your Main License Key to begin the setup process",
+    mainLicenseKey: "Main License Key", formatHint: "Format: ZNV-XXXXXXXX-XXXXXXXX-XXXXXXXX",
+    validationError: "Validation Error",
+    validationFailed: "Validation failed. Check the license key and try again.",
+    validated: "License Validated Successfully!", redirecting: "Redirecting to setup...",
+    verifying: "Verifying License...", activateSchool: "Activate School",
+    licenseType: "License Type", maxBranches: "Max Branches", unlimited: "Unlimited", validUntil: "Valid Until",
+    needLicense: "Need a license?", purchaseHere: "Purchase one here",
+    protectedBy: "Protected by enterprise-grade security", rights: "All rights reserved.",
+  },
+  am: {
+    welcome: "እንኳን ወደ ZENOVA በደህና መጡ", tagline: "የኢንተርፕራይዝ ትምህርት ቤት አስተዳደር መድረክ",
+    activateInstitution: "ተቋምዎን ያግብሩ እና ማዋቀር ይጀምሩ",
+    activateSystem: "ስርዓትዎን ያግብሩ", enterMainKey: "የማዋቀር ሂደቱን ለመጀመር ዋና የፈቃድ ቁልፍዎን ያስገቡ",
+    mainLicenseKey: "ዋና የፈቃድ ቁልፍ", formatHint: "ቅርጸት: ZNV-XXXXXXXX-XXXXXXXX-XXXXXXXX",
+    validationError: "የማረጋገጫ ስህተት",
+    validationFailed: "ማረጋገጥ አልተሳካም። የፈቃድ ቁልፉን አረጋግጠው እንደገና ይሞክሩ።",
+    validated: "ፈቃዱ በተሳካ ሁኔታ ተረጋግጧል!", redirecting: "ወደ ማዋቀር በመሄድ ላይ...",
+    verifying: "ፈቃድ በማረጋገጥ ላይ...", activateSchool: "ትምህርት ቤት አግብር",
+    licenseType: "የፈቃድ ዓይነት", maxBranches: "ከፍተኛ ቅርንጫፎች", unlimited: "ያልተገደበ", validUntil: "የሚያገለግልበት ቀን",
+    needLicense: "ፈቃድ ይፈልጋሉ?", purchaseHere: "ከዚህ ይግዙ",
+    protectedBy: "በድርጅታዊ ደረጃ ደህንነት የተጠበቀ", rights: "መብቱ በህግ የተጠበቀ ነው።",
+  },
+  om: {
+    welcome: "Baga nagaan ZENOVA dhuftan", tagline: "Waltajjii Bulchiinsa Mana Barumsaa Daldalaa",
+    activateInstitution: "Dhaabbata keessan kakaasaa qindaa'ina jalqabaa",
+    activateSystem: "Sirna Keessan Kakaasaa", enterMainKey: "Adeemsa qindaa'inaa jalqabuuf furtuu eeyyamaa ijoo keessan galchaa",
+    mainLicenseKey: "Furtuu Eeyyamaa Ijoo", formatHint: "Bocaa: ZNV-XXXXXXXX-XXXXXXXX-XXXXXXXX",
+    validationError: "Dogoggora Mirkaneessaa",
+    validationFailed: "Mirkaneessuun hin milkoofne. Furtuu eeyyamaa ilaalaatii irra deebi'ii yaalaa.",
+    validated: "Eeyyamni milkiidhaan mirkanaa'eera!", redirecting: "Gara qindaa'inaatti jijjiiramaa jira...",
+    verifying: "Eeyyama mirkaneessaa jira...", activateSchool: "Mana Barumsaa Kakaasi",
+    licenseType: "Gosa Eeyyamaa", maxBranches: "Damee Hanga Danda'ame", unlimited: "Daangaa Hin Qabu", validUntil: "Hanga Guyyaa",
+    needLicense: "Eeyyama barbaadduu?", purchaseHere: "Asitti bitadhaa",
+    protectedBy: "Eegumsa sadarkaa daldalaatiin eegame", rights: "Mirgi seeraan eegame.",
+  },
+}
 
 export default function ActivateLicensePage() {
   const router = useRouter()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data, update } = useSetup()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ valid: boolean; license_type?: string; max_branches?: string; valid_until?: string; message: string } | null>(null)
@@ -30,12 +75,12 @@ export default function ActivateLicensePage() {
       if (r.valid) {
         setTimeout(() => router.push("/activate/main"), 1200)
       } else {
-        setError(r.message || "Validation failed. Check the license key and try again.")
+        setError(r.message || t.validationFailed)
       }
     } else {
-      setError("Validation failed. Check the license key and try again.")
+      setError(t.validationFailed)
     }
-  }, [attempt, isLoading, validationData, router])
+  }, [attempt, isLoading, validationData, router, t])
 
   const handleValidate = (e: React.FormEvent) => {
     e.preventDefault()
@@ -59,13 +104,13 @@ export default function ActivateLicensePage() {
             </div>
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
-            Welcome to ZENOVA
+            {t.welcome}
           </h1>
           <p className="text-muted-foreground mb-1">
-            Enterprise School Management Platform
+            {t.tagline}
           </p>
           <p className="text-sm text-muted-foreground">
-            Activate your institution and begin setup
+            {t.activateInstitution}
           </p>
         </div>
 
@@ -79,10 +124,10 @@ export default function ActivateLicensePage() {
                 <Key className="w-6 h-6 text-primary" />
               </div>
               <h2 className="text-xl font-bold tracking-tight text-foreground mb-1.5">
-                Activate Your System
+                {t.activateSystem}
               </h2>
               <p className="text-sm text-muted-foreground">
-                Enter your Main License Key to begin the setup process
+                {t.enterMainKey}
               </p>
             </div>
 
@@ -90,7 +135,7 @@ export default function ActivateLicensePage() {
             <form onSubmit={handleValidate} className="space-y-5">
               <div className="space-y-1.5">
                 <label className="block text-sm font-semibold text-foreground/80">
-                  Main License Key
+                  {t.mainLicenseKey}
                 </label>
                 <div className="relative">
                   <Input
@@ -103,7 +148,7 @@ export default function ActivateLicensePage() {
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Format: ZNV-XXXXXXXX-XXXXXXXX-XXXXXXXX
+                  {t.formatHint}
                 </p>
               </div>
 
@@ -113,7 +158,7 @@ export default function ActivateLicensePage() {
                   <div className="flex items-start gap-2.5">
                     <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-medium text-destructive">Validation Error</p>
+                      <p className="text-sm font-medium text-destructive">{t.validationError}</p>
                       <p className="text-sm text-destructive mt-0.5">{error}</p>
                     </div>
                   </div>
@@ -126,8 +171,8 @@ export default function ActivateLicensePage() {
                   <div className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-success">License Validated Successfully!</p>
-                      <p className="text-sm text-success mt-0.5">Redirecting to setup...</p>
+                      <p className="text-sm font-medium text-success">{t.validated}</p>
+                      <p className="text-sm text-success mt-0.5">{t.redirecting}</p>
                     </div>
                   </div>
                 </div>
@@ -142,11 +187,11 @@ export default function ActivateLicensePage() {
                 {isLoading ? (
                   <div className="flex items-center justify-center gap-2.5">
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Verifying License...</span>
+                    <span>{t.verifying}</span>
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-2">
-                    <span>Activate School</span>
+                    <span>{t.activateSchool}</span>
                     <ArrowRight className="w-4 h-4" />
                   </div>
                 )}
@@ -158,16 +203,16 @@ export default function ActivateLicensePage() {
               <div className="mt-5 p-4 rounded-lg bg-muted border border-border">
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <p className="text-muted-foreground mb-1">License Type</p>
+                    <p className="text-muted-foreground mb-1">{t.licenseType}</p>
                     <p className="font-semibold text-foreground capitalize">{result.license_type || "—"}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground mb-1">Max Branches</p>
-                    <p className="font-semibold text-foreground">{result.max_branches || "Unlimited"}</p>
+                    <p className="text-muted-foreground mb-1">{t.maxBranches}</p>
+                    <p className="font-semibold text-foreground">{result.max_branches || t.unlimited}</p>
                   </div>
                   {result.valid_until && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground mb-1">Valid Until</p>
+                      <p className="text-muted-foreground mb-1">{t.validUntil}</p>
                       <p className="font-semibold text-foreground">{new Date(result.valid_until).toLocaleDateString()}</p>
                     </div>
                   )}
@@ -180,13 +225,13 @@ export default function ActivateLicensePage() {
         {/* Purchase Link - Secondary */}
         <div className="mt-7 text-center">
           <p className="text-sm text-muted-foreground mb-2">
-            Need a license?
+            {t.needLicense}
           </p>
           <a
             href="/contact-purchase"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:opacity-80 transition-opacity"
           >
-            Purchase one here
+            {t.purchaseHere}
             <ArrowRight className="w-4 h-4" />
           </a>
         </div>
@@ -194,9 +239,9 @@ export default function ActivateLicensePage() {
         {/* Footer */}
         <div className="mt-10 text-center text-sm text-muted-foreground flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5" />
-          Protected by enterprise-grade security
+          {t.protectedBy}
         </div>
-        <p className="mt-1 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} ZENOVA. All rights reserved.</p>
+        <p className="mt-1 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} ZENOVA. {t.rights}</p>
       </div>
     </div>
   )
