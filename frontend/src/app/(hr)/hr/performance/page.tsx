@@ -4,15 +4,56 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { KPICard } from "@/components/ui/kpi-card"
 import { usePerformanceReviews } from "@/hooks/queries"
 import { Award, Users, Clock, Star, Loader2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Performance",
+    avgScore: "Avg Performance Score", reviewedKpi: "Employees Reviewed", pendingKpi: "Pending Reviews", achievers: "Outstanding Achievers",
+    employeePerformance: "Employee Performance",
+    staffId: "Staff ID", period: "Period", score: "Score", rating: "Rating", lastReview: "Last Review", status: "Status",
+    excellent: "Excellent", good: "Good", average: "Average", poor: "Poor",
+    reviewed: "Reviewed", pending: "Pending",
+    noRecords: "No records found",
+  },
+  am: {
+    title: "አፈጻጸም",
+    avgScore: "አማካይ የአፈጻጸም ነጥብ", reviewedKpi: "የተገመገሙ ሰራተኞች", pendingKpi: "በመጠባበቅ ላይ ያሉ ግምገማዎች", achievers: "ተሻለ ውጤት ያላቸው",
+    employeePerformance: "የሰራተኛ አፈጻጸም",
+    staffId: "የሰራተኛ መለያ", period: "ጊዜ", score: "ነጥብ", rating: "ደረጃ", lastReview: "የመጨረሻ ግምገማ", status: "ሁኔታ",
+    excellent: "በጣም ጥሩ", good: "ጥሩ", average: "መካከለኛ", poor: "ዝቅተኛ",
+    reviewed: "ተገምግሟል", pending: "በመጠባበቅ ላይ",
+    noRecords: "መዝገብ አልተገኘም",
+  },
+  om: {
+    title: "Raawwii",
+    avgScore: "Qabxii Raawwii Giddu-galeessaa", reviewedKpi: "Hojjettoota Gamaagalaman", pendingKpi: "Gamaaggamoota Eegaa Jiran", achievers: "Milkaa'ina Ol'aanaa Qaban",
+    employeePerformance: "Raawwii Hojjettootaa",
+    staffId: "Eenyummaa Hojjettaa", period: "Yeroo", score: "Qabxii", rating: "Sadarkaa", lastReview: "Gamaaggama Dhumaa", status: "Haala",
+    excellent: "Baay'ee Gaarii", good: "Gaarii", average: "Giddu-galeessaa", poor: "Gad Aanaa",
+    reviewed: "Gamaagalameera", pending: "Eegaa Jira",
+    noRecords: "Galmeen hin argamne",
+  },
+}
 
 const ratingColor: Record<string, string> = {
-  Excellent: "bg-green-100 text-green-700",
-  Good: "bg-blue-100 text-blue-700",
-  Average: "bg-yellow-100 text-yellow-700",
-  Poor: "bg-red-100 text-red-700",
+  excellent: "bg-green-100 text-green-700",
+  good: "bg-blue-100 text-blue-700",
+  average: "bg-yellow-100 text-yellow-700",
+  poor: "bg-red-100 text-red-700",
+}
+
+const ratingKey = (score: number | null): string => {
+  if (score === null || score === undefined) return "—"
+  if (score >= 90) return "excellent"
+  if (score >= 80) return "good"
+  if (score >= 70) return "average"
+  return "poor"
 }
 
 export default function HrPerformancePage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: employees, isLoading } = usePerformanceReviews({ limit: 200 })
 
   const avgScore = employees?.length ? Math.round(employees.reduce((a: any, c: any) => a + (c.rating || 0), 0) / employees.length) : 0
@@ -20,34 +61,35 @@ export default function HrPerformancePage() {
   const pending = employees?.filter((e: any) => e.rating === null || e.rating === undefined).length || 0
   const achievers = employees?.filter((e: any) => e.rating !== null && e.rating >= 90).length || 0
 
-  const labelRating = (score: number | null): string => {
-    if (score === null || score === undefined) return "—"
-    if (score >= 90) return "Excellent"
-    if (score >= 80) return "Good"
-    if (score >= 70) return "Average"
-    return "Poor"
+  const ratingLabel = (score: number | null): string => {
+    const key = ratingKey(score)
+    if (key === "excellent") return t.excellent
+    if (key === "good") return t.good
+    if (key === "average") return t.average
+    if (key === "poor") return t.poor
+    return "—"
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Performance</h1>
+        <h1 className="text-3xl font-bold">{t.title}</h1>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KPICard title="Avg Performance Score" value={isLoading ? "-" : `${avgScore}%`} icon={Award} iconColor="text-blue-600" />
-        <KPICard title="Employees Reviewed" value={isLoading ? "-" : reviewed} icon={Users} iconColor="text-green-600" />
-        <KPICard title="Pending Reviews" value={isLoading ? "-" : pending} icon={Clock} iconColor="text-yellow-600" />
-        <KPICard title="Outstanding Achievers" value={isLoading ? "-" : achievers} icon={Star} iconColor="text-purple-600" />
+        <KPICard title={t.avgScore} value={isLoading ? "-" : `${avgScore}%`} icon={Award} iconColor="text-blue-600" />
+        <KPICard title={t.reviewedKpi} value={isLoading ? "-" : reviewed} icon={Users} iconColor="text-green-600" />
+        <KPICard title={t.pendingKpi} value={isLoading ? "-" : pending} icon={Clock} iconColor="text-yellow-600" />
+        <KPICard title={t.achievers} value={isLoading ? "-" : achievers} icon={Star} iconColor="text-purple-600" />
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Employee Performance</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t.employeePerformance}</CardTitle></CardHeader>
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th className="p-4 font-medium">Staff ID</th><th className="p-4 font-medium">Period</th><th className="p-4 font-medium">Score</th><th className="p-4 font-medium">Rating</th><th className="p-4 font-medium">Last Review</th><th className="p-4 font-medium">Status</th>
+                <th className="p-4 font-medium">{t.staffId}</th><th className="p-4 font-medium">{t.period}</th><th className="p-4 font-medium">{t.score}</th><th className="p-4 font-medium">{t.rating}</th><th className="p-4 font-medium">{t.lastReview}</th><th className="p-4 font-medium">{t.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -57,12 +99,12 @@ export default function HrPerformancePage() {
                   <td className="p-4 font-medium">{e.staff_profile_id ? e.staff_profile_id.substring(0, 8) + "..." : "—"}</td>
                   <td className="p-4 text-muted-foreground">{e.period || "—"}</td>
                   <td className="p-4">{e.rating !== null ? `${e.rating}%` : "—"}</td>
-                  <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${e.rating !== null ? (ratingColor[labelRating(e.rating)] || "") : "bg-gray-100 text-gray-700"}`}>{e.rating !== null ? labelRating(e.rating) : "—"}</span></td>
+                  <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${e.rating !== null ? (ratingColor[ratingKey(e.rating)] || "") : "bg-gray-100 text-gray-700"}`}>{e.rating !== null ? ratingLabel(e.rating) : "—"}</span></td>
                   <td className="p-4 text-muted-foreground">{e.created_at ? new Date(e.created_at).toLocaleDateString() : "—"}</td>
-                  <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${e.rating !== null ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>{e.rating !== null ? "Reviewed" : "Pending"}</span></td>
+                  <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${e.rating !== null ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>{e.rating !== null ? t.reviewed : t.pending}</span></td>
                 </tr>
               ))}
-              {!isLoading && (!employees || employees.length === 0) && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground"><Award className="mx-auto h-8 w-8 mb-2 opacity-50" /><p>No records found</p></td></tr>}
+              {!isLoading && (!employees || employees.length === 0) && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground"><Award className="mx-auto h-8 w-8 mb-2 opacity-50" /><p>{t.noRecords}</p></td></tr>}
             </tbody>
           </table>
         </CardContent>
