@@ -64,6 +64,49 @@ interface ActionConfig {
   submit: string
 }
 
+/** Amharic / Oromo labels for the portal actions (en is the key itself). */
+const ACTION_LABELS: Record<string, { am: string; om: string }> = {
+  "Create invoice": { am: "ደረሰኝ ፍጠር", om: "Nagahee uumi" },
+  "Queue print job": { am: "የህትመት ሥራ አስገባ", om: "Hojii maxxansaa galchi" },
+  "Open ticket": { am: "ትኬት ክፈት", om: "Tikeetii bani" },
+  "Add lead": { am: "ሊድ ጨምር", om: "Leedii dabali" },
+  "Raise incident": { am: "ክስተት መዝግብ", om: "Mudaa galmeessi" },
+  "School id": { am: "የትምህርት ቤት መታወቂያ", om: "Eenyummaa mana barnootaa" },
+  "School id (optional)": { am: "የትምህርት ቤት መታወቂያ (አማራጭ)", om: "Eenyummaa mana barnootaa (filannoo)" },
+  "Amount": { am: "መጠን", om: "Hamma" },
+  "Due date": { am: "የመክፈያ ቀን", om: "Guyyaa kaffaltii" },
+  "Item": { am: "ዕቃ", om: "Meeshaa" },
+  "Quantity": { am: "ብዛት", om: "Baay'ina" },
+  "Subject": { am: "ርዕስ", om: "Mata-duree" },
+  "Details": { am: "ዝርዝር", om: "Bal'ina" },
+  "Priority": { am: "ቅድሚያ", om: "Dursa" },
+  "School name": { am: "የትምህርት ቤት ስም", om: "Maqaa mana barnootaa" },
+  "Contact email": { am: "የኢሜይል አድራሻ", om: "Imeelii quunnamtii" },
+  "Title": { am: "አርዕስት", om: "Mata-duree" },
+  "Severity": { am: "ክብደት", om: "Cimina" },
+  "Download invoices CSV": { am: "ደረሰኞችን CSV አውርድ", om: "Nagaawwan CSV buufadhu" },
+  "Download batch CSV": { am: "የባች CSV አውርድ", om: "Batch CSV buufadhu" },
+  "Saved": { am: "ተቀምጧል", om: "Olkaa'eera" },
+  "Request failed": { am: "ጥያቄው አልተሳካም", om: "Gaaffiin hin milkoofne" },
+  "Download failed": { am: "ማውረድ አልተሳካም", om: "Buusuun hin milkoofne" },
+  "record payment": { am: "ክፍያ መዝግብ", om: "Kaffaltii galmeessi" },
+  "start printing": { am: "ማተም ጀምር", om: "Maxxansuu jalqabi" },
+  "mark done": { am: "ተጠናቅቋል", om: "Xumurameera" },
+  "reprint": { am: "እንደገና አትም", om: "Irra deebi'ii maxxansi" },
+  "in progress": { am: "በሂደት ላይ", om: "Adeemsa irra" },
+  "resolved": { am: "ተፈትቷል", om: "Hiikameera" },
+  "closed": { am: "ተዘግቷል", om: "Cufameera" },
+  "investigating": { am: "በመመርመር ላይ", om: "Qorannoo irra" },
+  "move to trial": { am: "ወደ ሙከራ አንቀሳቅስ", om: "Gara yaalii godhi" },
+  "mark paid": { am: "ተከፍሏል ምልክት", om: "Kaffalameera jedhi" },
+}
+
+function label(lang: string, text: string): string {
+  if (lang === "en") return text
+  const entry = ACTION_LABELS[text]
+  return entry ? entry[lang as "am" | "om"] ?? text : text || text
+}
+
 /** What each team can create from its own portal (real tables, real API). */
 const ACTION_CONFIG: Record<string, ActionConfig> = {
   finance: {
@@ -383,7 +426,7 @@ export default function TeamHomePage() {
                                   className="mr-2 rounded border px-2 py-0.5 text-xs"
                                   onClick={action.run}
                                 >
-                                  {action.label}
+                                  {label(lang, action.label)}
                                 </button>
                               ))}
                             </td>
@@ -401,11 +444,11 @@ export default function TeamHomePage() {
 
       {actionConfig && (
         <section className="mt-8 rounded-lg border p-4">
-          <h2 className="text-sm font-semibold">{actionConfig.submit}</h2>
+          <h2 className="text-sm font-semibold">{label(lang, actionConfig.submit)}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {actionConfig.fields.map((field) => (
               <label key={field.name} className="text-xs text-muted-foreground">
-                {field.label}
+                {label(lang, field.label)}
                 {field.type === "select" ? (
                   <select
                     className="mt-1 w-full rounded-md border p-1.5 text-sm"
@@ -434,14 +477,14 @@ export default function TeamHomePage() {
               onClick={submitAction}
               disabled={saving}
             >
-              {actionConfig.submit}
+              {label(lang, actionConfig.submit)}
             </button>
             {EXPORT_PATHS[team] && (
               <button type="button" className="text-sm underline" onClick={downloadExport}>
-                {EXPORT_PATHS[team].label}
+                {label(lang, EXPORT_PATHS[team].label)}
               </button>
             )}
-            {actionMessage && <span className="text-xs text-muted-foreground">{actionMessage}</span>}
+            {actionMessage && <span className="text-xs text-muted-foreground">{label(lang, actionMessage)}</span>}
           </div>
         </section>
       )}
