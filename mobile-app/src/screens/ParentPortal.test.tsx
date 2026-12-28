@@ -190,7 +190,8 @@ test("a failed dashboard load offers a retry", async () => {
   const harness = await render(screen())
   mounted = harness
 
-  await waitFor(() => harness.text().includes("Request failed (500)"), { label: "the error state" })
+  // Failed GETs surface the backend's `detail`, not the bare status.
+  await waitFor(() => harness.text().includes("boom"), { label: "the error state" })
   assert.ok(harness.text().includes("Retry"))
 
   stub.route("GET", "/parent-portal/dashboard", () => ({ body: DASHBOARD }))

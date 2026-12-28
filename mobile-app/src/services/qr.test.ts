@@ -176,11 +176,10 @@ test("any other backend failure is surfaced as an error the screen can show", as
 
   assert.equal(outcome.status, "error")
   assert.ok(outcome.status === "error")
-  // NOTE: apiGet does not read the error body (only apiSend does), so a failed
-  // GET reports the status rather than the backend's `detail`. Pinned as-is on
-  // purpose — if reads start surfacing `detail`, this test should be updated
-  // deliberately rather than by accident.
-  assert.equal(outcome.message, "Request failed (403)")
+  // apiGet reads the error body, so a failed GET surfaces the backend's
+  // human-readable `detail` instead of the bare status (changed deliberately
+  // in the mobile error-detail fix).
+  assert.equal(outcome.message, "Scanner is disabled")
 })
 
 test("validateCard reports the raw validation result", async () => {

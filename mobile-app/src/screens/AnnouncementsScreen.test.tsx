@@ -123,7 +123,8 @@ test("a failed load offers a retry that refetches", async () => {
   const harness = await render(screen())
   mounted = harness
 
-  await waitFor(() => harness.text().includes("Request failed (503)"), { label: "the error state" })
+  // Failed GETs surface the backend's `detail`, not the bare status.
+  await waitFor(() => harness.text().includes("down"), { label: "the error state" })
   assert.ok(harness.text().includes("Retry"), "the error state must offer a way out")
 
   // The school comes back; the retry must actually re-request.
