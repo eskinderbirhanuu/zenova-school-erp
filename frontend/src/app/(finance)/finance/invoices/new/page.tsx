@@ -11,10 +11,85 @@ import { PageHeader } from "@/components/ui/page-header"
 import { useStudents, useAcademicYears, useCreateInvoice } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { ArrowLeft, Loader2, Plus, Trash2, Save } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "New Invoice",
+    description: "Create a new student invoice",
+    invoiceDetails: "Invoice Details",
+    student: "Student",
+    loading: "Loading...",
+    selectStudent: "Select student...",
+    academicYear: "Academic Year",
+    selectYear: "Select year...",
+    dueDate: "Due Date",
+    lineItems: "Line Items",
+    addLine: "Add Line",
+    descriptionLabel: "Description",
+    descriptionPlaceholder: "Tuition fee, etc.",
+    amount: "Amount",
+    total: "Total",
+    cancel: "Cancel",
+    createInvoice: "Create Invoice",
+    fillRequired: "Please fill all required fields",
+    addLineItem: "Add at least one line item",
+    created: "Invoice created successfully",
+    createFailed: "Failed to create invoice",
+  },
+  am: {
+    title: "አዲስ ደረሰኝ",
+    description: "አዲስ የተማሪ ደረሰኝ ይፍጠሩ",
+    invoiceDetails: "የደረሰኝ ዝርዝሮች",
+    student: "ተማሪ",
+    loading: "በመጫን ላይ...",
+    selectStudent: "ተማሪ ይምረጡ...",
+    academicYear: "የትምህርት ዓመት",
+    selectYear: "ዓመት ይምረጡ...",
+    dueDate: "የመክፈያ ቀን",
+    lineItems: "የመስመር ዕቃዎች",
+    addLine: "መስመር ጨምር",
+    descriptionLabel: "መግለጫ",
+    descriptionPlaceholder: "የትምህርት ክፍያ ወዘተ.",
+    amount: "መጠን",
+    total: "ጠቅላላ",
+    cancel: "ተወው",
+    createInvoice: "ደረሰኝ ፍጠር",
+    fillRequired: "እባክዎ ሁሉንም አስፈላጊ መስኮች ይሙሉ",
+    addLineItem: "ቢያንስ አንድ የመስመር ዕቃ ይጨምሩ",
+    created: "ደረሰኝ በተሳካ ሁኔታ ተፈጥሯል",
+    createFailed: "ደረሰኝ መፍጠር አልተሳካም",
+  },
+  om: {
+    title: "Invoosii Haaraa",
+    description: "Invoosii barataa haaraa uumi",
+    invoiceDetails: "Bal'ina Invoosii",
+    student: "Barataa",
+    loading: "Fe'aa jira...",
+    selectStudent: "Barataa filadhu...",
+    academicYear: "Waggaa Barnootaa",
+    selectYear: "Waggaa filadhu...",
+    dueDate: "Guyyaa Kaffaltii",
+    lineItems: "Meeyaa Sararaa",
+    addLine: "Sarara Dabali",
+    descriptionLabel: "Ibsa",
+    descriptionPlaceholder: "Kaffaltii barnootaa, fi kkf.",
+    amount: "Hamma",
+    total: "Waliigala",
+    cancel: "Dhiisi",
+    createInvoice: "Invoosii Uumi",
+    fillRequired: "Maaloo dirreewwan barbaachisoo hunda guutaa",
+    addLineItem: "Yoo xiqqaate meeshaa sararaa tokko dabalaa",
+    created: "Invoosii milkaaniin uumame",
+    createFailed: "Invoosii uumuu hin milkoofne",
+  },
+}
 
 interface LineItem { description: string; amount: string }
 
 export default function NewInvoicePage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const router = useRouter()
   const { data: students, isLoading: studentsLoading } = useStudents({ limit: 500 } as any)
   const { data: years, isLoading: yearsLoading } = useAcademicYears()
@@ -36,12 +111,12 @@ export default function NewInvoicePage() {
 
   const handleSubmit = async () => {
     if (!studentId || !yearId || !dueDate) {
-      toast({ title: "Please fill all required fields", variant: "destructive" })
+      toast({ title: t.fillRequired, variant: "destructive" })
       return
     }
     const validLines = lines.filter((l: any) => l.description && l.amount)
     if (validLines.length === 0) {
-      toast({ title: "Add at least one line item", variant: "destructive" })
+      toast({ title: t.addLineItem, variant: "destructive" })
       return
     }
 
@@ -52,10 +127,10 @@ export default function NewInvoicePage() {
         due_date: dueDate,
         lines: validLines.map((l: any) => ({ description: l.description, amount: parseFloat(l.amount) })),
       } as any)
-      toast({ title: "Invoice created successfully" })
+      toast({ title: t.created })
       router.push("/finance/invoices")
     } catch (err: any) {
-      toast({ title: err.response?.data?.detail || "Failed to create invoice", variant: "destructive" })
+      toast({ title: err.response?.data?.detail || t.createFailed, variant: "destructive" })
     }
   }
 
@@ -68,20 +143,20 @@ export default function NewInvoicePage() {
         <Button variant="ghost" size="icon" onClick={() => router.push("/finance/invoices")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <PageHeader title="New Invoice" description="Create a new student invoice" />
+        <PageHeader title={t.title} description={t.description} />
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Invoice Details</CardTitle>
+          <CardTitle>{t.invoiceDetails}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="invoice-student">Student</Label>
+              <Label htmlFor="invoice-student">{t.student}</Label>
               <Select value={studentId} onValueChange={setStudentId}>
                 <SelectTrigger id="invoice-student">
-                  <SelectValue placeholder={studentsLoading ? "Loading..." : "Select student..."} />
+                  <SelectValue placeholder={studentsLoading ? t.loading : t.selectStudent} />
                 </SelectTrigger>
                 <SelectContent>
                   {studentsList.map((s: any) => (
@@ -91,10 +166,10 @@ export default function NewInvoicePage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="invoice-year">Academic Year</Label>
+              <Label htmlFor="invoice-year">{t.academicYear}</Label>
               <Select value={yearId} onValueChange={setYearId}>
                 <SelectTrigger id="invoice-year">
-                  <SelectValue placeholder={yearsLoading ? "Loading..." : "Select year..."} />
+                  <SelectValue placeholder={yearsLoading ? t.loading : t.selectYear} />
                 </SelectTrigger>
                 <SelectContent>
                   {yearsList.map((y: any) => (
@@ -105,7 +180,7 @@ export default function NewInvoicePage() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="invoice-due-date">Due Date</Label>
+            <Label htmlFor="invoice-due-date">{t.dueDate}</Label>
             <Input id="invoice-due-date" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
           </div>
         </CardContent>
@@ -113,25 +188,25 @@ export default function NewInvoicePage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Line Items</CardTitle>
+          <CardTitle>{t.lineItems}</CardTitle>
           <Button variant="outline" size="sm" onClick={addLine}>
-            <Plus className="mr-1 h-4 w-4" /> Add Line
+            <Plus className="mr-1 h-4 w-4" /> {t.addLine}
           </Button>
         </CardHeader>
         <CardContent className="space-y-3">
           {lines.map((line, idx) => (
             <div key={idx} className="flex items-end gap-3">
               <div className="flex-1 space-y-1">
-                <Label htmlFor={`invoice-line-${idx}-description`} className="text-xs">Description</Label>
+                <Label htmlFor={`invoice-line-${idx}-description`} className="text-xs">{t.descriptionLabel}</Label>
                 <Input
                   id={`invoice-line-${idx}-description`}
                   value={line.description}
                   onChange={e => updateLine(idx, "description", e.target.value)}
-                  placeholder="Tuition fee, etc."
+                  placeholder={t.descriptionPlaceholder}
                 />
               </div>
               <div className="w-32 space-y-1">
-                <Label htmlFor={`invoice-line-${idx}-amount`} className="text-xs">Amount</Label>
+                <Label htmlFor={`invoice-line-${idx}-amount`} className="text-xs">{t.amount}</Label>
                 <Input
                   id={`invoice-line-${idx}-amount`}
                   type="number"
@@ -151,16 +226,16 @@ export default function NewInvoicePage() {
           ))}
 
           <div className="flex justify-end pt-3 border-t">
-            <p className="text-lg font-bold">Total: ${total.toFixed(2)}</p>
+            <p className="text-lg font-bold">{t.total}: ${total.toFixed(2)}</p>
           </div>
         </CardContent>
       </Card>
 
       <div className="flex justify-end gap-3">
-        <Button variant="outline" onClick={() => router.push("/finance/invoices")}>Cancel</Button>
+        <Button variant="outline" onClick={() => router.push("/finance/invoices")}>{t.cancel}</Button>
         <Button onClick={handleSubmit} disabled={submitting}>
           {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="mr-2 h-4 w-4" />}
-          Create Invoice
+          {t.createInvoice}
         </Button>
       </div>
     </div>
