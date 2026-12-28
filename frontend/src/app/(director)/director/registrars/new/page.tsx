@@ -10,9 +10,69 @@ import { useCreateStaff } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { UserCheck, Loader2, CheckCircle2, ArrowLeft, Mail, Phone } from "lucide-react"
 import Link from "next/link"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    createdToast: "Registrar account created successfully",
+    failedToast: "Failed to create registrar account",
+    accountCreated: "Registrar Account Created",
+    redirecting: "Redirecting to registrars list...",
+    title: "Add New Registrar",
+    description: "Create a new registrar account for the school",
+    details: "Registrar Details",
+    fullName: "Full Name",
+    namePlaceholder: "e.g. Karen White",
+    email: "Email",
+    phone: "Phone",
+    password: "Password",
+    passwordPlaceholder: "Set initial password",
+    cancel: "Cancel",
+    creating: "Creating...",
+    submit: "Create Registrar Account",
+  },
+  am: {
+    createdToast: "የሬጅስትራር መለያ በተሳካ ሁኔታ ተፈጥሯል",
+    failedToast: "የሬጅስትራር መለያ መፍጠር አልተሳካም",
+    accountCreated: "የሬጅስትራር መለያ ተፈጥሯል",
+    redirecting: "ወደ ሬጅስትራሮች ዝርዝር በመቀየር ላይ...",
+    title: "አዲስ ሬጅስትራር ጨምር",
+    description: "ለትምህርት ቤቱ አዲስ የሬጅስትራር መለያ ይፍጠሩ",
+    details: "የሬጅስትራር ዝርዝር",
+    fullName: "ሙሉ ስም",
+    namePlaceholder: "ለምሳሌ፡ ካረን ዋይት",
+    email: "ኢሜይል",
+    phone: "ስልክ",
+    password: "የይለፍ ቃል",
+    passwordPlaceholder: "የመጀመሪያ ይለፍ ቃል ያዘጋጁ",
+    cancel: "ሰርዝ",
+    creating: "በመፍጠር ላይ...",
+    submit: "የሬጅስትራር መለያ ፍጠር",
+  },
+  om: {
+    createdToast: "Herrega galmeessaa milkaa'inaan uumame",
+    failedToast: "Herrega galmeessaa uumuu hin dandeenye",
+    accountCreated: "Herrega Galmeessaa Uumame",
+    redirecting: "Gara tarree galmeessotaa deebi'aa jira...",
+    title: "Galmeessaa Haaraa Dabali",
+    description: "Mana barumsaaf herrega galmeessaa haaraa uumi",
+    details: "Bal'ina Galmeessaa",
+    fullName: "Maqaa Guutuu",
+    namePlaceholder: "fkn. Karen White",
+    email: "Imeelii",
+    phone: "Bilbila",
+    password: "Jecha Darbii",
+    passwordPlaceholder: "Jecha darbii jalqabaa kaayi",
+    cancel: "Haqi",
+    creating: "Uumaa jira...",
+    submit: "Herrega Galmeessaa Uumi",
+  },
+}
 
 export default function NewRegistrarPage() {
   const router = useRouter()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" })
   const [success, setSuccess] = useState(false)
 
@@ -24,11 +84,11 @@ export default function NewRegistrarPage() {
     e.preventDefault()
     try {
       await createStaff({ full_name: form.name, email: form.email, phone: form.phone, password: form.password, role_name: "REGISTRAR" } as any)
-      toast({ title: "Registrar account created successfully" })
+      toast({ title: t.createdToast })
       setSuccess(true)
       setTimeout(() => router.push("/director/registrars"), 1500)
     } catch (err: any) {
-      toast({ title: err?.response?.data?.detail || "Failed to create registrar account", variant: "destructive" })
+      toast({ title: err?.response?.data?.detail || t.failedToast, variant: "destructive" })
     }
   }
 
@@ -38,8 +98,8 @@ export default function NewRegistrarPage() {
         <Card className="w-full max-w-md text-center">
           <CardContent className="pt-8 pb-8">
             <CheckCircle2 className="mx-auto h-12 w-12 text-green-600 mb-4" />
-            <h2 className="text-xl font-semibold">Registrar Account Created</h2>
-            <p className="text-sm text-muted-foreground mt-2">Redirecting to registrars list...</p>
+            <h2 className="text-xl font-semibold">{t.accountCreated}</h2>
+            <p className="text-sm text-muted-foreground mt-2">{t.redirecting}</p>
           </CardContent>
         </Card>
       </div>
@@ -49,8 +109,8 @@ export default function NewRegistrarPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-8">
       <PageHeader
-        title="Add New Registrar"
-        description="Create a new registrar account for the school"
+        title={t.title}
+        description={t.description}
         actions={
           <Link href="/director/registrars">
             <Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button>
@@ -60,32 +120,32 @@ export default function NewRegistrarPage() {
 
       <Card shadow="default">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><UserCheck className="h-5 w-5" /> Registrar Details</CardTitle>
+          <CardTitle className="flex items-center gap-2"><UserCheck className="h-5 w-5" /> {t.details}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Full Name</label>
-              <Input placeholder="e.g. Karen White" value={form.name} onChange={e => update({ name: e.target.value })} required />
+              <label className="text-sm font-medium">{t.fullName}</label>
+              <Input placeholder={t.namePlaceholder} value={form.name} onChange={e => update({ name: e.target.value })} required />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2"><Mail className="h-3 w-3" /> Email</label>
+                <label className="text-sm font-medium flex items-center gap-2"><Mail className="h-3 w-3" /> {t.email}</label>
                 <Input type="email" placeholder="registrar@school.edu" value={form.email} onChange={e => update({ email: e.target.value })} required />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2"><Phone className="h-3 w-3" /> Phone</label>
+                <label className="text-sm font-medium flex items-center gap-2"><Phone className="h-3 w-3" /> {t.phone}</label>
                 <Input type="tel" placeholder="+251..." value={form.phone} onChange={e => update({ phone: e.target.value })} />
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">Password</label>
-              <Input type="password" placeholder="Set initial password" value={form.password} onChange={e => update({ password: e.target.value })} required />
+              <label className="text-sm font-medium">{t.password}</label>
+              <Input type="password" placeholder={t.passwordPlaceholder} value={form.password} onChange={e => update({ password: e.target.value })} required />
             </div>
             <div className="border-t pt-4 flex justify-end gap-3">
-              <Link href="/director/registrars"><Button type="button" variant="outline">Cancel</Button></Link>
+              <Link href="/director/registrars"><Button type="button" variant="outline">{t.cancel}</Button></Link>
               <Button type="submit" className="gap-2" disabled={saving}>
-                {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating...</> : "Create Registrar Account"}
+                {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> {t.creating}</> : t.submit}
               </Button>
             </div>
           </form>
