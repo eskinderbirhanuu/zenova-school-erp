@@ -21,7 +21,7 @@ Base: `origin/capy/portals-i18n-2026-12-27` @ ba462ec + 7 review cherry-picks.
   (fixed by `63897b8`-era change in `control-center/backend/app/database.py`).
 * new backend tests: `backend/tests/test_public_licence_authority.py` 6 passed
   (+ the existing `test_license_status_current.py` 5 still pass).
-* CC backend tests: 197 passed pre-Phase-2; the 10 new reveal tests pass.
+* CC backend tests: **216 passed** (197 baseline + 10 reveal + 9 finance; one team-portal test updated to the new finance contract).
 * CC frontend: `tsc --noEmit` clean (exit 0) with the repo's own tsconfig.
 * frontend (school) vitest / tsc: not re-run on this branch (no node_modules
   installed in the worktree; the changes made here are CC-only).
