@@ -3,7 +3,7 @@
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
 | frontend | 420 | 272 | 2873 |
-| control-center | 25 | 19 | 217 |
+| control-center | 25 | 19 | 186 |
 | mobile-app | 31 | 6 | 7 |
 
 ## frontend — top 25 files
@@ -40,7 +40,6 @@
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `control-center/frontend/src/app/licenses/page.tsx` | 35 | no |
 | `control-center/frontend/src/app/licenses/[id]/page.tsx` | 30 | no |
 | `control-center/frontend/src/app/settings/page.tsx` | 28 | no |
 | `control-center/frontend/src/app/customers/[id]/page.tsx` | 24 | no |
@@ -54,6 +53,7 @@
 | `control-center/frontend/src/app/team/[team]/login/page.tsx` | 7 | no |
 | `control-center/frontend/src/app/team/[team]/page.tsx` | 6 | no |
 | `control-center/frontend/src/app/page.tsx` | 5 | yes |
+| `control-center/frontend/src/app/licenses/page.tsx` | 4 | yes |
 | `control-center/frontend/src/app/components/Breadcrumb.tsx` | 3 | no |
 | `control-center/frontend/src/app/components/DataTable.tsx` | 3 | yes |
 | `control-center/frontend/src/app/components/AppShell.tsx` | 2 | no |
