@@ -24,8 +24,31 @@ from app.api.v1.deps import rate_limit_school_verify
 
 router = APIRouter()
 
-HMAC_MAX_CLOCK_SKEW = timedelta(minutes=5)
-HMAC_REPLAY_WINDOW = timedelta(minutes=10)
+HMAC_MAX_CLOCK_SKEW = timedelta(minutes=5)   # future tolerance (sender ahead)
+HMAC_REPLAY_WINDOW = timedelta(minutes=10)   # past tolerance (captured request)
+
+
+def _hmac_timestamp_in_bounds(timestamp: str) -> bool:
+    """Whether a signed school-verify timestamp is inside the accepted window.
+
+    ZEN-038: the previous predicate was
+    ``abs(now - ts) > SKEW and (now - ts) > REPLAY_WINDOW``. For a timestamp in
+    the future ``now - ts`` is negative, so the second clause was always false
+    and a timestamp arbitrarily far ahead was accepted (and stayed replayable
+    until the receiver's clock caught up). Check both bounds separately.
+    """
+    try:
+        ts = datetime.fromisoformat(timestamp)
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        return False
+    now = datetime.now(timezone.utc)
+    if ts > now + HMAC_MAX_CLOCK_SKEW:
+        return False
+    if ts < now - HMAC_REPLAY_WINDOW:
+        return False
+    return True
 
 
 def _canonical_school_verify_body(data: "LicenseVerifyRequest") -> dict:
@@ -59,14 +82,7 @@ def _verify_machine_hmac(request: Request, body: dict) -> bool:
     # the secret, so an empty server id is accepted and signed as "".
     if not (signature and timestamp):
         return False
-    try:
-        ts = datetime.fromisoformat(timestamp)
-        if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
-    except (ValueError, TypeError):
-        return False
-    now = datetime.now(timezone.utc)
-    if abs(now - ts) > HMAC_MAX_CLOCK_SKEW and (now - ts) > HMAC_REPLAY_WINDOW:
+    if not _hmac_timestamp_in_bounds(timestamp):
         return False
     body_json = json.dumps(body, sort_keys=True, separators=(",", ":"))
     message = f"{timestamp}|{server_id}|{body_json}".encode()

@@ -129,6 +129,29 @@ class TestSchoolVerifyHmac:
         )
         assert r.status_code == 401
 
+    def test_far_future_timestamp_is_rejected(self, issued_license):
+        """ZEN-038: a future timestamp must not bypass the replay window."""
+        payload = _payload(issued_license)
+        future = (datetime.now(timezone.utc) + timedelta(hours=3)).isoformat()
+        r = client.post(
+            "/api/v1/license/school-verify",
+            json=payload,
+            headers=_hmac_headers(future, payload),
+        )
+        assert r.status_code == 401
+
+    def test_timestamp_inside_replay_window_is_accepted(self, issued_license):
+        """A slightly old request still passes while inside the 10-minute window."""
+        payload = _payload(issued_license)
+        recent = (datetime.now(timezone.utc) - timedelta(minutes=2)).isoformat()
+        r = client.post(
+            "/api/v1/license/school-verify",
+            json=payload,
+            headers=_hmac_headers(recent, payload),
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["valid"] is True
+
     def test_school_token_path_still_works(self, issued_license):
         """Existing school-token clients must not be broken by the HMAC path."""
         email = "hmacschool@test.et"
