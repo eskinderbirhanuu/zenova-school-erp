@@ -2,17 +2,43 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
+import { LanguageSwitch } from "@/app/components/LanguageSwitch"
+import { pick, useLang } from "@/lib/i18n"
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 const TOKEN_KEY = "cc_token"
 
-const TEAM_TITLES: Record<string, string> = {
-  finance: "Finance",
-  printing: "Printing",
-  support: "Support",
-  operations: "Operations",
-  sales: "Sales",
-  developer: "Developer",
+const TEAM_TITLES: Record<string, Record<string, string>> = {
+  finance: { en: "Finance", am: "ፋይናንስ", om: "Faayinaansii" },
+  printing: { en: "Printing", am: "ህትመት", om: "Maxxansaa" },
+  support: { en: "Support", am: "ድጋፍ", om: "Deeggarsa" },
+  operations: { en: "Operations", am: "ክንውን", om: "Hojii" },
+  sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa" },
+  developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa" },
+}
+
+const COPY = {
+  en: {
+    unknownTeam: "Unknown team", portal: "{team} portal", loadingAccount: "Loading your account...",
+    signOut: "Sign out", noAccess: "Your account does not have access to this team.",
+    unreachable: "Cannot reach the Control Center server. Check your connection.",
+    loading: "Loading…", noData: "No data recorded for this team yet.",
+    manage: "Manage team accounts", allowed: "Allowed in this account",
+  },
+  am: {
+    unknownTeam: "ያልታወቀ ቡድን", portal: "የ{team} ፖርታል", loadingAccount: "መለያዎን በመጫን ላይ...",
+    signOut: "ውጣ", noAccess: "መለያዎ የዚህ ቡድን መዳረሻ የለውም።",
+    unreachable: "የቁጥጥር ማዕከል አገልጋዩ ላይደረስበት አይቻልም። ግንኙነትዎን ያረጋግጡ።",
+    loading: "በመጫን ላይ…", noData: "ለዚህ ቡድን እስካሁን ውሂብ አልተመዘገበም።",
+    manage: "የቡድን መለያዎችን አስተዳድር", allowed: "በዚህ መለያ የተፈቀደ",
+  },
+  om: {
+    unknownTeam: "Gareen hin beekamu", portal: "Portaalii {team}", loadingAccount: "Herrega keessan fe'aa jira...",
+    signOut: "Ba'i", noAccess: "Herregni keessan garee kanaaf eeyyama hin qabu.",
+    unreachable: "Seervara giddu-gala to'annoo hin dhaqqabamu. Walitti hidhamiinsa keessan ilaalaa.",
+    loading: "Fe'aa jira…", noData: "Garee kanaaf ammaaf deetaan hin galmeeffamne.",
+    manage: "Herrega gareewwan bulchi", allowed: "Herrega kana keessatti eeyyamame",
+  },
 }
 
 interface TeamMe {
@@ -29,7 +55,9 @@ export default function TeamHomePage() {
   const params = useParams<{ team: string }>()
   const router = useRouter()
   const team = String(params?.team || "").toLowerCase()
-  const title = TEAM_TITLES[team]
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+  const title = TEAM_TITLES[team]?.[lang] ?? TEAM_TITLES[team]?.en
 
   const [me, setMe] = useState<TeamMe | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
@@ -54,16 +82,16 @@ export default function TeamHomePage() {
 
       const sumRes = await fetch(`${API}/team/${team}/summary`, { headers })
       if (sumRes.status === 403) {
-        setError("Your account does not have access to this team.")
+        setError(t.noAccess)
         return
       }
       setSummary((await sumRes.json()) as Summary)
     } catch {
-      setError("Cannot reach the Control Center server. Check your connection.")
+      setError(t.unreachable)
     } finally {
       setLoading(false)
     }
-  }, [router, team])
+  }, [router, team, t])
 
   useEffect(() => {
     if (title) void load()
@@ -72,7 +100,7 @@ export default function TeamHomePage() {
   if (!title) {
     return (
       <main className="mx-auto max-w-3xl p-8">
-        <h1 className="text-xl font-semibold">Unknown team</h1>
+        <h1 className="text-xl font-semibold">{t.unknownTeam}</h1>
       </main>
     )
   }
@@ -88,11 +116,13 @@ export default function TeamHomePage() {
     <main className="mx-auto max-w-3xl p-8">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">{title} portal</h1>
+          <h1 className="text-2xl font-semibold">{t.portal.replace("{team}", title)}</h1>
           <p className="text-sm text-muted-foreground">
-            {me ? `${me.email} · team ${me.team}` : "Loading your account..."}
+            {me ? `${me.email} · ${me.team}` : t.loadingAccount}
           </p>
         </div>
+        <div className="flex items-center gap-2">
+        <LanguageSwitch />
         <button
           type="button"
           className="rounded-md border px-3 py-1.5 text-sm"
@@ -101,8 +131,9 @@ export default function TeamHomePage() {
             router.replace(`/team/${team}/login`)
           }}
         >
-          Sign out
+          {t.signOut}
         </button>
+        </div>
       </header>
 
       {error && (
@@ -111,12 +142,12 @@ export default function TeamHomePage() {
         </p>
       )}
 
-      {loading && !error && <p className="mt-6 text-sm text-muted-foreground">Loading…</p>}
+      {loading && !error && <p className="mt-6 text-sm text-muted-foreground">{t.loading}</p>}
 
       {!loading && !error && summary && (
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           {counts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No data recorded for this team yet.</p>
+            <p className="text-sm text-muted-foreground">{t.noData}</p>
           ) : (
             counts.map(([key, value]) => (
               <div key={key} className="rounded-lg border p-4">
@@ -170,14 +201,14 @@ export default function TeamHomePage() {
       {me?.is_owner && (
         <p className="mt-8 text-sm">
           <a className="underline" href="/team/staff">
-            Manage team accounts
+            {t.manage}
           </a>
         </p>
       )}
 
       {me && (
         <section className="mt-8">
-          <h2 className="text-sm font-semibold">Allowed in this account</h2>
+          <h2 className="text-sm font-semibold">{t.allowed}</h2>
           <ul className="mt-2 list-inside list-disc text-sm text-muted-foreground">
             {me.permissions.map((p) => (
               <li key={p}>{p}</li>

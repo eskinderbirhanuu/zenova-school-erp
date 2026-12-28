@@ -2,11 +2,49 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { LanguageSwitch } from "@/app/components/LanguageSwitch"
+import { pick, useLang } from "@/lib/i18n"
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 const TOKEN_KEY = "cc_token"
 
 const TEAMS = ["finance", "printing", "support", "operations", "sales", "developer"]
+
+const COPY = {
+  en: {
+    title: "Team accounts",
+    intro: "Create a vendor team account, move it between teams, or disable it. Every change is audited.",
+    email: "Email", team: "Team", create: "Create account",
+    oneTime: "One-time password for {email}: {password} — shown once; it must be changed at first login.",
+    loading: "Loading…", mfa: "MFA", active: "Active",
+    enabled: "enabled", notEnrolled: "not enrolled", disable: "Disable", enable: "Enable",
+    ownerOnly: "Only the owner team can manage staff accounts.",
+    unreachable: "Cannot reach the Control Center server. Check your connection.",
+    createFailed: "Could not create the account.", updateFailed: "Could not update the account.",
+  },
+  am: {
+    title: "የቡድን መለያዎች",
+    intro: "የቡድን መለያ ይፍጠሩ፣ ከቡድን ወደ ቡድን ያዛውሩ ወይም ያቁሙ። ሁሉም ለውጥ በኦዲት ይመዘገባል።",
+    email: "ኢሜይል", team: "ቡድን", create: "መለያ ፍጠር",
+    oneTime: "የአንድ ጊዜ የይለፍ ቃል ለ{email}፦ {password} — አንድ ጊዜ ብቻ ይታያል፤ በመጀመሪያ መግቢያ መቀየር አለበት።",
+    loading: "በመጫን ላይ…", mfa: "MFA", active: "ንቁ",
+    enabled: "ተነቅቷል", notEnrolled: "አልተመዘገበም", disable: "አቁም", enable: "አስጀምር",
+    ownerOnly: "ባለቤት ቡድኑ ብቻ የሰራተኛ መለያዎችን ማስተዳደር ይችላል።",
+    unreachable: "የቁጥጥር ማዕከል አገልጋዩ ላይደረስበት አይቻልም። ግንኙነትዎን ያረጋግጡ።",
+    createFailed: "መለያውን መፍጠር አልተሳካም።", updateFailed: "መለያውን ማዘመን አልተሳካም።",
+  },
+  om: {
+    title: "Herrega gareewwanii",
+    intro: "Herrega garee daldalaa uumi, garee irraa gara gareetti jijjiiri yookaan dhaabsi. Jijjiiramni hundi odiitiin galmeeffama.",
+    email: "Imeelii", team: "Garee", create: "Herrega uumi",
+    oneTime: "Jechi darbii yeroo tokkoo {email}f: {password} — yeroo tokko qofa mul'ata; seensa jalqabaatti jijjiiramuu qaba.",
+    loading: "Fe'aa jira…", mfa: "MFA", active: "Hojii irra",
+    enabled: "banameera", notEnrolled: "hin galmaa'ne", disable: "Dhaabsi", enable: "Bansi",
+    ownerOnly: "Gareen abbaa qofa herrega hojjettootaa bulchuu ni danda'a.",
+    unreachable: "Seervara giddu-gala to'annoo hin dhaqqabamu. Walitti hidhamiinsa keessan ilaalaa.",
+    createFailed: "Herrega uumuu hin dandeenye.", updateFailed: "Herrega haaromsuu hin dandeenye.",
+  },
+}
 
 interface StaffRow {
   id: number
@@ -27,6 +65,8 @@ export default function TeamStaffPage() {
   const [created, setCreated] = useState<StaffRow | null>(null)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   const headers = useCallback(() => {
     const token = typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) || "" : ""
@@ -45,13 +85,13 @@ export default function TeamStaffPage() {
         return
       }
       if (res.status === 403) {
-        setError("Only the owner team can manage staff accounts.")
+        setError(t.ownerOnly)
         return
       }
       const body = await res.json()
       setRows(body.items || [])
     } catch {
-      setError("Cannot reach the Control Center server. Check your connection.")
+      setError(t.unreachable)
     } finally {
       setLoading(false)
     }
@@ -72,7 +112,7 @@ export default function TeamStaffPage() {
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) {
-      setError(typeof body?.detail === "string" ? body.detail : "Could not create the account.")
+      setError(typeof body?.detail === "string" ? body.detail : t.createFailed)
       return
     }
     setCreated(body as StaffRow)
@@ -89,7 +129,7 @@ export default function TeamStaffPage() {
     })
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))
-      setError(typeof body?.detail === "string" ? body.detail : "Could not update the account.")
+      setError(typeof body?.detail === "string" ? body.detail : t.updateFailed)
       return
     }
     void load()
@@ -97,9 +137,10 @@ export default function TeamStaffPage() {
 
   return (
     <main className="mx-auto max-w-4xl p-8">
-      <h1 className="text-2xl font-semibold">Team accounts</h1>
+      <div className="mb-4 flex justify-end"><LanguageSwitch /></div>
+      <h1 className="text-2xl font-semibold">{t.title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Create a vendor team account, move it between teams, or disable it. Every change is audited.
+        {t.intro}
       </p>
 
       {error && (
@@ -110,7 +151,7 @@ export default function TeamStaffPage() {
 
       <form onSubmit={create} className="mt-6 flex flex-wrap items-end gap-3">
         <label className="text-sm font-medium" htmlFor="staff-email">
-          Email
+          {t.email}
           <input
             id="staff-email"
             type="email"
@@ -121,7 +162,7 @@ export default function TeamStaffPage() {
           />
         </label>
         <label className="text-sm font-medium" htmlFor="staff-team">
-          Team
+          {t.team}
           <select
             id="staff-team"
             value={team}
@@ -136,27 +177,26 @@ export default function TeamStaffPage() {
           </select>
         </label>
         <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
-          Create account
+          {t.create}
         </button>
       </form>
 
       {created?.one_time_password && (
         <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
-          One-time password for <strong>{created.email}</strong>:{" "}
-          <code className="font-mono">{created.one_time_password}</code> — shown once; it must be changed at first login.
+          {t.oneTime.replace("{email}", created.email).replace("{password}", created.one_time_password)}
         </p>
       )}
 
       {loading ? (
-        <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
+        <p className="mt-8 text-sm text-muted-foreground">{t.loading}</p>
       ) : (
         <table className="mt-8 w-full text-sm">
           <thead>
             <tr className="border-b text-left text-muted-foreground">
-              <th className="py-2 font-medium">Email</th>
-              <th className="py-2 font-medium">Team</th>
-              <th className="py-2 font-medium">MFA</th>
-              <th className="py-2 font-medium">Active</th>
+              <th className="py-2 font-medium">{t.email}</th>
+              <th className="py-2 font-medium">{t.team}</th>
+              <th className="py-2 font-medium">{t.mfa}</th>
+              <th className="py-2 font-medium">{t.active}</th>
             </tr>
           </thead>
           <tbody>
@@ -178,14 +218,14 @@ export default function TeamStaffPage() {
                     ))}
                   </select>
                 </td>
-                <td className="py-2">{row.mfa_enabled ? "enabled" : "not enrolled"}</td>
+                <td className="py-2">{row.mfa_enabled ? t.enabled : t.notEnrolled}</td>
                 <td className="py-2">
                   <button
                     type="button"
                     className="rounded-md border px-2 py-1 text-xs"
                     onClick={() => void patch(row, { is_active: !row.is_active })}
                   >
-                    {row.is_active ? "Disable" : "Enable"}
+                    {row.is_active ? t.disable : t.enable}
                   </button>
                 </td>
               </tr>

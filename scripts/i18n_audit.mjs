@@ -58,9 +58,18 @@ function stripLocaleBlocks(text) {
     let i = m.index + m[1].length + m[2].length + m[3].length
     let depth = 0
     let end = -1
+    let quote = null
     for (; i < text.length; i++) {
       const ch = text[i]
-      if (ch === "{") depth++
+      // Skip the contents of string literals: a placeholder like "{name}" is
+      // text, not a brace that opens or closes a block.
+      if (quote) {
+        if (ch === "\\") i++
+        else if (ch === quote) quote = null
+        continue
+      }
+      if (ch === '"' || ch === "'" || ch === "`") quote = ch
+      else if (ch === "{") depth++
       else if (ch === "}") {
         depth--
         if (depth === 0) {

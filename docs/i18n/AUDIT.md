@@ -3,7 +3,7 @@
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
 | frontend | 420 | 272 | 2873 |
-| control-center | 25 | 18 | 115 |
+| control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
 ## frontend — top 25 files
@@ -41,14 +41,12 @@
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `control-center/frontend/src/app/customers/page.tsx` | 14 | yes |
-| `control-center/frontend/src/app/team/staff/page.tsx` | 12 | no |
 | `control-center/frontend/src/app/updates/page.tsx` | 11 | yes |
 | `control-center/frontend/src/app/components/LoginScreen.tsx` | 10 | yes |
 | `control-center/frontend/src/app/components/Sidebar.tsx` | 9 | yes |
 | `control-center/frontend/src/app/components/Header.tsx` | 8 | yes |
 | `control-center/frontend/src/app/settings/page.tsx` | 8 | yes |
 | `control-center/frontend/src/app/monitoring/page.tsx` | 7 | yes |
-| `control-center/frontend/src/app/team/[team]/page.tsx` | 6 | no |
 | `control-center/frontend/src/app/customers/[id]/page.tsx` | 5 | yes |
 | `control-center/frontend/src/app/licenses/[id]/page.tsx` | 5 | yes |
 | `control-center/frontend/src/app/page.tsx` | 5 | yes |
@@ -58,6 +56,7 @@
 | `control-center/frontend/src/app/components/AppShell.tsx` | 2 | no |
 | `control-center/frontend/src/app/components/LanguageSwitch.tsx` | 2 | yes |
 | `control-center/frontend/src/app/components/ConfirmModal.tsx` | 1 | no |
+| `control-center/frontend/src/app/team/staff/page.tsx` | 1 | yes |
 
 ## mobile-app — top 25 files
 
