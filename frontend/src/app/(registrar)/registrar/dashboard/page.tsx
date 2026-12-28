@@ -12,6 +12,7 @@ import Link from "next/link"
 import {
   Users, UserPlus, BarChart3, CheckCircle,
 } from "lucide-react"
+import { pick, useLang, type Lang } from "@/lib/i18n"
 
 import DashboardShell from "@/components/dashboard/dashboard-shell"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
@@ -20,6 +21,99 @@ import AreaChartCard from "@/components/dashboard/area-chart-card"
 import FeedCard from "@/components/dashboard/feed-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
 import type { Student, Parent } from "@/types/api"
+
+const COPY = {
+  en: {
+    changeRecorded: "Change recorded",
+    ungraded: "Ungraded",
+    justNow: "just now",
+    inTable: "in {name}",
+    logBadge: "Log",
+    dataScope: "Most recent 200 student and parent records",
+    dataScopeLower: "most recent 200 student and parent records",
+    pageTitle: "Registrar Workflow",
+    pageDescription: "Student records, enrollment, and academic structure.",
+    registerStudent: "Register Student",
+    students: "Students",
+    parents: "Parents",
+    academicYear: "Academic Year",
+    classesSections: "Classes / Sections",
+    enrollmentAnalytics: "Enrollment Analytics",
+    enrollmentAnalyticsDesc: "Real enrollment and activity data from the school database",
+    enrollmentTrend: "Enrollment Trend",
+    enrollmentTrendDesc: "New students enrolled per month (last 12 months)",
+    noEnrollmentData: "No enrollment data recorded yet",
+    recentActivity: "Recent Activity",
+    recentActivityDesc: "Latest recorded changes (audit log)",
+    noActivity: "No activity recorded yet",
+    recordsByGrade: "Records by Grade",
+    recordsByGradeDesc: "Students grouped by their recorded grade",
+    studentsByGrade: "Students by Grade",
+    noStudentsRegister: "No students recorded yet — register one from the Register Student button.",
+    studentsByGradeDesc: "Current students grouped by grade ({scope})",
+    noStudents: "No students recorded yet",
+  },
+  am: {
+    changeRecorded: "ለውጥ ተመዝግቧል",
+    ungraded: "ክፍል ያልተመደበ",
+    justNow: "አሁኑኑ",
+    inTable: "በ{name} ውስጥ",
+    logBadge: "ምዝገባ",
+    dataScope: "የቅርብ ጊዜ 200 የተማሪና የወላጅ መዝገቦች",
+    dataScopeLower: "የቅርብ ጊዜ 200 የተማሪና የወላጅ መዝገቦች",
+    pageTitle: "የሬጅስትራር ሂደት",
+    pageDescription: "የተማሪ መዝገቦች፣ ምዝገባ እና የትምህርት አወቃቀር።",
+    registerStudent: "ተማሪ መዝግብ",
+    students: "ተማሪዎች",
+    parents: "ወላጆች",
+    academicYear: "የትምህርት ዓመት",
+    classesSections: "ክፍሎች / ክፍልፍሎች",
+    enrollmentAnalytics: "የምዝገባ ትንተና",
+    enrollmentAnalyticsDesc: "ከትምህርት ቤቱ ዳታቤዝ የተገኘ እውነተኛ የምዝገባና እንቅስቃሴ መረጃ",
+    enrollmentTrend: "የምዝገባ አዝማሚያ",
+    enrollmentTrendDesc: "በወር የተመዘገቡ አዲስ ተማሪዎች (ባለፉት 12 ወራት)",
+    noEnrollmentData: "እስካሁን የምዝገባ መረጃ አልተመዘገበም",
+    recentActivity: "የቅርብ እንቅስቃሴ",
+    recentActivityDesc: "የቅርብ ጊዜ የተመዘገቡ ለውጦች (የክትትል ምዝገባ)",
+    noActivity: "እስካሁን ምንም እንቅስቃሴ አልተመዘገበም",
+    recordsByGrade: "በክፍል የተመዘገቡ መዝገቦች",
+    recordsByGradeDesc: "በተመዘገበው ክፍል የተቧደኑ ተማሪዎች",
+    studentsByGrade: "በክፍል የተቧደኑ ተማሪዎች",
+    noStudentsRegister: "እስካሁን ተማሪ አልተመዘገበም — «ተማሪ መዝግብ» ቁልፍን ተጠቅመው ይመዝግቡ።",
+    studentsByGradeDesc: "አሁን ያሉ ተማሪዎች በክፍል የተቧደኑ ({scope})",
+    noStudents: "እስካሁን ተማሪ አልተመዘገበም",
+  },
+  om: {
+    changeRecorded: "Jijjiiramni galmeeffameera",
+    ungraded: "Sadarkaa hin qabne",
+    justNow: "amma",
+    inTable: "{name} keessatti",
+    logBadge: "Galmee",
+    dataScope: "Galmeewwan barattootaa fi maatii dhiyoo 200",
+    dataScopeLower: "galmeewwan barattootaa fi maatii dhiyoo 200",
+    pageTitle: "Adeemsa Galmeessaa",
+    pageDescription: "Galmeewwan barattootaa, galmee, fi caasaa barnootaa.",
+    registerStudent: "Barataa Galmeessi",
+    students: "Barattoota",
+    parents: "Maatii",
+    academicYear: "Waggaa Barnootaa",
+    classesSections: "Kutaa / Kutaa xiqqaa",
+    enrollmentAnalytics: "Xiinxala Galmee",
+    enrollmentAnalyticsDesc: "Odeeffannoo galmee fi sochii dhugaa kuusaa magaalaa mana barumsaa irraa",
+    enrollmentTrend: "Adeemsa Galmee",
+    enrollmentTrendDesc: "Barattoota haaraa ji'aan galmaa'an (ji'oota 12 darban)",
+    noEnrollmentData: "Ammaaf odeeffannoon galmee hin galmeeffamne",
+    recentActivity: "Sochii Dhiyoo",
+    recentActivityDesc: "Jijjiiramoota dhiyoon galmeeffaman (galmee sakatta'aa)",
+    noActivity: "Ammaaf sochiin hin galmeeffamne",
+    recordsByGrade: "Galmeewwan Sadarkaan",
+    recordsByGradeDesc: "Barattoota sadarkaa isaaniitiin ramadaman",
+    studentsByGrade: "Barattoota Sadarkaan",
+    noStudentsRegister: "Ammaaf barataan hin galmeeffamne — tuqannoo \"Barataa Galmeessi\" irraa galmeessi.",
+    studentsByGradeDesc: "Barattoota ammaa sadarkaan ramadaman ({scope})",
+    noStudents: "Ammaaf barattoonni hin galmeeffamne",
+  },
+}
 
 /**
  * Registrar dashboard — every displayed figure comes from a real API response.
@@ -35,23 +129,22 @@ import type { Student, Parent } from "@/types/api"
  *  - KPI trends/sparklines are omitted unless backed by real series.
  */
 
-const DATA_SCOPE = "Most recent 200 student and parent records"
-
 /** "student.create" / "STUDENT_CREATED" → "Student create" — kept verbatim otherwise. */
-function humanizeAction(action?: string | null): string {
-  if (!action) return "Change recorded"
+function humanizeAction(action: string | null | undefined, fallback: string): string {
+  if (!action) return fallback
   const text = action.replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim()
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** ISO timestamp → "just now" / "5 minutes ago" / "3 days ago" / locale date. */
-function formatActivityTime(iso?: string | null): string {
+function formatActivityTime(iso: string | null | undefined, lang: Lang, justNow: string): string {
   if (!iso) return ""
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return ""
   const diffMinutes = Math.round((Date.now() - then) / 60_000)
-  if (diffMinutes < 1) return "just now"
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" })
+  if (diffMinutes < 1) return justNow
+  const locale = lang === "en" ? "en" : lang
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
   if (diffMinutes < 60) return rtf.format(-diffMinutes, "minute")
   const diffHours = Math.round(diffMinutes / 60)
   if (diffHours < 24) return rtf.format(-diffHours, "hour")
@@ -60,11 +153,13 @@ function formatActivityTime(iso?: string | null): string {
   return new Date(iso).toLocaleDateString()
 }
 
-function studentGrade(s: Student): string {
-  return s.grade_name || "Ungraded"
+function studentGrade(s: Student, ungraded: string): string {
+  return s.grade_name || ungraded
 }
 
 export default function RegistrarDashboard() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: studentsData, isLoading: loadingStudents } = useStudents({ limit: 200 })
   const { data: parentsData, isLoading: loadingParents } = useParents({ limit: 200 })
   const { data: classes, isLoading: loadingClasses } = useClasses()
@@ -89,7 +184,7 @@ export default function RegistrarDashboard() {
   // Students by grade: grouped from the real student records.
   const gradeMap = new Map<string, number>()
   for (const s of students) {
-    const g = studentGrade(s)
+    const g = studentGrade(s, t.ungraded)
     gradeMap.set(g, (gradeMap.get(g) ?? 0) + 1)
   }
   const byGrade = [...gradeMap.entries()]
@@ -101,10 +196,10 @@ export default function RegistrarDashboard() {
 
   // Real audit-log entries from overview.recent_activity.
   const recentActivity = (overview?.recent_activity ?? []).map((a) => ({
-    label: humanizeAction(a.action),
-    detail: a.table_name ? `in ${a.table_name}` : undefined,
-    time: formatActivityTime(a.created_at) || undefined,
-    badge: { text: "Log", variant: "info" as const },
+    label: humanizeAction(a.action, t.changeRecorded),
+    detail: a.table_name ? t.inTable.replace("{name}", a.table_name) : undefined,
+    time: formatActivityTime(a.created_at, lang, t.justNow) || undefined,
+    badge: { text: t.logBadge, variant: "info" as const },
   }))
 
   return (
@@ -113,11 +208,11 @@ export default function RegistrarDashboard() {
       header={
         <FadeInUp>
           <PageHeader
-            title="Registrar Workflow"
-            description={`Student records, enrollment, and academic structure. ${DATA_SCOPE}.`}
+            title={t.pageTitle}
+            description={`${t.pageDescription} ${t.dataScope}.`}
             actions={
               <Link href="/registrar/students/new">
-                <Button size="sm"><UserPlus className="h-4 w-4 mr-2" /> Register Student</Button>
+                <Button size="sm"><UserPlus className="h-4 w-4 mr-2" /> {t.registerStudent}</Button>
               </Link>
             }
           />
@@ -126,51 +221,51 @@ export default function RegistrarDashboard() {
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Students" value={studentsCount} icon={Users} /></StaggerItem>
-            <StaggerItem><KPICard title="Parents" value={parentsCount} icon={UserPlus} /></StaggerItem>
-            <StaggerItem><KPICard title="Academic Year" value={academicYear} icon={CheckCircle} /></StaggerItem>
-            <StaggerItem><KPICard title="Classes / Sections" value={`${classCount} / ${sectionCount}`} icon={BarChart3} /></StaggerItem>
+            <StaggerItem><KPICard title={t.students} value={studentsCount} icon={Users} /></StaggerItem>
+            <StaggerItem><KPICard title={t.parents} value={parentsCount} icon={UserPlus} /></StaggerItem>
+            <StaggerItem><KPICard title={t.academicYear} value={academicYear} icon={CheckCircle} /></StaggerItem>
+            <StaggerItem><KPICard title={t.classesSections} value={`${classCount} / ${sectionCount}`} icon={BarChart3} /></StaggerItem>
           </div>
         </StaggerContainer>,
         <FadeInUp delay={0.2} key="enrollment-section">
-          <SectionHeader title="Enrollment Analytics" description="Real enrollment and activity data from the school database" />
+          <SectionHeader title={t.enrollmentAnalytics} description={t.enrollmentAnalyticsDesc} />
         </FadeInUp>,
         <ChartsGrid key="enrollment">
           <AreaChartCard
-            title="Enrollment Trend"
-            description="New students enrolled per month (last 12 months)"
+            title={t.enrollmentTrend}
+            description={t.enrollmentTrendDesc}
             data={enrollmentTrend}
             xKey="month"
-            series={[{ dataKey: "students", name: "Students", color: "hsl(var(--primary))" }]}
+            series={[{ dataKey: "students", name: t.students, color: "hsl(var(--primary))" }]}
             delay={0.3}
-            emptyMessage="No enrollment data recorded yet"
+            emptyMessage={t.noEnrollmentData}
           />
           <FeedCard
-            title="Recent Activity"
-            description="Latest recorded changes (audit log)"
+            title={t.recentActivity}
+            description={t.recentActivityDesc}
             items={recentActivity}
             icon={CheckCircle}
             delay={0.4}
-            emptyMessage="No activity recorded yet"
+            emptyMessage={t.noActivity}
           />
         </ChartsGrid>,
         <FadeInUp delay={0.5} key="grades-section">
-          <SectionHeader title="Records by Grade" description="Students grouped by their recorded grade" />
+          <SectionHeader title={t.recordsByGrade} description={t.recordsByGradeDesc} />
         </FadeInUp>,
         <ChartsGrid key="grades">
           <BarChartCard
-            title="Students by Grade"
+            title={t.studentsByGrade}
             description={
               byGrade.length === 0
-                ? `No students recorded yet — register one from the Register Student button.`
-                : `Current students grouped by grade (${DATA_SCOPE.toLowerCase()})`
+                ? t.noStudentsRegister
+                : t.studentsByGradeDesc.replace("{scope}", t.dataScopeLower)
             }
             data={byGrade}
             xKey="grade"
             dataKey="count"
-            name="Students"
+            name={t.students}
             delay={0.3}
-            emptyMessage="No students recorded yet"
+            emptyMessage={t.noStudents}
           />
         </ChartsGrid>,
       ]}
