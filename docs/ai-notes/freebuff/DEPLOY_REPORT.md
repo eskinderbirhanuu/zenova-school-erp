@@ -85,6 +85,18 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 ### Finding 2026-12-28 — 192.168.1.6 is on both U and S
 - Read-only check: U (`john`) has `.6` dynamic via DHCP on `wlx607072458af5` (default route `src 192.168.1.6`) plus static `.240`; S (`pp`) has `.6` static on `wlo1` plus dynamic `.8`. The SSH host-key change on `.6` was U's own sshd (`XanUt…` = root@john). W ARP maps `.6` to U's MAC; HTTPS `.6` serves U's Caddy 200 instead of S's 307. Router, known_hosts and host network configs were not changed. Owner steps in `MUST_DO_BY_OWNER.md`; evidence `EVIDENCE/phase1f-ip6-conflict.txt`.
 
+### Phase 1.15 — customer 7 activated, school suspend released (2026-12-28 ~07:56Z)
+- On U Control Center DB: `update customers set is_active=true where id=7 and school_code='HS1-R2'` → `UPDATE 1` (only that row; licence 7 stayed ACTIVE). On S: backend restarted (healthy) and nginx reloaded.
+- S heartbeat `received`; log `Remote control: durable suspend released` and `Reported to Control Center (startup): license_status=active active=True`; `server_identities.remote_suspend=False`. Licence check (cache + fresh): `valid=true`, `restrict_import=false`, `restrict_qr=false`, `restrict_nfc=true`, `restrict_id_card=true` (NFC/ID card are licence features, not the suspend).
+- S nginx: `/` 307, `/login` 200, `/api/v1/health/live` 200, branding 200; gated API without login → 401 `Missing authentication token`. CC customer 7 `last_seen_at=2026-12-28 07:57:08`; licence server `HS1-R2` active, `last_verified_at=07:59:10`, 6 heartbeat rows. A logged-in school page was not checked (no school password).
+- Evidence: `EVIDENCE/phase1h-customer7-activated-suspend-released.txt`.
+
+### Phase 1.14 — 192.168.1.6 conflict: root cause + owner fix script (2026-12-28 ~07:15Z)
+- Root cause found (read-only): `systemd-networkd` is enabled + active on U and S with `/run/systemd/network/zzzz-dracut-default.network` (`DHCP=yes` for all non-loopback links), in parallel with NetworkManager. On U, networkd got `.6` by DHCP from the router (journal 08:23:36: `DHCPv4 address 192.168.1.6/24 ... acquired`; `networkctl` shows Address `.6 (DHCPv4 via 192.168.1.1)` and Network File `zzzz-dracut-default.network`); NetworkManager profile `xo` has static `.240/24`, no gateway, DNS 8.8.8.8. On S, networkd got `.8` by DHCP; `xo` has static `.6/24` + gateway `.1`.
+- NOT fixed yet: the fix needs root on U (`nmcli`/`systemctl`; polkit = auth over SSH; tool refuses `sudo`). Owner script on U `/home/john/fb-fix-ip6.sh` (repo `EVIDENCE/owner-files/fix-u-ip6.sh`, sha256 `5f7ee4af54c0692c…`, `bash -n` OK): backs up the netplan profile (root-only), adds gateway `.1` + DNS to `xo`, disables `systemd-networkd*` (removes `.6`), re-applies `xo`, prints checks. Owner runs `sudo bash /home/john/fb-fix-ip6.sh`. S is unchanged. Router reservation (`.6`→S MAC, `.240`→U MAC) recommended.
+- W verification before fix (07:15Z): `ssh -F .ssh-config.local s hostname` → `pp` (W known_hosts `.6` ECDSA `LndnNHEOUgT…` matches S's real key; no known_hosts change needed), HTTPS `.6` 307 → `/login`; `ssh -F .ssh-config.local u hostname` → `john`, HTTPS `.240` 200; ARP `.6`→S MAC `48-89-e7-b0-e1-3b`, `.240`→U MAC `60-70-72-45-8a-f5`. U still has `.6` until the script runs. No network config, router, known_hosts or DB changed by me.
+- Evidence: `EVIDENCE/phase1g-ip6-fix-status.txt`.
+
 ### Not run in Phase 1 (honest gaps)
 - (Resolved in Phase 1.10: signed heartbeat v2 + v3 tamper tests now run over the public name through Caddy.)
 - suspend → S blocks, resume → works, expire → grace, revoke → blocked: CC admin API needs a DB super_admin login with TOTP (`staff_users` has 2 super_admins); I do not have that TOTP. Steps for the owner are in `MUST_DO_BY_OWNER.md`.

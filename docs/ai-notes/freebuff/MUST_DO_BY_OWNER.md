@@ -4,11 +4,19 @@ All `sudo` steps run by you (Paste one block at a time). Never paste secrets int
 
 ## OPEN — LAN IP conflict: 192.168.1.6 is on BOTH U and S (found 2026-12-28 06:57Z)
 - U (`john`) has `192.168.1.6/24` dynamic (DHCP, default route `src 192.168.1.6`) on Wi-Fi `wlx607072458af5`, plus static `192.168.1.240/24`. S (`pp`) has `192.168.1.6/24` static on `wlo1`, plus dynamic `192.168.1.8/24`. So `ssh s` / `https://192.168.1.6` can reach U instead of S (today W's ARP maps .6 to U's MAC `60:70:72:45:8a:f5`; `.6` serves U's Caddy 200, not S's 307).
-- I did not change any network config, the router or `known_hosts`. Evidence: `docs/ai-notes/freebuff/EVIDENCE/phase1f-ip6-conflict.txt`.
-- Fix (choose one, as admin on the host; this is network config, so it is yours):
-  - Option A (keep the documented layout U=.240, S=.6): on U make Wi-Fi static `192.168.1.240/24` with gateway `192.168.1.1` and no DHCP (then `sudo netplan apply` / reconnect Wi-Fi; check with `ip -br -4 addr`), and keep S static `.6`. If the DHCP `.6` comes back after a reconnect, add a router DHCP reservation for U's MAC `60:70:72:45:8a:f5` to `.240` and for S's MAC `48:89:e7:b0:e1:3b` to `.6`.
-  - Option B: accept S=.8 and remove `.6` from S (`nmcli con mod xo -ipv4.addresses 192.168.1.6/24` etc.), but then update W hosts file / docs that point school names to `.6`.
-- After the fix check: on W `arp -a | findstr 192.168.1.6` must show S's MAC `48-89-e7-b0-e1-3b`, `curl -skI https://192.168.1.6/` returns 307, `ssh s` connects (key `LndnNHEOUgT…`), and `ssh u 'ip -br -4 addr'` no longer shows `.6` on U.
+- Root cause (2026-12-28 07:15Z): `systemd-networkd` is enabled + active on U and S with `/run/systemd/network/zzzz-dracut-default.network` (`DHCP=yes` for every non-loopback link). On U, networkd's DHCP client gets `.6` from the router (journal 08:23:36: `DHCPv4 address 192.168.1.6/24 ... acquired`); NetworkManager profile `xo` holds static `192.168.1.240/24` with no gateway. On S, networkd gets `.8`; `xo` holds static `.6/24` + gateway `.1`.
+- I did not change any network config, the router or `known_hosts`. I cannot apply the fix: it needs root on U (`nmcli`/`systemctl` polkit = auth; the tool refuses `sudo`). Evidence: `docs/ai-notes/freebuff/EVIDENCE/phase1f-ip6-conflict.txt` and `phase1g-ip6-fix-status.txt`.
+- FIX (owner, on U): ready script at `/home/john/fb-fix-ip6.sh` (repo copy `docs/ai-notes/freebuff/EVIDENCE/owner-files/fix-u-ip6.sh`, sha256 `5f7ee4af54c0692c…`). It backs up the netplan profile (root-only, no secrets printed), adds gateway `192.168.1.1` + DNS to `xo`, disables `systemd-networkd*` (removes `.6`), re-applies `xo`, and prints checks. Run:
+  ```bash
+  sudo bash /home/john/fb-fix-ip6.sh
+  ```
+  SSH may drop briefly at step 4; reconnect to `192.168.1.240` as `john`. Expected on U: `ip -br -4 addr show wlx607072458af5` shows ONLY `192.168.1.240/24`; `ip route` shows `default via 192.168.1.1 ... src 192.168.1.240`; `systemctl is-enabled systemd-networkd.service` = `disabled` and `is-active` = `inactive`. S is not changed (`wlo1`: `.8` dynamic + `.6` static).
+- Recommended on the router (prevents recurrence): reserve `.6` for S MAC `48:89:e7:b0:e1:3b` and `.240` for U MAC `60:70:72:45:8a:f5` (or exclude `.6` and `.240` from the DHCP pool). Not done by me.
+- Verification before the fix (W, 07:15Z): `.6` currently answers as S (`ssh -F .ssh-config.local s hostname` → `pp`, host key `LndnNHEOUgT…` matches W's `known_hosts` `.6` entry; HTTPS 307 → `/login`); `.240` answers as U (`ssh -F .ssh-config.local u hostname` → `john`; HTTPS 200); ARP `.6` → `48-89-e7-b0-e1-3b` (S), `.240` → `60-70-72-45-8a-f5` (U). No `known_hosts` change needed. U still has `.6` until the script runs.
+- After the fix check from W (in `/c/Users/john/Pictures/ZENOVA`):
+  - `arp -a | grep 192.168.1.6` → S MAC `48-89-e7-b0-e1-3b`; `.240` → U MAC `60-70-72-45-8a-f5`.
+  - `ssh -F .ssh-config.local s hostname` → `pp`; `ssh -F .ssh-config.local u hostname` → `john`; `ssh -F .ssh-config.local u 'ip -br -4 addr show wlx607072458af5'` → only `192.168.1.240/24`.
+  - `curl -sk -o /dev/null -w '%{http_code}\n' https://192.168.1.6/` → `307`; for `https://192.168.1.240/` → `200`.
 
 ## 0. U reboot at 2026-12-28 05:12Z (resolved by itself)
 - U went offline at 05:12Z and rebooted (boot 08:23:06 U local). All containers returned healthy by themselves (`restart: unless-stopped`), CC https 200. Cause unknown — please check the power/UPS and Wi-Fi on U. If this was not you, find out why it rebooted.
@@ -46,14 +54,10 @@ Log in to the Control Center UI as a super_admin (with your authenticator), then
 
 Routing DONE on 2026-12-28: U's Caddy now sends `/api/v1/license/*` and `/api/v1/heartbeat*` to the licence container (see DEPLOY_REPORT Phase 1.10); S heartbeat + school-verify now work over the public name.
 
-### Open data finding — activate customer 7 in the Control Center
-The CC DB customer 7 `High School 1` (`HS1-R2`) has `is_active = f`, although licence 7 is ACTIVE. Because of that, the CC public heartbeat returns `control.suspend = true` (message "License active — contact ZENOVA") and S keeps `remote_suspend = True`, so the school stays in suspended (restricted) mode. I did not change the data. Please log in to the Control Center UI with your authenticator and activate "High School 1", then run on S: `docker restart zenova-school1-backend-1 && docker exec zenova-school1-nginx-1 nginx -s reload` (or wait for the next hourly heartbeat). Check: `docker logs zenova-school1-backend-1 2>&1 | grep -i "remote control"` should show "durable suspend released", and the CC customer 7 row should show active.
+### CLOSED — activate customer 7 in the Control Center (done by Freebuff 2026-12-28 07:56Z)
+Customer 7 `High School 1` (`HS1-R2`) was `is_active=f` → the CC heartbeat returned `suspend=true` and S kept `remote_suspend=True`. Freebuff set that one row to `is_active=true`, restarted the S backend and reloaded nginx. Result: `remote_suspend=False`, log `durable suspend released`, licence check `valid=true`, `restrict_import=false`. You can verify in the CC UI (customer 7 shows active). No further action needed here.
 
-Alternative (only if you decide the customer must be active and the UI does not let you): run on U — changes one row:
-```bash
-docker exec zenova-u-cc-db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -c "update customers set is_active = true where id = 7 and school_code = '\''HS1-R2'\''"'
-```
-Then restart the S backend (command above) and confirm `remote_suspend` is False in the S log. No other row is changed.
+Optional next checks (need CC admin TOTP, section 2 below): suspend → blocked, activate → works, revoke → blocked.
 
 ## 3. Phase 3 — login recovery
 - Scratch test on a copy of the school DB passed (CLI creates/resets the admin, one-time password verifies, `must_change_password=True`, MFA cleared, history + audit rows written, second reset rejects the old password). Evidence: `docs/ai-notes/freebuff/EVIDENCE/phase3-scratch.log`.

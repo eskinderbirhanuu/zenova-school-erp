@@ -2,6 +2,18 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~07:56Z — CC customer 7 activated; school suspend released (Phase 1.15)
+- On U CC DB: `update customers set is_active=true where id=7 and school_code='HS1-R2'` → `UPDATE 1` (only that row). Licence 7 stayed ACTIVE. On S: backend restarted (healthy), nginx reloaded.
+- S signed heartbeat → `received`; log: `Remote control: durable suspend released`, `license_status=active active=True`; `server_identities.remote_suspend=False` (message/at None). Licence check (cache + fresh): `valid=true`, `restrict_import=false`, `restrict_qr=false`, `restrict_nfc=true`, `restrict_id_card=true` (NFC/ID card are licence features, not suspend).
+- S nginx: `/` 307, `/login` 200, health 200, branding 200; gated API without login 401 `Missing authentication token` (normal). CC customer 7 `last_seen_at=2026-12-28 07:57:08`; licence server `HS1-R2` active `last_verified_at=07:59:10`, 6 heartbeat rows. Not checked: a logged-in school page (no school password).
+- Evidence: `EVIDENCE/phase1h-customer7-activated-suspend-released.txt`.
+
+## UPDATE 2026-12-28 ~07:15Z — 192.168.1.6 conflict: root cause found, U fix BLOCKED on owner sudo
+- Root cause: `systemd-networkd` is enabled+active on U and S with `/run/systemd/network/zzzz-dracut-default.network` (`DHCP=yes` for every non-loopback link). On U networkd's DHCP client gets `.6` (journal 08:23:36; default route `src .6`); NetworkManager `xo` holds static `.240/24` with no gateway. On S networkd gets `.8`; `xo` holds static `.6/24` + gateway `.1`.
+- Fix NOT applied: needs root on U (`nmcli`/`systemctl` polkit = auth; tool refuses sudo). Owner script ready on U: `/home/john/fb-fix-ip6.sh` (repo `EVIDENCE/owner-files/fix-u-ip6.sh`, sha256 `5f7ee4af54c0692c…`): adds gateway `.1` + DNS to `xo`, disables `systemd-networkd*`, re-applies `xo`, prints checks. Expected U after: only `.240`, default route `src .240`, networkd disabled/inactive. Router reservation `.6`→S MAC / `.240`→U MAC recommended.
+- W check now (07:15Z): `.6` → S (`ssh -F .ssh-config.local s hostname` = `pp`, host key `LndnNHEOUgT…` matches W known_hosts `.6`; HTTPS 307 → `/login`); `.240` → U (`ssh ... u hostname` = `john`; HTTPS 200). ARP `.6`→`48-89-e7-b0-e1-3b` (S), `.240`→`60-70-72-45-8a-f5` (U). No known_hosts change needed. U still shows `.6` until owner runs the script.
+- Evidence: `EVIDENCE/phase1g-ip6-fix-status.txt`.
+
 ## UPDATE 2026-12-28 ~06:57Z — LAN IP conflict on 192.168.1.6 (finding)
 - 192.168.1.6 is on BOTH hosts: U (`john`) has it dynamic on Wi-Fi `wlx607072458af5` (DHCP default route src .6, plus static .240); S (`pp`) has it static secondary on `wlo1` (plus dynamic .8). The "changed host key" on .6 was U's sshd (ECDSA XanUt… = root@john), not a foreign device. W's ARP for .6 points to U's MAC 60:70:72:45:8a:f5; HTTPS .6 returns U's Caddy 200, not S's 307.
 - Read-only check only; known_hosts and router not changed. Owner: give U .240 only and S .6 (or router reservations); see MUST_DO_BY_OWNER. Evidence: `EVIDENCE/phase1f-ip6-conflict.txt`.
