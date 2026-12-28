@@ -1,0 +1,25 @@
+image=zenova/backend:deploy-20261227-b88db0c dump=/home/p/backups/school_pre_deploy_20261227T122308Z.sql
+pg_ready=1
+roles_in_dump=zenova 
+restore=OK
+tables=123
+users_before=4
+--- CLI run (scratch) ---
+  warnings.warn(
+Admin created: fb-test-recover@zenova.test
+One-time password file: /data/OWNER_HANDOVER.txt (mode 600)
+handover_mode=600 owner=UNKNOWN
+handover_password_lines=1
+--- DB checks ---
+  warnings.warn(
+user_found True
+pw_matches_handover True
+must_change_password True mfa_enabled False is_active True
+password_history_rows 1
+audit_reset_rows 2
+--- reset again: old password must stop working ---
+Admin reset: fb-test-recover@zenova.test
+One-time password file: /data/OWNER_HANDOVER.txt (mode 600)
+  warnings.warn(
+new_pw_matches True old_pw_rejected True
+P3_SCRATCH_DONE

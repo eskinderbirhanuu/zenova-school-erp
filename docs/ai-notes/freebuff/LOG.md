@@ -10,4 +10,9 @@
 - Live smoke: U https 200; S https 307, live 200; S log "License verified via licenses/validate-public (valid)"; CC customer 7 last_seen_at 12:50:11, licence 7 ACTIVE. Tamper/unsigned POST to `/api/v1/public/schools/heartbeat` with unknown school → refused {"found":false,"error":"unknown school"}. `/api/v1/heartbeat` on U → 404 (Caddy routes to cc-backend only); signed v3 receiver not exposed.
 - Suspend/resume/expire/revoke tests: NOT run (need CC super_admin TOTP session). Documented for owner.
 - Phases 2, 3, 4, 6: BLOCKED — see DEPLOY_REPORT.md and MUST_DO_BY_OWNER.md. Phase 5: partial; `docs/KEY_BACKUP_AM.md` written.
-- Docs written; commit and push to `freebuff/deploy-2026-12-27` only.
+- Docs written; commit and push to `freebuff/deploy-2026-12-27` only (edb465f).
+- 2026-12-28 05:00Z: read-only auto-start checks (restart=unless-stopped all, healthchecks, docker/containerd enabled, U watchdog active, S no timer). CC CLI `python -m app.cli` present.
+- Found `backend/.dockerignore` excluded `scripts/` → recovery CLI missing from school image. Fixed `.dockerignore` (`scripts/*` + `!scripts/reset_admin_password.py`), rebuilt on U: `--no-cache` failed on Docker Hub timeout; derived image `zenova/backend:deploy-20261227c-b88db0c` built FROM b + CLI (4.7s), verified `/app/scripts/reset_admin_password.py` 0755 owner zenova. Frontend c tag alias made on S.
+- 05:12Z: U went offline mid `docker save` (ssh timeout, ping loss, tailscale `john` offline). Image c not shipped; S stays on b and serves normally (307/200).
+- Phase 3 scratch test on S: PASS (restore 123 tables, 4 users; CLI created admin; handover mode 600 owner zenova; pw matches; must_change_password True; mfa cleared; history 1; audit 2; second reset: new matches, old rejected; scratch cleaned).
+- Phase 4 plan written (`PUBLIC_ACCESS_PLAN.md`). Docs updated, second commit/push.

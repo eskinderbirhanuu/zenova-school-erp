@@ -19,7 +19,7 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 |---|---|---|
 | 1 — Deploy U + S | PASS (with notes) | Both machines on `deploy-20261227-b88db0c`, healthy, rollback rehearsed; suspend/revoke chain tests NOT run (need CC admin TOTP session) |
 | 2 — Auto-start / reboot | BLOCKED | Needs `sudo` on U and S; reboot test not done |
-| 3 — Login recovery | BLOCKED | CLI exists in the image; live run + root-only file needs sudo/root |
+| 3 — Login recovery | BLOCKED on live; scratch test PASS | CLI works on a copy of the school DB; image fix built (`deploy-20261227c-b88db0c`) but not yet shipped to S (U offline); live run + root-only file needs sudo/root |
 | 4 — Public access | BLOCKED | No `PUBLIC_DOMAIN`, no domain, no Cloudflare token |
 | 5 — Key / backup protection | PARTIAL | Backups + restore drills done; nightly timer needs sudo; key backup doc written |
 | 6 — Visible acceptance | BLOCKED | No headed Edge/Chrome tour on W, no phone test in this window; cert trust needs owner import |
@@ -55,15 +55,24 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 ### Heartbeat generation pair
 U and S both run b88db0c (`deploy-20261227-b88db0c`) — same generation.
 
+## Incident — U offline at 2026-12-28 05:12Z
+- During the extra Phase 3 work, U (192.168.1.240) stopped answering: ssh timeout from W and S, 100% ping loss from S and W, and `tailscale status` on S shows peer `john` (100.121.43.21) offline, last seen 20m ago. Last successful contact: ~05:11Z (image `zenova/backend:deploy-20261227c-b88db0c` built on U; `docker save` to S cut off at 05:12Z).
+- S stayed up and served normally while U was down: `https://127.0.0.1/` 307, `/api/v1/health/live` 200 at 05:25Z (S has a second IP 192.168.1.8 + secondary 192.168.1.6 on wlo1).
+- Cause is not known (power, Wi-Fi, or IP change). Owner must check U physically: power, cable/Wi-Fi, then `uptime` and `docker ps`.
+- Because U was offline, the image with the recovery CLI (`deploy-20261227c-b88db0c`) could not be shipped to S; S stays on `deploy-20261227-b88db0c` (old tag retained on U).
+
 ## Phase 2 — BLOCKED (no sudo)
+- Read-only checks done: every U and S container has `restart: unless-stopped`; backend/frontend/db/redis have healthchecks; `docker` and `containerd` are `enabled` on both; U `zenova-watchdog.timer` is `active`; S has no watchdog timer and no `zenova-school.service`; U `zenova.service` failed; S `zenova-org.service` failed.
 - Repo units: `deploy/systemd/zenova.service` (template, `__STACK_DIR__`, oneshot, `After=docker.service network-online.target`), `zenova-school.service` (hard-coded `/home/p/deploy-school` + `docker-compose.vps.yml` — does NOT match S's real stack), `zenova-org.service`, `zenova-watchdog.sh`, `zenova-watchdog@.timer`.
 - U: `zenova.service` failed, `zenova-watchdog.timer` active. S: `zenova-org.service` failed, no timer, `zenova-school.service` not installed.
 - Containers carry `restart: unless-stopped`; reboot was NOT tested. Commands in `MUST_DO_BY_OWNER.md`.
 
-## Phase 3 — BLOCKED
-- Break-glass CLI exists in the school backend image: `backend/scripts/reset_admin_password.py` (`--email`, `--quiet`, `--output`; default `/data/OWNER_HANDOVER.txt`, 0600; forces password change, clears MFA, writes an audit row). Not run on the live school DB in this window.
-- CC admin recovery CLI exists in `control-center/backend` (create-admin path) — not run.
-- Root-only `/root/zenova-first-login/` cannot be created without sudo.
+## Phase 3 — BLOCKED on live; CLI tested on a scratch copy
+- Break-glass CLI exists in the repo: `backend/scripts/reset_admin_password.py` (`--email`, `--role`, `--quiet`, `--output`; default `/data/OWNER_HANDOVER.txt`, 0600; forces password change, clears MFA, adds the old hash to password history, writes an audit row `ADMIN_PASSWORD_RESET`).
+- FINDING: `backend/.dockerignore` excluded `scripts/`, so the deployed school backend image (`deploy-20261227-b88db0c`) does NOT contain the CLI. Fix: `.dockerignore` now excludes `scripts/*` but keeps `!scripts/reset_admin_password.py`. A derived image `zenova/backend:deploy-20261227c-b88db0c` (FROM the verified b image + the CLI) was built and checked on U: `/app/scripts/reset_admin_password.py` present, 0755, owner zenova. It was NOT shipped to S because U went offline (see Incident).
+- Scratch test on S (`EVIDENCE/phase3-scratch-test.sh`, scratch Postgres + Redis, restored pre-deploy dump: 123 tables, 4 users): PASS. CLI output `Admin created: fb-test-recover@zenova.test`, handover file mode 600 (owner zenova uid 999, so NOT root-only yet). DB checks: `user_found True`, `pw_matches_handover True`, `must_change_password True`, `mfa_enabled False`, `is_active True`, `password_history_rows 1`, `audit_reset_rows 2`. Second reset: `new_pw_matches True`, `old_pw_rejected True`. Scratch containers removed. Log: `EVIDENCE/phase3-scratch.log`. Live data was not touched.
+- CC admin recovery CLI is present in the CC container: `python -m app.cli` with `create-admin`, `reset-admin-password`, `reset-mfa`, `list-admins`, `status`. Not run on live.
+- Root-only `/root/zenova-first-login/` cannot be created without sudo; the CLI writes as user `zenova` (uid 999), so the owner must move the file to `/root/zenova-first-login/` (0700/0600).
 - Password from `docs/TWO_MACHINE_TEST_REPORT.md` must be treated as leaked; rotation + history cleanup listed in `MUST_DO_BY_OWNER.md`.
 
 ## Phase 4 — BLOCKED
