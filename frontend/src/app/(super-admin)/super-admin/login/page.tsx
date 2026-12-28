@@ -9,8 +9,38 @@ import { MfaFlow } from "@/components/auth/mfa-flow"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { ShieldCheck, Eye, EyeOff, Loader2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    controlCenter: "ZENOVA Control Center", twoFactor: "Two-factor authentication",
+    enterPlatform: "Enterprise platform access", authorizedOnly: "Authorized personnel only",
+    email: "Email", password: "Password", enterPassword: "Enter your password",
+    signIn: "Sign In", verifySignIn: "Verify & Sign In",
+    loggedNotice: "All login attempts are logged. Unauthorized access is prohibited.",
+    rights: "All rights reserved.", invalidCredentials: "Invalid credentials", loginFailed: "Login failed",
+  },
+  am: {
+    controlCenter: "ZENOVA መቆጣጠሪያ ማዕከል", twoFactor: "ሁለት-ደረጃ ማረጋገጫ",
+    enterPlatform: "የድርጅት መድረክ መግቢያ", authorizedOnly: "ለተፈቀደላቸው ሰራተኞች ብቻ",
+    email: "ኢሜይል", password: "የይለፍ ቃል", enterPassword: "የይለፍ ቃልዎን ያስገቡ",
+    signIn: "ይግቡ", verifySignIn: "አረጋግጥና ግባ",
+    loggedNotice: "ሁሉም የመግቢያ ሙከራዎች ይመዘገባሉ። ያልተፈቀደ መግቢያ የተከለከለ ነው።",
+    rights: "መብቱ በህግ የተጠበቀ ነው።", invalidCredentials: "የተሳሳተ የመግቢያ መረጃ", loginFailed: "መግባት አልተሳካም",
+  },
+  om: {
+    controlCenter: "ZENOVA Giddu-gala To'annoo", twoFactor: "Mirkaneessa sadarkaa lamaa",
+    enterPlatform: "Seensa waltajjii daldalaa", authorizedOnly: "Hojjettoota eeyyamameef qofa",
+    email: "Imeelii", password: "Jecha darbii", enterPassword: "Jecha darbii keessan galchaa",
+    signIn: "Seenaa", verifySignIn: "Mirkaneessii Seenii",
+    loggedNotice: "Yaaliin seenaa hundi galmeeffama. Seensi eeyyamamne dhorkaa dha.",
+    rights: "Mirgi hundi seeraan eegameera.", invalidCredentials: "Odeeffannoo seenaa dogoggora", loginFailed: "Seenuun hin milkoofne",
+  },
+}
 
 export default function SuperAdminLogin() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState("")
@@ -31,8 +61,8 @@ export default function SuperAdminLogin() {
       router.push("/super-admin/dashboard")
       router.refresh()
     } catch (err: unknown) {
-      const msg = (err as any)?.response?.data?.detail || "Invalid credentials"
-      toast({ title: "Login failed", description: msg, variant: "destructive" })
+      const msg = (err as any)?.response?.data?.detail || t.invalidCredentials
+      toast({ title: t.loginFailed, description: msg, variant: "destructive" })
     } finally { setLoading(false) }
   }
 
@@ -44,8 +74,8 @@ export default function SuperAdminLogin() {
             <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
               <ShieldCheck className="h-5 w-5" />
             </div>
-            <h1 className="text-xl font-semibold tracking-tight text-white">ZENOVA Control Center</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Two-factor authentication</p>
+            <h1 className="text-xl font-semibold tracking-tight text-white">{t.controlCenter}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t.twoFactor}</p>
           </div>
           <Card className="border border-border bg-card/80 shadow-2xl shadow-black/40">
             <CardContent className="p-6">
@@ -57,12 +87,12 @@ export default function SuperAdminLogin() {
                   router.refresh()
                 }}
                 onBack={() => setMfa(null)}
-                submitLabel="Verify & Sign In"
+                submitLabel={t.verifySignIn}
               />
             </CardContent>
           </Card>
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} ZENOVA. All rights reserved.
+            &copy; {new Date().getFullYear()} ZENOVA. {t.rights}
           </p>
         </div>
       </div>
@@ -76,17 +106,17 @@ export default function SuperAdminLogin() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary shadow-lg shadow-primary/20">
             <ShieldCheck className="h-6 w-6 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">ZENOVA Control Center</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">Enterprise platform access</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">{t.controlCenter}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t.enterPlatform}</p>
           <div className="mt-4 mx-auto w-fit rounded-full border border-border bg-muted/40 px-3 py-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Authorized personnel only</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t.authorizedOnly}</p>
           </div>
         </div>
         <Card className="border border-border bg-card/80 shadow-2xl shadow-black/40">
           <CardContent className="p-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-foreground">Email</label>
+                <label className="text-sm font-medium text-foreground">{t.email}</label>
                 <Input
                   type="email"
                   placeholder="admin@zenova.com"
@@ -97,11 +127,11 @@ export default function SuperAdminLogin() {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground">Password</label>
+                <label className="text-sm font-medium text-foreground">{t.password}</label>
                 <div className="relative mt-1.5">
                   <Input
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
+                    placeholder={t.enterPassword}
                     className="pr-9 bg-background/60 border-border focus:border-primary"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -117,18 +147,18 @@ export default function SuperAdminLogin() {
                 </div>
               </div>
               <Button type="submit" className="w-full" disabled={loading || !email || !password}>
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign In"}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t.signIn}
               </Button>
               <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
                 <p className="text-xs text-muted-foreground">
-                  All login attempts are logged. Unauthorized access is prohibited.
+                  {t.loggedNotice}
                 </p>
               </div>
             </form>
           </CardContent>
         </Card>
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} ZENOVA. All rights reserved.
+          &copy; {new Date().getFullYear()} ZENOVA. {t.rights}
         </p>
       </div>
     </div>
