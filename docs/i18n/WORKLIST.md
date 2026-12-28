@@ -1,25 +1,10 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 1158 strings in 222 files
+## frontend — 967 strings in 209 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(public)/terms/page.tsx` | 14 | no |
-| `frontend/src/app/(super-admin)/super-admin/device-changes/page.tsx` | 14 | no |
-| `frontend/src/app/(teacher)/teacher/dashboard/page.tsx` | 14 | no |
-| `frontend/src/app/(teacher)/teacher/marksheet/page.tsx` | 14 | no |
-| `frontend/src/components/layout/role-layout.tsx` | 14 | yes |
-| `frontend/src/app/(director)/director/inventory/page.tsx` | 13 | no |
-| `frontend/src/app/(finance)/finance/ar-aging/page.tsx` | 13 | no |
-| `frontend/src/app/(hr)/hr/dashboard/page.tsx` | 13 | no |
-| `frontend/src/app/(hr)/hr/payroll/page.tsx` | 13 | no |
-| `frontend/src/app/(hr)/hr/performance/page.tsx` | 13 | no |
-| `frontend/src/app/(public)/cookies/page.tsx` | 13 | no |
-| `frontend/src/app/(registrar)/registrar/qr/page.tsx` | 13 | no |
-| `frontend/src/app/(director)/director/library/page.tsx` | 12 | no |
-| `frontend/src/app/(finance)/finance/invoices/new/page.tsx` | 12 | no |
-| `frontend/src/app/(hr)/hr/recruitment/page.tsx` | 12 | no |
 | `frontend/src/app/(legacy)/calendar/page.tsx` | 12 | no |
 | `frontend/src/app/(public)/activate/branch/page.tsx` | 12 | no |
 | `frontend/src/app/(public)/recovery/emergency/page.tsx` | 12 | no |
@@ -113,6 +98,7 @@
 | `frontend/src/app/(teacher)/teacher/attendance/page.tsx` | 4 | no |
 | `frontend/src/components/auth/passkey-manager.tsx` | 4 | no |
 | `frontend/src/components/dashboard/class-attendance-card.tsx` | 4 | no |
+| `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
 | `frontend/src/components/pwa/install-prompt.tsx` | 4 | no |
 | `frontend/src/components/ui/dropdown-menu.tsx` | 4 | no |
 | `frontend/src/app/(admin)/admin/audit/page.tsx` | 3 | no |
@@ -177,6 +163,7 @@
 | `frontend/src/app/(parent)/parent/attendance/page.tsx` | 2 | no |
 | `frontend/src/app/(parent)/parent/children/page.tsx` | 2 | no |
 | `frontend/src/app/(parent)/parent/results/page.tsx` | 2 | no |
+| `frontend/src/app/(registrar)/registrar/qr/page.tsx` | 2 | yes |
 | `frontend/src/app/(student)/student/assignments/page.tsx` | 2 | no |
 | `frontend/src/app/(student)/student/attendance/page.tsx` | 2 | no |
 | `frontend/src/app/(student)/student/results/page.tsx` | 2 | no |
