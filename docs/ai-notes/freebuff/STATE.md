@@ -2,6 +2,14 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~08:40Z — U rebooted (11:23 EAT); conflict moved .6 -> .5; services healthy (Phase 1.17)
+- U rebooted unplanned 2026-12-28 11:23 EAT (second reboot today). All `zenova-u-*` containers Up again by themselves (license/cc-backend/cc-frontend/cc-db healthy, caddy+dnsmasq up). `zenova.service` enabled+active, `zenova-watchdog.timer` active. CC https .240 -> 200, school https .6 -> 307, school /login 200, school health 200, CC health 200, licence `license/ping` (Host www.control.zenova.test) -> 200.
+- Root cause unchanged: after the reboot networkd DHCP got `192.168.1.5` (journal 11:23:59 `DHCPv4 address 192.168.1.5/24 ... from 192.168.1.1`); router reverse-DNS names .5 `DESKTOP-O3TJKLF`. U now has `192.168.1.240/24` + `192.168.1.5/24`, default route `src .5`. `xo` still has no gateway; owner script not yet run.
+- W now reaches S at `.6` (`ssh -F .ssh-config.local s hostname` -> pp; ARP .6 -> 48-89-e7-b0-e1-3b; ARP .5 -> 60-70-72-45-8a-f5 = U). So the .6 clash is gone for now, but U took .5 instead. Owner script updated (`EVIDENCE/owner-files/fix-u-ip6.sh`, sha256 `521e7be79d7b…`, 78 lines): adds gateway+DNS to `xo`, disables `systemd-networkd*`, re-applies `xo`, then removes any leftover DHCP address != 192.168.1.240 (`ip addr del`). Same file copied to U `/home/john/fb-fix-ip6.sh` (`521e7be7…`, `bash -n` OK). U has no `/home/john/fb-ip6-backup-*`, so it has not been run yet.
+- S unchanged: `zenova-org.service` still enabled; `/home/p/fb-systemd/` files not installed; no zenova timers; S boot 04:51 EAT, networkd active, wlo1 .8 + .6.
+- **BLOCKED** on owner `sudo bash /home/john/fb-fix-ip6.sh` on U.
+- Evidence: `EVIDENCE/phase1j-post-reboot-ip5-conflict.txt`.
+
 ## UPDATE 2026-12-28 ~07:56Z — CC customer 7 activated; school suspend released (Phase 1.15)
 - On U CC DB: `update customers set is_active=true where id=7 and school_code='HS1-R2'` → `UPDATE 1` (only that row). Licence 7 stayed ACTIVE. On S: backend restarted (healthy), nginx reloaded.
 - S signed heartbeat → `received`; log: `Remote control: durable suspend released`, `license_status=active active=True`; `server_identities.remote_suspend=False` (message/at None). Licence check (cache + fresh): `valid=true`, `restrict_import=false`, `restrict_qr=false`, `restrict_nfc=true`, `restrict_id_card=true` (NFC/ID card are licence features, not suspend).

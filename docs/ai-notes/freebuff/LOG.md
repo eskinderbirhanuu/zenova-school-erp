@@ -1,5 +1,7 @@
 # LOG — deployment 2026-12-27
 
+- 08:30-08:40Z: U rebooted unplanned 11:23 EAT; `zenova-u-*` containers came back healthy; CC .240 200, school .6 307/login 200, licence ping 200. Root cause unchanged: networkd DHCP on U got `192.168.1.5` this time (router names it DESKTOP-O3TJKLF), `xo` still has no gateway. .6 now answers S (`ssh s` -> pp, ARP .6 -> S MAC) because U took .5 instead. Owner script updated to remove any non-.240 address after disabling networkd (sha 521e7be79d7b…), copied to U `/home/john/fb-fix-ip6.sh`. Still BLOCKED on owner sudo. S Phase 2 units still not installed. Evidence `EVIDENCE/phase1j-post-reboot-ip5-conflict.txt`.
+
 - Phase 0: fetch/prune; no `origin/review/*`; target SHA `b88db0c`; single Alembic head `b7c9d1e5a2f4`; pytest 1382 passed / 2 failed (Windows cp1252, pass with PYTHONUTF8=1); tsc 0; vitest 290 passed; heartbeat signature covers ts+nonce+body hash. Inventory saved. Worktree `ZENOVA.worktrees/freebuff-deploy` on `freebuff/deploy-2026-12-27`.
 - Phase 1 backups: U `cc_pre_deploy_20261227T122307Z.sql`, S `school_pre_deploy_20261227T122308Z.sql`, S `.env.fb-bak-20261227`. Restore drills PASS (U note: audit_logs 239/240).
 - Builds on U (`--no-cache`, tag `deploy-20261227-b88db0c`): school backend/frontend, CC backend/frontend, licence server — all OK at 12:41Z. School images shipped to S (196MB) and loaded.

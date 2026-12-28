@@ -1,0 +1,34 @@
+Phase 1.17 — after U reboot (2026-12-28 11:23 EAT): LAN IP conflict moved from .6 to .5 (read-only check)
+=============================================================================================================
+Date: 2026-12-28 ~11:30-11:40 EAT (08:30-08:40Z)
+Method: ssh (BatchMode) u and s (s via 192.168.1.8 with HostKeyAlias 192.168.1.6), curl, arp -a, nmcli/ip/networkd reads.
+No network change, no router change, no known_hosts change (one probe from W to .5 used StrictHostKeyChecking=no + UserKnownHostsFile=/dev/null; it failed auth).
+
+1. U state after reboot
+- U boot time: 2026-12-28 11:23:24 EAT (uptime 7 min at 11:31). networkd active since 11:23:45 EAT (restarted after an early stop).
+- `ip -br -4 addr show wlx607072458af5` → `192.168.1.240/24 192.168.1.5/24 metric 1024`
+- `ip route` → `default via 192.168.1.1 dev wlx607072458af5 proto dhcp src 192.168.1.5 metric 1024`
+- U journal 11:23:59: `systemd-networkd[1579]: wlx607072458af5: DHCPv4 address 192.168.1.5/24, gateway 192.168.1.1 acquired from 192.168.1.1`
+- `systemctl is-active systemd-networkd` → active; `is-enabled` → enabled (socket + wait-online also enabled).
+- `nmcli -f ipv4 con show xo` → method manual, addresses 192.168.1.240/24, gateway `--`, dns 8.8.8.8 (owner script NOT applied; `/home/john/fb-ip6-backup-*` does not exist; `/home/john/fb-fix-ip6.sh` still present, 2456 bytes, Dec 28 10:16).
+- U containers after reboot: zenova-u-license, zenova-u-cc-frontend, zenova-u-cc-backend, zenova-u-caddy, zenova-u-dnsmasq, zenova-u-cc-db — all Up, healthy ones healthy.
+- U services: zenova.service enabled+active, zenova-watchdog.timer enabled+active, zenova-backup.timer not-found.
+
+2. Router reverse DNS / ARP
+- Router DNS: 192.168.1.5 → DESKTOP-O3TJKLF; 192.168.1.6 → pp.
+- W ARP (fresh, after ping): .5 → 60-70-72-45-8a-f5 (U), .6 → 48-89-e7-b0-e1-3b (S), .8 → 48-89-e7-b0-e1-3b (S), .240 → 60-70-72-45-8a-f5 (U).
+- W ping .5 → reply (2 ms) and `https://192.168.1.5/` → 200 (U's Caddy). So U answers as DESKTOP-O3TJKLF and takes .5 from the router pool.
+
+3. What still works (checked from W and U)
+- `ssh -F .ssh-config.local s hostname` → pp; `curl -sk https://192.168.1.6/` → 307; `/login` → 200 (title "ZENOVA - Smart School • Limitless Possibilities"); `/api/v1/health/live` → 200.
+- `ssh -F .ssh-config.local u hostname` → john; `curl -sk https://192.168.1.240/` → 200; `/api/v1/health/live` → 200; `Host: www.control.zenova.test` `/api/v1/license/ping` → 200.
+- U dnsmasq answers: www.highschool1.zenova.test → 192.168.1.6, www.control.zenova.test → 192.168.1.240 (docker exec getent, and nslookup @192.168.1.240).
+- W router DNS does not resolve the `.test` names (unchanged; returns no Address).
+
+4. S state (unchanged since last check)
+- S boot 2026-12-28 04:51:55 (local), wlo1: 192.168.1.8/24 + 192.168.1.6/24; networkd active; zenova-org.service enabled (still); /home/p/fb-systemd/ files present (zenova-school.service, zenova-watchdog.service, zenova-watchdog.sh, zenova-watchdog.timer) NOT installed; no zenova timers listed.
+- S school stack containers Up (frontend/db/redis/backend healthy; plus zenova-app-1-* and deploy-nginx-1).
+
+5. Conclusion
+- The .6 conflict is solved for now only because U's networkd DHCP got .5 instead of .6 after this reboot. U now occupies .5 (router calls it DESKTOP-O3TJKLF) and its real fixed address .240 still has no gateway (route `src .5`).
+- The same root cause is still live: networkd is enabled on U and runs DHCP against the router pool. Owner must run the fix (script updated for both .6 and .5) to stop this.

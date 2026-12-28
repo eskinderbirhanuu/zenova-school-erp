@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Owner script (U, hostname "john"):
-# Keep 192.168.1.240 on U and remove the DHCP 192.168.1.6 from U.
+# Keep ONLY 192.168.1.240 on U and stop the DHCP address on U.
 #
 # Cause: systemd-networkd is enabled with
 # /run/systemd/network/zzzz-dracut-default.network (DHCP=yes for every
-# non-loopback link). That DHCP client got .6 from the router, while
-# NetworkManager profile "xo" holds the static 192.168.1.240/24 address.
+# non-loopback link). That DHCP client gets a router-pool address:
+#   2026-12-28 08:23 EAT -> 192.168.1.6 (clash with S)
+#   2026-12-28 11:23 EAT -> 192.168.1.5 (after U reboot)
+# while NetworkManager profile "xo" holds the static 192.168.1.240/24.
 #
 # Run on U:  sudo bash /home/john/fb-fix-ip6.sh
 # If SSH drops at step 3, reconnect to 192.168.1.240 as john and run step 4/5.
@@ -37,7 +39,7 @@ echo "Backup saved (root-only): $BK"
 echo "== 1/5: Add gateway and DNS to static NetworkManager profile '$CON'"
 nmcli con mod "$CON" ipv4.gateway "$GW" ipv4.dns "$DNS"
 
-echo "== 2/5: Stop and disable systemd-networkd (the DHCP client that adds .6)"
+echo "== 2/5: Stop and disable systemd-networkd (the DHCP client that adds a pool address)"
 systemctl disable --now \
   systemd-networkd.service \
   systemd-networkd.socket \
@@ -48,6 +50,13 @@ systemctl disable --now \
 echo "== 3/5: Re-apply profile '$CON' on $IFACE (SSH may drop briefly)"
 nmcli device reapply "$IFACE" || true
 sleep 2
+# Drop any DHCP address left on the interface (e.g. 192.168.1.5 / .6). 192.168.1.240 stays.
+for a in $(ip -4 -o addr show dev "$IFACE" | awk '{print $4}' | cut -d/ -f1); do
+  if [ "$a" != "192.168.1.240" ]; then
+    echo "Removing leftover address $a from $IFACE"
+    ip addr del "$a/24" dev "$IFACE" || true
+  fi
+done
 if ! ip route | grep -q "^default via $GW "; then
   echo "Reapply did not set the default route; reactivating '$CON'"
   nmcli con up "$CON" || true

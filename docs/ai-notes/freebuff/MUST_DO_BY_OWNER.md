@@ -2,21 +2,18 @@
 
 All `sudo` steps run by you (Paste one block at a time). Never paste secrets into chat.
 
-## OPEN — LAN IP conflict: 192.168.1.6 is on BOTH U and S (found 2026-12-28 06:57Z)
-- U (`john`) has `192.168.1.6/24` dynamic (DHCP, default route `src 192.168.1.6`) on Wi-Fi `wlx607072458af5`, plus static `192.168.1.240/24`. S (`pp`) has `192.168.1.6/24` static on `wlo1`, plus dynamic `192.168.1.8/24`. So `ssh s` / `https://192.168.1.6` can reach U instead of S (today W's ARP maps .6 to U's MAC `60:70:72:45:8a:f5`; `.6` serves U's Caddy 200, not S's 307).
-- Root cause (2026-12-28 07:15Z): `systemd-networkd` is enabled + active on U and S with `/run/systemd/network/zzzz-dracut-default.network` (`DHCP=yes` for every non-loopback link). On U, networkd's DHCP client gets `.6` from the router (journal 08:23:36: `DHCPv4 address 192.168.1.6/24 ... acquired`); NetworkManager profile `xo` holds static `192.168.1.240/24` with no gateway. On S, networkd gets `.8`; `xo` holds static `.6/24` + gateway `.1`.
-- I did not change any network config, the router or `known_hosts`. I cannot apply the fix: it needs root on U (`nmcli`/`systemctl` polkit = auth; the tool refuses `sudo`). Evidence: `docs/ai-notes/freebuff/EVIDENCE/phase1f-ip6-conflict.txt` and `phase1g-ip6-fix-status.txt`.
-- FIX (owner, on U): ready script at `/home/john/fb-fix-ip6.sh` (repo copy `docs/ai-notes/freebuff/EVIDENCE/owner-files/fix-u-ip6.sh`, sha256 `5f7ee4af54c0692c…`). It backs up the netplan profile (root-only, no secrets printed), adds gateway `192.168.1.1` + DNS to `xo`, disables `systemd-networkd*` (removes `.6`), re-applies `xo`, and prints checks. Run:
+## OPEN — LAN IP conflict: U takes a router-pool address (.6, now .5) — fix needs sudo on U (found 2026-12-28 06:57Z; changed 11:23 EAT)
+- What happens: `systemd-networkd` is enabled + active on U with `/run/systemd/network/zzzz-dracut-default.network` (`DHCP=yes` for every non-loopback link). On each U boot its DHCP client takes a router-pool address while NetworkManager profile `xo` holds static `192.168.1.240/24` with NO gateway. After the 08:23 EAT boot it took `.6` (clash with S); after the 11:23 EAT reboot it took `.5` (router reverse-DNS: DESKTOP-O3TJKLF). So U currently has `.240` + `.5`, default route `src .5`.
+- Right now (11:40 EAT): W reaches S at `.6` (`ssh s` -> pp; ARP `.6` -> 48-89-e7-b0-e1-3b) and U at `.240` (`ssh u` -> john; https 200). But U's `.5` is from the router pool and the clash will come back on the next reboot/DHCP lease.
+- I did not change any network config, the router or `known_hosts`. Fix needs root on U (`nmcli`/`systemctl`); tool refuses sudo. Evidence: `EVIDENCE/phase1f-ip6-conflict.txt`, `phase1g-ip6-fix-status.txt`, `phase1j-post-reboot-ip5-conflict.txt`.
+- FIX (owner, on U): ready script `/home/john/fb-fix-ip6.sh` (repo copy `EVIDENCE/owner-files/fix-u-ip6.sh`, sha256 `521e7be79d7b…`, 78 lines, `bash -n` OK). It backs up the netplan profile (root-only, no secrets printed), adds gateway `192.168.1.1` + DNS to `xo`, disables `systemd-networkd*`, re-applies `xo`, removes any leftover non-`.240` address (now `.5`, before `.6`), and prints checks. Run:
   ```bash
   sudo bash /home/john/fb-fix-ip6.sh
   ```
-  SSH may drop briefly at step 4; reconnect to `192.168.1.240` as `john`. Expected on U: `ip -br -4 addr show wlx607072458af5` shows ONLY `192.168.1.240/24`; `ip route` shows `default via 192.168.1.1 ... src 192.168.1.240`; `systemctl is-enabled systemd-networkd.service` = `disabled` and `is-active` = `inactive`. S is not changed (`wlo1`: `.8` dynamic + `.6` static).
+  SSH may drop briefly at step 3; reconnect to `192.168.1.240` as `john`. Expected on U: `ip -br -4 addr show wlx607072458af5` shows ONLY `192.168.1.240/24`; `ip route` shows `default via 192.168.1.1 ... src 192.168.1.240`; `systemctl is-enabled systemd-networkd.service` = `disabled` and `is-active` = `inactive`. S is not changed (`wlo1`: `.8` dynamic + `.6` static).
 - Recommended on the router (prevents recurrence): reserve `.6` for S MAC `48:89:e7:b0:e1:3b` and `.240` for U MAC `60:70:72:45:8a:f5` (or exclude `.6` and `.240` from the DHCP pool). Not done by me.
-- Verification before the fix (W, 07:15Z): `.6` currently answers as S (`ssh -F .ssh-config.local s hostname` → `pp`, host key `LndnNHEOUgT…` matches W's `known_hosts` `.6` entry; HTTPS 307 → `/login`); `.240` answers as U (`ssh -F .ssh-config.local u hostname` → `john`; HTTPS 200); ARP `.6` → `48-89-e7-b0-e1-3b` (S), `.240` → `60-70-72-45-8a-f5` (U). No `known_hosts` change needed. U still has `.6` until the script runs.
-- After the fix check from W (in `/c/Users/john/Pictures/ZENOVA`):
-  - `arp -a | grep 192.168.1.6` → S MAC `48-89-e7-b0-e1-3b`; `.240` → U MAC `60-70-72-45-8a-f5`.
-  - `ssh -F .ssh-config.local s hostname` → `pp`; `ssh -F .ssh-config.local u hostname` → `john`; `ssh -F .ssh-config.local u 'ip -br -4 addr show wlx607072458af5'` → only `192.168.1.240/24`.
-  - `curl -sk -o /dev/null -w '%{http_code}\n' https://192.168.1.6/` → `307`; for `https://192.168.1.240/` → `200`.
+- Check after the fix from W (in `/c/Users/john/Pictures/ZENOVA`): `arp -a | grep 192.168.1.6` -> S MAC `48-89-e7-b0-e1-3b`; `ssh -F .ssh-config.local s hostname` -> `pp`; `ssh -F .ssh-config.local u hostname` -> `john`; `ssh -F .ssh-config.local u 'ip -br -4 addr show wlx607072458af5'` -> only `192.168.1.240/24`; `curl -sk -o /dev/null -w '%{http_code}
+' https://192.168.1.6/` -> `307`; `https://192.168.1.240/` -> `200`.
 
 ## 0. U reboot at 2026-12-28 05:12Z (resolved by itself)
 - U went offline at 05:12Z and rebooted (boot 08:23:06 U local). All containers returned healthy by themselves (`restart: unless-stopped`), CC https 200. Cause unknown — please check the power/UPS and Wi-Fi on U. If this was not you, find out why it rebooted.
