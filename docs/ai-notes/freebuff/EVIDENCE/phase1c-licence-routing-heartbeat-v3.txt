@@ -99,3 +99,12 @@ POST /api/v1/license/verify no auth                             -> 401 {"detail"
 POST /api/v1/license/renew no auth                              -> 401
 POST /api/v1/license/suspend no auth                            -> 401
 U containers at check: zenova-u-license, cc-frontend, cc-backend, cc-db healthy; caddy, dnsmasq up.
+
+## 9. Deployed code match + monitoring effect of the routing change (2026-12-28 ~06:40Z)
+- Deployed /app/app/main.py sha256[:16] = 703bb6ce9e789918 == committed license-server/app/main.py in the worktree.
+- Licence server sqlite: HS1-R2 row active, last_verified_at = 2026-12-28 06:10:24 (S canonical school-verify over the public name).
+- CC DB: customer 7 last_seen_at = 2026-12-28 06:18:13 (from the successful heartbeat's control-center report).
+- CC DB: licence 7 status ACTIVE, last_validated = 2026-12-27 12:50:10 — the school now verifies at the licence server,
+  so CC validate-public is no longer called by S and CC's last_validated is not refreshed until a CC verify/validation happens.
+  This is expected with the routing change; the licence server row's last_verified_at is the live check date.
+- CC DB: customer 7 is_active is still f; S server_identities.remote_suspend is still True (owner action pending).
