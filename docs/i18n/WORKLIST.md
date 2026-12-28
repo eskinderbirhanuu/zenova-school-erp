@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2645 strings in 271 files
+## frontend — 2620 strings in 271 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -10,7 +10,6 @@
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 28 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 28 | no |
 | `frontend/src/app/(director)/director/staff/new/page.tsx` | 27 | no |
 | `frontend/src/app/(inventory)/inventory/suppliers/[supplierId]/statement/page.tsx` | 27 | no |
 | `frontend/src/app/(super-admin)/super-admin/fleet/page.tsx` | 26 | no |
@@ -201,6 +200,7 @@
 | `frontend/src/app/(hr)/hr/employees/page.tsx` | 3 | no |
 | `frontend/src/app/(legacy)/academic/timetable/page.tsx` | 3 | no |
 | `frontend/src/app/(public)/unauthorized/page.tsx` | 3 | no |
+| `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/(super-admin)/super-admin/reports/page.tsx` | 3 | no |
 | `frontend/src/app/(teacher)/teacher/grades/page.tsx` | 3 | no |
 | `frontend/src/app/(teacher)/teacher/results/page.tsx` | 3 | no |

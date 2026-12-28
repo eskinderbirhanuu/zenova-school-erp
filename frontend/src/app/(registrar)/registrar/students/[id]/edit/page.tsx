@@ -8,6 +8,55 @@ import { useStudent, useClasses, useSections } from "@/hooks/queries"
 import { studentService } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { ArrowLeft, Save, User, GraduationCap, Heart, Loader2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Edit Student", loading: "Loading…", notFound: "Student not found.",
+    personal: "Personal Information", academic: "Academic Information", health: "Health Information",
+    firstName: "First Name", middleName: "Middle Name", lastName: "Last Name", gender: "Gender",
+    male: "Male", female: "Female", dob: "Date of Birth", nationality: "Nationality",
+    bloodGroup: "Blood Group", emergency: "Emergency Contact", address: "Address",
+    grade: "Grade / Class", section: "Section", stream: "Stream",
+    natural: "Natural Science", social: "Social Science", language: "Language", vocational: "Vocational",
+    medical: "Medical Notes", medicalHint: "Allergies, chronic conditions, medications, etc.",
+    addressHint: "Full address", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "Ethiopian",
+    cancel: "Cancel", saving: "Saving…", save: "Save Changes",
+    missingRequired: "Missing required fields",
+    missingRequiredBody: "First name, last name, and gender are required",
+    updated: "Student updated", failed: "Failed", checkFields: "Check fields and try again",
+  },
+  am: {
+    heading: "ተማሪ አስተካክል", loading: "በመጫን ላይ…", notFound: "ተማሪው አልተገኘም።",
+    personal: "የግል መረጃ", academic: "የትምህርት መረጃ", health: "የጤና መረጃ",
+    firstName: "የመጀመሪያ ስም", middleName: "የአባት ስም", lastName: "የአያት ስም", gender: "ጾታ",
+    male: "ወንድ", female: "ሴት", dob: "የትውልድ ቀን", nationality: "ዜግነት",
+    bloodGroup: "የደም ዓይነት", emergency: "የአደጋ ጊዜ ግንኙነት", address: "አድራሻ",
+    grade: "ክፍል / ደረጃ", section: "ምድብ", stream: "የትምህርት ዘርፍ",
+    natural: "ተፈጥሮ ሳይንስ", social: "ማህበራዊ ሳይንስ", language: "ቋንቋ", vocational: "ሙያ",
+    medical: "የህክምና ማስታወሻ", medicalHint: "አለርጂ፣ ሥር የሰደዱ በሽታዎች፣ መድኃኒቶች ወዘተ.",
+    addressHint: "ሙሉ አድራሻ", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "ኢትዮጵያዊ",
+    cancel: "ተወው", saving: "በማስቀመጥ ላይ…", save: "ለውጦችን አስቀምጥ",
+    missingRequired: "አስፈላጊ መስኮች ጎድለዋል",
+    missingRequiredBody: "የመጀመሪያ ስም፣ የአያት ስምና ጾታ ያስፈልጋሉ",
+    updated: "ተማሪው ተዘምኗል", failed: "አልተሳካም", checkFields: "መስኮቹን አረጋግጠው እንደገና ይሞክሩ",
+  },
+  om: {
+    heading: "Barataa Gulaali", loading: "Fe'aa jira…", notFound: "Barataan hin argamne.",
+    personal: "Odeeffannoo Dhuunfaa", academic: "Odeeffannoo Barnootaa", health: "Odeeffannoo Fayyaa",
+    firstName: "Maqaa Jalqabaa", middleName: "Maqaa Abbaa", lastName: "Maqaa Akaakayyuu", gender: "Saala",
+    male: "Dhiira", female: "Dubartii", dob: "Guyyaa Dhalootaa", nationality: "Lammummaa",
+    bloodGroup: "Gosa Dhiigaa", emergency: "Quunnamtii Balaa", address: "Teessoo",
+    grade: "Kutaa / Sadarkaa", section: "Ramaddii", stream: "Damee Barnootaa",
+    natural: "Saayinsii Uumamaa", social: "Saayinsii Hawaasaa", language: "Afaan", vocational: "Ogummaa",
+    medical: "Yaadannoo Fayyaa", medicalHint: "Alarjii, dhukkuba dheeraa, qoricha, fi kkf.",
+    addressHint: "Teessoo guutuu", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "Itoophiyaa",
+    cancel: "Dhiisi", saving: "Olkaa'aa jira…", save: "Jijjiirama olkaa'i",
+    missingRequired: "Dirreewwan barbaachisoo hin guutamne",
+    missingRequiredBody: "Maqaa jalqabaa, maqaa akaakayyuu fi saala barbaachisu",
+    updated: "Barataan haaromfameera", failed: "Hin milkoofne", checkFields: "Dirreewwan ilaalaatii irra deebi'ii yaalaa",
+  },
+}
 import Link from "next/link"
 
 function SectionCard({ icon: Icon, title, children, className = "" }: { icon: any, title: string, children: React.ReactNode, className?: string }) {
@@ -69,6 +118,8 @@ const FieldGroup = ({ children }: { children: React.ReactNode }) => (
 )
 
 export default function EditStudentPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const router = useRouter()
   const params = useParams()
   const id = params.id as string
@@ -119,7 +170,7 @@ export default function EditStudentPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.first_name || !form.last_name || !form.gender) {
-      toast({ title: "Missing required fields", description: "First name, last name, and gender are required", variant: "destructive" })
+      toast({ title: t.missingRequired, description: t.missingRequiredBody, variant: "destructive" })
       return
     }
     setLoading(true)
@@ -128,10 +179,10 @@ export default function EditStudentPage() {
       // Backend StudentUpdate treats "" as "clear field" (empty→None), so blank
       // optional fields are safe to send as-is.
       await studentService.update(id, payload)
-      toast({ title: "Student updated" })
+      toast({ title: t.updated })
       router.push(`/registrar/students/${id}`)
     } catch (err: any) {
-      toast({ title: "Failed", description: err.response?.data?.detail || "Check fields and try again", variant: "destructive" })
+      toast({ title: t.failed, description: err.response?.data?.detail || t.checkFields, variant: "destructive" })
     } finally { setLoading(false) }
   }
 
@@ -145,9 +196,9 @@ export default function EditStudentPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Edit Student</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{t.heading}</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {student ? `${student.first_name} ${student.last_name} · ${student.student_id}` : "Loading…"}
+              {student ? `${student.first_name} ${student.last_name} · ${student.student_id}` : t.loading}
             </p>
           </div>
         </div>
@@ -156,56 +207,56 @@ export default function EditStudentPage() {
       {studentLoading ? (
         <div className="flex items-center justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : !student ? (
-        <div className="text-center py-16 text-muted-foreground">Student not found.</div>
+        <div className="text-center py-16 text-muted-foreground">{t.notFound}</div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid gap-5 md:grid-cols-2">
-            <SectionCard icon={User} title="Personal Information">
+            <SectionCard icon={User} title={t.personal}>
               <FieldGroup>
-                <Field label="First Name" name="first_name" required placeholder="Abebe" form={form} handleChange={handleChange} />
-                <Field label="Middle Name" name="middle_name" placeholder="Kebede" form={form} handleChange={handleChange} />
-                <Field label="Last Name" name="last_name" required placeholder="Girma" form={form} handleChange={handleChange} />
-                <Field label="Gender" name="gender" type="select" required options={[{value:"male",label:"Male"},{value:"female",label:"Female"}]} form={form} handleChange={handleChange} />
-                <Field label="Date of Birth" name="date_of_birth" type="date" required form={form} handleChange={handleChange} />
-                <Field label="Nationality" name="nationality" placeholder="Ethiopian" form={form} handleChange={handleChange} />
-                <Field label="Blood Group" name="blood_group" type="select" options={["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(b=>({value:b,label:b}))} form={form} handleChange={handleChange} />
-                <Field label="Emergency Contact" name="emergency_contact" placeholder="+251 9xx xxx xxx" form={form} handleChange={handleChange} />
+                <Field label={t.firstName} name="first_name" required placeholder="Abebe" form={form} handleChange={handleChange} />
+                <Field label={t.middleName} name="middle_name" placeholder="Kebede" form={form} handleChange={handleChange} />
+                <Field label={t.lastName} name="last_name" required placeholder="Girma" form={form} handleChange={handleChange} />
+                <Field label={t.gender} name="gender" type="select" required options={[{value:"male",label:t.male},{value:"female",label:t.female}]} form={form} handleChange={handleChange} />
+                <Field label={t.dob} name="date_of_birth" type="date" required form={form} handleChange={handleChange} />
+                <Field label={t.nationality} name="nationality" placeholder={t.nationalityHint} form={form} handleChange={handleChange} />
+                <Field label={t.bloodGroup} name="blood_group" type="select" options={["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(b=>({value:b,label:b}))} form={form} handleChange={handleChange} />
+                <Field label={t.emergency} name="emergency_contact" placeholder={t.emergencyHint} form={form} handleChange={handleChange} />
               </FieldGroup>
               <div className="mt-4">
-                <Field label="Address" name="address" placeholder="Full address" form={form} handleChange={handleChange} />
+                <Field label={t.address} name="address" placeholder={t.addressHint} form={form} handleChange={handleChange} />
               </div>
             </SectionCard>
 
             <div className="space-y-5">
-              <SectionCard icon={GraduationCap} title="Academic Information">
+              <SectionCard icon={GraduationCap} title={t.academic}>
                 <div className="space-y-4">
-                  <Field label="Grade / Class" name="grade_id" type="select"
+                  <Field label={t.grade} name="grade_id" type="select"
                     options={(classes || []).map((c: any) => ({value: c.id, label: c.name}))}
                     form={form} handleChange={handleChange} />
-                  <Field label="Section" name="section_id" type="select"
+                  <Field label={t.section} name="section_id" type="select"
                     options={(sectionsData || []).map((s: any) => ({value: s.id, label: s.name}))}
                     form={form} handleChange={handleChange} />
-                  <Field label="Stream" name="stream" type="select"
-                    options={[{value:"natural",label:"Natural Science"},{value:"social",label:"Social Science"},{value:"language",label:"Language"},{value:"vocational",label:"Vocational"}]}
+                  <Field label={t.stream} name="stream" type="select"
+                    options={[{value:"natural",label:t.natural},{value:"social",label:t.social},{value:"language",label:t.language},{value:"vocational",label:t.vocational}]}
                     form={form} handleChange={handleChange} />
                 </div>
               </SectionCard>
 
-              <SectionCard icon={Heart} title="Health Information">
-                <Field label="Medical Notes" name="medical_notes" type="textarea" placeholder="Allergies, chronic conditions, medications, etc." form={form} handleChange={handleChange} />
+              <SectionCard icon={Heart} title={t.health}>
+                <Field label={t.medical} name="medical_notes" type="textarea" placeholder={t.medicalHint} form={form} handleChange={handleChange} />
               </SectionCard>
             </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <Link href={`/registrar/students/${id}`}>
-              <Button type="button" variant="outline" className="rounded-xl h-11 px-6">Cancel</Button>
+              <Button type="button" variant="outline" className="rounded-xl h-11 px-6">{t.cancel}</Button>
             </Link>
             <Button type="submit" disabled={loading} className="rounded-xl h-11 px-8 shadow-lg shadow-primary/20">
               {loading ? (
-                <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Saving…</span>
+                <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> {t.saving}</span>
               ) : (
-                <span className="flex items-center gap-2"><Save className="h-4 w-4" /> Save Changes</span>
+                <span className="flex items-center gap-2"><Save className="h-4 w-4" /> {t.save}</span>
               )}
             </Button>
           </div>
