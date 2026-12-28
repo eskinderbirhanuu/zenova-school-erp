@@ -1,6 +1,6 @@
 # CAPY STATE (capy/portals-i18n-2026-12-27)
 
-Base: origin/integration/2026-12-26 @ b88db0c. Branch pushed (tip 2605e8f).
+Base: origin/integration/2026-12-26 @ b88db0c. Branch pushed (tip 0546b8f).
 
 TASK 1 — old school login restored: DONE (code + tests; screenshots not produced).
 TASK 2 — team portals: DONE for what the data model supports.
@@ -14,8 +14,11 @@ TASK 2 — team portals: DONE for what the data model supports.
   Center, so finance shows the licence ledger + 30-day renewals, operations
   shows the live fleet, sales shows prospects, and printing/support say plainly
   that nothing records jobs/tickets yet. No Playwright tour per team.
-TASK 3 — am/om everywhere: PARTIAL — om locale plumbed, audit script + AUDIT.md
-  (2875/296/7 untranslated), GLOSSARY.md, REVIEW sheets, om copy for login/404/
-  offline. Full translation NOT done.
+TASK 3 — am/om everywhere: PARTIAL — om locale plumbed in both frontends; the
+  Control Center is translated (login, chrome, dashboard, schools, licenses,
+  settings, monitoring, updates, detail pages, team pages) — audit 296 -> 98;
+  school frontend: login, 404 and offline translated, 2873 strings still in
+  English (docs/i18n/WORKLIST.md lists every file). GLOSSARY.md, REVIEW sheets,
+  docs/i18n/README.md (how to continue). Full translation NOT done.
 TASK 4 — mobile app: PARTIAL — token fix, tsc clean, 438 tests; no device run.
 TASK 5 — verification: DONE (VERIFICATION.md).
