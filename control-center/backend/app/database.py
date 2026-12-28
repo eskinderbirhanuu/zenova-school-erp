@@ -37,11 +37,22 @@ def init_db():
 
 
 def _ensure_staff_columns():
-    """`staff_users.team` — additive, idempotent (create_all does not migrate)."""
-    from sqlalchemy import text
+    """`staff_users.team` — additive, idempotent (create_all does not migrate).
 
+    Written the portable way (inspect, then ALTER ADD COLUMN without the
+    Postgres-only IF NOT EXISTS) so the same code runs on SQLite dev/test
+    databases and on PostgreSQL in production.
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    if "staff_users" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("staff_users")}
+    if "team" in existing:
+        return
     with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS team VARCHAR(50)"))
+        conn.execute(text("ALTER TABLE staff_users ADD COLUMN team VARCHAR(50)"))
 
 
 def _ensure_license_columns():
