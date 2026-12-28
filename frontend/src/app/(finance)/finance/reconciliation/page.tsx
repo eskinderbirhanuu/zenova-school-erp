@@ -15,6 +15,106 @@ import { formatCurrency } from "@/lib/currency"
 import api from "@/services/api"
 import { CheckCircle2, XCircle, Scale, ArrowRight } from "lucide-react"
 import Link from "next/link"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Reconciliation",
+    description: "Do invoices, payments and the journal tell the same story? Read-only check — drill down in Ledger for details.",
+    loadError: "Could not load reconciliation",
+    loadErrorDesc: "The reconciliation service returned an error. Try again, or check the System Health page.",
+    reconciled: "Books are reconciled",
+    reconciledDesc: "Invoice allocations, linked payments and journal cash all agree.",
+    oneMismatch: "{count} mismatch found",
+    manyMismatches: "{count} mismatches found",
+    mismatchesDesc: "Details below — investigate before posting corrections.",
+    billing: "Billing",
+    billingDesc: "Invoices issued to families",
+    billedAll: "Billed (all invoices)",
+    allocated: "Allocated (sum of paid_amount)",
+    outstanding: "Outstanding",
+    payments: "Payments",
+    paymentsDesc: "Money actually received",
+    totalCollected: "Total collected",
+    linkedInvoice: "Linked to an invoice",
+    unlinked: "Unlinked (wallets, misc.)",
+    cashBooked: "Cash booked in journal",
+    cashBookedHint: "Dr side of payment entries",
+    journalIntegrity: "Journal integrity",
+    journalDesc: "Every entry must balance",
+    totalDebits: "Total debits",
+    totalCredits: "Total credits",
+    debitsEqual: "Debits equal credits",
+    unbalanced: "Unbalanced entries detected",
+    openJournal: "Open journal",
+    issues: "Issues",
+    issuesDesc: "Each mismatch with its exact difference",
+  },
+  am: {
+    title: "ማስታረቅ",
+    description: "ደረሰኝ ጥያቄዎች፣ ክፍያዎች እና መዝገቡ አንድ ዓይነት ታሪክ ይናገራሉ? በንባብ ብቻ የሚደረግ ፍተሻ — ዝርዝሩን በመዝገብ ውስጥ ይመልከቱ።",
+    loadError: "ማስታረቁን መጫን አልተሳካም",
+    loadErrorDesc: "የማስታረቅ አገልግሎቱ ስህተት መልሷል። እንደገና ይሞክሩ ወይም የስርዓት ጤና ገጹን ያረጋግጡ።",
+    reconciled: "መዝገቦቹ ተስተካክለዋል",
+    reconciledDesc: "የደረሰኝ ጥያቄ ምድቦች፣ የተገናኙ ክፍያዎች እና የመዝገብ ገንዘብ ሁሉም ይስማማሉ።",
+    oneMismatch: "{count} አለመጣጣም ተገኝቷል",
+    manyMismatches: "{count} አለመጣጣሞች ተገኝተዋል",
+    mismatchesDesc: "ዝርዝሩ ከታች ነው — እርማት ከመመዝገብ በፊት መርምሩ።",
+    billing: "ሂሳብ አወሳሰን",
+    billingDesc: "ለቤተሰቦች የተሰጡ ደረሰኝ ጥያቄዎች",
+    billedAll: "የተሰላ ሂሳብ (ሁሉም ደረሰኝ ጥያቄዎች)",
+    allocated: "የተመደበ (የpaid_amount ድምር)",
+    outstanding: "ያልተከፈለ",
+    payments: "ክፍያዎች",
+    paymentsDesc: "በትክክል የተቀበልነው ገንዘብ",
+    totalCollected: "ጠቅላላ የተሰበሰበ",
+    linkedInvoice: "ከደረሰኝ ጥያቄ ጋር የተገናኘ",
+    unlinked: "ያልተገናኘ (ቦርሳዎች፣ ሌሎች)",
+    cashBooked: "በመዝገብ የተመዘገበ ገንዘብ",
+    cashBookedHint: "የክፍያ ግቤቶች ዴቢት ጎን",
+    journalIntegrity: "የመዝገብ ትክክለኛነት",
+    journalDesc: "እያንዳንዱ ግቤት ሚዛናዊ መሆን አለበት",
+    totalDebits: "ጠቅላላ ዴቢቶች",
+    totalCredits: "ጠቅላላ ክሬዲቶች",
+    debitsEqual: "ዴቢቶች ከክሬዲቶች ጋር እኩል ናቸው",
+    unbalanced: "ሚዛናዊ ያልሆኑ ግቤቶች ተገኝተዋል",
+    openJournal: "መዝገቡን ክፈት",
+    issues: "ችግሮች",
+    issuesDesc: "እያንዳንዱ አለመጣጣም እና ትክክለኛ ልዩነቱ",
+  },
+  om: {
+    title: "Walsimannaa",
+    description: "Nagaheen gaafannoo, kaffaltiin fi galmeen seenaa tokko dubbisuu? Sakattaa dubbisaa qofa — bal'ina isaa galmee keessatti ilaali.",
+    loadError: "Walsimannaa fe'uu hin dandeenye",
+    loadErrorDesc: "Tajaajilli walsimannaa dogoggora deebiseera. Irra deebi'ii yaali, yookaan fuula Fayyaa Sirnaa ilaali.",
+    reconciled: "Galmeen wal simateera",
+    reconciledDesc: "Ramaddiin nagahee gaafannoo, kaffaltiin wal hidhate fi maallaqni galmee hundi wal irratti walii galu.",
+    oneMismatch: "Walitti dhufeenya tokko hin taane ({count})",
+    manyMismatches: "{count} walitti dhufeenya hin taane argamte",
+    mismatchesDesc: "Bal'inni gadii jira — sirreeffama galmeessuu dura qorachuu.",
+    billing: "Herrega",
+    billingDesc: "Nagaheewwan gaafannoo maatiiwwaniif kennaman",
+    billedAll: "Kan herrega'e (nagaheewwan gaafannoo hunda)",
+    allocated: "Kan ramadame (waliwali paid_amount)",
+    outstanding: "Kan hin kaffalamne",
+    payments: "Kaffaltii",
+    paymentsDesc: "Maallaqa dhugumaan fudhatame",
+    totalCollected: "Waliigala walitti qabame",
+    linkedInvoice: "Nagahee gaafannoo waliin hidhate",
+    unlinked: "Hin hidhatne (boorsaa, kan biraa)",
+    cashBooked: "Maallaqa galmee keessa galmeeffame",
+    cashBookedHint: "Gara debito galmeewwan kaffaltii",
+    journalIntegrity: "Sirnaan galmee",
+    journalDesc: "Galmeen hundi wal madaaluu qaba",
+    totalDebits: "Waliigala debito",
+    totalCredits: "Waliigala kredito",
+    debitsEqual: "Debiton kredito waliin wal qixa",
+    unbalanced: "Galmeewwan wal hin madaalle argamaniiru",
+    openJournal: "Galmee bani",
+    issues: "Rakkoo",
+    issuesDesc: "Walitti dhufeenya hin taane tokko tokkoo fi garaagarumsa isaa sirrii",
+  },
+}
 
 interface Reconciliation {
   billed: number
@@ -50,12 +150,14 @@ export default function ReconciliationPage() {
       return res.data
     },
   })
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reconciliation"
-        description="Do invoices, payments and the journal tell the same story? Read-only check — drill down in Ledger for details."
+        title={t.title}
+        description={t.description}
       />
 
       {isLoading && (
@@ -68,8 +170,8 @@ export default function ReconciliationPage() {
       {error && (
         <EmptyState
           variant="error"
-          title="Could not load reconciliation"
-          description="The reconciliation service returned an error. Try again, or check the System Health page."
+          title={t.loadError}
+          description={t.loadErrorDesc}
         />
       )}
 
@@ -81,9 +183,9 @@ export default function ReconciliationPage() {
                 <>
                   <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />
                   <div>
-                    <p className="text-lg font-semibold">Books are reconciled</p>
+                    <p className="text-lg font-semibold">{t.reconciled}</p>
                     <p className="text-sm text-muted-foreground">
-                      Invoice allocations, linked payments and journal cash all agree.
+                      {t.reconciledDesc}
                     </p>
                   </div>
                 </>
@@ -91,9 +193,9 @@ export default function ReconciliationPage() {
                 <>
                   <XCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
                   <div>
-                    <p className="text-lg font-semibold">{data.issues.length} mismatch{data.issues.length > 1 ? "es" : ""} found</p>
+                    <p className="text-lg font-semibold">{(data.issues.length > 1 ? t.manyMismatches : t.oneMismatch).replace("{count}", String(data.issues.length))}</p>
                     <p className="text-sm text-muted-foreground">
-                      Details below — investigate before posting corrections.
+                      {t.mismatchesDesc}
                     </p>
                   </div>
                 </>
@@ -104,13 +206,13 @@ export default function ReconciliationPage() {
           <div className="grid gap-6 lg:grid-cols-3">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Scale className="h-5 w-5" /> Billing</CardTitle>
-                <CardDescription>Invoices issued to families</CardDescription>
+                <CardTitle className="flex items-center gap-2"><Scale className="h-5 w-5" /> {t.billing}</CardTitle>
+                <CardDescription>{t.billingDesc}</CardDescription>
               </CardHeader>
               <CardContent className="divide-y">
-                <Row label="Billed (all invoices)" value={formatCurrency(data.billed)} />
-                <Row label="Allocated (sum of paid_amount)" value={formatCurrency(data.allocated)} />
-                <Row label="Outstanding" value={formatCurrency(data.unallocated)} />
+                <Row label={t.billedAll} value={formatCurrency(data.billed)} />
+                <Row label={t.allocated} value={formatCurrency(data.allocated)} />
+                <Row label={t.outstanding} value={formatCurrency(data.unallocated)} />
                 <div className="flex flex-wrap gap-1.5 pt-3">
                   {Object.entries(data.invoice_status_counts).map(([s, n]) => (
                     <span key={s} className="inline-flex items-center gap-1">
@@ -124,34 +226,34 @@ export default function ReconciliationPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Payments</CardTitle>
-                <CardDescription>Money actually received</CardDescription>
+                <CardTitle>{t.payments}</CardTitle>
+                <CardDescription>{t.paymentsDesc}</CardDescription>
               </CardHeader>
               <CardContent className="divide-y">
-                <Row label="Total collected" value={formatCurrency(data.collected_total)} />
-                <Row label="Linked to an invoice" value={formatCurrency(data.collected_with_invoice)} />
-                <Row label="Unlinked (wallets, misc.)" value={formatCurrency(data.collected_without_invoice)} />
-                <Row label="Cash booked in journal" value={formatCurrency(data.cash_booked)} hint="Dr side of payment entries" />
+                <Row label={t.totalCollected} value={formatCurrency(data.collected_total)} />
+                <Row label={t.linkedInvoice} value={formatCurrency(data.collected_with_invoice)} />
+                <Row label={t.unlinked} value={formatCurrency(data.collected_without_invoice)} />
+                <Row label={t.cashBooked} value={formatCurrency(data.cash_booked)} hint={t.cashBookedHint} />
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Journal integrity</CardTitle>
-                <CardDescription>Every entry must balance</CardDescription>
+                <CardTitle>{t.journalIntegrity}</CardTitle>
+                <CardDescription>{t.journalDesc}</CardDescription>
               </CardHeader>
               <CardContent className="divide-y">
-                <Row label="Total debits" value={formatCurrency(data.journal.total_debit)} />
-                <Row label="Total credits" value={formatCurrency(data.journal.total_credit)} />
+                <Row label={t.totalDebits} value={formatCurrency(data.journal.total_debit)} />
+                <Row label={t.totalCredits} value={formatCurrency(data.journal.total_credit)} />
                 <div className="pt-3">
                   <StatusBadge status={data.journal.balanced ? "completed" : "error"} />
                   <span className="ml-2 text-xs text-muted-foreground">
-                    {data.journal.balanced ? "Debits equal credits" : "Unbalanced entries detected"}
+                    {data.journal.balanced ? t.debitsEqual : t.unbalanced}
                   </span>
                 </div>
                 <div className="pt-3">
                   <Link href="/finance/journal" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
-                    Open journal <ArrowRight className="h-3 w-3" />
+                    {t.openJournal} <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
               </CardContent>
@@ -161,8 +263,8 @@ export default function ReconciliationPage() {
           {data.issues.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Issues</CardTitle>
-                <CardDescription>Each mismatch with its exact difference</CardDescription>
+                <CardTitle>{t.issues}</CardTitle>
+                <CardDescription>{t.issuesDesc}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-3">
