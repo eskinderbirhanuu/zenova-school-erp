@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2719 strings in 271 files
+## frontend — 2693 strings in 271 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -10,7 +10,6 @@
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
 | `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 29 | no |
-| `frontend/src/app/parent/payments/page.tsx` | 29 | no |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 28 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 28 | no |
@@ -205,6 +204,7 @@
 | `frontend/src/app/(super-admin)/super-admin/reports/page.tsx` | 3 | no |
 | `frontend/src/app/(teacher)/teacher/grades/page.tsx` | 3 | no |
 | `frontend/src/app/(teacher)/teacher/results/page.tsx` | 3 | no |
+| `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
 | `frontend/src/components/dashboard/my-roster-card.tsx` | 3 | no |
 | `frontend/src/components/dashboard/upcoming-exams-card.tsx` | 3 | no |
 | `frontend/src/components/dashboard/widgets/enrollment-chart-widget.tsx` | 3 | no |

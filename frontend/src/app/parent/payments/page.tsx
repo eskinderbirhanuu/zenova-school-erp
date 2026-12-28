@@ -11,6 +11,52 @@ import { toast } from "@/hooks/use-toast";
 import api from "@/services/api";
 import { useParentPaymentsDashboard } from "@/hooks/queries";
 import { useFeatures } from "@/hooks/use-features";
+const COPY = {
+  en: {
+    title: "Payment Center", totalOutstanding: "Total Outstanding", across: "Across all children",
+    totalPaid: "Total Paid", thisYear: "This academic year", children: "Children", enrolled: "Enrolled students",
+    invoices: "Invoices", history: "Payment History", kids: "Children",
+    outstandingInvoices: "Outstanding Invoices", payNow: "Pay Now", makePayment: "Make Payment",
+    amount: "Amount (ETB)", method: "Payment Method", proceed: "Proceed to Payment",
+    comingSoon: "Chapa — Coming Soon", telebirr: "Telebirr", cbe: "CBE Birr", cash: "Cash", bank: "Bank Transfer",
+    totalFees: "Total Fees", paid: "Paid", outstanding: "Outstanding", viewDetails: "View Details",
+    amountDue: "Amount due", receiptDownloaded: "Receipt downloaded.",
+    receiptFailed: "Failed to download receipt",
+    chapaSoon: "Chapa is coming soon — please use another method.",
+    amountInvalid: "Enter a valid payment amount before continuing.",
+    sessionFailed: "Failed to create payment session",
+  },
+  am: {
+    title: "የክፍያ ማዕከል", totalOutstanding: "ጠቅላላ ቀሪ ዕዳ", across: "በሁሉም ልጆች",
+    totalPaid: "ጠቅላላ የተከፈለ", thisYear: "በዚህ የትምህርት ዓመት", children: "ልጆች", enrolled: "የተመዘገቡ ተማሪዎች",
+    invoices: "ደረሰኞች", history: "የክፍያ ታሪክ", kids: "ልጆች",
+    outstandingInvoices: "ያልተከፈሉ ደረሰኞች", payNow: "አሁን ክፈል", makePayment: "ክፍያ ፈጽም",
+    amount: "መጠን (ብር)", method: "የክፍያ ዘዴ", proceed: "ወደ ክፍያ ቀጥል",
+    comingSoon: "Chapa — በቅርቡ ይመጣል", telebirr: "ቴሌብር", cbe: "CBE ብር", cash: "ጥሬ ገንዘብ", bank: "የባንክ ዝውውር",
+    totalFees: "ጠቅላላ ክፍያ", paid: "የተከፈለ", outstanding: "ቀሪ", viewDetails: "ዝርዝር ተመልከት",
+    amountDue: "የሚከፈል መጠን", receiptDownloaded: "ደረሰኙ ወርዷል።",
+    receiptFailed: "ደረሰኙን ማውረድ አልተሳካም",
+    chapaSoon: "Chapa በቅርቡ ይመጣል — እባክዎ ሌላ ዘዴ ይጠቀሙ።",
+    amountInvalid: "ከመቀጠልዎ በፊት ትክክለኛ የክፍያ መጠን ያስገቡ።",
+    sessionFailed: "የክፍያ ክፍለ ጊዜ መፍጠር አልተሳካም",
+  },
+  om: {
+    title: "Giddu-gala Kaffaltii", totalOutstanding: "Kaffaltii Hafe Waliigalaa", across: "Ijoollota hunda keessatti",
+    totalPaid: "Kaffaltii Waliigalaa", thisYear: "Waggaa barnootaa kana keessatti", children: "Ijoollee", enrolled: "Barattoota galmaa'an",
+    invoices: "Nagahee", history: "Seenaa Kaffaltii", kids: "Ijoollee",
+    outstandingInvoices: "Nagahee Hin Kaffalamne", payNow: "Amma Kaffali", makePayment: "Kaffaltii Raawwadhu",
+    amount: "Baay'ina (ETB)", method: "Mala Kaffaltii", proceed: "Gara Kaffaltiitti itti fufi",
+    comingSoon: "Chapa — Dhihoo dhufa", telebirr: "Telebirr", cbe: "CBE Birr", cash: "Maallaqa harkaa", bank: "Dabarsa Baankii",
+    totalFees: "Kaffaltii Waliigalaa", paid: "Kaffalame", outstanding: "Hafe", viewDetails: "Bal'ina ilaali",
+    amountDue: "Baay'ina kaffalamu", receiptDownloaded: "Nagaheen buufateera.",
+    receiptFailed: "Nagahee buusuu hin dandeenye",
+    chapaSoon: "Chapa dhihoo dhufa — maaloo mala biraa fayyadamaa.",
+    amountInvalid: "Itti fufuun dura baay'ina kaffaltii sirrii galchaa.",
+    sessionFailed: "Yeroo kaffaltii uumuu hin dandeenye",
+  },
+}
+
+
 import {
   TrendingUp,
   TrendingDown,
@@ -19,6 +65,8 @@ import {
   ArrowRight,
   Users,
 } from "lucide-react";
+import { pick, useLang } from "@/lib/i18n"
+
 
 interface ChildBalance {
   id: string;
@@ -62,6 +110,8 @@ interface DashboardData {
 }
 
 export default function ParentPaymentsPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [activeTab, setActiveTab] = useState("invoices");
   const router = useRouter();
   const { data: _dashboard, isLoading: loading } = useParentPaymentsDashboard();
@@ -73,7 +123,7 @@ export default function ParentPaymentsPage() {
 
   const handlePayNow = async (invoice: Invoice) => {
     if (paymentMethod === "chapa" && !isChapaEnabled) {
-      toast({ title: "Chapa is coming soon — please use another method." });
+      toast({ title: t.chapaSoon });
       return;
     }
 
@@ -82,7 +132,7 @@ export default function ParentPaymentsPage() {
       // not quietly bill the full invoice balance.
       const amount = parseFloat(paymentAmount);
       if (Number.isNaN(amount) || amount <= 0) {
-        toast({ title: "Enter a valid payment amount before continuing.", variant: "destructive" });
+        toast({ title: t.amountInvalid, variant: "destructive" });
         return;
       }
       try {
@@ -104,7 +154,7 @@ export default function ParentPaymentsPage() {
           window.location.assign(checkout_url);
         }
       } catch {
-        toast({ title: "Failed to create payment session", variant: "destructive" });
+        toast({ title: t.sessionFailed, variant: "destructive" });
       }
       return;
     }
@@ -122,44 +172,44 @@ export default function ParentPaymentsPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-8">Payment Center</h1>
+      <h1 className="text-3xl font-bold mb-8">{t.title}</h1>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Outstanding</CardTitle>
+            <CardTitle className="text-sm font-medium">{t.totalOutstanding}</CardTitle>
             <TrendingDown className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600 tabular-nums">
               ETB {dashboard?.total_outstanding.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">Across all children</p>
+            <p className="text-xs text-muted-foreground">{t.across}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
+            <CardTitle className="text-sm font-medium">{t.totalPaid}</CardTitle>
             <TrendingUp className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">
               ETB {dashboard?.total_paid.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">This academic year</p>
+            <p className="text-xs text-muted-foreground">{t.thisYear}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Children</CardTitle>
+            <CardTitle className="text-sm font-medium">{t.children}</CardTitle>
             <Users className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{dashboard?.children.length}</div>
-            <p className="text-xs text-muted-foreground">Enrolled students</p>
+            <p className="text-xs text-muted-foreground">{t.enrolled}</p>
           </CardContent>
 
         </Card>
@@ -167,15 +217,15 @@ export default function ParentPaymentsPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList>
-          <TabsTrigger value="invoices">Invoices</TabsTrigger>
-          <TabsTrigger value="history">Payment History</TabsTrigger>
-          <TabsTrigger value="children">Children</TabsTrigger>
+          <TabsTrigger value="invoices">{t.invoices}</TabsTrigger>
+          <TabsTrigger value="history">{t.history}</TabsTrigger>
+          <TabsTrigger value="children">{t.kids}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="invoices">
           <Card>
             <CardHeader>
-              <CardTitle>Outstanding Invoices</CardTitle>
+              <CardTitle>{t.outstandingInvoices}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -207,16 +257,16 @@ export default function ParentPaymentsPage() {
                       <Dialog>
                         <DialogTrigger asChild>
                           <Button size="sm" onClick={() => { setSelectedInvoice(invoice); setPaymentAmount(String(invoice.balance)); }}>
-                            Pay Now
+                            {t.payNow}
                           </Button>
                         </DialogTrigger>
                         <DialogContent>
                           <DialogHeader>
-                            <DialogTitle>Make Payment</DialogTitle>
+                            <DialogTitle>{t.makePayment}</DialogTitle>
                           </DialogHeader>
                           <div className="space-y-4 py-4">
                             <div className="space-y-2">
-                              <label className="text-sm font-medium">Amount (ETB)</label>
+                              <label className="text-sm font-medium">{t.amount}</label>
                               <input
                                 type="number"
                                 className="w-full p-2 border rounded"
@@ -225,7 +275,7 @@ export default function ParentPaymentsPage() {
                               />
                             </div>
                             <div className="space-y-2">
-                              <label className="text-sm font-medium">Payment Method</label>
+                              <label className="text-sm font-medium">{t.method}</label>
                               <select
                                 className="w-full p-2 border rounded"
                                 value={paymentMethod}
@@ -234,19 +284,19 @@ export default function ParentPaymentsPage() {
                                 {isChapaEnabled ? (
                                   <option value="chapa">Chapa</option>
                                 ) : (
-                                  <option value="chapa" disabled>Chapa — Coming Soon</option>
+                                  <option value="chapa" disabled>{t.comingSoon}</option>
                                 )}
-                                <option value="telebirr">Telebirr</option>
-                                <option value="cbe">CBE Birr</option>
-                                <option value="cash">Cash</option>
-                                <option value="bank">Bank Transfer</option>
+                                <option value="telebirr">{t.telebirr}</option>
+                                <option value="cbe">{t.cbe}</option>
+                                <option value="cash">{t.cash}</option>
+                                <option value="bank">{t.bank}</option>
                               </select>
                             </div>
                             <Button
                               className="w-full"
                               onClick={() => handlePayNow(invoice)}
                             >
-                              Proceed to Payment
+                              {t.proceed}
                             </Button>
                           </div>
                         </DialogContent>
@@ -262,7 +312,7 @@ export default function ParentPaymentsPage() {
         <TabsContent value="history">
           <Card>
             <CardHeader>
-              <CardTitle>Payment History</CardTitle>
+              <CardTitle>{t.history}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -302,9 +352,9 @@ export default function ParentPaymentsPage() {
                               a.click();
                               a.remove();
                               URL.revokeObjectURL(url);
-                              toast({ title: "Receipt downloaded." });
+                              toast({ title: t.receiptDownloaded });
                             } catch {
-                              toast({ title: "Failed to download receipt", variant: "destructive" });
+                              toast({ title: t.receiptFailed, variant: "destructive" });
                             }
                           }}
                         >
@@ -329,19 +379,19 @@ export default function ParentPaymentsPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Total Fees</span>
+                    <span className="text-sm text-muted-foreground">{t.totalFees}</span>
                     <span className="font-medium">
                       ETB {child.total_fees.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Paid</span>
+                    <span className="text-sm text-muted-foreground">{t.paid}</span>
                     <span className="font-medium text-green-600">
                       ETB {child.paid_amount.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Outstanding</span>
+                    <span className="text-sm text-muted-foreground">{t.outstanding}</span>
                     <span className="font-medium text-red-600">
                       ETB {child.outstanding_balance.toLocaleString()}
                     </span>
@@ -350,7 +400,7 @@ export default function ParentPaymentsPage() {
                     className="w-full"
                     onClick={() => router.push("/parent/children")}
                   >
-                    View Details
+                    {t.viewDetails}
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Button>
                 </CardContent>
@@ -365,7 +415,7 @@ export default function ParentPaymentsPage() {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur supports-[backdrop-filter]:bg-card/80 md:hidden">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] text-muted-foreground">Amount due</p>
+              <p className="text-[11px] text-muted-foreground">{t.amountDue}</p>
               <p className="text-lg font-bold leading-tight text-red-600 tabular-nums">
                 ETB {dashboard.total_outstanding.toLocaleString()}
               </p>
