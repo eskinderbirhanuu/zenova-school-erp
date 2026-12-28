@@ -50,6 +50,73 @@ interface TeamMe {
 
 type Summary = Record<string, unknown>
 
+interface ActionField {
+  name: string
+  label: string
+  type: "text" | "number" | "date" | "select"
+  options?: string[]
+  required?: boolean
+}
+
+interface ActionConfig {
+  path: string
+  fields: ActionField[]
+  submit: string
+}
+
+/** What each team can create from its own portal (real tables, real API). */
+const ACTION_CONFIG: Record<string, ActionConfig> = {
+  finance: {
+    path: "/team/finance/invoices",
+    submit: "Create invoice",
+    fields: [
+      { name: "customer_id", label: "School id", type: "number", required: true },
+      { name: "amount", label: "Amount", type: "number", required: true },
+      { name: "due_at", label: "Due date", type: "date", required: true },
+    ],
+  },
+  printing: {
+    path: "/team/printing/jobs",
+    submit: "Queue print job",
+    fields: [
+      { name: "item", label: "Item", type: "text", required: true },
+      { name: "quantity", label: "Quantity", type: "number", required: true },
+      { name: "customer_id", label: "School id (optional)", type: "number" },
+    ],
+  },
+  support: {
+    path: "/team/support/tickets",
+    submit: "Open ticket",
+    fields: [
+      { name: "subject", label: "Subject", type: "text", required: true },
+      { name: "body", label: "Details", type: "text" },
+      { name: "priority", label: "Priority", type: "select", options: ["low", "normal", "high"] },
+    ],
+  },
+  sales: {
+    path: "/team/sales/leads",
+    submit: "Add lead",
+    fields: [
+      { name: "school_name", label: "School name", type: "text", required: true },
+      { name: "contact_email", label: "Contact email", type: "text" },
+    ],
+  },
+  operations: {
+    path: "/team/operations/incidents",
+    submit: "Raise incident",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true },
+      { name: "severity", label: "Severity", type: "select", options: ["low", "medium", "high", "critical"] },
+    ],
+  },
+}
+
+/** Export links the team can download straight from the API. */
+const EXPORT_PATHS: Record<string, { path: string; label: string }> = {
+  finance: { path: "/team/finance/invoices/export", label: "Download invoices CSV" },
+  printing: { path: "/team/printing/jobs/batch", label: "Download batch CSV" },
+}
+
 /** Team dashboard: only what that team's permission allows, honest empty states. */
 export default function TeamHomePage() {
   const params = useParams<{ team: string }>()
@@ -63,6 +130,69 @@ export default function TeamHomePage() {
   const [summary, setSummary] = useState<Summary | null>(null)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
+  const [form, setForm] = useState<Record<string, string>>({})
+  const [actionMessage, setActionMessage] = useState("")
+  const [saving, setSaving] = useState(false)
+
+  const actionConfig = ACTION_CONFIG[team]
+
+  const submitAction = async () => {
+    if (!actionConfig) return
+    const payload: Record<string, unknown> = {}
+    for (const field of actionConfig.fields) {
+      const raw = (form[field.name] ?? "").trim()
+      if (!raw) {
+        if (field.required) {
+          setActionMessage(`${field.label} is required`)
+          return
+        }
+        continue
+      }
+      payload[field.name] = field.type === "number" ? Number(raw) : raw
+    }
+    const token = localStorage.getItem(TOKEN_KEY) || ""
+    setSaving(true)
+    setActionMessage("")
+    try {
+      const res = await fetch(`${API}${actionConfig.path}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      if (!res.ok) {
+        const text = await res.text()
+        setActionMessage(text || "Request failed")
+        return
+      }
+      setForm({})
+      setActionMessage("Saved")
+      await load()
+    } catch {
+      setActionMessage(t.unreachable)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const downloadExport = async () => {
+    const exp = EXPORT_PATHS[team]
+    if (!exp) return
+    const token = localStorage.getItem(TOKEN_KEY) || ""
+    const res = await fetch(`${API}${exp.path}`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!res.ok) {
+      setActionMessage("Download failed")
+      return
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = exp.path.split("/").pop() + ".csv"
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
 
   const load = useCallback(async () => {
     const token = typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) || "" : ""
@@ -195,6 +325,53 @@ export default function TeamHomePage() {
               </div>
             )
           })}
+        </section>
+      )}
+
+      {actionConfig && (
+        <section className="mt-8 rounded-lg border p-4">
+          <h2 className="text-sm font-semibold">{actionConfig.submit}</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {actionConfig.fields.map((field) => (
+              <label key={field.name} className="text-xs text-muted-foreground">
+                {field.label}
+                {field.type === "select" ? (
+                  <select
+                    className="mt-1 w-full rounded-md border p-1.5 text-sm"
+                    value={form[field.name] ?? field.options?.[0] ?? ""}
+                    onChange={(e) => setForm({ ...form, [field.name]: e.target.value })}
+                  >
+                    {(field.options ?? []).map((opt) => (
+                      <option key={opt} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={field.type}
+                    className="mt-1 w-full rounded-md border p-1.5 text-sm"
+                    value={form[field.name] ?? ""}
+                    onChange={(e) => setForm({ ...form, [field.name]: e.target.value })}
+                  />
+                )}
+              </label>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="rounded-md border px-3 py-1.5 text-sm"
+              onClick={submitAction}
+              disabled={saving}
+            >
+              {actionConfig.submit}
+            </button>
+            {EXPORT_PATHS[team] && (
+              <button type="button" className="text-sm underline" onClick={downloadExport}>
+                {EXPORT_PATHS[team].label}
+              </button>
+            )}
+            {actionMessage && <span className="text-xs text-muted-foreground">{actionMessage}</span>}
+          </div>
         </section>
       )}
 
