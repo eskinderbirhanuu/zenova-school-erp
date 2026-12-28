@@ -4,6 +4,58 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-r
 import { Button } from "./button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    pagination: "Pagination",
+    noItems: "No {item}",
+    showing: "Showing",
+    of: "of",
+    items: "items",
+    rows: "Rows",
+    rowsPerPage: "Rows per page",
+    firstPage: "First page",
+    previousPage: "Previous page",
+    nextPage: "Next page",
+    lastPage: "Last page",
+    pageAria: "Page {page}",
+    page: "Page",
+    ofPage: "of",
+  },
+  am: {
+    pagination: "የገጽ አሰናዳጅ",
+    noItems: "ምንም {item} የለም",
+    showing: "ይታያል",
+    of: "ከ",
+    items: "እቃዎች",
+    rows: "ረድፎች",
+    rowsPerPage: "በገጽ ያሉ ረድፎች",
+    firstPage: "የመጀመሪያ ገጽ",
+    previousPage: "ያለፈው ገጽ",
+    nextPage: "የሚቀጥለው ገጽ",
+    lastPage: "የመጨረሻ ገጽ",
+    pageAria: "ገጽ {page}",
+    page: "ገጽ",
+    ofPage: "ከ",
+  },
+  om: {
+    pagination: "Fuula",
+    noItems: "{item} hin jiru",
+    showing: "Mul'achaa jira",
+    of: "keessaa",
+    items: "waanota",
+    rows: "Tarree",
+    rowsPerPage: "Tarreewwan fuula tokkoo",
+    firstPage: "Fuula jalqabaa",
+    previousPage: "Fuula duraa",
+    nextPage: "Fuula itti aanu",
+    lastPage: "Fuula dhumaa",
+    pageAria: "Fuula {page}",
+    page: "Fuula",
+    ofPage: "keessaa",
+  },
+}
 
 interface PaginationProps {
   page: number
@@ -30,9 +82,12 @@ export function Pagination({
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = [10, 25, 50, 100],
-  itemLabel = "items",
+  itemLabel,
   className,
 }: PaginationProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+  const label = itemLabel ?? t.items
   const pageCount = Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
   const current = Math.min(Math.max(1, page), pageCount)
   const first = total === 0 ? 0 : (current - 1) * pageSize + 1
@@ -51,7 +106,7 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={t.pagination}
       className={cn(
         "flex flex-col gap-3 border-t border-border bg-card px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4",
         className
@@ -59,12 +114,12 @@ export function Pagination({
     >
       <p className="text-caption text-muted-foreground">
         {total === 0 ? (
-          <>No {itemLabel}</>
+          <>{t.noItems.replace("{item}", label)}</>
         ) : (
           <>
-            Showing <span className="tnum font-medium text-foreground">{first}</span>–
-            <span className="tnum font-medium text-foreground">{last}</span> of{" "}
-            <span className="tnum font-medium text-foreground">{total}</span> {itemLabel}
+            {t.showing} <span className="tnum font-medium text-foreground">{first}</span>–
+            <span className="tnum font-medium text-foreground">{last}</span> {t.of}{" "}
+            <span className="tnum font-medium text-foreground">{total}</span> {label}
           </>
         )}
       </p>
@@ -73,10 +128,10 @@ export function Pagination({
         {onPageSizeChange && (
           <div className="flex items-center gap-2">
             <label htmlFor="page-size" className="text-caption text-muted-foreground">
-              Rows
+              {t.rows}
             </label>
             <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
-              <SelectTrigger id="page-size" className="h-8 w-[4.5rem] text-caption" aria-label="Rows per page">
+              <SelectTrigger id="page-size" className="h-8 w-[4.5rem] text-caption" aria-label={t.rowsPerPage}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -96,7 +151,7 @@ export function Pagination({
             size="icon-sm"
             onClick={() => onPageChange(1)}
             disabled={current <= 1}
-            aria-label="First page"
+            aria-label={t.firstPage}
           >
             <ChevronsLeft aria-hidden />
           </Button>
@@ -105,7 +160,7 @@ export function Pagination({
             size="icon-sm"
             onClick={() => onPageChange(current - 1)}
             disabled={current <= 1}
-            aria-label="Previous page"
+            aria-label={t.previousPage}
           >
             <ChevronLeft aria-hidden />
           </Button>
@@ -122,7 +177,7 @@ export function Pagination({
                     variant={p === current ? "default" : "ghost"}
                     size="icon-sm"
                     onClick={() => onPageChange(p)}
-                    aria-label={`Page ${p}`}
+                    aria-label={t.pageAria.replace("{page}", String(p))}
                     aria-current={p === current ? "page" : undefined}
                     className="tnum"
                   >
@@ -133,7 +188,7 @@ export function Pagination({
             )}
           </ul>
           <span className="px-2 text-caption text-muted-foreground sm:hidden">
-            Page <span className="tnum">{current}</span> of <span className="tnum">{pageCount}</span>
+            {t.page} <span className="tnum">{current}</span> {t.ofPage} <span className="tnum">{pageCount}</span>
           </span>
 
           <Button
@@ -141,7 +196,7 @@ export function Pagination({
             size="icon-sm"
             onClick={() => onPageChange(current + 1)}
             disabled={current >= pageCount}
-            aria-label="Next page"
+            aria-label={t.nextPage}
           >
             <ChevronRight aria-hidden />
           </Button>
@@ -150,7 +205,7 @@ export function Pagination({
             size="icon-sm"
             onClick={() => onPageChange(pageCount)}
             disabled={current >= pageCount}
-            aria-label="Last page"
+            aria-label={t.lastPage}
           >
             <ChevronsRight aria-hidden />
           </Button>
