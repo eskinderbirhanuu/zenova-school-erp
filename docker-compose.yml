@@ -1,7 +1,6 @@
 x-common-env: &common-env
   # SECURITY (A-15): unset means production (strict). Set ENVIRONMENT=development in .env for local work.
   ENVIRONMENT: "${ENVIRONMENT:-production}"
-  ENVIRONMENT: "${ENVIRONMENT:-development}"
   LOGIN_RATE_LIMIT: "${LOGIN_RATE_LIMIT:-}"
   MFA_LOGIN_RATE_LIMIT: "${MFA_LOGIN_RATE_LIMIT:-}"
 
@@ -67,6 +66,10 @@ services:
       REDIS_URL: "redis://redis:6379/0"
       SECRET_KEY: "${SECRET_KEY:?Set SECRET_KEY in .env or environment}"
       MASTER_SETUP_KEY: "${MASTER_SETUP_KEY:-}"
+      LICENSE_SERVER_URL: "${LICENSE_SERVER_URL:-${ZENOVA_LICENSE_SERVER:-}}"
+      ZENOVA_LICENSE_SERVER: "${ZENOVA_LICENSE_SERVER:-}"
+      ZENOVA_AUTHORITY_URLS: "${ZENOVA_AUTHORITY_URLS:-}"
+      SYNC_SECRET: "${SYNC_SECRET:-}"
       ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,http://frontend:3000"
       TRUSTED_NETWORKS: "${TRUSTED_NETWORKS:-}"
       UVICORN_WORKERS: "${UVICORN_WORKERS:-2}"

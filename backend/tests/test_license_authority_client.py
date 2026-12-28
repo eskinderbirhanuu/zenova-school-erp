@@ -1,16 +1,15 @@
-"""Contract resolution tests for the licence-authority client.
+"""Unit tests for the single HMAC-authenticated licence-authority client.
 
-Regression class: the school called two different licence-verification paths
-from two different code paths (`/api/v1/license/school-verify` at runtime and
-`/api/v1/licenses/validate-public` in the installer), so a deployment whose
-`LICENSE_SERVER_URL` pointed at the Control Center got a 404 from the runtime
-path and quietly ran on the offline grace period. The client now tries the
-canonical contract first, falls through the documented alternatives, and reports
-which one answered.
+All school verification traffic uses ``POST /api/v1/license/school-verify``
+signed with ``SYNC_SECRET`` HMAC (and ``GET /api/v1/license/ping`` for health).
+The unauthenticated Control Center ``/api/v1/licenses/validate-public`` and
+admin-only ``/api/v1/license/verify`` endpoints must never be called.
 """
 import json
+import ssl
 from unittest.mock import patch
 
+import httpx
 import pytest
 
 from app.services import license_authority_client as client
@@ -18,6 +17,7 @@ from app.services import license_authority_client as client
 CANONICAL = "/api/v1/license/school-verify"
 ADMIN = "/api/v1/license/verify"
 CONTROL_CENTER = "/api/v1/licenses/validate-public"
+TEST_SECRET = "test-shared-sync-secret-value-0123456789"
 
 
 class _Response:
@@ -54,154 +54,262 @@ def _install_transport(handler):
     return patch.object(client.httpx, "Client", _Client)
 
 
-def _calls():
-    seen = []
-
-    def handler(url, body, headers):
-        seen.append((url, body, headers))
-        return _Response(404, {"detail": "Not Found"})
-
-    return seen, handler
-
-
 @pytest.fixture(autouse=True)
-def _authority_url():
-    with patch("app.config.settings.license_server_url", "https://authority.test"):
+def _authority_config():
+    with (
+        patch("app.config.settings.license_server_url", "https://authority.test"),
+        patch("app.config.settings.authority_urls", ""),
+        patch("app.config.settings.sync_secret", TEST_SECRET),
+        patch("app.core.server_identity.get_server_identity", return_value=None),
+    ):
         yield
 
 
-class TestContractResolution:
-    def test_canonical_contract_is_preferred(self):
+class TestSingleHmacContract:
+    def test_calls_only_canonical_school_verify_with_hmac_headers(self):
+        seen = []
+
         def handler(url, body, headers):
-            if url.endswith(CANONICAL):
-                return _Response(200, {"valid": True, "license_type": "main", "message": "ok"})
-            raise AssertionError(f"should not try {url} once the canonical contract answers")
+            seen.append((url, body, headers))
+            return _Response(200, {"valid": True, "license_type": "main", "message": "ok"})
 
         with _install_transport(handler):
-            result = client.verify_license_remote("ZNV-KEY", machine_fingerprint="fp")
+            result = client.verify_license_remote_detailed(
+                "ZNV-KEY", machine_fingerprint="fp-1", school_code="SCH-1"
+            )
+
+        assert len(seen) == 1
+        url, body, headers = seen[0]
+        assert url == f"https://authority.test{CANONICAL}"
+        assert body == {
+            "key": "ZNV-KEY",
+            "machine_fingerprint": "fp-1",
+            "tpm_sealed": None,
+            "environment": None,
+            "school_code": "SCH-1",
+        }
+        assert headers.get("X-Timestamp")
+        assert headers.get("X-HMAC-Signature")
+        assert "X-Server-ID" in headers
         assert result["valid"] is True
         assert result["contract"] == client.CANONICAL_CONTRACT
+        assert result["authority_url"] == "https://authority.test"
+        assert result["transport_error"] is False
 
-    def test_falls_through_to_the_admin_contract(self):
+    def test_never_falls_back_to_validate_public_or_admin_verify_on_404(self):
         seen = []
 
         def handler(url, body, headers):
             seen.append(url)
-            if url.endswith(ADMIN):
-                return _Response(200, {"valid": True, "message": "ok"})
             return _Response(404, {"detail": "Not Found"})
 
         with _install_transport(handler):
-            result = client.verify_license_remote("ZNV-KEY")
-        assert seen == [f"https://authority.test{CANONICAL}", f"https://authority.test{ADMIN}"]
-        assert result["contract"] == client.ADMIN_CONTRACT
+            detailed = client.verify_license_remote_detailed("ZNV-KEY")
+            compat = client.verify_license_remote("ZNV-KEY")
 
-    def test_control_center_contract_is_normalised(self):
-        """The Control Center spells expiry/seats differently — map them once."""
+        assert seen == [f"https://authority.test{CANONICAL}"] * 2
+        assert all(ADMIN not in u and CONTROL_CENTER not in u for u in seen)
+        assert detailed["valid"] is False
+        assert detailed["error_code"] == "endpoint_not_found"
+        assert detailed["transport_error"] is True
+        assert compat is None
 
-        def handler(url, body, headers):
-            if url.endswith(CONTROL_CENTER):
-                return _Response(200, {
-                    "valid": True,
-                    "expires_at": "2027-01-01T00:00:00",
-                    "seats": 500,
-                    "license_type": "main",
-                })
-            return _Response(404, {"detail": "Not Found"})
-
-        with _install_transport(handler):
-            result = client.verify_license_remote("ZNV-KEY", school_id="school-1")
-        assert result["valid_until"] == "2027-01-01T00:00:00"
-        assert result["max_users"] == 500
-        assert result["contract"] == client.CONTROL_CENTER_CONTRACT
-
-    def test_control_center_payload_uses_the_documented_field_names(self):
-        seen = []
-
-        def handler(url, body, headers):
-            seen.append((url, body))
-            return _Response(404, {"detail": "Not Found"})
-
-        with _install_transport(handler):
-            client.verify_license_remote("ZNV-KEY", school_id="school-9")
-        cc_body = [b for u, b in seen if u.endswith(CONTROL_CENTER)][0]
-        assert cc_body["license_key"] == "ZNV-KEY"
-        assert cc_body["school_id"] == "school-9"
-        assert cc_body["domain"] == "school-9"
-
-    def test_no_contract_answering_returns_none(self):
-        """A missing contract is a transport problem, never a 'licence invalid'."""
-        _, handler = _calls()
-        with _install_transport(handler):
-            assert client.verify_license_remote("ZNV-KEY") is None
-
-    def test_transport_error_returns_none_and_stops_early(self):
+    def test_missing_sync_secret_refuses_to_send_unsigned_request(self):
         seen = []
 
         def handler(url, body, headers):
             seen.append(url)
-            raise OSError("connection refused")
+            return _Response(200, {"valid": True})
 
-        with _install_transport(handler):
-            assert client.verify_license_remote("ZNV-KEY") is None
-        assert seen == [f"https://authority.test{CANONICAL}"]
+        with (
+            patch("app.config.settings.sync_secret", ""),
+            _install_transport(handler),
+        ):
+            detailed = client.verify_license_remote_detailed("ZNV-KEY")
+            compat = client.verify_license_remote("ZNV-KEY")
 
-    def test_authoritative_rejection_is_returned_as_data(self):
-        def handler(url, body, headers):
-            if url.endswith(CANONICAL):
-                return _Response(200, {"valid": False, "message": "License has been revoked"})
-            return _Response(404, {"detail": "Not Found"})
+        assert seen == []
+        assert detailed["valid"] is False
+        assert detailed["error_code"] == "missing_sync_secret"
+        assert "SYNC_SECRET" in detailed["message"]
+        assert compat is None
 
-        with _install_transport(handler):
-            result = client.verify_license_remote("ZNV-KEY")
-        assert result is not None
-        assert result["valid"] is False
-        assert result["message"] == "License has been revoked"
-
-    def test_unparseable_200_body_moves_on_to_the_next_contract(self):
-        def handler(url, body, headers):
-            if url.endswith(CANONICAL):
-                return _Response(200, None)  # .json() raises
-            if url.endswith(ADMIN):
-                return _Response(200, {"valid": True, "message": "ok"})
-            return _Response(404, {"detail": "Not Found"})
-
-        with _install_transport(handler):
-            result = client.verify_license_remote("ZNV-KEY")
-        assert result is not None and result["valid"] is True
-        assert result["contract"] == client.ADMIN_CONTRACT
-
-    def test_no_authority_url_returns_none(self):
+    def test_missing_authority_url_returns_clear_error(self):
         with patch("app.config.settings.license_server_url", ""):
-            assert client.verify_license_remote("ZNV-KEY") is None
+            detailed = client.verify_license_remote_detailed("ZNV-KEY")
+            compat = client.verify_license_remote("ZNV-KEY")
 
+        assert detailed["valid"] is False
+        assert detailed["error_code"] == "missing_authority_url"
+        assert "LICENSE_SERVER_URL" in detailed["message"]
+        assert compat is None
 
-class TestMachineIdentityHeaders:
-    def _captured_headers(self):
+    def test_hmac_headers_include_server_id_when_paired(self):
         seen = []
 
         def handler(url, body, headers):
             seen.append(headers or {})
-            return _Response(404, {"detail": "Not Found"})
+            return _Response(200, {"valid": True, "message": "ok"})
+
+        with (
+            patch(
+                "app.core.server_identity.get_server_identity",
+                return_value={"server_id": "SRV-TEST", "sync_secret": TEST_SECRET},
+            ),
+            _install_transport(handler),
+        ):
+            client.verify_license_remote_detailed("ZNV-KEY")
+
+        assert seen[0]["X-Server-ID"] == "SRV-TEST"
+        assert seen[0]["X-Timestamp"]
+        assert seen[0]["X-HMAC-Signature"]
+
+
+class TestErrorClassificationAndFailover:
+    def test_http_401_reports_auth_failed_and_does_not_try_backup_url(self):
+        seen = []
+
+        def handler(url, body, headers):
+            seen.append(url)
+            return _Response(401, {"detail": "School token or X-HMAC-Signature required"})
+
+        with (
+            patch(
+                "app.config.settings.authority_urls",
+                "https://first.test,https://second.test",
+            ),
+            _install_transport(handler),
+        ):
+            result = client.verify_license_remote_detailed("ZNV-KEY")
+
+        assert seen == [f"https://first.test{CANONICAL}"]
+        assert result["valid"] is False
+        assert result["error_code"] == "auth_failed"
+        assert result["transport_error"] is False
+        assert "SYNC_SECRET" in result["message"]
+
+    def test_transport_error_fails_over_to_next_authority_url(self):
+        seen = []
+
+        def handler(url, body, headers):
+            seen.append(url)
+            if url.startswith("https://first.test"):
+                raise httpx.ConnectError("connection refused")
+            return _Response(200, {"valid": True, "license_type": "main", "message": "ok"})
+
+        with (
+            patch(
+                "app.config.settings.authority_urls",
+                "https://first.test,https://second.test",
+            ),
+            _install_transport(handler),
+        ):
+            result = client.verify_license_remote_detailed("ZNV-KEY")
+
+        assert seen == [f"https://first.test{CANONICAL}", f"https://second.test{CANONICAL}"]
+        assert result["valid"] is True
+        assert result["authority_url"] == "https://second.test"
+
+    def test_loopback_unreachable_mentions_container_localhost_caveat(self):
+        def handler(url, body, headers):
+            raise httpx.ConnectError("Connection refused")
+
+        with (
+            patch("app.config.settings.license_server_url", "http://127.0.0.1:8002"),
+            _install_transport(handler),
+        ):
+            result = client.verify_license_remote_detailed("ZNV-KEY")
+
+        assert result["error_code"] == "unreachable"
+        assert "container" in result["message"].lower()
+
+    def test_tls_error_reports_ca_certificate_hint(self):
+        def handler(url, body, headers):
+            raise ssl.SSLCertVerificationError("certificate verify failed")
 
         with _install_transport(handler):
-            client.verify_license_remote("ZNV-KEY")
-        return seen[0]
+            result = client.verify_license_remote_detailed("ZNV-KEY")
 
-    def test_hmac_headers_are_sent_for_a_paired_server(self):
-        with patch("app.config.settings.sync_secret", "shared-secret-value"), \
-                patch("app.core.server_identity.get_server_identity",
-                      return_value={"server_id": "SRV-TEST", "sync_secret": "shared-secret-value"}):
-            headers = self._captured_headers()
-        assert headers.get("X-Server-ID") == "SRV-TEST"
-        assert headers.get("X-Timestamp")
-        assert headers.get("X-HMAC-Signature")
+        assert result["error_code"] == "tls_error"
+        assert "SSL_CERT_FILE" in result["message"]
 
-    def test_no_headers_when_the_server_is_not_paired(self):
-        with patch("app.config.settings.sync_secret", ""), \
-                patch("app.core.server_identity.get_server_identity", return_value=None):
-            headers = self._captured_headers()
-        assert "X-HMAC-Signature" not in headers
+    def test_dns_error_reports_hosts_hint(self):
+        def handler(url, body, headers):
+            raise httpx.ConnectError("[Errno -2] Name or service not known")
+
+        with _install_transport(handler):
+            result = client.verify_license_remote_detailed("ZNV-KEY")
+
+        assert result["error_code"] == "unreachable"
+        assert "resolve" in result["message"].lower()
+
+    def test_timeout_error_returns_unreachable_and_compat_none(self):
+        def handler(url, body, headers):
+            raise httpx.ReadTimeout("timed out")
+
+        with _install_transport(handler):
+            detailed = client.verify_license_remote_detailed("ZNV-KEY")
+            compat = client.verify_license_remote("ZNV-KEY")
+
+        assert detailed["error_code"] == "unreachable"
+        assert "timed out" in detailed["message"].lower()
+        assert compat is None
+
+    def test_invalid_json_or_missing_valid_flag_returns_invalid_response(self):
+        for body in (None, {"status": "ok"}):
+            with _install_transport(lambda url, b, h, _body=body: _Response(200, _body)):
+                result = client.verify_license_remote_detailed("ZNV-KEY")
+            assert result["valid"] is False
+            assert result["error_code"] == "invalid_response"
+            assert result["transport_error"] is True
+
+    @pytest.mark.parametrize(
+        "raw_msg,expected_code,expected_fragment",
+        [
+            ("License key not found", "unknown_key", "not found"),
+            ("License does not belong to this school", "wrong_school", "does not belong"),
+            ("License has expired", "expired", "expired"),
+            ("License has been suspended", "suspended", "suspended"),
+            ("License has been revoked", "revoked", "revoked"),
+            ("Hardware fingerprint mismatch", "already_bound", "already bound"),
+        ],
+    )
+    def test_policy_rejections_are_classified_clearly(
+        self, raw_msg, expected_code, expected_fragment
+    ):
+        with _install_transport(
+            lambda url, body, headers: _Response(200, {"valid": False, "message": raw_msg})
+        ):
+            detailed = client.verify_license_remote_detailed("ZNV-KEY")
+            compat = client.verify_license_remote("ZNV-KEY")
+
+        assert detailed["valid"] is False
+        assert detailed["transport_error"] is False
+        assert detailed["error_code"] == expected_code
+        assert expected_fragment in detailed["message"].lower()
+        if expected_code == "already_bound":
+            # Preserved for legacy fingerprint retry in license_crypto._verify_cloud_license.
+            assert "fingerprint" in detailed["message"].lower()
+        assert compat is not None and compat["valid"] is False
+
+    def test_policy_rejection_stops_without_trying_backup_url(self):
+        seen = []
+
+        def handler(url, body, headers):
+            seen.append(url)
+            return _Response(200, {"valid": False, "message": "License has been revoked"})
+
+        with (
+            patch(
+                "app.config.settings.authority_urls",
+                "https://first.test,https://second.test",
+            ),
+            _install_transport(handler),
+        ):
+            result = client.verify_license_remote_detailed("ZNV-KEY")
+
+        assert seen == [f"https://first.test{CANONICAL}"]
+        assert result["error_code"] == "revoked"
 
 
 class TestPing:
@@ -209,9 +317,16 @@ class TestPing:
         with _install_transport(lambda url, body, headers: _Response(200, {"status": "ok"})):
             assert client.ping_license_authority() is True
 
-    def test_ping_false_on_error_status(self):
-        with _install_transport(lambda url, body, headers: _Response(404, {})):
+    def test_ping_false_on_404_without_health_live_fallback(self):
+        seen = []
+
+        def handler(url, body, headers):
+            seen.append(url)
+            return _Response(404, {"detail": "Not Found"})
+
+        with _install_transport(handler):
             assert client.ping_license_authority() is False
+        assert seen == ["https://authority.test/api/v1/license/ping"]
 
     def test_ping_false_on_transport_error(self):
         def handler(url, body, headers):
@@ -222,30 +337,4 @@ class TestPing:
 
     def test_ping_false_without_a_configured_url(self):
         with patch("app.config.settings.license_server_url", ""):
-            assert client.ping_license_authority() is False
-
-    def test_ping_falls_back_to_control_center_health_on_404(self):
-        """A Control Center has no /license/ping; its /health/live means up."""
-        seen = []
-
-        def handler(url, body, headers):
-            seen.append(url)
-            if url.endswith("/api/v1/health/live"):
-                return _Response(200, {"status": "alive"})
-            return _Response(404, {"detail": "Not Found"})
-
-        with _install_transport(handler):
-            assert client.ping_license_authority() is True
-        assert seen == [
-            "https://authority.test/api/v1/license/ping",
-            "https://authority.test/api/v1/health/live",
-        ]
-
-    def test_ping_false_when_control_center_health_is_down_too(self):
-        def handler(url, body, headers):
-            if url.endswith("/api/v1/health/live"):
-                return _Response(503, {"detail": "down"})
-            return _Response(404, {"detail": "Not Found"})
-
-        with _install_transport(handler):
             assert client.ping_license_authority() is False

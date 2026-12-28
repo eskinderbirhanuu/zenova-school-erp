@@ -18,7 +18,7 @@ from app.database import SessionLocal
 from app.licensing.coreval_wrapper import has_c_extension
 from app.licensing.coreval_wrapper import verify_lic_file as c_verify_lic
 from app.models.license import License
-from app.services.license_authority_client import verify_license_remote
+from app.services.license_authority_client import verify_license_remote_detailed
 from app.services.license_crypto import (
     encode_hardware_components,
     get_active_environment,
@@ -75,12 +75,12 @@ def _check_cloud_license(key: str, fingerprint: str) -> dict:
     """
 
     def _verify():
-        result = verify_license_remote(
+        result = verify_license_remote_detailed(
             license_key=key,
             machine_fingerprint=fingerprint,
         )
-        if result is None:
-            raise ConnectionError("No license authority contract reachable")
+        if result.get("transport_error"):
+            raise ConnectionError(result.get("message") or "License authority unreachable")
         return result
 
     try:

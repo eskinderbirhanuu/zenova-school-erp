@@ -1094,7 +1094,7 @@ def invalidate_license_cache():
         logger.warning("Failed to invalidate license cache in Redis")
 
 
-def bind_license_to_hardware(db: Session, license_id: str):
+def bind_license_to_hardware(db: Session, license_id: str, commit: bool = True):
     """Bind license to current machine hardware on first activation.
     
     Stores both the SHA-256 fingerprint hash and raw 8-component JSON
@@ -1116,5 +1116,8 @@ def bind_license_to_hardware(db: Session, license_id: str):
             lic.tpm_sealed_data = seal_license_data(fingerprint)
         except Exception:
             logger.debug("TPM seal unavailable during hardware binding (non-critical)")
-        db.commit()
-        invalidate_license_cache()
+        if commit:
+            db.commit()
+            invalidate_license_cache()
+        else:
+            db.flush()

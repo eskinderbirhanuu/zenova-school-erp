@@ -1,31 +1,33 @@
-"""License-authority client — one place that knows how to ask "is this valid?".
+"""License-authority client — single HMAC-authenticated verification contract.
 
-Three components can act as the license authority and each answers on a
-different path:
+All school-side verification (installer preview, installer provisioning,
+runtime startup check, and `.lic` verification) speaks ONE contract:
 
-* a standalone license-server and an org-mode ZENOVA server (``APP_MODE=org``)
-  both serve ``/api/v1/license/school-verify`` — the canonical contract;
-* a standalone license-server also serves ``/api/v1/license/verify``
-  (admin-token protected) and ``/api/v1/license/ping``;
-* the Control Center serves ``/api/v1/licenses/validate-public`` under its own
-  ``licenses`` prefix.
+* ``POST /api/v1/license/school-verify`` signed with ``SYNC_SECRET`` HMAC
+  (``X-Server-ID``, ``X-Timestamp``, ``X-HMAC-Signature``).
+* ``GET /api/v1/license/ping`` for reachability checks.
 
-Before this module existed the school called two different paths from two
-different code paths, so a deployment whose ``LICENSE_SERVER_URL`` pointed at
-the Control Center got a 404 from the canonical path and quietly ran on the
-offline grace period. Resolution is therefore centralised here, tries the
-canonical contract first, and reports which contract answered so the failure
-mode is visible in logs instead of silent.
+The unauthenticated Control Center ``/api/v1/licenses/validate-public`` and
+admin-token ``/api/v1/license/verify`` fallbacks are intentionally NOT used.
 
-Transport failures return ``None``; an authoritative ``{"valid": False}`` is
-returned as a dict. Callers rely on that distinction to decide between
-fail-closed (suspended/revoked) and grace (network down).
+Two entry points are exposed:
+
+* ``verify_license_remote_detailed(...)`` always returns a structured dict with
+  ``valid`` and (on failure) ``error_code``, ``transport_error`` and a clear
+  human-readable ``message``. Callers like the installer use this so config,
+  TLS, DNS, timeout, HMAC-401, and policy errors are never hidden or guessed.
+* ``verify_license_remote(...)`` preserves the historical contract for runtime
+  callers: returns ``None`` for transport/config/availability failures (so
+  offline grace can apply only after a prior successful online validation), and
+  returns the dict for authoritative policy decisions (including rejections).
 """
 import hashlib
 import hmac
 import json
 import logging
+import ssl
 from datetime import UTC, datetime
+from urllib.parse import urlparse
 
 import httpx
 
@@ -34,15 +36,10 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 CANONICAL_CONTRACT = "license/school-verify"
-ADMIN_CONTRACT = "license/verify"
-CONTROL_CENTER_CONTRACT = "licenses/validate-public"
-
 CANONICAL_PATH = "/api/v1/license/school-verify"
-ADMIN_PATH = "/api/v1/license/verify"
-CONTROL_CENTER_PATH = "/api/v1/licenses/validate-public"
 PING_PATH = "/api/v1/license/ping"
-CONTROL_CENTER_PING_PATH = "/api/v1/license/ping"
-CONTROL_CENTER_LIVE_PATH = "/api/v1/health/live"
+
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 def _base_url() -> str:
@@ -54,6 +51,14 @@ def _base_url() -> str:
 def _base_urls() -> list[str]:
     """Authority base URLs in try order: `ZENOVA_AUTHORITY_URLS`, else LICENSE_SERVER_URL."""
     return settings.authority_url_list()
+
+
+def _is_loopback_url(url: str) -> bool:
+    try:
+        host = (urlparse(url).hostname or "").strip().lower()
+    except ValueError:
+        return False
+    return host in _LOOPBACK_HOSTS
 
 
 def _canonical_payload(license_key, machine_fingerprint, school_code,
@@ -104,37 +109,251 @@ def _machine_headers(payload: dict) -> dict:
     }
 
 
-def _admin_payload(license_key, machine_fingerprint, **_ignored) -> dict:
-    return {"key": license_key, "machine_fingerprint": machine_fingerprint}
+def _classify_policy_rejection(message: str) -> tuple[str, str]:
+    """Map an authoritative valid=False message into (error_code, clear_message)."""
+    raw = (message or "").strip()
+    low = raw.lower()
+    if "fingerprint" in low or "already bound" in low:
+        return (
+            "already_bound",
+            "License is already bound to another server (hardware fingerprint mismatch).",
+        )
+    if "not found" in low:
+        return "unknown_key", raw or "License key not found."
+    if "does not belong" in low or "wrong school" in low:
+        return "wrong_school", raw or "License does not belong to this school."
+    if "expired" in low:
+        return "expired", raw or "License has expired."
+    if "suspended" in low:
+        return "suspended", raw or "License has been suspended."
+    if "revoked" in low:
+        return "revoked", raw or "License has been revoked."
+    return "policy_rejected", raw or "License validation failed."
 
 
-def _control_center_payload(license_key, machine_fingerprint, school_code,
-                            tpm_sealed, environment, school_id=None, **extra) -> dict:
+def _classify_transport_error(base: str, exc: Exception) -> dict:
+    """Turn a network/TLS/DNS/timeout exception into a clear structured error."""
+    exc_text = str(exc)
+    exc_low = exc_text.lower()
+    is_tls = isinstance(exc, ssl.SSLError) or (
+        "ssl" in exc_low or "certificate" in exc_low or "cert_verify" in exc_low
+    )
+    if is_tls:
+        return {
+            "valid": False,
+            "error_code": "tls_error",
+            "transport_error": True,
+            "contract": CANONICAL_CONTRACT,
+            "authority_url": base,
+            "message": (
+                f"TLS certificate verification failed when connecting to {base}. "
+                "Install or mount the authority root CA certificate "
+                "(SSL_CERT_FILE / REQUESTS_CA_BUNDLE)."
+            ),
+        }
+
+    is_dns = (
+        "name or service not known" in exc_low
+        or "nodename nor servname" in exc_low
+        or "getaddrinfo" in exc_low
+        or "temporary failure in name resolution" in exc_low
+    )
+    if isinstance(exc, httpx.TimeoutException):
+        detail = f"License authority at {base} timed out ({type(exc).__name__})."
+    elif is_dns:
+        detail = (
+            f"Could not resolve license authority host in {base}. "
+            "Check DNS or add a hosts/extra_hosts entry."
+        )
+    else:
+        detail = (
+            f"Could not reach license authority at {base} ({type(exc).__name__}). "
+            "Check LICENSE_SERVER_URL and network connectivity."
+        )
+
+    if _is_loopback_url(base):
+        detail += (
+            " Note: inside a container, localhost/127.0.0.1 refers to the container "
+            "itself, not the host machine."
+        )
+
     return {
-        "license_key": license_key,
-        "school_id": school_id or school_code or "",
-        "domain": school_id or school_code or "",
-        "machine_fingerprint": machine_fingerprint,
+        "valid": False,
+        "error_code": "unreachable",
+        "transport_error": True,
+        "contract": CANONICAL_CONTRACT,
+        "authority_url": base,
+        "message": detail,
     }
 
 
-def _normalise(contract: str, body: dict) -> dict:
-    """Unify the three response shapes into one dict.
+def _normalise_authority_response(base: str, body: object) -> dict:
+    """Validate and normalise a 200 JSON response from `school-verify`."""
+    if not isinstance(body, dict) or not isinstance(body.get("valid"), bool):
+        return {
+            "valid": False,
+            "error_code": "invalid_response",
+            "transport_error": True,
+            "contract": CANONICAL_CONTRACT,
+            "authority_url": base,
+            "message": f"License authority at {base} returned an invalid response.",
+        }
 
-    Callers only care about ``valid`` plus the licence facts; the Control Center
-    spells expiry and seats differently, so map those here rather than at every
-    call site.
-    """
-    if not isinstance(body, dict):
-        return {"valid": False, "message": "Invalid license authority response",
-                "contract": contract}
     result = dict(body)
-    result["contract"] = contract
-    if "valid_until" not in result and result.get("expires_at"):
-        result["valid_until"] = result["expires_at"]
-    if "max_users" not in result and result.get("seats") is not None:
-        result["max_users"] = result["seats"]
+    result["contract"] = CANONICAL_CONTRACT
+    result["authority_url"] = base
+    result["transport_error"] = False
+
+    if not result["valid"]:
+        code, message = _classify_policy_rejection(str(result.get("message") or ""))
+        result["error_code"] = code
+        result["message"] = message
+    else:
+        result.setdefault("message", "License is valid")
     return result
+
+
+def verify_license_remote_detailed(
+    license_key: str,
+    machine_fingerprint: str | None = None,
+    school_code: str | None = None,
+    tpm_sealed: str | None = None,
+    environment: str | None = None,
+    school_id: str | None = None,  # kept for caller symmetry; authority checks school_code
+    timeout: float = 10.0,
+) -> dict:
+    """Verify a licence key against `POST /api/v1/license/school-verify` with HMAC.
+
+    Never sends unsigned requests, never falls back to unauthenticated endpoints,
+    and never returns ``None``.
+    """
+    del school_id  # canonical contract binds on school_code
+    bases = _base_urls()
+    if not bases:
+        logger.warning("License authority URL is not configured")
+        return {
+            "valid": False,
+            "error_code": "missing_authority_url",
+            "transport_error": True,
+            "contract": CANONICAL_CONTRACT,
+            "message": (
+                "License authority URL is not configured. Set LICENSE_SERVER_URL "
+                "(or ZENOVA_LICENSE_SERVER / ZENOVA_AUTHORITY_URLS)."
+            ),
+        }
+
+    payload = _canonical_payload(
+        license_key, machine_fingerprint, school_code, tpm_sealed, environment
+    )
+    headers = _machine_headers(payload)
+    if not headers.get("X-HMAC-Signature"):
+        logger.warning("SYNC_SECRET is not configured; refusing unsigned school-verify request")
+        return {
+            "valid": False,
+            "error_code": "missing_sync_secret",
+            "transport_error": True,
+            "contract": CANONICAL_CONTRACT,
+            "message": (
+                "SYNC_SECRET is not configured on this school server. Set SYNC_SECRET "
+                "to match the license authority's HEARTBEAT_SECRET."
+            ),
+        }
+
+    last_error: dict | None = None
+    for base in bases:
+        url = f"{base}{CANONICAL_PATH}"
+        try:
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(url, json=payload, headers=headers)
+        except Exception as exc:
+            last_error = _classify_transport_error(base, exc)
+            logger.warning(
+                "License authority unreachable at %s (%s)",
+                url, last_error["error_code"],
+            )
+            continue
+
+        if resp.status_code == 200:
+            try:
+                body = resp.json()
+            except ValueError:
+                last_error = {
+                    "valid": False,
+                    "error_code": "invalid_response",
+                    "transport_error": True,
+                    "contract": CANONICAL_CONTRACT,
+                    "authority_url": base,
+                    "message": f"License authority at {base} returned unreadable JSON.",
+                }
+                logger.warning("License authority returned invalid JSON at %s", url)
+                continue
+
+            result = _normalise_authority_response(base, body)
+            if result.get("transport_error"):
+                last_error = result
+                logger.warning("License authority returned malformed payload at %s", url)
+                continue
+
+            logger.info(
+                "License verified via %s at %s (%s)",
+                CANONICAL_CONTRACT, base,
+                "valid" if result.get("valid") else result.get("error_code"),
+            )
+            return result
+
+        if resp.status_code in (401, 403):
+            logger.warning(
+                "License authority rejected HMAC authentication at %s: HTTP %s",
+                url, resp.status_code,
+            )
+            return {
+                "valid": False,
+                "error_code": "auth_failed",
+                "transport_error": False,
+                "contract": CANONICAL_CONTRACT,
+                "authority_url": base,
+                "http_status": resp.status_code,
+                "message": (
+                    f"License authority rejected authentication (HTTP {resp.status_code}). "
+                    "Check that SYNC_SECRET matches the authority's HEARTBEAT_SECRET "
+                    "and that server clocks are synchronized."
+                ),
+            }
+
+        if resp.status_code == 404:
+            last_error = {
+                "valid": False,
+                "error_code": "endpoint_not_found",
+                "transport_error": True,
+                "contract": CANONICAL_CONTRACT,
+                "authority_url": base,
+                "http_status": 404,
+                "message": (
+                    f"License verification endpoint not found at {url} (HTTP 404). "
+                    "Check that LICENSE_SERVER_URL points to the license authority."
+                ),
+            }
+            logger.warning("License authority endpoint missing at %s (HTTP 404)", url)
+            continue
+
+        last_error = {
+            "valid": False,
+            "error_code": "server_error",
+            "transport_error": True,
+            "contract": CANONICAL_CONTRACT,
+            "authority_url": base,
+            "http_status": resp.status_code,
+            "message": f"License authority at {base} returned HTTP {resp.status_code}.",
+        }
+        logger.warning("License authority error at %s: HTTP %s", url, resp.status_code)
+
+    return last_error or {
+        "valid": False,
+        "error_code": "unreachable",
+        "transport_error": True,
+        "contract": CANONICAL_CONTRACT,
+        "message": "Could not reach license authority.",
+    }
 
 
 def verify_license_remote(
@@ -146,85 +365,28 @@ def verify_license_remote(
     school_id: str | None = None,
     timeout: float = 10.0,
 ) -> dict | None:
-    """Ask the configured authority to verify a licence key.
+    """Backward-compatible wrapper returning ``None`` on transport/config errors.
 
-    Returns a normalised dict (with a ``contract`` key recording who answered),
-    or ``None`` when no contract could be reached — which callers must treat as
-    a transport failure, never as a validation decision.
+    Runtime callers rely on ``None`` meaning "could not ask the authority"
+    (eligible for offline grace after a prior online check), while a dict with
+    ``valid=False`` means an authoritative rejection (never eligible for grace).
     """
-    bases = _base_urls()
-    if not bases:
-        logger.warning("License authority URL is not configured")
+    result = verify_license_remote_detailed(
+        license_key=license_key,
+        machine_fingerprint=machine_fingerprint,
+        school_code=school_code,
+        tpm_sealed=tpm_sealed,
+        environment=environment,
+        school_id=school_id,
+        timeout=timeout,
+    )
+    if result.get("transport_error"):
         return None
-
-    attempts = (
-        (CANONICAL_CONTRACT, CANONICAL_PATH,
-         _canonical_payload(license_key, machine_fingerprint, school_code, tpm_sealed, environment)),
-        (ADMIN_CONTRACT, ADMIN_PATH,
-         _admin_payload(license_key, machine_fingerprint)),
-        (CONTROL_CENTER_CONTRACT, CONTROL_CENTER_PATH,
-         _control_center_payload(license_key, machine_fingerprint, school_code, tpm_sealed,
-                                 environment, school_id=school_id)),
-    )
-
-    last_status: str = ""
-    for base in bases:
-        for contract, path, payload in attempts:
-            try:
-                with httpx.Client(timeout=timeout) as client:
-                    resp = client.post(
-                        f"{base}{path}", json=payload, headers=_machine_headers(payload)
-                    )
-            except Exception as exc:  # transport failure — try the next authority URL
-                logger.warning(
-                    "License authority unreachable at %s%s (%s) — trying the next authority URL",
-                    base, path, type(exc).__name__,
-                )
-                last_status = f"{base}: {type(exc).__name__}"
-                break
-
-            if resp.status_code == 200:
-                try:
-                    body = resp.json()
-                except ValueError:
-                    last_status = f"{contract}: invalid JSON"
-                    continue
-                result = _normalise(contract, body)
-                if result.get("contract") != contract:  # pragma: no cover - defensive
-                    result["contract"] = contract
-                result["authority_url"] = base
-                logger.info(
-                    "License verified via %s at %s (%s)", contract, base,
-                    "valid" if result.get("valid") else "rejected",
-                )
-                return result
-
-            last_status = f"{contract}: HTTP {resp.status_code}"
-            # 404 means this deployment simply does not serve that contract — worth
-            # trying the next one. A 401 from the admin contract on a server that
-            # only exposes the canonical path is the same situation in practice.
-            logger.debug("License authority contract %s unavailable at %s: HTTP %s",
-                         contract, base, resp.status_code)
-
-    logger.warning(
-        "No license authority contract answered at %s (%s). Check LICENSE_SERVER_URL / "
-        "ZENOVA_AUTHORITY_URLS: point it at a license server or an org-mode ZENOVA "
-        "server, not the Control Center (%s).", ", ".join(bases),
-        last_status or "no response", CONTROL_CENTER_PATH,
-    )
-    return None
+    return result
 
 
 def ping_license_authority(timeout: float = 5.0) -> bool:
-    """True when the authority answers its health probe.
-
-    The standalone license server and org-mode ZENOVA servers expose
-    ``/api/v1/license/ping``. A Control Center does not: it answers its own
-    ``/api/v1/health/live`` instead. Without this fallback a school pointed at
-    the Control Center got a 404 from the ping, treated the authority as down
-    and silently ran on the offline grace period without ever calling
-    ``validate-public`` (so the machine was never bound either).
-    """
+    """True when the configured license authority answers ``/api/v1/license/ping``."""
     bases = _base_urls()
     if not bases:
         return False
@@ -234,10 +396,6 @@ def ping_license_authority(timeout: float = 5.0) -> bool:
                 resp = client.get(f"{base}{PING_PATH}")
                 if resp.status_code == 200:
                     return True
-                if resp.status_code == 404:
-                    live = client.get(f"{base}{CONTROL_CENTER_LIVE_PATH}")
-                    if live.status_code == 200:
-                        return True
         except Exception as exc:
             logger.debug("License authority ping failed at %s: %s", base, type(exc).__name__)
     return False

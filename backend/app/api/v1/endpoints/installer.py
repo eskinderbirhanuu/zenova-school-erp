@@ -1,7 +1,4 @@
 import hmac
-
-import uuid
-import secrets
 import logging
 import secrets
 import uuid
@@ -26,8 +23,13 @@ from app.schemas.installer import (
     WhoAmIResponse,
 )
 from app.services import license_service
-from app.services.license_authority_client import verify_license_remote
-from app.services.license_crypto import bind_license_to_hardware, invalidate_license_cache
+from app.services.license_authority_client import verify_license_remote_detailed
+from app.services.license_crypto import (
+    bind_license_to_hardware,
+    get_active_environment,
+    get_environment_fingerprint,
+    invalidate_license_cache,
+)
 from app.services.sync_service import _validate_vps_url_at_connect
 
 logger = logging.getLogger(__name__)
@@ -63,7 +65,7 @@ def _require_strong_password(password: str, who: str) -> None:
 
 def _ensure_roles(db: Session):
     global _roles_seeded
-    if not _roles_seeded:
+    if not _roles_seeded or db.query(Role).filter(Role.name == "ADMIN").first() is None:
         license_service.ensure_default_roles(db)
         _roles_seeded = True
 
@@ -81,65 +83,101 @@ class ConnectVpsResponse(BaseModel):
     message: str
 
 
-def _provision_from_authority(db: Session, school_code: str, license_key: str):
-    """Create the school and licence rows for a key issued by the authority.
+def _http_status_for_authority_error(remote: dict) -> int:
+    code = remote.get("error_code") or ""
+    if code in ("missing_authority_url", "missing_sync_secret"):
+        return status.HTTP_503_SERVICE_UNAVAILABLE
+    if code in (
+        "unreachable",
+        "tls_error",
+        "auth_failed",
+        "endpoint_not_found",
+        "server_error",
+        "invalid_response",
+    ):
+        return status.HTTP_502_BAD_GATEWAY
+    if code == "already_bound":
+        return status.HTTP_409_CONFLICT
+    return status.HTTP_400_BAD_REQUEST
+
+
+def _verify_and_provision_from_authority(
+    db: Session,
+    school_code: str,
+    license_key: str,
+    machine_fingerprint: str | None = None,
+) -> tuple[School | None, str, int, str]:
+    """Verify with the authority over HMAC and stage the local School + License.
 
     A school is registered and licensed in the Control Center, then installed
-    here with only its school code and licence key. Neither row exists in this
-    database yet, so the authority that issued the key is asked for the licence
-    facts (type, expiry, seats, school name) and the two rows are written before
-    the normal install steps run.
+    here with only its school code and licence key. Neither row may exist in this
+    database yet, and an existing local row must never be trusted unless the
+    authority confirms it.
 
-    Returns ``(school, message)``. ``school`` is None when the installation must
-    stop; ``message`` then says why.
+    Returns ``(school, message, http_status, authority_url)``. ``school`` is
+    None when the installation must stop; no database rows are written on failure.
     """
-    remote = verify_license_remote(
-        license_key=license_key,
-        school_code=school_code,
-        school_id=school_code,
+    clean_code = (school_code or "").strip()
+    clean_key = (license_key or "").strip()
+    if not clean_code:
+        return None, "School ID is required.", status.HTTP_400_BAD_REQUEST, ""
+    if not clean_key:
+        return None, "License key is required.", status.HTTP_400_BAD_REQUEST, ""
+
+    remote = verify_license_remote_detailed(
+        license_key=clean_key,
+        machine_fingerprint=machine_fingerprint,
+        school_code=clean_code,
+        environment=get_active_environment() if machine_fingerprint else None,
         timeout=10.0,
     )
-    if remote is None:
-        return None, (
-            "Licence authority unreachable. Check LICENSE_SERVER_URL on this server "
-            "and its network access."
-        )
     if not remote.get("valid"):
-        return None, remote.get("message") or "License validation failed"
+        return (
+            None,
+            remote.get("message") or "License validation failed.",
+            _http_status_for_authority_error(remote),
+            remote.get("authority_url") or "",
+        )
 
-    remote_type = (remote.get("license_type") or "").lower()
+    remote_type = (remote.get("license_type") or "").strip().lower()
     if remote_type and remote_type != LicenseType.MAIN.value:
-        return None, "Not a MAIN license"
+        return None, "Not a MAIN license.", status.HTTP_400_BAD_REQUEST, remote.get("authority_url") or ""
 
     remote_code = (remote.get("school_code") or "").strip()
-    if remote_code and remote_code.lower() != school_code.strip().lower():
-        return None, "License does not belong to this school"
+    if remote_code and remote_code.lower() != clean_code.lower():
+        return (
+            None,
+            "License does not belong to this school.",
+            status.HTTP_400_BAD_REQUEST,
+            remote.get("authority_url") or "",
+        )
 
     school = db.query(School).filter(
-        (School.id == school_code) | (School.code == school_code),
+        (School.id == clean_code) | (School.code == clean_code),
         School.deleted_at.is_(None),
     ).first()
     if not school:
         school = School(
             id=str(uuid.uuid4()),
-            name=((remote.get("school_name") or "").strip() or school_code.strip()),
-            code=school_code.strip(),
+            name=((remote.get("school_name") or "").strip() or clean_code),
+            code=clean_code,
             is_setup_complete=False,
         )
         db.add(school)
         db.flush()
 
-    lic = db.query(License).filter(License.key == license_key).first()
+    valid_until = remote.get("valid_until")
+    parsed_until = None
+    if valid_until:
+        try:
+            parsed_until = datetime.fromisoformat(str(valid_until).replace("Z", "+00:00"))
+        except ValueError:
+            logger.warning("Authority returned an unparseable valid_until: %r", valid_until)
+
+    lic = db.query(License).filter(License.key == clean_key).first()
     if not lic:
-        valid_until = remote.get("valid_until")
-        parsed_until = None
-        if valid_until:
-            try:
-                parsed_until = datetime.fromisoformat(str(valid_until).replace("Z", "+00:00"))
-            except ValueError:
-                logger.warning("Authority returned an unparseable valid_until: %r", valid_until)
         lic = License(
-            key=license_key,
+            key=clean_key,
             license_type=LicenseType.MAIN,
             status=LicenseStatus.ACTIVE,
             school_id=school.id,
@@ -148,13 +186,37 @@ def _provision_from_authority(db: Session, school_code: str, license_key: str):
             max_users=remote.get("max_users"),
         )
         db.add(lic)
-    elif not lic.school_id:
+    else:
+        if lic.school_id and lic.school_id != school.id:
+            return (
+                None,
+                "License does not belong to this school.",
+                status.HTTP_409_CONFLICT,
+                remote.get("authority_url") or "",
+            )
         lic.school_id = school.id
+        lic.status = LicenseStatus.ACTIVE
+        if parsed_until is not None:
+            lic.valid_until = parsed_until
+        if remote.get("max_users") is not None:
+            lic.max_users = remote.get("max_users")
     # Flush, not commit: the install writes the identity and the admin account in
-    # the same transaction, so a failure after this point must leave no orphan
-    # school or licence behind.
+    # the same transaction, so a failure after this point leaves no orphan rows.
     db.flush()
-    return school, ""
+    return school, "", status.HTTP_200_OK, remote.get("authority_url") or ""
+
+
+def _provision_from_authority(
+    db: Session,
+    school_code: str,
+    license_key: str,
+    machine_fingerprint: str | None = None,
+):
+    """Thin wrapper returning ``(school, message)`` for callers and tests."""
+    school, message, _code, _url = _verify_and_provision_from_authority(
+        db, school_code, license_key, machine_fingerprint=machine_fingerprint
+    )
+    return school, message
 
 
 def _generate_employee_id(db: Session, role_prefix: str) -> str:
@@ -197,68 +259,44 @@ class LicenseVerifyResponse(BaseModel):
 
 
 @router.post("/installer/verify-license", response_model=LicenseVerifyResponse)
-def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(get_db)):
-    """Verify a license key for school setup.
+def installer_verify_license(data: LicenseVerifyRequest):
+    """Verify a license key against the configured authority using SYNC_SECRET HMAC.
 
-    Asks the configured license authority first (the same client the runtime
-    validator uses, so both agree on which contract to speak); when no authority
-    answers — an offline install, or one whose server has not been pointed at an
-    authority yet — the key is validated against the local licence table.
+    Never skips localhost/loopback URLs, never falls back to the local database,
+    and intentionally omits ``machine_fingerprint`` so previewing a key does not
+    bind it remotely before setup completes.
     """
-    license_server_url = settings.license_server_url
-
-    # Local/loopback URLs are dev setups with no authority to ask.
-    if license_server_url and "localhost" not in license_server_url and "127.0.0.1" not in license_server_url:
-        try:
-            remote = verify_license_remote(
-                license_key=data.license_key,
-                # The installer asks for the school code; send it to the
-                # authority so a key bound to another school is rejected.
-                school_code=data.school_code or data.school_id,
-                school_id=data.school_id,
-                timeout=10.0,
-            )
-            if remote is not None:
-                return LicenseVerifyResponse(
-                    valid=bool(remote.get("valid")),
-                    license_type=remote.get("license_type"),
-                    status=remote.get("status"),
-                    valid_until=remote.get("valid_until"),
-                    max_users=remote.get("max_users"),
-                    message=remote.get("message") or "",
-                    school_name=remote.get("school_name"),
-                    school_code=remote.get("school_code"),
-                )
-            logger.warning(
-                "No license authority contract answered at %s; validating locally",
-                license_server_url,
-            )
-        except Exception as e:
-            logger.warning(f"Remote license verification failed, falling back to local: {e}")
-
-    # Fallback to local verification
-    result = license_service.verify_license(db, data.license_key)
-    if not result["valid"]:
+    school_code = (data.school_code or data.school_id or "").strip() or None
+    remote = verify_license_remote_detailed(
+        license_key=(data.license_key or "").strip(),
+        school_code=school_code,
+        timeout=10.0,
+    )
+    if remote.get("valid"):
         return LicenseVerifyResponse(
-            valid=False,
-            message=result.get("message", "License validation failed"),
+            valid=True,
+            license_type=remote.get("license_type"),
+            status=remote.get("status"),
+            valid_until=remote.get("valid_until"),
+            max_users=remote.get("max_users"),
+            message=remote.get("message") or "License is valid",
+            school_name=remote.get("school_name"),
+            school_code=remote.get("school_code"),
         )
 
-    # Get license details
-    lic = db.query(License).filter(License.key == data.license_key).first()
-    school = None
-    if lic and lic.school_id:
-        school = db.query(School).filter(School.id == lic.school_id).first()
+    http_status = _http_status_for_authority_error(remote)
+    if http_status in (status.HTTP_502_BAD_GATEWAY, status.HTTP_503_SERVICE_UNAVAILABLE):
+        raise HTTPException(
+            status_code=http_status,
+            detail=remote.get("message") or "License authority verification unavailable.",
+        )
 
     return LicenseVerifyResponse(
-        valid=True,
-        license_type=result.get("license_type"),
-        status="active",
-        valid_until=lic.valid_until.isoformat() if lic and lic.valid_until else None,
-        max_users=lic.max_users if lic else None,
-        message="License is valid",
-        school_name=school.name if school else None,
-        school_code=school.code if school else None,
+        valid=False,
+        status=remote.get("status"),
+        message=remote.get("message") or "License validation failed.",
+        school_name=remote.get("school_name"),
+        school_code=remote.get("school_code"),
     )
 
 
@@ -338,52 +376,51 @@ def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_d
     if server_identity.is_already_registered():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Server already registered")
 
-    school = db.query(School).filter(
-        (School.id == data.school_id) | (School.code == data.school_id),
-        School.deleted_at.is_(None)
-    ).first()
+    admin_role = db.query(Role).filter(Role.name == "ADMIN").first()
+    if not admin_role:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="ADMIN role not found")
 
-    result = license_service.verify_license(db, data.main_license)
-    if not school or not result["valid"]:
-        # A school created and licensed in the Control Center reaches a fresh
-        # server with no local school row and no local licence row. Provision
-        # both from the authority that issued the key, then verify locally.
-        school, provision_message = _provision_from_authority(
-            db, data.school_id, data.main_license
+    clean_license = (data.main_license or "").strip()
+    existing_lic = db.query(License).filter(License.key == clean_license).first()
+    if existing_lic and existing_lic.machine_fingerprint:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="License already bound to another server")
+
+    # Always confirm with the authority over HMAC and send this server's real
+    # stable hardware fingerprint so remote binding ("already bound") is enforced.
+    machine_fingerprint = get_environment_fingerprint(get_active_environment())
+    school, provision_message, http_status, authority_url = _verify_and_provision_from_authority(
+        db,
+        data.school_id,
+        clean_license,
+        machine_fingerprint=machine_fingerprint,
+    )
+    if school is None:
+        raise HTTPException(
+            status_code=http_status,
+            detail=provision_message or "License validation failed",
         )
-        if school is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=provision_message or "License validation failed",
-            )
-        # The authority that issued this key is the operator's Control Center.
-        # Remember it: without the URL the school never reports in, so a
-        # suspension there could not reach it.
-        if not (settings.control_center_url or "").strip():
-            try:
-                from app.services.control_center_service import remember_control_center
-                remember_control_center(settings.license_server_url)
-            except Exception:  # never block an install on this
-                logger.warning("Could not record the Control Center URL", exc_info=True)
-        result = license_service.verify_license(db, data.main_license)
 
+    result = license_service.verify_license(db, clean_license)
     if not result["valid"]:
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=result.get("message") or "License validation failed",
         )
 
-    lic = db.query(License).filter(License.key == data.main_license).first()
+    lic = db.query(License).filter(License.key == clean_license).first()
     if lic and lic.license_type != LicenseType.MAIN:
+        db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not a MAIN license")
     if lic and lic.machine_fingerprint:
+        db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="License already bound to another server")
 
     sid = server_identity.generate_server_id()
     identity = ServerIdentity(
         server_id=sid,
         school_id=school.id,
-        fingerprint_sha256=data.fingerprint,
+        fingerprint_sha256=machine_fingerprint,
         server_role=ServerRole.MAIN_SCHOOL,
         is_trusted=True,
     )
@@ -392,12 +429,8 @@ def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_d
     if lic:
         lic.school_id = school.id
         lic.status = LicenseStatus.ACTIVE
-        bind_license_to_hardware(db, lic.id)
-        school.main_license_key = data.main_license
-
-    admin_role = db.query(Role).filter(Role.name == "ADMIN").first()
-    if not admin_role:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="ADMIN role not found")
+        bind_license_to_hardware(db, lic.id, commit=False)
+        school.main_license_key = clean_license
 
     eid = _generate_employee_id(db, "ADM")
     admin_user = User(
@@ -414,11 +447,19 @@ def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_d
     db.add(admin_user)
 
     school.is_setup_complete = True
+    watermark_seed_data(db, school.id)
+    db.commit()
+
+    # Side effects on local disk/cache happen only after the DB transaction commits.
     server_identity.save_server_identity(sid, "MAIN_SCHOOL", school.id)
     invalidate_license_cache()
     set_school_watermark(school.id, school.name)
-    watermark_seed_data(db, school.id)
-    db.commit()
+    if not (settings.control_center_url or "").strip():
+        try:
+            from app.services.control_center_service import remember_control_center
+            remember_control_center(authority_url or settings.license_server_url)
+        except Exception:  # never block an install on this
+            logger.warning("Could not record the Control Center URL", exc_info=True)
 
     return InitializeMainResponse(
         success=True, server_id=sid, school_id=school.id,
