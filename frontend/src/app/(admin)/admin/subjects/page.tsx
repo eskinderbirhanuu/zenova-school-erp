@@ -11,8 +11,98 @@ import { academicService } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { useClasses, useSubjects } from "@/hooks/queries"
 import { BookOpen, Loader2, Plus, Pencil, Trash2, X, Check } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    selectClass: "Please select a class",
+    subjectUpdated: "Subject updated",
+    subjectCreated: "Subject created",
+    saveFailed: "Failed to save",
+    subjectDeleted: "Subject deleted",
+    deleteFailed: "Failed to delete",
+    heading: "Subjects",
+    subtitle: "Manage subjects offered per class",
+    cancel: "Cancel",
+    newSubject: "New Subject",
+    editSubject: "Edit Subject",
+    createSubject: "Create Subject",
+    subjectName: "Subject Name",
+    subjectNamePh: "e.g. Mathematics",
+    code: "Code",
+    codePh: "e.g. MATH",
+    classLabel: "Class",
+    selectClassPh: "Select class...",
+    update: "Update",
+    create: "Create",
+    noSubjects: "No subjects created yet.",
+    name: "Name",
+    deleteSubjectTitle: "Delete subject?",
+    deleteSubjectBefore: "This removes ",
+    deleteSubjectAfter: " from the class. Timetable entries that reference the subject are affected, so this cannot be undone.",
+    deleteSubjectConfirm: "Delete subject",
+  },
+  am: {
+    selectClass: "እባክዎ ክፍል ይምረጡ",
+    subjectUpdated: "ትምህርት አይነት ተዘምኗል",
+    subjectCreated: "ትምህርት አይነት ተፈጥሯል",
+    saveFailed: "ማስቀመጥ አልተሳካም",
+    subjectDeleted: "ትምህርት አይነት ተሰርዟል",
+    deleteFailed: "መሰረዝ አልተሳካም",
+    heading: "የትምህርት አይነቶች",
+    subtitle: "በእያንዳንዱ ክፍል የሚሰጡ ትምህርት አይነቶችን ያስተዳድሩ",
+    cancel: "ሰርዝ",
+    newSubject: "አዲስ ትምህርት አይነት",
+    editSubject: "ትምህርት አይነት አስተካክል",
+    createSubject: "ትምህርት አይነት ፍጠር",
+    subjectName: "የትምህርት አይነት ስም",
+    subjectNamePh: "ለምሳሌ ሒሳብ",
+    code: "ኮድ",
+    codePh: "ለምሳሌ MATH",
+    classLabel: "ክፍል",
+    selectClassPh: "ክፍል ይምረጡ...",
+    update: "አስተካክል",
+    create: "ፍጠር",
+    noSubjects: "እስካሁን የተፈጠሩ ትምህርት አይነቶች የሉም።",
+    name: "ስም",
+    deleteSubjectTitle: "ትምህርት አይነት ይሰረዝ?",
+    deleteSubjectBefore: "ይህ ",
+    deleteSubjectAfter: " ከክፍሉ ያስወግዳል። ይህን ትምህርት አይነት የሚያመለክቱ የጊዜ ሰሌዳ መረጃዎች ይነካሉ፤ ስለዚህ ይህ እርምጃ መመለስ አይቻልም።",
+    deleteSubjectConfirm: "ትምህርት አይነት ሰርዝ",
+  },
+  om: {
+    selectClass: "Mee kutaa filadhaa",
+    subjectUpdated: "Barnootni haaromfameera",
+    subjectCreated: "Barnootni uumameera",
+    saveFailed: "Olkaa'uun hin milkoofne",
+    subjectDeleted: "Barnootni haqameera",
+    deleteFailed: "Haqamuu hin dandeenye",
+    heading: "Barnootawwan",
+    subtitle: "Barnootawwan kutaa tokkoof kennaman bulchi",
+    cancel: "Haqi",
+    newSubject: "Barnoota Haaraa",
+    editSubject: "Barnoota Gulaali",
+    createSubject: "Barnoota Uumi",
+    subjectName: "Maqaa Barnootaa",
+    subjectNamePh: "fkn. Herrega",
+    code: "Koodii",
+    codePh: "fkn. MATH",
+    classLabel: "Kutaa",
+    selectClassPh: "Kutaa filadhaa...",
+    update: "Haaromsi",
+    create: "Uumi",
+    noSubjects: "Ammaaf barnootawwan hin uumamne.",
+    name: "Maqaa",
+    deleteSubjectTitle: "Barnootni haqamuu?",
+    deleteSubjectBefore: "Kun ",
+    deleteSubjectAfter: " kutaa keessaa baasa. Galmeewwan sagantaa yeroo barnoota kana ilaalan ni miidamu, kanaaf kuni hin deebi'u.",
+    deleteSubjectConfirm: "Barnoota Haqi",
+  },
+}
 
 export default function AdminSubjectsPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: classes = [], isLoading } = useClasses()
   const { data: subjects = [], refetch: refetchSubjects } = useSubjects({ limit: 200 })
   const [showForm, setShowForm] = useState(false)
@@ -37,31 +127,31 @@ export default function AdminSubjectsPage() {
     e.preventDefault()
     if (!form.class_id) {
       // DB requires a class for every subject — validate before hitting the API
-      toast({ title: "Please select a class", variant: "destructive" })
+      toast({ title: t.selectClass, variant: "destructive" })
       return
     }
     setSaving(true)
     try {
       if (editingId) {
         await academicService.subjects.update(editingId, form)
-        toast({ title: "Subject updated" })
+        toast({ title: t.subjectUpdated })
       } else {
         await academicService.subjects.create(form)
-        toast({ title: "Subject created" })
+        toast({ title: t.subjectCreated })
       }
       resetForm()
       refetchSubjects()
     } catch (err: any) {
-      toast({ title: err?.response?.data?.detail || "Failed to save", variant: "destructive" })
+      toast({ title: err?.response?.data?.detail || t.saveFailed, variant: "destructive" })
     } finally { setSaving(false) }
   }
 
   const handleDelete = async (id: string) => {
     try {
       await academicService.subjects.delete(id)
-      toast({ title: "Subject deleted" })
+      toast({ title: t.subjectDeleted })
       refetchSubjects()
-    } catch { toast({ title: "Failed to delete", variant: "destructive" }) }
+    } catch { toast({ title: t.deleteFailed, variant: "destructive" }) }
   }
 
   const getClassName = (id: string) => classes.find((c: any) => c.id === id)?.name || "—"
@@ -70,34 +160,34 @@ export default function AdminSubjectsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Subjects</h1>
-          <p className="text-sm text-muted-foreground">Manage subjects offered per class</p>
+          <h1 className="text-3xl font-bold">{t.heading}</h1>
+          <p className="text-sm text-muted-foreground">{t.subtitle}</p>
         </div>
         <Button onClick={() => { resetForm(); setShowForm(!showForm) }}>
-          <Plus className="h-4 w-4" /> {showForm ? "Cancel" : "New Subject"}
+          <Plus className="h-4 w-4" /> {showForm ? t.cancel : t.newSubject}
         </Button>
       </div>
 
       {showForm && (
         <Card>
-          <CardHeader><CardTitle className="text-lg">{editingId ? "Edit Subject" : "Create Subject"}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">{editingId ? t.editSubject : t.createSubject}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Subject Name</Label>
-                  <Input placeholder="e.g. Mathematics" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
+                  <Label>{t.subjectName}</Label>
+                  <Input placeholder={t.subjectNamePh} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Code</Label>
-                  <Input placeholder="e.g. MATH" value={form.code} onChange={e => setForm(p => ({ ...p, code: e.target.value.toUpperCase() }))} />
+                  <Label>{t.code}</Label>
+                  <Input placeholder={t.codePh} value={form.code} onChange={e => setForm(p => ({ ...p, code: e.target.value.toUpperCase() }))} />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Class</Label>
+                <Label>{t.classLabel}</Label>
                 <Select value={form.class_id} onValueChange={v => setForm(p => ({ ...p, class_id: v }))}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select class..." />
+                    <SelectValue placeholder={t.selectClassPh} />
                   </SelectTrigger>
                   <SelectContent>
                     {classes.map((c: any) => (
@@ -107,9 +197,9 @@ export default function AdminSubjectsPage() {
                 </Select>
               </div>
               <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline" onClick={resetForm}><X className="h-4 w-4" /> Cancel</Button>
+                <Button type="button" variant="outline" onClick={resetForm}><X className="h-4 w-4" /> {t.cancel}</Button>
                 <Button type="submit" disabled={saving}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {editingId ? "Update" : "Create"}
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {editingId ? t.update : t.create}
                 </Button>
               </div>
             </form>
@@ -124,16 +214,16 @@ export default function AdminSubjectsPage() {
           ) : subjects.length === 0 ? (
             <div className="flex flex-col items-center py-12 text-center">
               <BookOpen className="h-10 w-10 text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No subjects created yet.</p>
-              <Button variant="outline" className="mt-4" onClick={() => setShowForm(true)}><Plus className="h-4 w-4" /> Create Subject</Button>
+              <p className="text-muted-foreground">{t.noSubjects}</p>
+              <Button variant="outline" className="mt-4" onClick={() => setShowForm(true)}><Plus className="h-4 w-4" /> {t.createSubject}</Button>
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-4 font-medium">Name</th>
-                  <th className="p-4 font-medium">Code</th>
-                  <th className="p-4 font-medium">Class</th>
+                  <th className="p-4 font-medium">{t.name}</th>
+                  <th className="p-4 font-medium">{t.code}</th>
+                  <th className="p-4 font-medium">{t.classLabel}</th>
                   <th className="p-4 font-medium w-24"></th>
                 </tr>
               </thead>
@@ -160,13 +250,13 @@ export default function AdminSubjectsPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}
-        title="Delete subject?"
+        title={t.deleteSubjectTitle}
         description={
           deleteTarget
-            ? <>This removes <span className="font-semibold">{deleteTarget.name}</span> from the class. Timetable entries that reference the subject are affected, so this cannot be undone.</>
+            ? <>{t.deleteSubjectBefore}<span className="font-semibold">{deleteTarget.name}</span>{t.deleteSubjectAfter}</>
             : ""
         }
-        confirmLabel="Delete subject"
+        confirmLabel={t.deleteSubjectConfirm}
         variant="destructive"
         onConfirm={async () => { if (deleteTarget) await handleDelete(deleteTarget.id) }}
       />
