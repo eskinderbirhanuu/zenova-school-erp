@@ -12,8 +12,41 @@ import { useCreateCorporateDepartment } from "@/hooks/queries"
 import { Loader2 } from "lucide-react"
 import Link from "next/link"
 import { toast } from "@/hooks/use-toast"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    nameRequired: "Name and code are required", created: "Department created",
+    createFailed: "Create failed", duplicate: "Department name or code may already exist",
+    title: "New Department", description: "Create a corporate department", back: "Back to Departments",
+    name: "Name *", namePlaceholder: "e.g. Human Resources",
+    code: "Code *", codePlaceholder: "e.g. HR",
+    desc: "Description", descPlaceholder: "What does this department do?",
+    create: "Create Department", cancel: "Cancel",
+  },
+  am: {
+    nameRequired: "ስምና ኮድ ያስፈልጋሉ", created: "የሥራ ክፍል ተፈጥሯል",
+    createFailed: "መፍጠር አልተሳካም", duplicate: "የሥራ ክፍል ስም ወይም ኮድ አስቀድሞ ሊኖር ይችላል",
+    title: "አዲስ የሥራ ክፍል", description: "የኮርፖሬት የሥራ ክፍል ይፍጠሩ", back: "ወደ የሥራ ክፍሎች ተመለስ",
+    name: "ስም *", namePlaceholder: "ለምሳሌ፡ የሰው ሀብት",
+    code: "ኮድ *", codePlaceholder: "ለምሳሌ፡ HR",
+    desc: "መግለጫ", descPlaceholder: "ይህ የሥራ ክፍል ምን ይሠራል?",
+    create: "የሥራ ክፍል ፍጠር", cancel: "ሰርዝ",
+  },
+  om: {
+    nameRequired: "Maqaa fi koodiin barbaachisu", created: "Dameen uumameera",
+    createFailed: "Uumuun hin milkoofne", duplicate: "Maqaan yookaan koodiin damee duraan jiraachuu danda'a",
+    title: "Damee Haaraa", description: "Damee koorpooraatii uumaa", back: "Deebi'i Dameewwanitti",
+    name: "Maqaa *", namePlaceholder: "fkn. Qabeenya Namaa",
+    code: "Koodii *", codePlaceholder: "fkn. HR",
+    desc: "Ibsa", descPlaceholder: "Dameen kun maal hojjata?",
+    create: "Damee Uumi", cancel: "Haqi",
+  },
+}
 
 export default function NewDepartmentPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const router = useRouter()
   const createMutation = useCreateCorporateDepartment()
   const [form, setForm] = useState({ name: "", code: "", description: "" })
@@ -24,7 +57,7 @@ export default function NewDepartmentPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name.trim() || !form.code.trim()) {
-      toast({ title: "Name and code are required", variant: "destructive" })
+      toast({ title: t.nameRequired, variant: "destructive" })
       return
     }
     setSaving(true)
@@ -34,12 +67,12 @@ export default function NewDepartmentPage() {
         code: form.code.trim().toUpperCase(),
         description: form.description.trim() || undefined,
       })
-      toast({ title: "Department created" })
+      toast({ title: t.created })
       router.push("/corporate/departments")
     } catch (err: any) {
       toast({
-        title: "Create failed",
-        description: err?.response?.data?.detail || "Department name or code may already exist",
+        title: t.createFailed,
+        description: err?.response?.data?.detail || t.duplicate,
         variant: "destructive",
       })
     } finally {
@@ -50,36 +83,36 @@ export default function NewDepartmentPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <PageHeader
-        title="New Department"
-        description="Create a corporate department"
-        actions={<Link href="/corporate/departments"><Button variant="outline">Back to Departments</Button></Link>}
+        title={t.title}
+        description={t.description}
+        actions={<Link href="/corporate/departments"><Button variant="outline">{t.back}</Button></Link>}
       />
       <Card>
         <CardHeader />
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="dept-name">Name *</Label>
+              <Label htmlFor="dept-name">{t.name}</Label>
               <Input id="dept-name" value={form.name} onChange={e => setField("name", e.target.value)}
-                     placeholder="e.g. Human Resources" maxLength={100} required />
+                     placeholder={t.namePlaceholder} maxLength={100} required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="dept-code">Code *</Label>
+              <Label htmlFor="dept-code">{t.code}</Label>
               <Input id="dept-code" value={form.code} onChange={e => setField("code", e.target.value)}
-                     placeholder="e.g. HR" maxLength={20} required />
+                     placeholder={t.codePlaceholder} maxLength={20} required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="dept-desc">Description</Label>
+              <Label htmlFor="dept-desc">{t.desc}</Label>
               <Textarea id="dept-desc" value={form.description} onChange={e => setField("description", e.target.value)}
-                        placeholder="What does this department do?" rows={3} maxLength={500} />
+                        placeholder={t.descPlaceholder} rows={3} maxLength={500} />
             </div>
             <div className="flex gap-3 pt-2">
               <Button type="submit" disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Create Department
+                {t.create}
               </Button>
               <Button type="button" variant="outline" onClick={() => router.push("/corporate/departments")}>
-                Cancel
+                {t.cancel}
               </Button>
             </div>
           </form>

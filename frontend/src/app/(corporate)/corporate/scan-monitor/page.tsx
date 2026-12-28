@@ -9,6 +9,31 @@ import { toast } from "@/hooks/use-toast"
 import { Scan, Radio, Wifi, WifiOff, User, Clock } from "lucide-react"
 import { getApiUrl, getWsUrl } from "@/lib/runtime-config"
 import api from "@/services/api"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Scan Monitor", description: "Real-time NFC scan events",
+    connected: "Connected", disconnected: "Disconnected", connect: "Connect", disconnect: "Disconnect",
+    liveEvents: "Live Scan Events", last50: "Last 50 events shown in real time",
+    noEvents: "No scan events yet. Connect and start scanning cards.",
+    unknown: "Unknown", via: "via {type}",
+  },
+  am: {
+    title: "የስካን አከታተያ", description: "በቅጽበት የNFC ስካን ክስተቶች",
+    connected: "ተገናኝቷል", disconnected: "ተቋርጧል", connect: "አገናኝ", disconnect: "አቋርጥ",
+    liveEvents: "የቀጥታ ስካን ክስተቶች", last50: "የመጨረሻዎቹ 50 ክስተቶች በቀጥታ ይታያሉ",
+    noEvents: "እስካሁን የስካን ክስተቶች የለም። ያገናኙና ካርዶችን መስካን ይጀምሩ።",
+    unknown: "ያልታወቀ", via: "በ{type}",
+  },
+  om: {
+    title: "Hordaaftuu Iskaanii", description: "Ta'aa iskaanii NFC yeroo dhugaa",
+    connected: "Hidhameera", disconnected: "Hidhaan cita", connect: "Hidhi", disconnect: "Hidhaa Citi",
+    liveEvents: "Ta'anoota Iskaanii Kallattii", last50: "Ta'anoota 50 dhumaa yeroo dhugaan agarsiifamu",
+    noEvents: "Ammaaf ta'aan iskaanii hin jiru. Hidhadhaatii kaardii iskaanuu jalqabaa.",
+    unknown: "Hin beekamu", via: "kanaan {type}",
+  },
+}
 
 const CARD_COLORS: Record<string, string> = {
   student: "bg-blue-50 border-blue-200 text-blue-700",
@@ -18,6 +43,8 @@ const CARD_COLORS: Record<string, string> = {
 }
 
 export default function ScanMonitorPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [events, setEvents] = useState<any[]>([])
   const [connected, setConnected] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
@@ -62,26 +89,26 @@ export default function ScanMonitorPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Scan Monitor"
-        description="Real-time NFC scan events"
+        title={t.title}
+        description={t.description}
         actions={
           <div className="flex items-center gap-2">
             {connected ? (
               <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">
-                <Wifi className="h-3 w-3 mr-1" /> Connected
+                <Wifi className="h-3 w-3 mr-1" /> {t.connected}
               </Badge>
             ) : (
               <Badge variant="outline" className="text-red-600 border-red-200 bg-red-50">
-                <WifiOff className="h-3 w-3 mr-1" /> Disconnected
+                <WifiOff className="h-3 w-3 mr-1" /> {t.disconnected}
               </Badge>
             )}
             {!connected ? (
               <Button size="sm" onClick={connect}>
-                <Radio className="h-4 w-4 mr-2" /> Connect
+                <Radio className="h-4 w-4 mr-2" /> {t.connect}
               </Button>
             ) : (
               <Button size="sm" variant="outline" onClick={disconnect}>
-                Disconnect
+                {t.disconnect}
               </Button>
             )}
           </div>
@@ -91,15 +118,15 @@ export default function ScanMonitorPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Scan className="h-5 w-5" /> Live Scan Events
+            <Scan className="h-5 w-5" /> {t.liveEvents}
           </CardTitle>
-          <CardDescription>Last 50 events shown in real time</CardDescription>
+          <CardDescription>{t.last50}</CardDescription>
         </CardHeader>
         <CardContent>
           {events.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
               <Radio className="h-12 w-12 mb-4 opacity-30" />
-              <p className="text-sm">No scan events yet. Connect and start scanning cards.</p>
+              <p className="text-sm">{t.noEvents}</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -108,12 +135,12 @@ export default function ScanMonitorPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4 shrink-0" />
-                      <span className="font-medium truncate">{ev.person_name || "Unknown"}</span>
+                      <span className="font-medium truncate">{ev.person_name || t.unknown}</span>
                       <Badge variant="outline" className="text-[10px] capitalize">{ev.reference_type}</Badge>
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                       <span className="font-mono">{ev.card_uid}</span>
-                      <span>via {ev.scan_type}</span>
+                      <span>{t.via.replace("{type}", String(ev.scan_type ?? ""))}</span>
                       {ev.reader_location && <span>@{ev.reader_location}</span>}
                     </div>
                   </div>
