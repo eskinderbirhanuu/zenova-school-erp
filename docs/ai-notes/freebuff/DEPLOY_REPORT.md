@@ -22,7 +22,7 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 | 3 — Login recovery | BLOCKED on live; scratch test PASS | CLI works on a copy of the school DB; image fix built (`deploy-20261227c-b88db0c`) but not yet shipped to S (U offline); live run + root-only file needs sudo/root |
 | 4 — Public access | BLOCKED | No `PUBLIC_DOMAIN`, no domain, no Cloudflare token |
 | 5 — Key / backup protection | PARTIAL | Backups + restore drills done; nightly scripts installed, test-run and checksum-verified (U 4.8s, S 37.5s); timers + off-site copy + encryption key need owner; key backup doc written |
-| 6 — Visible acceptance | BLOCKED | No headed Edge/Chrome tour on W, no phone test in this window; cert trust needs owner import |
+| 6 — Visible acceptance | BLOCKED (partial) | Login pages render at 1366/390 on W via host-resolver (one branding bug found+fixed+deployed); Edge shows cert error + W has no DNS entry (owner steps); logged-in tour, phone, mobile app not done |
 
 ## Phase 1 details
 
@@ -67,7 +67,7 @@ U and S both run b88db0c (`deploy-20261227-b88db0c`) — same generation.
 - S stayed up and served normally while U was down: `https://127.0.0.1/` 307, `/api/v1/health/live` 200 (05:25Z).
 - 05:27Z: U reachable again; `uptime -s` = 2026-12-28 08:23:06 (U local). NO manual action was taken, yet all containers returned healthy (`restart: unless-stopped`): cc-backend, cc-frontend, cc-license, cc-db healthy, caddy + dnsmasq up; `https://127.0.0.1/` 200; `/api/v1/health/live` 200; `python -m app.cli status` works (`DB super admin: admin@zenova.app (mfa=on)`).
 - Evidence: `EVIDENCE/phase2-u-reboot.txt`.
-- Then the image `deploy-20261227c-b88db0c` was shipped to S (125MB gzip), loaded, and S switched to `ZENOVA_VERSION=deploy-20261227c-b88db0c` (backend c = b + recovery CLI; frontend c = tag alias of b). Backend/frontend healthy; `/app/scripts/reset_admin_password.py` present (0755 zenova), `--help` OK; S heartbeat delivered 05:29:50Z → CC customer 7 `last_seen_at=2026-12-28 05:29:50`, licence 7 ACTIVE.
+- Then the image `deploy-20261227c-b88db0c` was shipped to S (125MB gzip), loaded, and S switched to `ZENOVA_VERSION=deploy-20261227c-b88db0c` (backend c = b + recovery CLI; frontend c = tag alias of b). Later S moved to `deploy-20261228-b88db0c` (backend = c image; frontend = b + login branding URL fix). Backend/frontend healthy; `/app/scripts/reset_admin_password.py` present (0755 zenova), `--help` OK; S heartbeat delivered 05:29:50Z → CC customer 7 `last_seen_at=2026-12-28 05:29:50`, licence 7 ACTIVE.
 - Quirk: right after the backend container was recreated, S nginx returned 502 until `docker exec zenova-school1-nginx-1 nginx -s reload` (then 307). Do this reload after every backend recreate, or recreate nginx too.
 
 ## Phase 2 — BLOCKED (no sudo)
@@ -97,7 +97,12 @@ U and S both run b88db0c (`deploy-20261227-b88db0c`) — same generation.
 - S `/home/p/fb-systemd/`: `zenova-school.service` (corrected for `/home/p/zenova-1.1.0` + both compose files), `zenova-watchdog.service`, `zenova-watchdog.timer`, `zenova-watchdog.sh` (repo script now accepts extra compose files and `ZENOVA_WATCHDOG_INSECURE_TLS=1` for the local https health URL).
 - Backups: U `/home/john/fb-backup/systemd/zenova-backup.{service,timer}`, S `/home/p/fb-backup/systemd/zenova-backup.{service,timer}`.
 
-## Phase 6 — BLOCKED
-- No headed Edge/Chrome tour on W, no phone test, no real-school-from-zero run, no role pass screenshots, no mobile-app test in this window.
-- Edge/Chrome will show a certificate warning for the `.test` names until the ZENOVA local root CA is imported on W (owner step, `MUST_DO_BY_OWNER.md`). Trust-disabling flags were not used.
-- B1–B5 not re-tested here.
+## Phase 6 — BLOCKED (login pages checked on W; rest not done)
+- On W the names do not resolve by themselves: router DNS (192.168.1.1) returns a Name with no Address and the hosts file has no zenova lines. A hosts/DNS entry is an owner step.
+- Edge (channel msedge, default trust store, host-resolver-rules MAP only): `net::ERR_CERT_AUTHORITY_INVALID` for both `www.control.zenova.test` and `www.highschool1.zenova.test`; Windows Root store has no ZENOVA CA. Local root CA copied for the owner: `EVIDENCE/zenova-local-root.crt` (CN=ZENOVA Local Root CA, valid to 2036-12-17). Trust-disabling flags were not used in Edge.
+- Login pages rendered in Chromium with `ignoreHTTPSErrors` only for this functional check (host-resolver-rules, no proxy):
+  - CC login: HTTP 200, title "ZENOVA Directorate", Email + Password + Authenticator code fields, no horizontal overflow at 1366 and 390 px. Screenshots `EVIDENCE/screens/login/control-{1366,390}.png`.
+  - School login: `/login`, title "ZENOVA - Smart School", English/አማርኛ toggle, Email/Employee ID, no horizontal overflow at 1366 and 390 px. Screenshots `EVIDENCE/screens/login/school-{1366,390}.png`.
+- BUG FOUND + FIXED: the school login page requested `/api/v1/api/v1/setup/school-branding` (404) because `login/page.tsx` appended `/api/v1` to `getApiUrl()` which already ends in `/api/v1`; school name/logo fell back to the ZENOVA default. Fixed to `${BRANDING_API}/setup/school-branding`, `tsc --noEmit` exit 0, frontend rebuilt on U (`zenova/frontend:deploy-20261228-b88db0c`), shipped to S, S switched to `ZENOVA_VERSION=deploy-20261228-b88db0c` (backend tag = c image). After switch: backend/frontend healthy, https 307, `/api/v1/setup/school-branding` 200, login page shows "High School 1" with its logo (screenshots updated), only the expected pre-login 401 `/auth/me` remains. Small cosmetic note: at 390 px the footer "Protected by enterprise-grade security • 2026 High School 1" wraps to two lines.
+- Still NOT done: logged-in role pass (no owner password), B1–B5 re-test, real-school-from-zero, phone test, mobile app.
+- Evidence: `EVIDENCE/phase6-edge-and-login-pages.txt`, `EVIDENCE/screens/login/*.png`.

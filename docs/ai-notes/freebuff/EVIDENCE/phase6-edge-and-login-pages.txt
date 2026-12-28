@@ -1,0 +1,20 @@
+Phase 6 partial check on W — 2026-12-28
+
+DNS on W: `nslookup www.highschool1.zenova.test` and `www.control.zenova.test` return a Name but NO Address (router DNS 192.168.1.1 = TianYi.Home has no entry). W hosts file has no zenova lines. curl on W -> 000. So on W the names do not resolve without a hosts/DNS entry (owner step).
+
+Edge (channel msedge, headless, host-resolver-rules MAP to 192.168.1.6 / 192.168.1.240, default trust store):
+  EDGE_DEFAULT_TRUST control: net::ERR_CERT_AUTHORITY_INVALID
+  EDGE_DEFAULT_TRUST school:  net::ERR_CERT_AUTHORITY_INVALID
+  Windows Root store (certutil -store Root) has no ZENOVA entry. Local root CA file copied for the owner: EVIDENCE/zenova-local-root.crt (CN=ZENOVA Local Root CA, O=ZENOVA, valid to 2036-12-17).
+
+Render check (Chromium, host-resolver-rules, TLS errors ignored only for this functional check; no trust flags used in Edge above):
+  control 1366x900: HTTP 200, title "ZENOVA Directorate", 3 inputs (Email, Password, Authenticator code), scrollWidth 1366 = innerW 1366, no bad responses. Screenshot: screens/login/control-1366.png
+  control 390x844:  HTTP 200, 3 inputs, scrollWidth 390 = innerW 390. Screenshot: screens/login/control-390.png
+  school  1366x900: redirected to /login, title "ZENOVA - Smart School • Limitless Possibilities", 2 inputs, English/አማርኛ toggle, scrollWidth 1366 = innerW 1366. Screenshot: screens/login/school-1366.png
+  school  390x844:  /login, 2 inputs, toggle, scrollWidth 390 = innerW 390. Screenshot: screens/login/school-390.png
+
+BUG FOUND (school login page): GET https://www.highschool1.zenova.test/api/v1/api/v1/setup/school-branding -> 404.
+  Cause: frontend/src/app/(public)/login/page.tsx line 109 did fetch(`${BRANDING_API}/api/v1/setup/school-branding`) while getApiUrl() already returns /api/v1.
+  Effect: school name/logo on the login page fall back to the ZENOVA default logo.
+  Fix (in repo, rebuilt as frontend deploy-20261228-b88db0c): fetch(`${BRANDING_API}/setup/school-branding`).
+  Expected 401 /api/v1/auth/me on login page: pre-login auth probe, by design.

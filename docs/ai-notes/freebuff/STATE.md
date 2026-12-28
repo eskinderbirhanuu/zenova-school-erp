@@ -2,6 +2,11 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~05:55Z
+- Phase 6 partial on W (headless Edge/Chromium via host-resolver-rules; no hosts file change): Edge → `ERR_CERT_AUTHORITY_INVALID` on both names (CA not in Windows Root store); router DNS returns no Address for the names. Login pages render with TLS ignored: CC 200 (Email/Password/Authenticator), school /login 200 (English/አማርኛ, Email/Employee ID), no horizontal overflow at 1366 and 390 px. Screenshots `EVIDENCE/screens/login/`.
+- BUG FOUND + FIXED: school login called `/api/v1/api/v1/setup/school-branding` (404) → school name/logo missing. Fixed in `frontend/src/app/(public)/login/page.tsx`; tsc exit 0; frontend rebuilt on U as `zenova/frontend:deploy-20261228-b88db0c`; shipped (79MB gz) and S switched to `ZENOVA_VERSION=deploy-20261228-b88db0c` (backend tag alias of c). After switch: healthy, https 307, branding 200, login shows "High School 1" + logo; probe shows only expected 401 /auth/me.
+- Root CA copied to `EVIDENCE/zenova-local-root.crt` for the owner.
+
 ## UPDATE 2026-12-28 ~05:45Z
 - Signed heartbeat receiver test on U licence container (v2 scheme): valid sig → 200 received; tampered body/ts, stale ts, bad/missing sig, wrong X-Server-ID → 401; synthetic rows cleaned.
 - Fixed: `zenova-u_license-data` volume was root-owned while new licence image runs uid 999 → SQLite readonly (38 error lines); chown via helper container + `docker restart zenova-u-license`; valid heartbeat now 200, 0 errors. Same fix for S `zenova-school1_uploads` (was root-owned, empty) → `/app/uploads` writable.

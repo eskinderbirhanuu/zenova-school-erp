@@ -85,8 +85,15 @@ sudo cat /root/zenova-first-login/school-owner.txt
 - Note (upgrade rule): the licence image now runs as uid 999 (`zenova`); if its data volume is ever recreated/restored as root, run `docker run --rm -v zenova-u_license-data:/data alpine:3.20 chown -R 999:999 /data` and restart `zenova-u-license`. Same for `zenova-school1_uploads` (uid 999). Both were fixed on 2026-12-28.
 
 ## 6. Phase 6 — visible acceptance on W and phone
-- Import the ZENOVA local root CA into W's Trusted Root store (`zenova-local-root.crt`, copy exists at `/home/p/zenova-local-root.crt` on S). Then open in **Edge** and Chrome (no `--ignore-certificate-errors`):
+- Measured on 2026-12-28: router DNS (192.168.1.1) does not resolve the `.test` names on W, W hosts file has no zenova lines, and Edge fails with `ERR_CERT_AUTHORITY_INVALID` because the ZENOVA Local Root CA is not in the Windows Root store. A copy of the CA is in the repo: `docs/ai-notes/freebuff/EVIDENCE/zenova-local-root.crt` (or `/home/p/zenova-local-root.crt` on S).
+- On W as Administrator: add these two lines to `C:\Windows\System32\drivers\etc\hosts` (needed because the router DNS does not answer for the `.test` names):
+  ```
+  192.168.1.240 www.control.zenova.test control.zenova.test
+  192.168.1.6 www.highschool1.zenova.test highschool1.zenova.test
+  ```
+  Import the CA: double-click `zenova-local-root.crt` → Install Certificate → Local Machine → Trusted Root Certification Authorities.
+- Then open in **Edge** and Chrome (no `--ignore-certificate-errors`):
   - `https://www.control.zenova.test/`
   - `https://www.highschool1.zenova.test/`
-- Phone: hosts files do not apply — set the phone/private DNS to the router dnsmasq that serves the `.test` names, or wait for the public domain.
-- Then run the real-school-from-zero setup, role pass with screenshots, B1–B5 re-check, and the mobile app test.
+- Phone: hosts files do not apply — set the phone's Wi-Fi DNS (or router dnsmasq) to serve the `.test` names, or wait for the public domain.
+- Then run the real-school-from-zero setup, role pass with screenshots, B1–B5 re-check, and the mobile app test. (Login pages were checked on 2026-12-28: both render at 1366 and 390 px; screenshots in `docs/ai-notes/freebuff/EVIDENCE/screens/login/`. Logged-in pages were not checked because I do not have your password.)
