@@ -1,6 +1,13 @@
 "use client"
 
 import { memo, useState } from "react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { tagline: "Smart School • Limitless Possibilities" },
+  am: { tagline: "ብልህ ትምህርት ቤት • ያልተገደቡ አማራጮች" },
+  om: { tagline: "Mana Barumsaa Ijoo • Carraa Daangaa Hin Qabne" },
+}
 
 export type LogoVariant = "full" | "mark" | "wordmark" | "compact"
 
@@ -29,6 +36,8 @@ export const Logo = memo(({
   dark = false
 }: LogoProps) => {
   const [imgError, setImgError] = useState(false)
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   const basePath = "/assets/branding/zenova-logo.png"
 
@@ -68,7 +77,7 @@ export const Logo = memo(({
           )}
           {showTagline && (
             <p className={`text-xs mt-1 tracking-[0.2em] uppercase ${dark ? "text-white/60" : "text-gray-500"}`}>
-              Smart School • Limitless Possibilities
+              {t.tagline}
             </p>
           )}
         </div>
