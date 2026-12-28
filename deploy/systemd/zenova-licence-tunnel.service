@@ -1,0 +1,18 @@
+# Cloudflare Tunnel for the public licence authority (machine U).
+# Install after the named tunnel exists (docs/ai-notes/licence-remote/MUST_DO_BY_OWNER.md):
+#   sudo cp deploy/systemd/zenova-licence-tunnel.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now zenova-licence-tunnel
+[Unit]
+Description=ZENOVA licence authority public tunnel (cloudflared)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=john
+ExecStart=/home/john/bin/cloudflared tunnel --no-autoupdate --config /home/john/zenova-deploy/cloudflare/tunnel.yml run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

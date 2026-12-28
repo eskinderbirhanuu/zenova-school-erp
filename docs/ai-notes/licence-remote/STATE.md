@@ -1,0 +1,34 @@
+# LICENCE-REMOTE STATE (particle1, 2026-12-28)
+
+Branch: `licence-remote/particle1-2026-12-28`
+Worktree: `C:/Users/john/zenova-lr-particle1`
+Base: `origin/capy/portals-i18n-2026-12-27` @ ba462ec + 7 review cherry-picks.
+
+## Phase status
+
+| Phase | Status | Notes |
+|---|---|---|
+| 0 — one clean base | PASS | 7 review commits cherry-picked; conflicts resolved keeping both behaviours; backend 1385 passed / 5 skipped / 2 errors (both = CC `init_db` NameError, fixed); CC backend 197 passed before Phase 2 |
+| 1 — licence works from anywhere | PARTIAL | root causes written; public allow-listed front door + tunnel config + status reporting implemented and proven through a live Cloudflare quick tunnel; the **named** tunnel needs the owner's domain (BLOCKED) |
+| 2 — key saved, visible, copyable | PARTIAL | encrypted copy at rest, gated reveal API + audit + UI Reveal/Copy; handover PDF not built; re-issue/rotate not built |
+| 3 — Control Center team pages | NOT STARTED | capy branch already has the team model, matrix, logins, owner screen; the per-team business features (invoices, print jobs, tickets…) are untouched |
+| 4 — deploy to U and S | NOT STARTED | U has the public front door container running from the new Caddyfile (test), nothing else was redeployed |
+
+## Real numbers (this branch)
+
+* backend pytest: `1385 passed, 5 skipped, 2 errors` — the 2 errors were
+  `test_school_control_channel_e2e` failing on the CC `init_db` `NameError`
+  (fixed by `63897b8`-era change in `control-center/backend/app/database.py`).
+* new backend tests: `backend/tests/test_public_licence_authority.py` 6 passed
+  (+ the existing `test_license_status_current.py` 5 still pass).
+* CC backend tests: 197 passed pre-Phase-2; the 10 new reveal tests pass.
+* CC frontend: `tsc --noEmit` clean (exit 0) with the repo's own tsconfig.
+* frontend (school) vitest / tsc: not re-run on this branch (no node_modules
+  installed in the worktree; the changes made here are CC-only).
+
+## Open / blocked
+
+* Public **named** hostname + TLS needs a domain the owner controls and a
+  Cloudflare account — see MUST_DO_BY_OWNER.md.
+* School S was not reachable from W during this session (192.168.1.6 timed
+  out; only U at 192.168.1.240 answered), so no deploy to S.
