@@ -4,12 +4,84 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useClasses, useSections, useAcademicYears } from "@/hooks/queries"
 import { useCreateStudent, useCreateParent, useLinkParent, useSearchParents } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Register New Student", subtitle: "Enroll a new student in the school.",
+    stepDetails: "Student Details", stepClass: "Class Assignment", stepParent: "Parent & Review",
+    firstName: "First Name", middleName: "Middle Name", lastName: "Last Name", gender: "Gender",
+    male: "Male", female: "Female", dob: "Date of Birth", bloodGroup: "Blood Group",
+    address: "Address", nationality: "Nationality", emergency: "Emergency Contact",
+    medical: "Medical Notes", classGrade: "Class (Grade)", section: "Section",
+    academicYear: "Academic Year", select: "Select", selectClass: "Select class",
+    noSection: "No section", selectYear: "Select year",
+    parentSection: "Parent / Guardian", linkExisting: "Link Existing Parent",
+    createNew: "Create New Parent", skip: "Skip",
+    searchParents: "Search existing parents by name or phone", searchHint: "Search by name or phone...",
+    search: "Search", noParentLater: "Parent can be linked later from the student profile.",
+    relationship: "Relationship", fullName: "Full Name", phone: "Phone", phone2: "Phone 2",
+    occupation: "Occupation",
+    father: "Father", mother: "Mother", guardian: "Guardian", other: "Other",
+    back: "Back", next: "Next", register: "Register", saving: "Saving...",
+    needNameDob: "First name, last name, and date of birth are required",
+    needClass: "Please select a class",
+    needParent: "Parent name and phone are required to create a new parent",
+    failed: "Registration failed",
+  },
+  am: {
+    title: "አዲስ ተማሪ መዝግብ", subtitle: "አዲስ ተማሪ በትምህርት ቤቱ ያስመዝግቡ።",
+    stepDetails: "የተማሪ ዝርዝር", stepClass: "የክፍል ምደባ", stepParent: "ወላጅና ማረጋገጫ",
+    firstName: "የመጀመሪያ ስም", middleName: "የአባት ስም", lastName: "የአያት ስም", gender: "ጾታ",
+    male: "ወንድ", female: "ሴት", dob: "የትውልድ ቀን", bloodGroup: "የደም ዓይነት",
+    address: "አድራሻ", nationality: "ዜግነት", emergency: "የአደጋ ጊዜ ግንኙነት",
+    medical: "የህክምና ማስታወሻ", classGrade: "ክፍል (ደረጃ)", section: "ምድብ",
+    academicYear: "የትምህርት ዓመት", select: "ምረጥ", selectClass: "ክፍል ምረጥ",
+    noSection: "ምድብ የለም", selectYear: "ዓመት ምረጥ",
+    parentSection: "ወላጅ / አሳዳጊ", linkExisting: "ያለውን ወላጅ አገናኝ",
+    createNew: "አዲስ ወላጅ ፍጠር", skip: "ዝለል",
+    searchParents: "ያሉ ወላጆችን በስም ወይም በስልክ ፈልግ", searchHint: "በስም ወይም በስልክ ፈልግ...",
+    search: "ፈልግ", noParentLater: "ወላጅ በኋላ ከተማሪው መገለጫ ሊገናኝ ይችላል።",
+    relationship: "ዝምድና", fullName: "ሙሉ ስም", phone: "ስልክ", phone2: "ስልክ 2",
+    occupation: "ሙያ",
+    father: "አባት", mother: "እናት", guardian: "አሳዳጊ", other: "ሌላ",
+    back: "ተመለስ", next: "ቀጥል", register: "መዝግብ", saving: "በማስቀመጥ ላይ...",
+    needNameDob: "የመጀመሪያ ስም፣ የአያት ስምና የትውልድ ቀን ያስፈልጋሉ",
+    needClass: "እባክዎ ክፍል ይምረጡ",
+    needParent: "አዲስ ወላጅ ለመፍጠር የወላጅ ስምና ስልክ ያስፈልጋሉ",
+    failed: "ምዝገባ አልተሳካም",
+  },
+  om: {
+    title: "Barataa Haaraa Galmeessi", subtitle: "Barataa haaraa mana barnootaa keessatti galmeessi.",
+    stepDetails: "Bal'ina Barataa", stepClass: "Ramaddii Kutaa", stepParent: "Maatii fi Mirkaneessa",
+    firstName: "Maqaa Jalqabaa", middleName: "Maqaa Abbaa", lastName: "Maqaa Akaakayyuu", gender: "Saala",
+    male: "Dhiira", female: "Dubartii", dob: "Guyyaa Dhalootaa", bloodGroup: "Gosa Dhiigaa",
+    address: "Teessoo", nationality: "Lammummaa", emergency: "Quunnamtii Balaa",
+    medical: "Yaadannoo Fayyaa", classGrade: "Kutaa (Sadarkaa)", section: "Ramaddii",
+    academicYear: "Waggaa Barnootaa", select: "Filadhu", selectClass: "Kutaa filadhu",
+    noSection: "Ramaddiin hin jiru", selectYear: "Waggaa filadhu",
+    parentSection: "Maatii / Eegduu", linkExisting: "Maatii jiru hidhi",
+    createNew: "Maatii haaraa uumi", skip: "Darbi",
+    searchParents: "Maatii jiran maqaa yookaan bilbilaan barbaadi", searchHint: "Maqaa yookaan bilbilaan barbaadi...",
+    search: "Barbaadi", noParentLater: "Maatiin booda suuraa barataa irraa hidhamuu danda'a.",
+    relationship: "Hariiroo", fullName: "Maqaa Guutuu", phone: "Bilbila", phone2: "Bilbila 2",
+    occupation: "Hojii",
+    father: "Abbaa", mother: "Haadha", guardian: "Eegduu", other: "Kan biraa",
+    back: "Deebi'i", next: "Itti fufi", register: "Galmeessi", saving: "Olkaa'aa jira...",
+    needNameDob: "Maqaa jalqabaa, maqaa akaakayyuu fi guyyaa dhalootaa barbaachisu",
+    needClass: "Maaloo kutaa filadhaa",
+    needParent: "Maatii haaraa uumuuf maqaa fi bilbilli maatii barbaachisu",
+    failed: "Galmeessuun hin milkoofne",
+  },
+}
 
 export default function StudentRegistrationPage() {
   const router = useRouter()
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   const [form, setForm] = useState({
     first_name: "", middle_name: "", last_name: "",
@@ -52,13 +124,13 @@ export default function StudentRegistrationPage() {
     try {
       if (step === 0) {
         if (!form.first_name || !form.last_name || !form.date_of_birth) {
-          setError("First name, last name, and date of birth are required")
+          setError(t.needNameDob)
           setSaving(false)
           return
         }
       } else if (step === 1) {
         if (!form.class_id) {
-          setError("Please select a class")
+          setError(t.needClass)
           setSaving(false)
           return
         }
@@ -94,7 +166,7 @@ export default function StudentRegistrationPage() {
           }
         } else if (parentForm.mode === "create") {
           if (!parentForm.full_name || !parentForm.phone_1) {
-            setError("Parent name and phone are required to create a new parent")
+            setError(t.needParent)
             setSaving(false)
             return
           }
@@ -118,17 +190,17 @@ export default function StudentRegistrationPage() {
       }
       setStep(step + 1)
     } catch (e: any) {
-      setError(e?.response?.data?.detail || e?.message || "Registration failed")
+      setError(e?.response?.data?.detail || e?.message || t.failed)
     }
     setSaving(false)
   }
 
-  const STEPS = ["Student Details", "Class Assignment", "Parent & Review"]
+  const STEPS = [t.stepDetails, t.stepClass, t.stepParent]
 
   return (
     <div className="max-w-2xl mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Register New Student</h1>
-      <p className="text-gray-600 dark:text-gray-400 mb-6">Enroll a new student in the school.</p>
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">{t.title}</h1>
+      <p className="text-gray-600 dark:text-gray-400 mb-6">{t.subtitle}</p>
 
       <div className="flex items-center gap-2 mb-8">
         {STEPS.map((s, i) => (
@@ -151,22 +223,22 @@ export default function StudentRegistrationPage() {
 
         {step === 0 && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold mb-4">Student Details</h2>
+            <h2 className="text-lg font-semibold mb-4">{t.stepDetails}</h2>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label htmlFor="reg-first-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">First Name *</label>
+                <label htmlFor="reg-first-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.firstName} *</label>
                 <input id="reg-first-name" type="text" value={form.first_name}
                   onChange={(e) => setForm({ ...form, first_name: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label htmlFor="reg-middle-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Middle Name</label>
+                <label htmlFor="reg-middle-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.middleName}</label>
                 <input id="reg-middle-name" type="text" value={form.middle_name}
                   onChange={(e) => setForm({ ...form, middle_name: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label htmlFor="reg-last-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Last Name *</label>
+                <label htmlFor="reg-last-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.lastName} *</label>
                 <input id="reg-last-name" type="text" value={form.last_name}
                   onChange={(e) => setForm({ ...form, last_name: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
@@ -174,26 +246,26 @@ export default function StudentRegistrationPage() {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label htmlFor="reg-gender" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gender</label>
+                <label htmlFor="reg-gender" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.gender}</label>
                 <select id="reg-gender" value={form.gender}
                   onChange={(e) => setForm({ ...form, gender: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm">
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
+                  <option value="male">{t.male}</option>
+                  <option value="female">{t.female}</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="reg-date-of-birth" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date of Birth *</label>
+                <label htmlFor="reg-date-of-birth" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.dob} *</label>
                 <input id="reg-date-of-birth" type="date" value={form.date_of_birth}
                   onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label htmlFor="reg-blood-group" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Blood Group</label>
+                <label htmlFor="reg-blood-group" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.bloodGroup}</label>
                 <select id="reg-blood-group" value={form.blood_group}
                   onChange={(e) => setForm({ ...form, blood_group: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm">
-                  <option value="">Select</option>
+                  <option value="">{t.select}</option>
                   {["A+","A-","B+","B-","AB+","AB-","O+","O-"].map((bg) => (
                     <option key={bg} value={bg}>{bg}</option>
                   ))}
@@ -201,27 +273,27 @@ export default function StudentRegistrationPage() {
               </div>
             </div>
             <div>
-              <label htmlFor="reg-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address</label>
+              <label htmlFor="reg-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.address}</label>
               <input id="reg-address" type="text" value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg text-sm" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="reg-nationality" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nationality</label>
+                <label htmlFor="reg-nationality" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.nationality}</label>
                 <input id="reg-nationality" type="text" value={form.nationality}
                   onChange={(e) => setForm({ ...form, nationality: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label htmlFor="reg-emergency-contact" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Emergency Contact</label>
+                <label htmlFor="reg-emergency-contact" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.emergency}</label>
                 <input id="reg-emergency-contact" type="text" value={form.emergency_contact}
                   onChange={(e) => setForm({ ...form, emergency_contact: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
             </div>
             <div>
-              <label htmlFor="reg-medical-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Medical Notes</label>
+              <label htmlFor="reg-medical-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.medical}</label>
               <textarea id="reg-medical-notes" value={form.medical_notes}
                 onChange={(e) => setForm({ ...form, medical_notes: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg text-sm" rows={2} />
@@ -231,33 +303,33 @@ export default function StudentRegistrationPage() {
 
         {step === 1 && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold mb-4">Class Assignment</h2>
+            <h2 className="text-lg font-semibold mb-4">{t.stepClass}</h2>
             <div>
-              <label htmlFor="reg-class-grade" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Class (Grade) *</label>
+              <label htmlFor="reg-class-grade" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.classGrade} *</label>
               <select id="reg-class-grade" value={form.class_id}
                 onChange={(e) => setForm({ ...form, class_id: e.target.value, section_id: "" })}
                 className="w-full px-3 py-2 border rounded-lg text-sm">
-                <option value="">Select class</option>
+                <option value="">{t.selectClass}</option>
                 {(classes || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
             {(sections || []).length > 0 && (
               <div>
-                <label htmlFor="reg-section" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Section</label>
+                <label htmlFor="reg-section" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.section}</label>
                 <select id="reg-section" value={form.section_id}
                   onChange={(e) => setForm({ ...form, section_id: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm">
-                  <option value="">No section</option>
+                  <option value="">{t.noSection}</option>
                   {(sections || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </div>
             )}
             <div>
-              <label htmlFor="reg-academic-year" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Academic Year</label>
+              <label htmlFor="reg-academic-year" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.academicYear}</label>
               <select id="reg-academic-year" value={form.academic_year_id}
                 onChange={(e) => setForm({ ...form, academic_year_id: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg text-sm">
-                <option value="">Select year</option>
+                <option value="">{t.selectYear}</option>
                 {(academicYears || []).map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
               </select>
             </div>
@@ -266,26 +338,26 @@ export default function StudentRegistrationPage() {
 
         {step === 2 && (
           <div className="space-y-6">
-            <h2 className="text-lg font-semibold mb-4">Parent / Guardian</h2>
+            <h2 className="text-lg font-semibold mb-4">{t.parentSection}</h2>
 
             <div className="flex gap-2">
               <button
                 onClick={() => setParentForm({ ...parentForm, mode: "search" })}
                 className={`px-4 py-2 rounded-lg text-sm font-medium ${parentForm.mode === "search" ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}
               >
-                Link Existing Parent
+                {t.linkExisting}
               </button>
               <button
                 onClick={() => setParentForm({ ...parentForm, mode: "create" })}
                 className={`px-4 py-2 rounded-lg text-sm font-medium ${parentForm.mode === "create" ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}
               >
-                Create New Parent
+                {t.createNew}
               </button>
               <button
                 onClick={() => setParentForm({ ...parentForm, mode: "skip" })}
                 className={`px-4 py-2 rounded-lg text-sm font-medium ${parentForm.mode === "skip" ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"}`}
               >
-                Skip
+                {t.skip}
               </button>
             </div>
 
@@ -294,15 +366,15 @@ export default function StudentRegistrationPage() {
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    aria-label="Search existing parents by name or phone"
+                    aria-label={t.searchParents}
                     value={parentQuery}
                     onChange={(e) => setParentQuery(e.target.value)}
-                    placeholder="Search by name or phone..."
+                    placeholder={t.searchHint}
                     className="flex-1 px-3 py-2 border rounded-lg text-sm"
                   />
                   <button onClick={searchParent} disabled={searchingParent}
                     className="px-4 py-2 bg-gray-100 dark:bg-gray-800 rounded-lg text-sm hover:bg-gray-200 dark:hover:bg-gray-700">
-                    {searchingParent ? "..." : "Search"}
+                    {searchingParent ? "..." : t.search}
                   </button>
                 </div>
                 {parentResults.length > 0 && (
@@ -324,14 +396,14 @@ export default function StudentRegistrationPage() {
                 )}
                 {parentForm.full_name && (
                   <div>
-                    <label htmlFor="reg-relationship" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship</label>
+                    <label htmlFor="reg-relationship" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.relationship}</label>
                     <select id="reg-relationship" value={parentForm.relationship}
                       onChange={(e) => setParentForm({ ...parentForm, relationship: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm">
-                      <option value="father">Father</option>
-                      <option value="mother">Mother</option>
-                      <option value="guardian">Guardian</option>
-                      <option value="other">Other</option>
+                      <option value="father">{t.father}</option>
+                      <option value="mother">{t.mother}</option>
+                      <option value="guardian">{t.guardian}</option>
+                      <option value="other">{t.other}</option>
                     </select>
                   </div>
                 )}
@@ -342,39 +414,39 @@ export default function StudentRegistrationPage() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="reg-full-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Full Name *</label>
+                    <label htmlFor="reg-full-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.fullName} *</label>
                     <input id="reg-full-name" type="text" value={parentForm.full_name}
                       onChange={(e) => setParentForm({ ...parentForm, full_name: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm" />
                   </div>
                   <div>
-                    <label htmlFor="reg-relationship-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Relationship</label>
+                    <label htmlFor="reg-relationship-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.relationship}</label>
                     <select id="reg-relationship-2" value={parentForm.relationship}
                       onChange={(e) => setParentForm({ ...parentForm, relationship: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm">
-                      <option value="father">Father</option>
-                      <option value="mother">Mother</option>
-                      <option value="guardian">Guardian</option>
-                      <option value="other">Other</option>
+                      <option value="father">{t.father}</option>
+                      <option value="mother">{t.mother}</option>
+                      <option value="guardian">{t.guardian}</option>
+                      <option value="other">{t.other}</option>
                     </select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="reg-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone *</label>
+                    <label htmlFor="reg-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.phone} *</label>
                     <input id="reg-phone" type="text" value={parentForm.phone_1}
                       onChange={(e) => setParentForm({ ...parentForm, phone_1: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm" />
                   </div>
                   <div>
-                    <label htmlFor="reg-phone-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone 2</label>
+                    <label htmlFor="reg-phone-2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.phone2}</label>
                     <input id="reg-phone-2" type="text" value={parentForm.phone_2}
                       onChange={(e) => setParentForm({ ...parentForm, phone_2: e.target.value })}
                       className="w-full px-3 py-2 border rounded-lg text-sm" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="reg-occupation" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Occupation</label>
+                  <label htmlFor="reg-occupation" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.occupation}</label>
                   <input id="reg-occupation" type="text" value={parentForm.occupation}
                     onChange={(e) => setParentForm({ ...parentForm, occupation: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg text-sm" />
@@ -383,7 +455,7 @@ export default function StudentRegistrationPage() {
             )}
 
             {parentForm.mode === "skip" && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Parent can be linked later from the student profile.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t.noParentLater}</p>
             )}
           </div>
         )}
@@ -393,11 +465,11 @@ export default function StudentRegistrationPage() {
         <button onClick={() => setStep(Math.max(0, step - 1))}
           disabled={step === 0}
           className="px-4 py-2 text-gray-600 dark:text-gray-400 border rounded-lg disabled:opacity-50 text-sm">
-          Back
+          {t.back}
         </button>
         <button onClick={handleNext} disabled={saving}
           className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 text-sm">
-          {saving ? "Saving..." : step === 2 ? "Register" : "Next"}
+          {saving ? t.saving : step === 2 ? t.register : t.next}
         </button>
       </div>
     </div>
