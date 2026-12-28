@@ -71,6 +71,10 @@ const COPY = {
     revealFailed: "Could not reveal the key", revealDenied: "Your team cannot view licence keys.",
     copyKey: "Copy key", keyCopied: "Key copied", copyManual: "Copy manually (select the text and press Ctrl+C)",
     hideKey: "Hide key",
+    handover: "Handover sheet", handoverHint: "Opens a printable sheet (print or save as PDF).",
+    reissue: "Re-issue key", reissueTitle: "Re-issue this licence key?",
+    reissueBody: "A new key is issued and the old key stops working. Copy the new key now.",
+    reissued: "Licence re-issued",
   },
   am: {
     title: "የፍቃድ ዝርዝር", subtitle: "ሁኔታ፣ የሕይወት ዑደት እርምጃዎችና የኦዲት ታሪክ",
@@ -101,6 +105,10 @@ const COPY = {
     revealFailed: "ቁልፉን ማሳየት አልተቻለም", revealDenied: "የቲምዎ ፍቃድ ቁልፎችን ማየት አይችልም።",
     copyKey: "ቁልፉን ቅዳ", keyCopied: "ቁልፉ ተቀድቷል", copyManual: "በእጅ ቅዳ (ጽሑፉን መርጠው Ctrl+C ይጫኑ)",
     hideKey: "ቁልፉን ደብቅ",
+    handover: "የማስረከቢያ ሰነድ", handoverHint: "ሊታተም የሚችል ሰነድ ይከፍታል (አትም ወይም PDF አስቀምጥ)።",
+    reissue: "ቁልፉን ቀይር", reissueTitle: "የዚህን ፍቃድ ቁልፍ በአዲስ መቀየር?",
+    reissueBody: "አዲስ ቁልፍ ይፈጠራል፤ የቀድሞውም ይሠራ ያቆማል። አዲሱን ቁልፍ አሁን ቅዳው።",
+    reissued: "ፍቃዱ በአዲስ ተቀይሯል",
   },
   om: {
     title: "Bal'ina Eeyyamaa", subtitle: "Haala, gochawwan jireenyaa fi seenaa odiitii",
@@ -131,6 +139,10 @@ const COPY = {
     revealFailed: "Furtuu agarsiisuu hin danda'amne", revealDenied: "Gareen kee furtuu eeyyamaa ilaaluu hin danda'u.",
     copyKey: "Furtuu garagalchi", keyCopied: "Furtuun garagalfameera", copyManual: "Harkaan garagalchi (barruu filadhuuti Ctrl+C tuqi)",
     hideKey: "Furtuu dhoksi",
+    handover: "Waraqaa dabarsaa", handoverHint: "Waraqaa maxxansamu banata (maxxansi ykn PDF akkaataa kuusi).",
+    reissue: "Furtuu jijjiiri", reissueTitle: "Furtuu eeyyamaa kana jijjiiruu?",
+    reissueBody: "Furtuun haaraan uumama; kan durii hojii dhaaba. Furtuu haaraa amma garagalchi.",
+    reissued: "Eeyyamni haara'eera",
   },
 }
 
@@ -182,6 +194,46 @@ function LicenseDetailContent() {
       setCopyFailed(false)
       closeReveal()
     }
+  }
+
+  const openHandover = () => {
+    if (!revealedKey || !license) return
+    const w = window.open("", "_blank", "width=800,height=900")
+    if (!w) return
+    const esc = (v: string) => v.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] || c))
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>ZENOVA handover</title>
+      <style>body{font-family:system-ui,sans-serif;padding:32px;line-height:1.5}
+      h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:16px}
+      td,th{border:1px solid #ccc;padding:8px;text-align:left;font-size:13px}
+      code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}</style></head><body>
+      <h1>ZENOVA — licence handover</h1>
+      <table>
+        <tr><th>School</th><td>${esc(customerName || `#${license.customer_id}`)}</td></tr>
+        <tr><th>School id</th><td>${license.customer_id}</td></tr>
+        <tr><th>Licence key</th><td><code>${esc(revealedKey)}</code></td></tr>
+        <tr><th>Plan / seats</th><td>${esc(license.plan)} · ${license.seats}</td></tr>
+        <tr><th>Expires</th><td>${license.expires_at ? new Date(license.expires_at).toLocaleString() : "—"}</td></tr>
+        <tr><th>Authority</th><td>${esc(typeof window !== "undefined" ? window.location.origin : "")}</td></tr>
+      </table>
+      <p style="margin-top:24px;font-size:12px;color:#555">Install command and support contact: docs/CUSTOMER.md on the ZENOVA server. Keep this sheet safe — anyone holding the key can activate a school.</p>
+      </body></html>`)
+    w.document.close()
+    w.focus()
+    w.print()
+  }
+
+  const reissueKey = async () => {
+    if (!id) return
+    const res = await apiFetch(`/licenses/${id}/reissue`, { method: "POST" })
+    if (res && res.__error) {
+      showToast({ type: "error", title: t.operationFailed, message: parseError(res.detail, t.serverUnreachable) })
+      return
+    }
+    if (res?.license_key) {
+      setRevealedKey(res.license_key)
+      showToast({ type: "success", title: t.reissued, message: t.reissueBody })
+    }
+    load()
   }
 
   // Copy must work over plain http too: navigator.clipboard only exists in a
@@ -308,6 +360,7 @@ function LicenseDetailContent() {
               {revealedKey ? (
                 <>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={copyKey}>{t.copyKey}</button>
+                  <button type="button" className="btn btn-secondary btn-sm" title={t.handoverHint} onClick={openHandover}>{t.handover}</button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
