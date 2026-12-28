@@ -1,11 +1,10 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2873 strings in 272 files
+## frontend — 2827 strings in 272 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 60 | no |
-| `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 55 | no |
 | `frontend/src/app/(admin)/admin/students/register/page.tsx` | 45 | no |
 | `frontend/src/app/design/page.tsx` | 37 | no |
 | `frontend/src/app/(admin)/admin/setup/page.tsx` | 36 | no |
@@ -136,6 +135,7 @@
 | `frontend/src/app/(installer)/installer/school/page.tsx` | 9 | no |
 | `frontend/src/app/(library)/library/borrow/page.tsx` | 9 | no |
 | `frontend/src/app/(registrar)/registrar/promotions/page.tsx` | 9 | no |
+| `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
 | `frontend/src/app/(teacher)/teacher/attendance/mark/page.tsx` | 9 | no |
 | `frontend/src/app/(teacher)/teacher/attendance/scanner/page.tsx` | 9 | no |
 | `frontend/src/app/page.tsx` | 9 | no |

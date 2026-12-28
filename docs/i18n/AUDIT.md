@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 272 | 2873 |
+| frontend | 420 | 272 | 2827 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -11,7 +11,6 @@
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 60 | no |
-| `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 55 | no |
 | `frontend/src/app/(admin)/admin/students/register/page.tsx` | 45 | no |
 | `frontend/src/app/design/page.tsx` | 37 | no |
 | `frontend/src/app/(admin)/admin/setup/page.tsx` | 36 | no |
@@ -35,6 +34,7 @@
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 24 | no |
 | `frontend/src/app/(super-admin)/super-admin/card-print/page.tsx` | 24 | no |
 | `frontend/src/app/(director)/director/messages/page.tsx` | 23 | no |
+| `frontend/src/app/(super-admin)/super-admin/support/page.tsx` | 23 | no |
 
 ## control-center — top 25 files
 

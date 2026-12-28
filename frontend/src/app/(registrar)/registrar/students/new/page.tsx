@@ -11,6 +11,88 @@ import { toast } from "@/hooks/use-toast"
 import { ArrowLeft, Save, Search, X, Plus, UserCheck, User, GraduationCap, Heart } from "lucide-react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Register Student", subheading: "Fill in the student information below",
+    personal: "Personal Information", academic: "Academic Information", health: "Health Information",
+    parentSection: "Parent / Guardian",
+    firstName: "First Name", middleName: "Middle Name", lastName: "Last Name", gender: "Gender",
+    male: "Male", female: "Female", dob: "Date of Birth", nationality: "Nationality",
+    bloodGroup: "Blood Group", emergency: "Emergency Contact", address: "Address",
+    grade: "Grade / Class", section: "Section", stream: "Stream",
+    natural: "Natural Science", social: "Social Science", language: "Language", vocational: "Vocational",
+    medicalNotes: "Medical Notes", medicalHint: "Allergies, chronic conditions, medications, etc.",
+    addressHint: "Full address", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "Ethiopian",
+    searchExisting: "Search Existing", newParent: "New Parent",
+    searchParents: "Search parents by name or phone number",
+    searchHint: "Search by name or phone number...",
+    noParent: "No parent linked yet. Search or create a parent to link.",
+    parentNameHint: "Full Name", parentPhoneHint: "Phone Number",
+    parentNameLabel: "New parent full name", parentPhoneLabel: "New parent phone number",
+    relationshipLabel: "New parent relationship to student", relationship: "Relationship",
+    father: "Father", mother: "Mother", guardian: "Guardian", other: "Other",
+    cancel: "Cancel", done: "Done", registering: "Registering...", register: "Register Student",
+    missingFields: "Missing fields", namePhoneRequired: "Name and phone are required",
+    parentCreated: "Parent created", parentFailed: "Failed", parentFailedBody: "Could not create parent",
+    missingRequired: "Missing required fields",
+    missingRequiredBody: "First name, last name, gender, and DOB are required",
+    registered: "Student registered", failed: "Failed", checkFields: "Check fields and try again",
+  },
+  am: {
+    heading: "ተማሪ መዝግብ", subheading: "ከታች የተማሪውን መረጃ ይሙሉ",
+    personal: "የግል መረጃ", academic: "የትምህርት መረጃ", health: "የጤና መረጃ",
+    parentSection: "ወላጅ / አሳዳጊ",
+    firstName: "የመጀመሪያ ስም", middleName: "የአባት ስም", lastName: "የአያት ስም", gender: "ጾታ",
+    male: "ወንድ", female: "ሴት", dob: "የትውልድ ቀን", nationality: "ዜግነት",
+    bloodGroup: "የደም ዓይነት", emergency: "የአደጋ ጊዜ ግንኙነት", address: "አድራሻ",
+    grade: "ክፍል / ደረጃ", section: "ምድብ", stream: "የትምህርት ዘርፍ",
+    natural: "ተፈጥሮ ሳይንስ", social: "ማህበራዊ ሳይንስ", language: "ቋንቋ", vocational: "ሙያ",
+    medicalNotes: "የህክምና ማስታወሻ", medicalHint: "አለርጂ፣ ሥር የሰደዱ በሽታዎች፣ መድኃኒቶች ወዘተ.",
+    addressHint: "ሙሉ አድራሻ", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "ኢትዮጵያዊ",
+    searchExisting: "ያለውን ፈልግ", newParent: "አዲስ ወላጅ",
+    searchParents: "ወላጆችን በስም ወይም በስልክ ቁጥር ፈልግ",
+    searchHint: "በስም ወይም በስልክ ቁጥር ፈልግ...",
+    noParent: "እስካሁን ወላጅ አልተገናኘም። ለማገናኘት ወላጅ ይፈልጉ ወይም ይፍጠሩ።",
+    parentNameHint: "ሙሉ ስም", parentPhoneHint: "የስልክ ቁጥር",
+    parentNameLabel: "የአዲሱ ወላጅ ሙሉ ስም", parentPhoneLabel: "የአዲሱ ወላጅ የስልክ ቁጥር",
+    relationshipLabel: "የአዲሱ ወላጅ ዝምድና ከተማሪው ጋር", relationship: "ዝምድና",
+    father: "አባት", mother: "እናት", guardian: "አሳዳጊ", other: "ሌላ",
+    cancel: "ተወው", done: "ተጠናቀቀ", registering: "በመመዝገብ ላይ...", register: "ተማሪ መዝግብ",
+    missingFields: "የጎደሉ መስኮች", namePhoneRequired: "ስምና ስልክ ያስፈልጋሉ",
+    parentCreated: "ወላጅ ተፈጥሯል", parentFailed: "አልተሳካም", parentFailedBody: "ወላጅ መፍጠር አልተሳካም",
+    missingRequired: "አስፈላጊ መስኮች ጎድለዋል",
+    missingRequiredBody: "የመጀመሪያ ስም፣ የአያት ስም፣ ጾታ እና የትውልድ ቀን ያስፈልጋሉ",
+    registered: "ተማሪ ተመዝግቧል", failed: "አልተሳካም", checkFields: "መስኮቹን አረጋግጠው እንደገና ይሞክሩ",
+  },
+  om: {
+    heading: "Barataa Galmeessi", subheading: "Odeeffannoo barataa gadii guutaa",
+    personal: "Odeeffannoo Dhuunfaa", academic: "Odeeffannoo Barnootaa", health: "Odeeffannoo Fayyaa",
+    parentSection: "Maatii / Eegduu",
+    firstName: "Maqaa Jalqabaa", middleName: "Maqaa Abbaa", lastName: "Maqaa Akaakayyuu", gender: "Saala",
+    male: "Dhiira", female: "Dubartii", dob: "Guyyaa Dhalootaa", nationality: "Lammummaa",
+    bloodGroup: "Gosa Dhiigaa", emergency: "Quunnamtii Balaa", address: "Teessoo",
+    grade: "Kutaa / Sadarkaa", section: "Ramaddii", stream: "Damee Barnootaa",
+    natural: "Saayinsii Uumamaa", social: "Saayinsii Hawaasaa", language: "Afaan", vocational: "Ogummaa",
+    medicalNotes: "Yaadannoo Fayyaa", medicalHint: "Alarjii, dhukkuba dheeraa, qoricha, fi kkf.",
+    addressHint: "Teessoo guutuu", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "Itoophiyaa",
+    searchExisting: "Jiru barbaadi", newParent: "Maatii Haaraa",
+    searchParents: "Maatii maqaa yookaan lakkoofsa bilbilaan barbaadi",
+    searchHint: "Maqaa yookaan lakkoofsa bilbilaan barbaadi...",
+    noParent: "Ammaaf maatiin hin hidhamne. Hidhuuf maatii barbaadi yookaan uumi.",
+    parentNameHint: "Maqaa Guutuu", parentPhoneHint: "Lakkoofsa Bilbilaa",
+    parentNameLabel: "Maqaa guutuu maatii haaraa", parentPhoneLabel: "Lakkoofsa bilbila maatii haaraa",
+    relationshipLabel: "Hariiroo maatii haaraa fi barataa", relationship: "Hariiroo",
+    father: "Abbaa", mother: "Haadha", guardian: "Eegduu", other: "Kan biraa",
+    cancel: "Dhiisi", done: "Xumurame", registering: "Galmeessaa jira...", register: "Barataa Galmeessi",
+    missingFields: "Dirreewwan hin guutamne", namePhoneRequired: "Maqaa fi bilbilli barbaachisu",
+    parentCreated: "Maatiin uumameera", parentFailed: "Hin milkoofne", parentFailedBody: "Maatii uumuu hin dandeenye",
+    missingRequired: "Dirreewwan barbaachisoo hin guutamne",
+    missingRequiredBody: "Maqaa jalqabaa, maqaa akaakayyuu, saala fi guyyaa dhalootaa barbaachisu",
+    registered: "Barataan galmaa'eera", failed: "Hin milkoofne", checkFields: "Dirreewwan ilaalaatii irra deebi'ii yaalaa",
+  },
+}
 
 function SectionCard({ icon: Icon, title, children, className = "" }: { icon: any, title: string, children: React.ReactNode, className?: string }) {
   return (
@@ -86,6 +168,8 @@ const FieldGroup = ({ children }: { children: React.ReactNode }) => (
 export default function RegisterStudentPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: classes } = useClasses()
   const [mounted, setMounted] = useState(false)
 
@@ -144,7 +228,7 @@ export default function RegisterStudentPage() {
 
   const handleCreateNewParent = async () => {
     if (!newParent.full_name || !newParent.phone_1) {
-      toast({ title: "Missing fields", description: "Name and phone are required", variant: "destructive" })
+      toast({ title: t.missingFields, description: t.namePhoneRequired, variant: "destructive" })
       return
     }
     try {
@@ -152,16 +236,16 @@ export default function RegisterStudentPage() {
       addParent({ id: res.data.id, full_name: res.data.full_name, phone_1: res.data.phone_1 })
       setShowNewParentForm(false)
       setNewParent({ full_name: "", phone_1: "", relationship: "" })
-      toast({ title: "Parent created", description: res.data.full_name })
+      toast({ title: t.parentCreated, description: res.data.full_name })
     } catch {
-      toast({ title: "Failed", description: "Could not create parent", variant: "destructive" })
+      toast({ title: t.parentFailed, description: t.parentFailedBody, variant: "destructive" })
     }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.first_name || !form.last_name || !form.gender || !form.date_of_birth) {
-      toast({ title: "Missing required fields", description: "First name, last name, gender, and DOB are required", variant: "destructive" })
+      toast({ title: t.missingRequired, description: t.missingRequiredBody, variant: "destructive" })
       return
     }
     setLoading(true)
@@ -175,10 +259,10 @@ export default function RegisterStudentPage() {
       for (const parent of selectedParents) {
         await parentService.link(parent.id, { student_id: studentId, relationship: parent.relationship || "guardian" })
       }
-      toast({ title: "Student registered", description: `ID: ${res.data.student_id}` })
+      toast({ title: t.registered, description: `ID: ${res.data.student_id}` })
       router.push("/registrar/students")
     } catch (err: any) {
-      toast({ title: "Failed", description: err.response?.data?.detail || "Check fields and try again", variant: "destructive" })
+      toast({ title: t.failed, description: err.response?.data?.detail || t.checkFields, variant: "destructive" })
     } finally { setLoading(false) }
   }
 
@@ -199,51 +283,51 @@ export default function RegisterStudentPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Register Student</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Fill in the student information below</p>
+            <h1 className="text-2xl font-bold tracking-tight">{t.heading}</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">{t.subheading}</p>
           </div>
         </div>
       </motion.div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid gap-5 md:grid-cols-2">
-          <SectionCard icon={User} title="Personal Information">
+          <SectionCard icon={User} title={t.personal}>
             <FieldGroup>
-              <Field label="First Name" name="first_name" required placeholder="Abebe" form={form} handleChange={handleChange} />
-              <Field label="Middle Name" name="middle_name" placeholder="Kebede" form={form} handleChange={handleChange} />
-              <Field label="Last Name" name="last_name" required placeholder="Girma" form={form} handleChange={handleChange} />
-              <Field label="Gender" name="gender" type="select" required options={[{value:"male",label:"Male"},{value:"female",label:"Female"}]} form={form} handleChange={handleChange} />
-              <Field label="Date of Birth" name="date_of_birth" type="date" required form={form} handleChange={handleChange} />
-              <Field label="Nationality" name="nationality" placeholder="Ethiopian" form={form} handleChange={handleChange} />
-              <Field label="Blood Group" name="blood_group" type="select" options={["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(b=>({value:b,label:b}))} form={form} handleChange={handleChange} />
-              <Field label="Emergency Contact" name="emergency_contact" placeholder="+251 9xx xxx xxx" form={form} handleChange={handleChange} />
+              <Field label={t.firstName} name="first_name" required placeholder="Abebe" form={form} handleChange={handleChange} />
+              <Field label={t.middleName} name="middle_name" placeholder="Kebede" form={form} handleChange={handleChange} />
+              <Field label={t.lastName} name="last_name" required placeholder="Girma" form={form} handleChange={handleChange} />
+              <Field label={t.gender} name="gender" type="select" required options={[{value:"male",label:t.male},{value:"female",label:t.female}]} form={form} handleChange={handleChange} />
+              <Field label={t.dob} name="date_of_birth" type="date" required form={form} handleChange={handleChange} />
+              <Field label={t.nationality} name="nationality" placeholder={t.nationalityHint} form={form} handleChange={handleChange} />
+              <Field label={t.bloodGroup} name="blood_group" type="select" options={["A+","A-","B+","B-","AB+","AB-","O+","O-"].map(b=>({value:b,label:b}))} form={form} handleChange={handleChange} />
+              <Field label={t.emergency} name="emergency_contact" placeholder={t.emergencyHint} form={form} handleChange={handleChange} />
             </FieldGroup>
             <div className="mt-4">
-              <Field label="Address" name="address" placeholder="Full address" form={form} handleChange={handleChange} />
+              <Field label={t.address} name="address" placeholder={t.addressHint} form={form} handleChange={handleChange} />
             </div>
           </SectionCard>
 
           <div className="space-y-5">
-            <SectionCard icon={GraduationCap} title="Academic Information">
+            <SectionCard icon={GraduationCap} title={t.academic}>
               <div className="space-y-4">
-                <Field label="Grade / Class" name="grade_id" type="select"
+                <Field label={t.grade} name="grade_id" type="select"
                   options={(classes || []).map((c: any) => ({value: c.id, label: c.name}))}
                   form={form} handleChange={handleChange} />
-                <Field label="Section" name="section_id" type="select"
+                <Field label={t.section} name="section_id" type="select"
                   options={(sectionsData || []).map((s: any) => ({value: s.id, label: s.name}))}
                   form={form} handleChange={handleChange} />
-                <Field label="Stream" name="stream" type="select"
-                  options={[{value:"natural",label:"Natural Science"},{value:"social",label:"Social Science"},{value:"language",label:"Language"},{value:"vocational",label:"Vocational"}]}
+                <Field label={t.stream} name="stream" type="select"
+                  options={[{value:"natural",label:t.natural},{value:"social",label:t.social},{value:"language",label:t.language},{value:"vocational",label:t.vocational}]}
                   form={form} handleChange={handleChange} />
               </div>
             </SectionCard>
 
-            <SectionCard icon={Heart} title="Health Information">
-              <Field label="Medical Notes" name="medical_notes" type="textarea" placeholder="Allergies, chronic conditions, medications, etc." form={form} handleChange={handleChange} />
+            <SectionCard icon={Heart} title={t.health}>
+              <Field label={t.medicalNotes} name="medical_notes" type="textarea" placeholder={t.medicalHint} form={form} handleChange={handleChange} />
             </SectionCard>
           </div>
 
-          <SectionCard icon={UserCheck} title="Parent / Guardian" className="md:col-span-2">
+          <SectionCard icon={UserCheck} title={t.parentSection} className="md:col-span-2">
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
                 <AnimatePresence>
@@ -265,10 +349,10 @@ export default function RegisterStudentPage() {
               {!showParentSearch ? (
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => setShowParentSearch(true)}>
-                    <Search className="mr-1.5 h-3.5 w-3.5" /> Search Existing
+                    <Search className="mr-1.5 h-3.5 w-3.5" /> {t.searchExisting}
                   </Button>
                   <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => setShowNewParentForm(true)}>
-                    <Plus className="mr-1.5 h-3.5 w-3.5" /> New Parent
+                    <Plus className="mr-1.5 h-3.5 w-3.5" /> {t.newParent}
                   </Button>
                 </div>
               ) : (
@@ -277,10 +361,10 @@ export default function RegisterStudentPage() {
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="parent-search"
-                      aria-label="Search parents by name or phone number"
+                      aria-label={t.searchParents}
                       className="pl-10 h-11 rounded-xl border-border/60 bg-background/80 backdrop-blur-sm
                         focus:ring-2 focus:ring-primary/40 focus:border-primary/50"
-                      placeholder="Search by name or phone number..."
+                      placeholder={t.searchHint}
                       value={parentQuery}
                       onChange={handleParentQueryChange}
                       autoFocus
@@ -316,11 +400,11 @@ export default function RegisterStudentPage() {
                         <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => { setShowParentSearch(false); setShowNewParentForm(true); }}>
                           <Plus className="mr-1.5 h-3.5 w-3.5" /> Create New
                         </Button>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setShowParentSearch(false)}>Cancel</Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setShowParentSearch(false)}>{t.cancel}</Button>
                       </div>
                     </div>
                   )}
-                  <Button type="button" variant="ghost" size="sm" onClick={() => { setShowParentSearch(false); setParentQuery(""); setParentResults([]); }}>Done</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => { setShowParentSearch(false); setParentQuery(""); setParentResults([]); }}>{t.done}</Button>
                 </div>
               )}
 
@@ -335,20 +419,20 @@ export default function RegisterStudentPage() {
                     <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent" />
                     <h4 className="text-sm font-medium text-muted-foreground">New Parent</h4>
                     <div className="grid gap-3 md:grid-cols-3">
-                      <Input id="new-parent-name" aria-label="New parent full name" placeholder="Full Name" value={newParent.full_name}
+                      <Input id="new-parent-name" aria-label={t.parentNameLabel} placeholder={t.parentNameHint} value={newParent.full_name}
                         onChange={e => setNewParent({...newParent, full_name: e.target.value})}
                         className="rounded-xl h-11" />
-                      <Input id="new-parent-phone" aria-label="New parent phone number" placeholder="Phone Number" value={newParent.phone_1}
+                      <Input id="new-parent-phone" aria-label={t.parentPhoneLabel} placeholder={t.parentPhoneHint} value={newParent.phone_1}
                         onChange={e => setNewParent({...newParent, phone_1: e.target.value})}
                         className="rounded-xl h-11" />
-                      <select id="new-parent-relationship" aria-label="New parent relationship to student" value={newParent.relationship}
+                      <select id="new-parent-relationship" aria-label={t.relationshipLabel} value={newParent.relationship}
                         onChange={e => setNewParent({...newParent, relationship: e.target.value})}
                         className="flex h-11 w-full rounded-xl border border-border/60 bg-background/80 px-4 py-2 text-sm">
-                        <option value="">Relationship</option>
-                        <option value="father">Father</option>
-                        <option value="mother">Mother</option>
-                        <option value="guardian">Guardian</option>
-                        <option value="other">Other</option>
+                        <option value="">{t.relationship}</option>
+                        <option value="father">{t.father}</option>
+                        <option value="mother">{t.mother}</option>
+                        <option value="guardian">{t.guardian}</option>
+                        <option value="other">{t.other}</option>
                       </select>
                     </div>
                     <div className="flex gap-2">
@@ -362,7 +446,7 @@ export default function RegisterStudentPage() {
               </AnimatePresence>
 
               {!showParentSearch && selectedParents.length === 0 && !showNewParentForm && (
-                <p className="text-sm text-muted-foreground/70 italic">No parent linked yet. Search or create a parent to link.</p>
+                <p className="text-sm text-muted-foreground/70 italic">{t.noParent}</p>
               )}
             </div>
           </SectionCard>
@@ -379,9 +463,9 @@ export default function RegisterStudentPage() {
           </Link>
           <Button type="submit" disabled={loading} className="rounded-xl h-11 px-8 shadow-lg shadow-primary/20">
             {loading ? (
-              <span className="flex items-center gap-2"><span className="h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" /> Registering...</span>
+              <span className="flex items-center gap-2"><span className="h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" /> {t.registering}</span>
             ) : (
-              <span className="flex items-center gap-2"><Save className="h-4 w-4" /> Register Student</span>
+              <span className="flex items-center gap-2"><Save className="h-4 w-4" /> {t.register}</span>
             )}
           </Button>
         </motion.div>
