@@ -1,0 +1,31 @@
+Evidence 2026-12-28 05:30-05:42Z — heartbeat receiver, volume permissions, backups
+
+1) Signed heartbeat receiver test on U (inside zenova-u-license, localhost:8000, v2 scheme: X-HMAC-Signature = HMAC-SHA256(HEARTBEAT_SECRET, "timestamp|server_id|canonical_json(body)"); secret read inside the container, never printed):
+   1 valid_signature -> 200 {"status":"received","timestamp":"..."}
+   2 tampered_body -> 401 {"detail":"Invalid HMAC signature"}
+   3 tampered_timestamp -> 401
+   4 stale_timestamp(30m) -> 401
+   5 bad_signature -> 401
+   6 missing_signature -> 401
+   7 wrong_server_id_header -> 401
+   Synthetic rows (school_code FB-TEST-HB) deleted after the test: fb_rows_before 2 -> fb_rows_after 0.
+   Note: this standalone receiver uses the v2 scheme (no nonce). The v3 receiver (timestamp+nonce+body hash) is backend/app/api/v1/endpoints/license_authority.py and is not routed on U.
+
+2) BUG FOUND AND FIXED — licence server data volume was read-only for the new non-root image:
+   - Old image user: root (empty User). New image user: zenova (uid 999).
+   - Volume zenova-u_license-data was owned by root (files 1000:1000/root), so SQLite returned "attempt to write a readonly database"; 38 traceback/readonly log lines since the 12-27 switch.
+   - Fix: helper container chown -R 999:999 volume + chmod o-rwx, then `docker restart zenova-u-license`.
+   - After fix: sqlite_write_ok True; valid heartbeat 200; 0 errors since restart (started 2026-12-28T05:36:08Z); container healthy, https 200.
+   - Impact: standalone licence server could not persist heartbeat_events since the switch; CC (Postgres) and school licence validation (validate-public on cc-backend) were not affected.
+
+3) S uploads volume: zenova-school1_uploads was root:root (empty dir, created Dec 25) -> /app/uploads not writable. Fixed: chown -R 999:999, chmod o-rwx. Now /data w=True and /app/uploads w=True.
+
+4) Permission audit and fixes (names/permissions only):
+   U: .env 600 john; cc.key 600 john; cc-chain.pem 664; backups dir 775 -> 700; cc_pre_deploy dump 664 -> 600; new backup files 600.
+   S: .env 600 p; .env.bak.1111 600 p; .env.fb-bak-20261227 600 p; .env.pre-p3 600 p; .env.example 644; backups dir 775 -> 700; school dump 664 -> 600; new backup files 600.
+   /root/zenova-first-login: permission denied for user p (cannot verify; root-only by design).
+
+5) Nightly backup scripts placed and test-run (not yet scheduled — needs sudo):
+   U /home/john/fb-backup/nightly-backup.sh: 4.8s. OK cc_20261228T053919Z.sql.gz (14336 B), license-data_20261228T053919Z.tar.gz (6876 B), backup_20261228T053919Z.sha256. sha256sum -c OK, gzip -t OK.
+   S /home/p/fb-backup/nightly-backup.sh: 37.5s. OK school_20261228T053925Z.sql.gz (45130 B), server-data_...tar.gz (25907 B), uploads_...tar.gz (93 B, uploads empty), sha256 file. sha256sum -c OK, gzip -t OK.
+   Units prepared: U /home/john/fb-backup/systemd/zenova-backup.{service,timer}; S /home/p/fb-backup/systemd/zenova-backup.{service,timer}; S /home/p/fb-systemd/zenova-school.service, zenova-watchdog.{service,timer,sh}.

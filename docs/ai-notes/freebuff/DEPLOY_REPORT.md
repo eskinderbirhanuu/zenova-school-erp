@@ -21,7 +21,7 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 | 2 — Auto-start / reboot | BLOCKED (U reboot recovery PASS by accident) | U rebooted unplanned at 05:23Z and all containers returned healthy with no action; systemd units, S watchdog and an S reboot test still need `sudo` |
 | 3 — Login recovery | BLOCKED on live; scratch test PASS | CLI works on a copy of the school DB; image fix built (`deploy-20261227c-b88db0c`) but not yet shipped to S (U offline); live run + root-only file needs sudo/root |
 | 4 — Public access | BLOCKED | No `PUBLIC_DOMAIN`, no domain, no Cloudflare token |
-| 5 — Key / backup protection | PARTIAL | Backups + restore drills done; nightly timer needs sudo; key backup doc written |
+| 5 — Key / backup protection | PARTIAL | Backups + restore drills done; nightly scripts installed, test-run and checksum-verified (U 4.8s, S 37.5s); timers + off-site copy + encryption key need owner; key backup doc written |
 | 6 — Visible acceptance | BLOCKED | No headed Edge/Chrome tour on W, no phone test in this window; cert trust needs owner import |
 
 ## Phase 1 details
@@ -47,6 +47,13 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 - CC DB: customer 7 `High School 1` (`HS1-R2`) `last_seen_at=2026-12-27 12:50:11`; licence 7 ACTIVE, `last_validated=2026-12-27 12:50:10`.
 - S outbound calls to U: `POST /api/v1/licenses/validate-public` → 200, `POST /api/v1/public/schools/heartbeat` → 200. `GET /api/v1/license/ping`, `POST /api/v1/license/school-verify`, `POST /api/v1/license/verify` → 404 on U (old paths; school falls back).
 - Tamper check: unsigned/bad-signature POST to `/api/v1/public/schools/heartbeat` with unknown school `FB-TEST` → `{"found":false,"error":"unknown school"}` (refused, no row written); `POST /api/v1/heartbeat` on U → 404 because Caddy routes all `/api/*` to cc-backend, not to the `zenova-u-license` container (which serves `/api/v1/license/ping` 200 and `/api/v1/heartbeat` 405 GET).
+
+### Phase 1.9 — signed heartbeat receiver + post-deploy fixes (2026-12-28)
+- Signed heartbeat test against the U licence receiver (`zenova-u-license`, `POST /api/v1/heartbeat`, inside the container, secret never printed): valid signature → 200 `received`; tampered body, tampered timestamp, stale timestamp (30m), bad signature, missing signature, wrong `X-Server-ID` → all 401. Synthetic rows (`FB-TEST-HB`) deleted (2 → 0). Receiver uses the v2 scheme (timestamp + server_id + canonical body, no nonce); the v3 receiver is `license_authority.py` and is not routed on U.
+- BUG FOUND + FIXED: the new licence image runs as `zenova` (uid 999) but the old `zenova-u_license-data` volume was root-owned → SQLite `readonly database`, 38 error lines since the switch. Fixed with a helper container (`chown -R 999:999`, `chmod o-rwx`) and `docker restart zenova-u-license`; after that valid heartbeat 200 and 0 errors. CC and school licence checks were not affected (they use Postgres / cc-backend).
+- BUG FOUND + FIXED on S: `zenova-school1_uploads` volume was root-owned (empty dir) → `/app/uploads` not writable. Fixed the same way; `/data` and `/app/uploads` are now writable.
+- Backup dumps were world-readable (664) → `chmod 600`; backup dirs → 700.
+- Evidence: `EVIDENCE/phase1b-heartbeat-perms-backup.txt`.
 
 ### Not run in Phase 1 (honest gaps)
 - Signed heartbeat v3 tamper tests (bad body/timestamp/nonce/replay) on the receiver: the signed receiver path is not exposed by U's Caddy.
@@ -82,9 +89,13 @@ U and S both run b88db0c (`deploy-20261227-b88db0c`) — same generation.
 
 ## Phase 5 — PARTIAL
 - Licence signing key: never read. Instructions: `docs/KEY_BACKUP_AM.md`.
-- Backups: pre-deploy dumps exist on both machines and restore drills PASS. `BACKUP_ENCRYPT_ENABLED` warns when `BACKUP_ENCRYPTION_KEY` is not set (S backups are plaintext on disk).
-- Nightly systemd timers need sudo → `MUST_DO_BY_OWNER.md`. Restore steps: `BACKUP_RESTORE.md`.
-- Permissions: S `/home/p/zenova-1.1.0/.env` is `0600 p`; `.env.fb-bak-20261227` `0600 p`; `.env.example` `0644` (no secrets).
+- Backups: pre-deploy dumps exist on both machines and restore drills PASS. Nightly backup scripts are installed and test-run on both: U took 4.8s (CC dump 14 KB gz + licence data 6.9 KB tar.gz, sha256 OK); S took 37.5s (school dump 45 KB gz + server-data 26 KB + uploads 93 B, sha256 OK). Files are mode 600, backup dirs 700, retention 14 days. `BACKUP_ENCRYPTION_ENABLED` warns when `BACKUP_ENCRYPTION_KEY` is not set (S backups are plaintext on disk).
+- Scheduling (systemd timers) and an off-machine target (USB/SMB/rclone) still need the owner: units are prepared on the hosts (`/home/john/fb-backup/systemd/`, `/home/p/fb-backup/systemd/`) → commands in `MUST_DO_BY_OWNER.md`. Restore steps: `BACKUP_RESTORE.md`.
+- Permissions: U `.env` 600 john, `cc.key` 600; S `.env*` (except `.env.example` 644) 600 p; backup dumps 600; backup dirs 700. Fixed: licence volume and uploads volume ownership (see Phase 1.9).
+
+## Phase 2/5 prepared files (owner installs with sudo)
+- S `/home/p/fb-systemd/`: `zenova-school.service` (corrected for `/home/p/zenova-1.1.0` + both compose files), `zenova-watchdog.service`, `zenova-watchdog.timer`, `zenova-watchdog.sh` (repo script now accepts extra compose files and `ZENOVA_WATCHDOG_INSECURE_TLS=1` for the local https health URL).
+- Backups: U `/home/john/fb-backup/systemd/zenova-backup.{service,timer}`, S `/home/p/fb-backup/systemd/zenova-backup.{service,timer}`.
 
 ## Phase 6 — BLOCKED
 - No headed Edge/Chrome tour on W, no phone test, no real-school-from-zero run, no role pass screenshots, no mobile-app test in this window.

@@ -19,34 +19,19 @@ sudo systemctl enable --now zenova.service
 sudo systemd-analyze verify /etc/systemd/system/zenova.service
 systemctl is-enabled docker containerd zenova.service zenova-watchdog.timer
 ```
-### On S (`ssh s`)
-Repo `zenova-school.service` points at `/home/p/deploy-school` (not the real stack). Use this corrected unit:
+### On S (`ssh s`) — files already prepared in `/home/p/fb-systemd/`
 ```bash
-sudo tee /etc/systemd/system/zenova-school.service >/dev/null <<'EOF'
-[Unit]
-Description=ZENOVA School ERP
-Requires=docker.service
-After=docker.service network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-RemainAfterExit=yes
-WorkingDirectory=/home/p/zenova-1.1.0
-ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.names.yml --env-file .env up -d
-ExecStop=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.names.yml --env-file .env stop
-TimeoutStartSec=300
-
-[Install]
-WantedBy=multi-user.target
-EOF
 sudo systemctl disable --now zenova-org.service      # failed old unit, not the school stack
+sudo cp /home/p/fb-systemd/zenova-school.service /etc/systemd/system/
+sudo cp /home/p/fb-systemd/zenova-watchdog.sh /usr/local/bin/zenova-watchdog.sh
+sudo chmod 755 /usr/local/bin/zenova-watchdog.sh
+sudo cp /home/p/fb-systemd/zenova-watchdog.service /home/p/fb-systemd/zenova-watchdog.timer /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now zenova-school.service
+sudo systemctl enable --now zenova-school.service zenova-watchdog.timer
 sudo systemd-analyze verify /etc/systemd/system/zenova-school.service
 systemctl is-enabled docker containerd zenova-school.service
+systemctl list-timers zenova-watchdog.timer --no-pager
 ```
-Watchdog on S: copy `deploy/systemd/zenova-watchdog.sh` to `/usr/local/bin/zenova-watchdog.sh` (chmod 755), create a `zenova-watchdog@.service` template that runs it with the health URL (`https://127.0.0.1/api/v1/health/live` — use the real school health URL from the compose config) and project dir `/home/p/zenova-1.1.0`, then `sudo systemctl enable --now zenova-watchdog@zenova-school.timer`.
 
 ### Reboot test (after the above)
 ```bash
@@ -89,7 +74,15 @@ sudo cat /root/zenova-first-login/school-owner.txt
 
 ## 5. Phase 5 — key and backup protection (see `docs/KEY_BACKUP_AM.md`)
 - Licence signing key: never print. Check `sudo stat -c '%a %U %n' <key-path>`; make an encrypted offline backup with `gpg --symmetric --cipher-algo AES256`, two USB sticks, test decrypt.
-- Nightly backup timers on U and S (systemd timer or cron), retention, sha256, copy to USB/SMB/`rclone` remote, and set `BACKUP_ENCRYPTION_KEY` so S backups are encrypted.
+- Nightly backup scripts are already on both machines and test-run OK (U 4.8s, S 37.5s; files 600). Enable the timers:
+  ```bash
+  # U
+  sudo cp /home/john/fb-backup/systemd/zenova-backup.service /home/john/fb-backup/systemd/zenova-backup.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now zenova-backup.timer
+  # S
+  sudo cp /home/p/fb-backup/systemd/zenova-backup.service /home/p/fb-backup/systemd/zenova-backup.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now zenova-backup.timer
+  ```
+- Still open: off-machine copy (USB/SMB/`rclone crypt`) and `BACKUP_ENCRYPTION_KEY` so S backups are encrypted.
+- Note (upgrade rule): the licence image now runs as uid 999 (`zenova`); if its data volume is ever recreated/restored as root, run `docker run --rm -v zenova-u_license-data:/data alpine:3.20 chown -R 999:999 /data` and restart `zenova-u-license`. Same for `zenova-school1_uploads` (uid 999). Both were fixed on 2026-12-28.
 
 ## 6. Phase 6 — visible acceptance on W and phone
 - Import the ZENOVA local root CA into W's Trusted Root store (`zenova-local-root.crt`, copy exists at `/home/p/zenova-local-root.crt` on S). Then open in **Edge** and Chrome (no `--ignore-certificate-errors`):

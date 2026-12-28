@@ -1,0 +1,12 @@
+[Unit]
+Description=ZENOVA nightly backup (S: school DB + server-data + uploads)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=p
+Group=p
+ExecStart=/home/p/fb-backup/nightly-backup.sh
+Nice=10
+IOSchedulingClass=idle

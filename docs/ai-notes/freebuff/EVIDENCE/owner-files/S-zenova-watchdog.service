@@ -1,0 +1,8 @@
+[Unit]
+Description=ZENOVA School ERP health watchdog
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=ZENOVA_WATCHDOG_INSECURE_TLS=1
+ExecStart=/usr/local/bin/zenova-watchdog.sh https://127.0.0.1/api/v1/health/live /home/p/zenova-1.1.0 .env docker-compose.yml docker-compose.names.yml

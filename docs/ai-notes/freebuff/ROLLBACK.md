@@ -45,6 +45,7 @@ Note: S currently runs `deploy-20261227c-b88db0c` = b code + `/app/scripts/reset
 DB dump before switch: `/home/p/backups/school_pre_deploy_20261227T122308Z.sql`. Alembic head is `b7c9d1e5a2f4` before and after; restore steps in `BACKUP_RESTORE.md`.
 
 ## Notes
+- Volume ownership: the new licence image (and the school backend image) runs as uid 999 (`zenova`). If a data volume is root-owned (e.g. `zenova-u_license-data` after an old-image rollback or restore, or `zenova-school1_uploads`), writes fail with `readonly database` / permission errors. Fix: `docker run --rm -v <volume>:/data alpine:3.20 chown -R 999:999 /data`, then restart the container. Fixed on 2026-12-28 for both volumes; a rollback to the old root image and forward again can recreate root-owned files, so check `docker logs zenova-u-license | grep -c readonly` after going forward.
 - After the unplanned U reboot (2026-12-28 05:12Z) all containers came back by themselves (`restart: unless-stopped`); no action was needed.
 - Do not use `docker system prune`; old images are needed for rollback.
 - Never run the candidate with only a compose `name:` key on S: `.env` sets `COMPOSE_PROJECT_NAME=zenova-school1`.

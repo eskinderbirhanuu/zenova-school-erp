@@ -1,0 +1,17 @@
+[Unit]
+Description=ZENOVA School ERP (compose up on boot)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/home/p/zenova-1.1.0
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.names.yml --env-file .env up -d
+ExecStop=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.names.yml --env-file .env stop
+ExecReload=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.names.yml --env-file .env up -d --force-recreate
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

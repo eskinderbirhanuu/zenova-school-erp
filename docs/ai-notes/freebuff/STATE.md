@@ -2,6 +2,14 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~05:45Z
+- Signed heartbeat receiver test on U licence container (v2 scheme): valid sig → 200 received; tampered body/ts, stale ts, bad/missing sig, wrong X-Server-ID → 401; synthetic rows cleaned.
+- Fixed: `zenova-u_license-data` volume was root-owned while new licence image runs uid 999 → SQLite readonly (38 error lines); chown via helper container + `docker restart zenova-u-license`; valid heartbeat now 200, 0 errors. Same fix for S `zenova-school1_uploads` (was root-owned, empty) → `/app/uploads` writable.
+- Permissions: backup dumps 664→600, backup dirs 775→700 on U and S.
+- Nightly backup scripts + units prepared on both hosts and test-run OK (U 4.8s: cc 14336B gz + license-data 6876B; S 37.5s: school 45130B gz + server-data 25907B + uploads 93B; sha256 + gzip checks OK). S boot unit + watchdog files in `/home/p/fb-systemd/`.
+- Repo edit: `deploy/systemd/zenova-watchdog.sh` (optional extra compose files + `ZENOVA_WATCHDOG_INSECURE_TLS=1`).
+- Evidence: `EVIDENCE/phase1b-heartbeat-perms-backup.txt`, `EVIDENCE/nightly-backup-{U,S}.sh`, `EVIDENCE/owner-files/*`.
+
 ## UPDATE 2026-12-28 ~05:40Z
 - **U rebooted unplanned at 05:23Z and came back by itself** (boot 08:23:06 U local): all containers returned healthy with `restart: unless-stopped`, CC https 200, `app.cli status` OK. S stayed up during the outage (https 307, live 200). Evidence: `EVIDENCE/phase2-u-reboot.txt`.
 - **S switched to `deploy-20261227c-b88db0c`** (backend c has `/app/scripts/reset_admin_password.py`; frontend c = alias of b). Healthy, CLI `--help` OK, nginx needed `-s reload` after backend recreate (502→307), heartbeat 05:29:50Z delivered, CC customer 7 seen, licence 7 ACTIVE.
