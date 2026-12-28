@@ -91,3 +91,11 @@ GET  http://192.168.1.240:8080/api/v1/license/ping (LAN backup)       -> 200 ; G
   Licence 7 itself is ACTIVE (status ACTIVE, plan standard, seats 50, expires 2027-12-31). Owner action: activate customer 7 in the
   Control Center UI (or check why it is inactive); no DB data was changed by me.
 - S's .env ZENOVA_VERSION=deploy-20261228-b88db0c (school); U licence image deploy-20261228c-b88db0c.
+
+## 8. Licence endpoints refusals over the public name (W, curl --resolve)
+POST /api/v1/license/school-verify full body, no auth           -> 401 {"detail":"School token or X-HMAC-Signature required"}
+POST /api/v1/license/school-verify full body, bad HMAC headers  -> 401 {"detail":"School token or X-HMAC-Signature required"}
+POST /api/v1/license/verify no auth                             -> 401 {"detail":"Not authenticated"}
+POST /api/v1/license/renew no auth                              -> 401
+POST /api/v1/license/suspend no auth                            -> 401
+U containers at check: zenova-u-license, cc-frontend, cc-backend, cc-db healthy; caddy, dnsmasq up.

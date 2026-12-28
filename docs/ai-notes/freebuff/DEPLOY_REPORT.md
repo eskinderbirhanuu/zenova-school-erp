@@ -2,7 +2,7 @@
 
 Branch: `freebuff/deploy-2026-12-27` (worktree `ZENOVA.worktrees/freebuff-deploy`)
 Deployed SHA: `b88db0c` (`origin/integration/2026-12-26`)
-Image tag: `deploy-20261227-b88db0c` (built with `docker build --no-cache` on U from a source archive of b88db0c)
+Current image tags (after 2026-12-28 changes): U CC `deploy-20261227-b88db0c`; U licence `deploy-20261228c-b88db0c` (b88db0c + v3 heartbeat receiver); S `deploy-20261228-b88db0c` (b88db0c + recovery CLI + login branding URL fix).
 
 No `origin/review/*` branch exists, so the minimum checks were run by me (see `EVIDENCE/phase0-*`):
 - conflict markers: none in source
@@ -17,7 +17,7 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 
 | Phase | Status | Short reason |
 |---|---|---|
-| 1 — Deploy U + S | PASS (with notes) | Both machines on `deploy-20261227-b88db0c`, healthy, rollback rehearsed; suspend/revoke chain tests NOT run (need CC admin TOTP session) |
+| 1 — Deploy U + S | PASS (with notes) | Both machines on `b88db0c`, healthy, rollback rehearsed; Caddy routes licence + heartbeat to the licence container, v3 signed heartbeat verified (Phase 1.10); suspend/revoke chain tests NOT run (need CC admin TOTP session) |
 | 2 — Auto-start / reboot | BLOCKED (U reboot recovery PASS by accident) | U rebooted unplanned at 05:23Z and all containers returned healthy with no action; systemd units, S watchdog and an S reboot test still need `sudo` |
 | 3 — Login recovery | BLOCKED on live; scratch test PASS | CLI works on a copy of the school DB; image fix built (`deploy-20261227c-b88db0c`) but not yet shipped to S (U offline); live run + root-only file needs sudo/root |
 | 4 — Public access | BLOCKED | No `PUBLIC_DOMAIN`, no domain, no Cloudflare token |
@@ -70,7 +70,7 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 - suspend → S blocks, resume → works, expire → grace, revoke → blocked: CC admin API needs a DB super_admin login with TOTP (`staff_users` has 2 super_admins); I do not have that TOTP. Steps for the owner are in `MUST_DO_BY_OWNER.md`.
 
 ### Heartbeat generation pair
-U and S both run b88db0c (`deploy-20261227-b88db0c`) — same generation.
+U and S both run `b88db0c` code (U licence image `deploy-20261228c-b88db0c` = b88db0c + v3 receiver; S `deploy-20261228-b88db0c` = b88db0c + CLI + branding fix). S signs heartbeats with v3; the licence container accepts v3 and v2 (Phase 1.10).
 
 ## Unplanned U reboot — 2026-12-28 05:12Z to 05:27Z (recovery PASS)
 - 05:12Z: U (192.168.1.240) stopped answering mid `docker save`: ssh timeout from W and S, 100% ping loss, `tailscale status` on S showed `john` offline. Cause not known (power/Wi-Fi); U was NOT rebooted by me.
