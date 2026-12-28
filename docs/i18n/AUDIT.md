@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 209 | 967 |
+| frontend | 420 | 198 | 812 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -11,21 +11,7 @@
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(legacy)/calendar/page.tsx` | 12 | no |
-| `frontend/src/app/(public)/activate/branch/page.tsx` | 12 | no |
-| `frontend/src/app/(public)/recovery/emergency/page.tsx` | 12 | no |
-| `frontend/src/app/(registrar)/registrar/parents/page.tsx` | 12 | no |
-| `frontend/src/app/(registrar)/registrar/transfers/page.tsx` | 12 | no |
-| `frontend/src/app/dashboard/page.tsx` | 12 | no |
-| `frontend/src/app/(admin)/admin/settings/page.tsx` | 11 | no |
-| `frontend/src/app/(corporate)/corporate/bulk-assign/page.tsx` | 11 | no |
-| `frontend/src/app/(legacy)/academic/classes/page.tsx` | 11 | no |
-| `frontend/src/app/(legacy)/academic/gradebook/page.tsx` | 11 | no |
-| `frontend/src/app/(library)/library/books/page.tsx` | 11 | no |
-| `frontend/src/app/(public)/reset-password/page.tsx` | 11 | no |
-| `frontend/src/app/(registrar)/registrar/documents/page.tsx` | 11 | no |
 | `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 11 | yes |
-| `frontend/src/components/admin/backup-card.tsx` | 11 | no |
 | `frontend/src/components/auth/mfa-flow.tsx` | 11 | no |
 | `frontend/src/components/branding/Logo.tsx` | 11 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/products/page.tsx` | 10 | no |
@@ -35,6 +21,20 @@
 | `frontend/src/app/(super-admin)/super-admin/login/page.tsx` | 10 | no |
 | `frontend/src/app/(admin)/admin/announcements/page.tsx` | 9 | no |
 | `frontend/src/app/(admin)/admin/device-changes/page.tsx` | 9 | no |
+| `frontend/src/app/(admin)/admin/report-cards/[cardId]/page.tsx` | 9 | no |
+| `frontend/src/app/(corporate)/corporate/dashboard/page.tsx` | 9 | no |
+| `frontend/src/app/(corporate)/corporate/departments/new/page.tsx` | 9 | no |
+| `frontend/src/app/(corporate)/corporate/reports/page.tsx` | 9 | no |
+| `frontend/src/app/(corporate)/corporate/scan-monitor/page.tsx` | 9 | no |
+| `frontend/src/app/(hr)/hr/leave-requests/new/page.tsx` | 9 | no |
+| `frontend/src/app/(installer)/installer/school/page.tsx` | 9 | no |
+| `frontend/src/app/(library)/library/borrow/page.tsx` | 9 | no |
+| `frontend/src/app/(registrar)/registrar/promotions/page.tsx` | 9 | no |
+| `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
+| `frontend/src/app/(teacher)/teacher/attendance/mark/page.tsx` | 9 | no |
+| `frontend/src/app/(teacher)/teacher/attendance/scanner/page.tsx` | 9 | no |
+| `frontend/src/app/page.tsx` | 9 | no |
+| `frontend/src/components/dashboard/approvals-inbox.tsx` | 9 | no |
 
 ## control-center — top 25 files
 

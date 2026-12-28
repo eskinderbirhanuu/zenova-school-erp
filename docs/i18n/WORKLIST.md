@@ -1,25 +1,11 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 967 strings in 209 files
+## frontend — 812 strings in 198 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(legacy)/calendar/page.tsx` | 12 | no |
-| `frontend/src/app/(public)/activate/branch/page.tsx` | 12 | no |
-| `frontend/src/app/(public)/recovery/emergency/page.tsx` | 12 | no |
-| `frontend/src/app/(registrar)/registrar/parents/page.tsx` | 12 | no |
-| `frontend/src/app/(registrar)/registrar/transfers/page.tsx` | 12 | no |
-| `frontend/src/app/dashboard/page.tsx` | 12 | no |
-| `frontend/src/app/(admin)/admin/settings/page.tsx` | 11 | no |
-| `frontend/src/app/(corporate)/corporate/bulk-assign/page.tsx` | 11 | no |
-| `frontend/src/app/(legacy)/academic/classes/page.tsx` | 11 | no |
-| `frontend/src/app/(legacy)/academic/gradebook/page.tsx` | 11 | no |
-| `frontend/src/app/(library)/library/books/page.tsx` | 11 | no |
-| `frontend/src/app/(public)/reset-password/page.tsx` | 11 | no |
-| `frontend/src/app/(registrar)/registrar/documents/page.tsx` | 11 | no |
 | `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 11 | yes |
-| `frontend/src/components/admin/backup-card.tsx` | 11 | no |
 | `frontend/src/components/auth/mfa-flow.tsx` | 11 | no |
 | `frontend/src/components/branding/Logo.tsx` | 11 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/products/page.tsx` | 10 | no |
@@ -135,6 +121,7 @@
 | `frontend/src/components/ui/toolbar.tsx` | 3 | no |
 | `frontend/src/app/(admin)/admin/branches/page.tsx` | 2 | no |
 | `frontend/src/app/(admin)/admin/reports/page.tsx` | 2 | no |
+| `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
 | `frontend/src/app/(auditor)/audit/logs/page.tsx` | 2 | no |
 | `frontend/src/app/(auditor)/audit/reports/page.tsx` | 2 | no |
 | `frontend/src/app/(auditor)/audit/security/page.tsx` | 2 | no |
@@ -170,6 +157,7 @@
 | `frontend/src/app/(student)/student/wallet/page.tsx` | 2 | no |
 | `frontend/src/app/(teacher)/teacher/messages/page.tsx` | 2 | yes |
 | `frontend/src/app/(teacher)/teacher/students/page.tsx` | 2 | no |
+| `frontend/src/components/admin/backup-card.tsx` | 2 | yes |
 | `frontend/src/components/dashboard/alert-center-card.tsx` | 2 | no |
 | `frontend/src/components/dashboard/widgets/quick-actions-widget.tsx` | 2 | no |
 | `frontend/src/components/dashboard/widgets/setup-wizard-banner-widget.tsx` | 2 | no |
@@ -196,6 +184,7 @@
 | `frontend/src/app/(library)/library/returns/page.tsx` | 1 | no |
 | `frontend/src/app/(parent)/parent/messages/page.tsx` | 1 | yes |
 | `frontend/src/app/(public)/activate/admin/page.tsx` | 1 | yes |
+| `frontend/src/app/(public)/activate/branch/page.tsx` | 1 | yes |
 | `frontend/src/app/(public)/activate/page.tsx` | 1 | yes |
 | `frontend/src/app/(public)/activate/reset-password/page.tsx` | 1 | yes |
 | `frontend/src/app/(student)/student/profile/page.tsx` | 1 | yes |
