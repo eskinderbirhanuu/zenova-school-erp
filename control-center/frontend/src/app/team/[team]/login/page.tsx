@@ -3,17 +3,55 @@
 import { FormEvent, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
+import { LanguageSwitch } from "@/app/components/LanguageSwitch"
+import { pick, useLang } from "@/lib/i18n"
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 const TOKEN_KEY = "cc_token"
 
-const TEAM_TITLES: Record<string, string> = {
-  finance: "Finance",
-  printing: "Printing",
-  support: "Support",
-  operations: "Operations",
-  sales: "Sales",
-  developer: "Developer",
+const TEAM_TITLES: Record<string, Record<string, string>> = {
+  finance: { en: "Finance", am: "ፋይናንስ", om: "Faayinaansii" },
+  printing: { en: "Printing", am: "ህትመት", om: "Maxxansaa" },
+  support: { en: "Support", am: "ድጋፍ", om: "Deeggarsa" },
+  operations: { en: "Operations", am: "ክንውን", om: "Hojii" },
+  sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa" },
+  developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa" },
+}
+
+const COPY = {
+  en: {
+    unknownTeam: "Unknown team", unknownTeamBody: "That team page does not exist.",
+    goConsole: "Go to the console", portal: "ZENOVA Control Center — {team} portal",
+    teamTitle: "{team} team", email: "Email", password: "Password",
+    totp: "Authenticator code (6 digits)", totpFirst: " — leave empty on first login",
+    invalid: "Invalid credentials", totpRequired: "Enter the 6-digit code from your authenticator app.",
+    finishSetup: "Finish your first-login setup in the main console, then sign in here.",
+    unreachable: "Cannot reach the Control Center server. Check your connection.",
+    signingIn: "Signing in...", signIn: "Sign in to {team}",
+    ownerHint: "Owner or admin?", useConsole: "Use the main console",
+  },
+  am: {
+    unknownTeam: "ያልታወቀ ቡድን", unknownTeamBody: "ይህ የቡድን ገጽ የለም።",
+    goConsole: "ወደ ማዕከሉ ይሂዱ", portal: "ZENOVA የቁጥጥር ማዕከል — የ{team} ፖርታል",
+    teamTitle: "የ{team} ቡድን", email: "ኢሜይል", password: "የይለፍ ቃል",
+    totp: "የአረጋጋጭ ኮድ (6 አሃዝ)", totpFirst: " — በመጀመሪያ መግቢያ ባዶ ይተውት",
+    invalid: "የተሳሳተ መረጃ", totpRequired: "ከአረጋጋጭ መተግበሪያዎ የተገኘውን ባለ 6 አሃዝ ኮድ ያስገቡ።",
+    finishSetup: "የመጀመሪያ መግቢያ ማዋቀርዎን በዋናው ማዕከል ያጠናቅቁ፤ ከዚያ እዚህ ይግቡ።",
+    unreachable: "የቁጥጥር ማዕከል አገልጋዩ ላይደረስበት አይቻልም። ግንኙነትዎን ያረጋግጡ።",
+    signingIn: "በመግባት ላይ...", signIn: "ወደ {team} ይግቡ",
+    ownerHint: "ባለቤት ወይም አስተዳዳሪ?", useConsole: "ዋናውን ማዕከል ይጠቀሙ",
+  },
+  om: {
+    unknownTeam: "Gareen hin beekamu", unknownTeamBody: "Fuulli garee sanaa hin jiru.",
+    goConsole: "Gara giddu-galaatti deemi", portal: "ZENOVA Giddu-gala To'annoo — portaalii {team}",
+    teamTitle: "Garee {team}", email: "Imeelii", password: "Jecha Darbii",
+    totp: "Koodii mirkaneessaa (lakkoofsa 6)", totpFirst: " — yeroo jalqabaaf duwwaa dhiisi",
+    invalid: "Odeeffannoon dogoggoraa", totpRequired: "Koodii lakkoofsa 6 app mirkaneessaa keessan irraa galchaa.",
+    finishSetup: "Qindaa'ina seensa jalqabaa keessan giddu-gala murameessa keessatti xumuraatii asitti seenaa.",
+    unreachable: "Seervara giddu-gala to'annoo hin dhaqqabamu. Walitti hidhamiinsa keessan ilaalaa.",
+    signingIn: "Seenaa jira...", signIn: "Gara {team} seeni",
+    ownerHint: "Abbaa yookaan bulchaa?", useConsole: "Giddu-gala murameessa fayyadami",
+  },
 }
 
 /**
@@ -33,13 +71,16 @@ export default function TeamLoginPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [needsTotp, setNeedsTotp] = useState(false)
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+  const teamName = title ? (TEAM_TITLES[team]?.[lang] ?? title) : ""
 
   if (!title) {
     return (
       <main className="mx-auto max-w-md p-8">
-        <h1 className="text-xl font-semibold">Unknown team</h1>
+        <h1 className="text-xl font-semibold">{t.unknownTeam}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          That team page does not exist. <Link className="underline" href="/">Go to the console</Link>
+          {t.unknownTeamBody} <Link className="underline" href="/">{t.goConsole}</Link>
         </p>
       </main>
     )
@@ -62,17 +103,17 @@ export default function TeamLoginPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const detail = typeof data?.detail === "string" ? data.detail : "Invalid credentials"
+        const detail = typeof data?.detail === "string" ? data.detail : t.invalid
         if (/authenticator code required/i.test(detail)) {
           setNeedsTotp(true)
-          setError("Enter the 6-digit code from your authenticator app.")
+          setError(t.totpRequired)
         } else {
           setError(detail)
         }
         return
       }
       if (data?.next_step && data.next_step !== "done") {
-        setError("Finish your first-login setup in the main console, then sign in here.")
+        setError(t.finishSetup)
         return
       }
       if (data?.access_token) {
@@ -80,7 +121,7 @@ export default function TeamLoginPage() {
         router.push(`/team/${team}`)
       }
     } catch {
-      setError("Cannot reach the Control Center server. Check your connection.")
+      setError(t.unreachable)
     } finally {
       setBusy(false)
     }
@@ -88,12 +129,13 @@ export default function TeamLoginPage() {
 
   return (
     <main className="mx-auto max-w-md p-8">
-      <h1 className="text-2xl font-semibold">{title} team</h1>
-      <p className="mt-1 text-sm text-muted-foreground">ZENOVA Control Center — {title} portal</p>
+      <div className="mb-4 flex justify-end"><LanguageSwitch /></div>
+      <h1 className="text-2xl font-semibold">{t.teamTitle.replace("{team}", teamName)}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{t.portal.replace("{team}", teamName)}</p>
 
       <form onSubmit={submit} className="mt-6 space-y-4">
         <label className="block text-sm font-medium" htmlFor="team-email">
-          Email
+          {t.email}
           <input
             id="team-email"
             type="email"
@@ -106,7 +148,7 @@ export default function TeamLoginPage() {
         </label>
 
         <label className="block text-sm font-medium" htmlFor="team-password">
-          Password
+          {t.password}
           <input
             id="team-password"
             type="password"
@@ -119,7 +161,7 @@ export default function TeamLoginPage() {
         </label>
 
         <label className="block text-sm font-medium" htmlFor="team-totp">
-          Authenticator code (6 digits){needsTotp ? "" : " — leave empty on first login"}
+          {t.totp}{needsTotp ? "" : t.totpFirst}
           <input
             id="team-totp"
             inputMode="numeric"
@@ -141,12 +183,12 @@ export default function TeamLoginPage() {
           disabled={busy}
           className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
-          {busy ? "Signing in..." : `Sign in to ${title}`}
+          {busy ? t.signingIn : t.signIn.replace("{team}", teamName)}
         </button>
       </form>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Owner or admin? <Link className="underline" href="/">Use the main console</Link>.
+        {t.ownerHint} <Link className="underline" href="/">{t.useConsole}</Link>.
       </p>
     </main>
   )

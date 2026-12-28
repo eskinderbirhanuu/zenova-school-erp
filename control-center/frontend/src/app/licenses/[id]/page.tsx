@@ -11,6 +11,7 @@ import { ConfirmModal, useConfirm } from "../../components/ConfirmModal"
 import { useAuth } from "../../hooks/useAuth"
 import { useDialogA11y } from "../../hooks/useDialogA11y"
 import { useToast } from "../../components/Toast"
+import { pick, useLang } from "@/lib/i18n"
 
 interface License {
   id: number
@@ -40,7 +41,87 @@ interface AuditEvent {
   created_at: string
 }
 
+const COPY = {
+  en: {
+    title: "License Details", subtitle: "Status, lifecycle actions, and audit history",
+    notFound: "License not found", notFoundBody: "This license may have been deleted or the link is incorrect.",
+    back: "Back to Licenses", details: "License Details",
+    school: "School", issued: "Issued", activated: "Activated", expires: "Expires",
+    lastValidated: "Last validated", revoked: "Revoked", notes: "Notes",
+    lifecycle: "Lifecycle Actions", activate: "Activate", activateTitle: "License activated",
+    activateBody: "Validation is enabled again.",
+    expiredNote: "{t.expiredNote}",
+    suspend: "Suspend License", suspendTitle: "Suspend license?",
+    suspendBody: "Suspension stops validation for this school immediately (propagated to the license server). You can re-activate later.",
+    suspended: "License suspended", notified: "The license server was notified.",
+    revoke: "Revoke License", revokeTitle: "Revoke license?",
+    revokeBody: "Revocation is permanent and cannot be undone. The school will lose access immediately and the license server will reject the key.",
+    revokeConfirm: "Revoke permanently", revokedTitle: "License revoked",
+    operationFailed: "Operation failed", serverUnreachable: "The license server may be unreachable.",
+    renewalFailed: "Renewal failed", renewalFailedBody: "Check the expiry date and server connection.",
+    renewed: "License renewed", newExpiry: "New expiry: {date}",
+    renew: "Renew", renewedButton: "Renew License", renewTitle: "Renew license",
+    renewDesc: "Current expiry: {date}. Expired licenses are re-activated on renewal.",
+    newExpiryDate: "New expiry date", cancel: "Cancel",
+    auditHistory: "License Audit History", noAudit: "No audit events",
+    noAuditDesc: "State changes for this license appear here, newest first.",
+    time: "Time", action: "Action", detail: "Detail",
+  },
+  am: {
+    title: "የፍቃድ ዝርዝር", subtitle: "ሁኔታ፣ የሕይወት ዑደት እርምጃዎችና የኦዲት ታሪክ",
+    notFound: "ፍቃዱ አልተገኘም", notFoundBody: "ተሰርዞ ሊሆን ይችላል ወይም አገናኙ ትክክል አይደለም።",
+    back: "ወደ ፍቃዶች ተመለስ", details: "የፍቃድ ዝርዝር",
+    school: "ትምህርት ቤት", issued: "የተሰጠበት", activated: "የነቃበት", expires: "የሚያልቅበት",
+    lastValidated: "የመጨረሻ ማረጋገጫ", revoked: "የተሰረዘበት", notes: "ማስታወሻ",
+    lifecycle: "የሕይወት ዑደት እርምጃዎች", activate: "አንቃ", activateTitle: "ፍቃድ ተነቅቷል",
+    activateBody: "ማረጋገጫ እንደገና ተጀምሯል።",
+    expiredNote: "ይህ ፍቃድ ጊዜው አልፏል፤ ትምህርት ቤቱ ማረጋገጥ አይችልም። አዲስ ማብቂያ ለማስገባት ያድሱ።",
+    suspend: "ፍቃድ አቁም", suspendTitle: "ፍቃዱን ያቁሙ?",
+    suspendBody: "ማቆም ለዚህ ትምህርት ቤት ማረጋገጫን ወዲያውኑ ያቆማል (ወደ ፍቃድ አገልጋዩ ይላካል)። በኋላ እንደገና ማንቃት ይችላሉ።",
+    suspended: "ፍቃድ ተቋሟል", notified: "የፍቃድ አገልጋዩ ተመስጥቷል።",
+    revoke: "ፍቃድ ሰርዝ", revokeTitle: "ፍቃዱን ይሰርዙ?",
+    revokeBody: "መሰረዝ ቋሚ ነው፤ መመለስ አይቻልም። ትምህርት ቤቱ ወዲያውኑ መዳረሻውን ያጣል፤ የፍቃድ አገልጋዩም ቁልፉን ውድቅ ያደርጋል።",
+    revokeConfirm: "ለዘላለም ሰርዝ", revokedTitle: "ፍቃድ ተሰርዟል",
+    operationFailed: "ክንውኑ አልተሳካም", serverUnreachable: "የፍቃድ አገልጋዩ ላይደረስበት ሊሆን ይችላል።",
+    renewalFailed: "ማደስ አልተሳካም", renewalFailedBody: "የማብቂያ ቀኑንና ግንኙነቱን ያረጋግጡ።",
+    renewed: "ፍቃድ ታድሷል", newExpiry: "አዲስ ማብቂያ፦ {date}",
+    renew: "አድስ", renewedButton: "ፍቃድ አድስ", renewTitle: "ፍቃድ አድስ",
+    renewDesc: "አሁናዊ ማብቂያ፦ {date}። ያለፈባቸው ፍቃዶች በማደስ ይነቃሉ።",
+    newExpiryDate: "አዲስ የማብቂያ ቀን", cancel: "ተወው",
+    auditHistory: "የፍቃድ ኦዲት ታሪክ", noAudit: "የኦዲት ክስተት የለም",
+    noAuditDesc: "የዚህ ፍቃድ ሁኔታ ለውጦች እዚህ ይታያሉ፤ አዲሱ መጀመሪያ።",
+    time: "ሰዓት", action: "እርምጃ", detail: "ዝርዝር",
+  },
+  om: {
+    title: "Bal'ina Eeyyamaa", subtitle: "Haala, gochawwan jireenyaa fi seenaa odiitii",
+    notFound: "Eeyyamni hin argamne", notFoundBody: "Haqamee ta'uu danda'a yookaan liinkiin sirrii miti.",
+    back: "Gara Eeyyamaa deebi'i", details: "Bal'ina Eeyyamaa",
+    school: "Mana Barnootaa", issued: "Kennames", activated: "Bansame", expires: "Dhumu",
+    lastValidated: "Mirkanaa'e dhumaa", revoked: "Haqame", notes: "Yaadannoo",
+    lifecycle: "Gochawwan Jireenyaa", activate: "Bansi", activateTitle: "Eeyyamni banameera",
+    activateBody: "Mirkaneessuun irra deebi'ee eegaleera.",
+    expiredNote: "Eeyyamni kun guyyaa dhumaa darbee jira; mana barnootaa mirkaneessuu hin danda'u. Guyyaa haaraa galchuuf haaromsi.",
+    suspend: "Eeyyama dhaabsi", suspendTitle: "Eeyyama dhaabsisuu?",
+    suspendBody: "Dhaabsisuun mana barnootaa kanaaf mirkaneessuu battalumatti dhaabsisa (seervara eeyyamaatti ergama). Booda deebi'ii banuu dandeessa.",
+    suspended: "Eeyyamni dhaabbateera", notified: "Seervarri eeyyamaa beeksifameera.",
+    revoke: "Eeyyama haqu", revokeTitle: "Eeyyama haquu?",
+    revokeBody: "Haquun dhaabbataa dha; hin deebi'u. Mana barnootaa battalumatti dhaqqabama dhaba, seervarri eeyyamaa furtuu ni didda.",
+    revokeConfirm: "Dhaabbataatti haqu", revokedTitle: "Eeyyamni haqameera",
+    operationFailed: "Gochuun hin milkoofne", serverUnreachable: "Seervarri eeyyamaa hin dhaqqabamu ta'a.",
+    renewalFailed: "Haaromsuun hin milkoofne", renewalFailedBody: "Guyyaa dhumaa fi walitti hidhamiinsa ilaalaa.",
+    renewed: "Eeyyamni haaromfame", newExpiry: "Dhumti haaraan: {date}",
+    renew: "Haaromsi", renewedButton: "Eeyyama haaromsi", renewTitle: "Eeyyama haaromsi",
+    renewDesc: "Dhumti ammaa: {date}. Eeyyamni darbe haaromsuun ni banama.",
+    newExpiryDate: "Guyyaa dhumaa haaraa", cancel: "Dhiisi",
+    auditHistory: "Seenaa Odiitii Eeyyamaa", noAudit: "Taatteen odiitii hin jiru",
+    noAuditDesc: "Jijjiiramni haala eeyyama kanaa asitti mul'ata, haaraan dursa.",
+    time: "Yeroo", action: "Gocha", detail: "Bal'ina",
+  },
+}
+
 function LicenseDetailContent() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const params = useParams<{ id: string }>()
   const id = params?.id
   const { apiFetch } = useAuth()
@@ -65,7 +146,7 @@ function LicenseDetailContent() {
       const c = await apiFetch(`/customers/${l.customer_id}`)
       if (c && !c.__error) setCustomerName(c.name)
     } else {
-      showToast({ type: "error", title: "License not found", message: "It may have been deleted." })
+      showToast({ type: "error", title: t.notFound, message: t.notFoundBody })
     }
     if (a && !a.__error) {
       setAudit((a.events || []).filter((e: AuditEvent) => e.entity_type === "license" && String(e.entity_id) === String(id)))
@@ -83,7 +164,7 @@ function LicenseDetailContent() {
     if (!id) return
     const res = await apiFetch(`/licenses/${id}/${path}`, { method: "POST" })
     if (res && res.__error) {
-      showToast({ type: "error", title: "Operation failed", message: parseError(res.detail, "The license server may be unreachable.") })
+      showToast({ type: "error", title: t.operationFailed, message: parseError(res.detail, t.serverUnreachable) })
       return
     }
     showToast({ type: "success", title: successTitle, message: successMessage })
@@ -98,10 +179,10 @@ function LicenseDetailContent() {
       body: JSON.stringify({ expires_at: new Date(`${renewDate}T23:59:59`).toISOString() }),
     })
     if (res && res.__error) {
-      showToast({ type: "error", title: "Renewal failed", message: parseError(res.detail, "Check the expiry date and server connection.") })
+      showToast({ type: "error", title: t.renewalFailed, message: parseError(res.detail, t.renewalFailedBody) })
       return
     }
-    showToast({ type: "success", title: "License renewed", message: `New expiry: ${renewDate}` })
+    showToast({ type: "success", title: t.renewed, message: t.newExpiry.replace("{date}", renewDate) })
     load()
   }
 
@@ -119,9 +200,9 @@ function LicenseDetailContent() {
       <div className="card">
         <div className="empty-state">
           <Key className="empty-state-icon" />
-          <p className="empty-state-title">License not found</p>
-          <p className="empty-state-desc">This license may have been deleted or the link is incorrect.</p>
-          <Link href="/licenses" className="btn btn-secondary">Back to Licenses</Link>
+          <p className="empty-state-title">{t.notFound}</p>
+          <p className="empty-state-desc">{t.notFoundBody}</p>
+          <Link href="/licenses" className="btn btn-secondary">{t.back}</Link>
         </div>
       </div>
     )
@@ -134,7 +215,7 @@ function LicenseDetailContent() {
     <div className="space-y-6">
       <div>
         <Link href="/licenses" className="mb-3 inline-flex items-center gap-2 text-body-sm text-slate-500 hover:text-brand-600 dark:text-slate-400">
-          <ArrowLeft className="h-4 w-4" /> Back to Licenses
+          <ArrowLeft className="h-4 w-4" /> {t.back}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -149,30 +230,30 @@ function LicenseDetailContent() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card">
-          <div className="card-header"><h2 className="text-h4">License Details</h2></div>
+          <div className="card-header"><h2 className="text-h4">{t.details}</h2></div>
           <div className="card-body">
             <dl className="space-y-3 text-body-sm">
-              <Row label="School">
+              <Row label={t.school}>
                 <Link href={`/customers/${license.customer_id}`} className="text-brand-600 hover:text-brand-700 dark:text-brand-400">
                   {customerName || `School #${license.customer_id}`}
                 </Link>
               </Row>
-              <Row label="Issued">{license.issued_at ? new Date(license.issued_at).toLocaleString() : "—"}</Row>
-              <Row label="Activated">{license.activated_at ? new Date(license.activated_at).toLocaleString() : "—"}</Row>
-              <Row label="Expires">{license.expires_at ? new Date(license.expires_at).toLocaleString() : "—"}</Row>
-              {license.last_validated && <Row label="Last validated">{new Date(license.last_validated).toLocaleString()}</Row>}
-              {license.revoked_at && <Row label="Revoked">{new Date(license.revoked_at).toLocaleString()}</Row>}
-              {license.notes && <Row label="Notes">{license.notes}</Row>}
+              <Row label={t.issued}>{license.issued_at ? new Date(license.issued_at).toLocaleString() : "—"}</Row>
+              <Row label={t.activated}>{license.activated_at ? new Date(license.activated_at).toLocaleString() : "—"}</Row>
+              <Row label={t.expires}>{license.expires_at ? new Date(license.expires_at).toLocaleString() : "—"}</Row>
+              {license.last_validated && <Row label={t.lastValidated}>{new Date(license.last_validated).toLocaleString()}</Row>}
+              {license.revoked_at && <Row label={t.revoked}>{new Date(license.revoked_at).toLocaleString()}</Row>}
+              {license.notes && <Row label={t.notes}>{license.notes}</Row>}
             </dl>
           </div>
         </div>
 
         <div className="card">
-          <div className="card-header"><h2 className="text-h4">Lifecycle Actions</h2></div>
+          <div className="card-header"><h2 className="text-h4">{t.lifecycle}</h2></div>
           <div className="card-body space-y-2">
             {(eff === "pending" || eff === "suspended") && (
-              <button className="btn btn-primary w-full" onClick={() => post("activate", "License activated", "Validation is enabled again.")}>
-                Activate
+              <button className="btn btn-primary w-full" onClick={() => post("activate", t.activateTitle, t.activateBody)}>
+                {t.activate}
               </button>
             )}
             {eff === "expired" && (
@@ -183,10 +264,10 @@ function LicenseDetailContent() {
             {eff === "active" && (
               <button
                 className="btn btn-secondary w-full"
-                onClick={() => confirm.open("Suspend license?", "Suspension stops validation for this school immediately (propagated to the license server). You can re-activate later.",
-                  () => post("suspend", "License suspended", "The license server was notified."),
-                  { variant: "warning", confirmText: "Suspend" })}
-              >Suspend License</button>
+                onClick={() => confirm.open(t.suspendTitle, t.suspendBody,
+                  () => post("suspend", t.suspended, t.notified),
+                  { variant: "warning", confirmText: t.suspend })}
+              >{t.suspend}</button>
             )}
             <button className="btn btn-secondary w-full" onClick={() => { setRenewDate(""); setShowRenew(true) }}>
               Renew / Extend Expiry
@@ -194,10 +275,10 @@ function LicenseDetailContent() {
             {license.status !== "revoked" && (
               <button
                 className="btn btn-danger w-full"
-                onClick={() => confirm.open("Revoke license?", "Revocation is permanent and cannot be undone. The school will lose access immediately and the license server will reject the key.",
-                  () => post("revoke", "License revoked", "The license server was notified."),
-                  { variant: "danger", confirmText: "Revoke permanently" })}
-              >Revoke License</button>
+                onClick={() => confirm.open(t.revokeTitle, t.revokeBody,
+                  () => post("revoke", t.revokedTitle, t.notified),
+                  { variant: "danger", confirmText: t.revokeConfirm })}
+              >{t.revoke}</button>
             )}
             <p className="pt-2 text-caption text-slate-500 dark:text-slate-400">
               All state changes are recorded in the Control Center audit log and propagated to the license server, which is the validation authority.
@@ -208,12 +289,12 @@ function LicenseDetailContent() {
 
       <div className="card overflow-hidden">
         <div className="card-header">
-          <h2 className="text-h4 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-brand-600" /> License Audit History</h2>
+          <h2 className="text-h4 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-brand-600" /> {t.auditHistory}</h2>
         </div>
         {audit.length === 0 ? (
           <div className="empty-state">
-            <p className="empty-state-title">No audit events</p>
-            <p className="empty-state-desc">State changes for this license appear here, newest first.</p>
+            <p className="empty-state-title">{t.noAudit}</p>
+            <p className="empty-state-desc">{t.noAuditDesc}</p>
           </div>
         ) : (
           <ul className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -267,21 +348,22 @@ function RenewLicenseModal({ currentExpiry, renewDate, onDateChange, onClose, on
   onClose: () => void
   onRenew: () => void
 }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose)
   return (
     <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 animate-fade-in">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="renew-modal-title" aria-describedby="renew-modal-desc" tabIndex={-1} className="relative w-full max-w-md card p-6 animate-scale-in">
-        <h3 id="renew-modal-title" className="text-h4">Renew license</h3>
+        <h3 id="renew-modal-title" className="text-h4">{t.renewTitle}</h3>
         <p id="renew-modal-desc" className="mt-1.5 text-body-sm text-slate-600 dark:text-slate-400">
-          Current expiry: {currentExpiry ? new Date(currentExpiry).toLocaleDateString() : "—"}.
-          Expired licenses are re-activated on renewal.
+          {t.renewDesc.replace("{date}", currentExpiry ? new Date(currentExpiry).toLocaleDateString() : "—")}
         </p>
-        <label className="form-label mt-4" htmlFor="renew-date">New expiry date <span className="text-error-500" aria-hidden="true">*</span></label>
+        <label className="form-label mt-4" htmlFor="renew-date">{t.newExpiryDate} <span className="text-error-500" aria-hidden="true">*</span></label>
         <input id="renew-date" className="form-input" type="date" value={renewDate} onChange={e => onDateChange(e.target.value)} />
         <div className="mt-5 flex justify-end gap-3">
-          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" onClick={onRenew} disabled={!renewDate}>Renew License</button>
+          <button className="btn btn-secondary" onClick={onClose}>{t.cancel}</button>
+          <button className="btn btn-primary" onClick={onRenew} disabled={!renewDate}>{t.renewedButton}</button>
         </div>
       </div>
     </div>
@@ -290,6 +372,8 @@ function RenewLicenseModal({ currentExpiry, renewDate, onDateChange, onClose, on
 
 export default function LicenseDetailPage() {
   const { token, ready } = useAuth()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
@@ -299,7 +383,7 @@ export default function LicenseDetailPage() {
   }
   if (!token) return <LoginScreen />
   return (
-    <AppShell title="License Details" subtitle="Status, lifecycle actions, and audit history">
+    <AppShell title={t.title} subtitle={t.subtitle}>
       <LicenseDetailContent />
     </AppShell>
   )
