@@ -8,6 +8,11 @@ Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2
 - S nginx: `/` 307, `/login` 200, health 200, branding 200; gated API without login 401 `Missing authentication token` (normal). CC customer 7 `last_seen_at=2026-12-28 07:57:08`; licence server `HS1-R2` active `last_verified_at=07:59:10`, 6 heartbeat rows. Not checked: a logged-in school page (no school password).
 - Evidence: `EVIDENCE/phase1h-customer7-activated-suspend-released.txt`.
 
+## UPDATE 2026-12-28 ~08:12Z — school login check on S: dashboard is not in View only mode (Phase 1.16)
+- One temporary ADMIN user was created on S for the test and removed afterwards (users back to 4; user_roles/notifications/audit rows from the test deleted; login with deleted account → 401).
+- Headless Chromium on W logged in via `https://www.highschool1.zenova.test/login` → `/admin/dashboard`. All dashboard APIs 200 (`/auth/me`, `/notifications`, `/dashboard/trends`, `/dashboard/overview`, `/setup/wizard-status`). No "view only / restricted / suspended / licence invalid" text on the page. State-changing `PUT /api/v1/users/me/preferences` → 200 (would be 403 "View only mode" if restricted).
+- Screenshot: `EVIDENCE/screens/login/school-admin-dashboard-after-customer7.png`; record `EVIDENCE/phase1i-school-login-dashboard-check.txt`. Temp test password never printed.
+
 ## UPDATE 2026-12-28 ~07:15Z — 192.168.1.6 conflict: root cause found, U fix BLOCKED on owner sudo
 - Root cause: `systemd-networkd` is enabled+active on U and S with `/run/systemd/network/zzzz-dracut-default.network` (`DHCP=yes` for every non-loopback link). On U networkd's DHCP client gets `.6` (journal 08:23:36; default route `src .6`); NetworkManager `xo` holds static `.240/24` with no gateway. On S networkd gets `.8`; `xo` holds static `.6/24` + gateway `.1`.
 - Fix NOT applied: needs root on U (`nmcli`/`systemctl` polkit = auth; tool refuses sudo). Owner script ready on U: `/home/john/fb-fix-ip6.sh` (repo `EVIDENCE/owner-files/fix-u-ip6.sh`, sha256 `5f7ee4af54c0692c…`): adds gateway `.1` + DNS to `xo`, disables `systemd-networkd*`, re-applies `xo`, prints checks. Expected U after: only `.240`, default route `src .240`, networkd disabled/inactive. Router reservation `.6`→S MAC / `.240`→U MAC recommended.
