@@ -148,6 +148,9 @@ class LicenseStatusResponse(BaseModel):
     max_users: int | None
     days_remaining: int | None
     is_expired: bool
+    # Which licence authority answered last and when (empty = offline/grace).
+    authority_url: str = ""
+    checked_at: str = ""
 
 
 class SetupValidateRequest(BaseModel):

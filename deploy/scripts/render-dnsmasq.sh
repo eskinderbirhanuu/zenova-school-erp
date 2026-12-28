@@ -43,5 +43,11 @@ if [ -n "${SCHOOL2_HOST:-}" ] && [ -n "${SCHOOL2_HOST_ALIAS:-}" ]; then
     printf 'address=/%s/%s\n' "$SCHOOL2_HOST_ALIAS" "$SCHOOL_LAN_IP"
   } >> "$OUT"
 fi
+# Split-horizon for the public licence authority name: on the LAN the public
+# name resolves straight to the Control Center, so a school keeps working
+# without internet. Outside the LAN the same name is answered by Cloudflare.
+if [ -n "${CC_PUBLIC_HOST:-}" ]; then
+  printf 'address=/%s/%s\n' "$CC_PUBLIC_HOST" "$CC_LAN_IP" >> "$OUT"
+fi
 chmod 644 "$OUT"
 echo "wrote $OUT ($(grep -c '^address=' "$OUT") names, upstream ${UPSTREAM_DNS})"

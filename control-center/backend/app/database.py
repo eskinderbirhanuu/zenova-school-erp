@@ -38,6 +38,8 @@ def init_db():
 
 def _ensure_staff_columns():
     """`staff_users.team` — additive, idempotent (create_all does not migrate)."""
+    from sqlalchemy import text
+
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE staff_users ADD COLUMN IF NOT EXISTS team VARCHAR(50)"))
 
