@@ -1,0 +1,36 @@
+Live smoke after switch — 2026-12-27 ~13:00Z
+
+U:
+zenova-u-cc-frontend | control-center-frontend:deploy-20261227-b88db0c | healthy
+zenova-u-cc-backend  | control-center-backend:deploy-20261227-b88db0c  | healthy
+zenova-u-license     | zenova/license-server:deploy-20261227-b88db0c   | healthy
+https://127.0.0.1/ -> 200
+CC DB tables: audit_logs, customers, heartbeats, licenses, staff_users, updates (6)
+
+S:
+zenova-school1-frontend-1 | zenova/frontend:deploy-20261227-b88db0c | healthy
+zenova-school1-backend-1  | zenova/backend:deploy-20261227-b88db0c  | healthy
+https://127.0.0.1/ -> 307 ; backend /api/v1/health/live -> 200
+
+S log (startup, 12:50Z):
+"License verified via licenses/validate-public at https://www.control.zenova.test (valid)"
+"DB license check: License is valid (cloud verified)"
+"Reported to Control Center (startup): license_status=active active=True"
+
+CC DB:
+customer 7 | High School 1 | HS1-R2 | hs1.zenova.test | active | last_seen_at 2026-12-27 12:50:11
+licence  7 | customer 7 | MAIN | ACTIVE | expires 2027-12-31 | last_validated 2026-12-27 12:50:10
+
+S outbound to U (12:50Z):
+GET  /api/v1/license/ping              -> 404
+GET  /api/v1/health/live               -> 200
+POST /api/v1/license/school-verify     -> 404
+POST /api/v1/license/verify            -> 404
+POST /api/v1/licenses/validate-public  -> 200
+POST /api/v1/public/schools/heartbeat  -> 200
+
+Tamper/unsigned test:
+POST https://www.control.zenova.test/api/v1/public/schools/heartbeat (bad sig, school FB-TEST)
+  -> {"found":false,"error":"unknown school"}  (refused, no row)
+POST https://www.control.zenova.test/api/v1/heartbeat (bad sig)
+  -> HTTP 404 (Caddy routes /api/* to cc-backend; zenova-u-license serves it internally: 405 on GET)

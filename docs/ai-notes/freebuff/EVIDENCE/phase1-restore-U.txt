@@ -1,0 +1,11 @@
+host=john live_container=zenova-u-cc-db dump=/home/john/backups/cc_pre_deploy_20261227T122307Z.sql size=60843
+roles_in_dump=cc_admin 
+MISMATCH audit_logs live=240 restore=239
+ok customers=9
+ok heartbeats=206
+ok licenses=10
+ok staff_users=2
+ok updates=0
+tables=6 mismatches=1
+RESULT=FAIL
+U_EXIT=0

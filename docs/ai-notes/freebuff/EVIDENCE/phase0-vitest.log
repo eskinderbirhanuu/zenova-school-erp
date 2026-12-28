@@ -1,0 +1,122 @@
+npm notice run frontend@0.1.0 npx
+npm notice run vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90mC:/Users/john/Pictures/ZENOVA.worktrees/freebuff-deploy/frontend[39m
+
+ [32m✓[39m src/test/SuperAdminBackups.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 4273[2mms[22m[39m
+     [33m[2m✓[22m[39m asks for confirmation naming the file instead of deleting on one click [33m 2735[2mms[22m[39m
+     [33m[2m✓[22m[39m cancelling issues no DELETE [33m 829[2mms[22m[39m
+     [33m[2m✓[22m[39m confirming issues exactly one DELETE for that file [33m 694[2mms[22m[39m
+ [32m✓[39m src/test/ThemeSystem.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 2862[2mms[22m[39m
+     [33m[2m✓[22m[39m renders 8 color-theme radios and 5 surface radios [33m 486[2mms[22m[39m
+     [33m[2m✓[22m[39m clicking a theme card applies its class and persists the choice [33m 1133[2mms[22m[39m
+     [33m[2m✓[22m[39m clicking a surface card applies its class and persists the choice [33m 406[2mms[22m[39m
+     [33m[2m✓[22m[39m switching theme + surface composes (both classes coexist) [33m 429[2mms[22m[39m
+ [32m✓[39m src/test/role-layout.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1492[2mms[22m[39m
+     [33m[2m✓[22m[39m renders page content and English chrome labels by default [33m 859[2mms[22m[39m
+     [33m[2m✓[22m[39m switches the chrome labels to Amharic when the stored language changes [33m 617[2mms[22m[39m
+ [32m✓[39m src/test/SuperAdminDashboard.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 2236[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the real KPI counts from the platform dashboard payload [33m 868[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the audit trail rows returned by the API [33m 306[2mms[22m[39m
+ [32m✓[39m src/test/error-pages.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1122[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the title, body and actions in a main landmark [33m 919[2mms[22m[39m
+ [32m✓[39m src/components/students/student-import-workflow.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 2585[2mms[22m[39m
+     [33m[2m✓[22m[39m previews CSV rows before saving and displays row-level validation errors [33m 1088[2mms[22m[39m
+     [33m[2m✓[22m[39m allows correcting and revalidating a row, then requires explicit confirmation [33m 1354[2mms[22m[39m
+ [32m✓[39m src/components/students/student-id-card-preview.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 2876[2mms[22m[39m
+     [33m[2m✓[22m[39m previews the selected student's real details and available school branding [33m 2421[2mms[22m[39m
+ [32m✓[39m src/test/FinanceDashboard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 2630[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the trial-balance KPIs and the real record counts [33m 626[2mms[22m[39m
+     [33m[2m✓[22m[39m derives the fee pipeline from the invoices it was given [33m 554[2mms[22m[39m
+     [33m[2m✓[22m[39m builds the transaction feed from the payments, newest first [33m 435[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the aging card with the outstanding amounts and the total [33m 334[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the settled state when nothing is outstanding [33m 451[2mms[22m[39m
+ [32m✓[39m src/components/layout/notification-bell.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1795[2mms[22m[39m
+     [33m[2m✓[22m[39m opens a student record from the paginated notification payload and persists read state [33m 1511[2mms[22m[39m
+ [32m✓[39m src/test/i18n.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 903[2mms[22m[39m
+     [33m[2m✓[22m[39m marks the current language and switches on click [33m 656[2mms[22m[39m
+ [32m✓[39m src/test/HrDashboard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 2013[2mms[22m[39m
+     [33m[2m✓[22m[39m groups headcount by real department from staff records [33m 578[2mms[22m[39m
+     [33m[2m✓[22m[39m builds the HR feed from real hires and contracts, newest first [33m 413[2mms[22m[39m
+     [33m[2m✓[22m[39m shows an empty attendance state when nothing is recorded today [33m 306[2mms[22m[39m
+ [32m✓[39m src/test/login-page.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 3441[2mms[22m[39m
+     [33m[2m✓[22m[39m shows English by default and Amharic after switching [33m 2404[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the server's message in an alert when sign-in fails [33m 752[2mms[22m[39m
+ [32m✓[39m src/test/AuditorDashboard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 3350[2mms[22m[39m
+     [33m[2m✓[22m[39m computes KPI counts from real audit logs, not fabricated trends [33m 1284[2mms[22m[39m
+     [33m[2m✓[22m[39m uses the raw logs array from useAuditLogs (plain array, not {logs}) [33m 397[2mms[22m[39m
+     [33m[2m✓[22m[39m renders quick links to real auditor pages, not hardcoded placeholder cards [33m 1036[2mms[22m[39m
+ [32m✓[39m src/test/shared-components.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 4009[2mms[22m[39m
+     [33m[2m✓[22m[39m renders a named dialog with its content when open [33m 2322[2mms[22m[39m
+     [33m[2m✓[22m[39m closes through the labelled close button [33m 422[2mms[22m[39m
+     [33m[2m✓[22m[39m shows initials and a missing-photo note instead of a broken image [33m 488[2mms[22m[39m
+ [32m✓[39m src/components/student/student-dashboard-view.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 6179[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the backend dashboard contract without fabricated defaults [33m 5327[2mms[22m[39m
+     [33m[2m✓[22m[39m distinguishes missing attendance and wallet records from real zero values [33m 471[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a retry action when the student dashboard request fails [33m 365[2mms[22m[39m
+[90mstderr[2m | src/test/FinanceTrialBalance.test.tsx[2m > [22m[2mchart widgets without real data[2m > [22m[2mEnrollmentChartWidget renders provided real data
+[22m[39mThe width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+[90mstderr[2m | src/test/FinanceTrialBalance.test.tsx[2m > [22m[2mchart widgets without real data[2m > [22m[2mRevenueChartWidget renders provided real data
+[22m[39mThe width(0) and height(0) of chart should be greater than 0,
+       please check the style of container, or the props width(100%) and height(100%),
+       or add a minWidth(0) or minHeight(undefined) or use aspect(undefined) to control the
+       height and width.
+
+ [32m✓[39m src/test/FinanceTrialBalance.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 2641[2mms[22m[39m
+     [33m[2m✓[22m[39m renders every real account row from the ledger [33m 848[2mms[22m[39m
+     [33m[2m✓[22m[39m filters accounts by name [33m 439[2mms[22m[39m
+     [33m[2m✓[22m[39m shows an empty filter result without claiming there are no accounts [33m 363[2mms[22m[39m
+ [32m✓[39m src/components/parent/parent-dashboard-view.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 3231[2mms[22m[39m
+     [33m[2m✓[22m[39m shows only linked children and updates the actual child's dashboard when selected [33m 2985[2mms[22m[39m
+ [32m✓[39m src/test/PaymentResult.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 3055[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the recorded failure on the success page instead of claiming success [33m 1696[2mms[22m[39m
+     [33m[2m✓[22m[39m renders without crashing when amount is a Decimal string or missing [33m 401[2mms[22m[39m
+ [32m✓[39m src/test/RegistrarDashboard.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 2600[2mms[22m[39m
+     [33m[2m✓[22m[39m shows real KPI counts from students, parents, classes, and sections [33m 1317[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the real enrollment trend from /dashboard/trends, not synthesized months [33m 301[2mms[22m[39m
+ [32m✓[39m src/test/error-fallback.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1671[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the title, body and a retry button that calls reset [33m 1069[2mms[22m[39m
+     [33m[2m✓[22m[39m logs the error, shows the retry button and calls reset [33m 477[2mms[22m[39m
+ [32m✓[39m src/test/DashboardWidgets.test.tsx [2m([22m[2m18 tests[22m[2m)[22m[33m 1801[2mms[22m[39m
+     [33m[2m✓[22m[39m renders title and default message [33m 1095[2mms[22m[39m
+ [32m✓[39m src/test/MfaFlow.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1598[2mms[22m[39m
+     [33m[2m✓[22m[39m shows setup failure and allows retry or returning to login [33m 918[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a failed sign-in after setup without hiding the backup codes [33m 456[2mms[22m[39m
+ [32m✓[39m src/test/TeacherDashboardWidgets.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 1536[2mms[22m[39m
+     [33m[2m✓[22m[39m shows an honest empty state with a link to mark attendance when nothing is marked [33m 421[2mms[22m[39m
+     [33m[2m✓[22m[39m computes term progress from real semester dates [33m 528[2mms[22m[39m
+ [32m✓[39m src/test/offline-page.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1798[2mms[22m[39m
+     [33m[2m✓[22m[39m says it is offline and offers a retry [33m 936[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps retry blocked while the browser reports offline [33m 503[2mms[22m[39m
+ [32m✓[39m src/test/FinanceArAging.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2667[2mms[22m[39m
+     [33m[2m✓[22m[39m renders each real bucket count and the overdue amount from the API [33m 1394[2mms[22m[39m
+     [33m[2m✓[22m[39m does not split the overdue amount across buckets (the API does not provide it) [33m 949[2mms[22m[39m
+ [32m✓[39m src/test/RouteReachability.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 627[2mms[22m[39m
+     [33m[2m✓[22m[39m every modern non-public page has at least one inbound link (ZEN-011) [33m 609[2mms[22m[39m
+ [32m✓[39m src/test/InstallerLicenseKey.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 647[2mms[22m[39m
+     [33m[2m✓[22m[39m main school: keeps the mixed-case key and sends it unchanged [33m 592[2mms[22m[39m
+ [32m✓[39m src/test/FinanceFeeCollection.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 554[2mms[22m[39m
+     [33m[2m✓[22m[39m aggregates invoiced/collected per grade from real invoice rows [33m 330[2mms[22m[39m
+ [32m✓[39m src/test/UpdateBanner.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 371[2mms[22m[39m
+ [32m✓[39m src/test/sessionRoles.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1836[2mms[22m[39m
+     [33m[2m✓[22m[39m routes a TEACHER away from /admin even if user_role says ADMIN [33m 1797[2mms[22m[39m
+ [32m✓[39m src/test/DashboardShell.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 97[2mms[22m[39m
+ [32m✓[39m src/test/PlatformHealthPolling.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32m✓[39m src/test/EthiopianDate.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 233[2mms[22m[39m
+ [32m✓[39m src/test/themes.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m src/test/formLabelAssociation.test.ts [2m([22m[2m48 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/test/design-tokens.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m src/components/layout/notification-destination.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/test/theme-glass-flag.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m src/test/offline-route.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m39 passed[39m[22m[90m (39)[39m
+[2m      Tests [22m [1m[32m290 passed[39m[22m[90m (290)[39m
+[2m   Start at [22m 18:18:49
+[2m   Duration [22m 1087.67s[2m (transform 23.75s, setup 167.82s, import 252.78s, tests 68.94s, environment 532.91s)[22m
+
+VITEST_EXIT=0

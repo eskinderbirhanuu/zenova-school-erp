@@ -1,0 +1,19 @@
+== candidate up
+ Container fb-cand-u-cc-backend  Starting
+ Container fb-cand-u-cc-backend  Started
+ Container fb-cand-u-cc-backend  Waiting
+ Container fb-cand-u-cc-backend  Healthy
+ Container fb-cand-u-cc-frontend  Starting
+ Container fb-cand-u-cc-frontend  Started
+candidate license= backend= frontend=
+candidate backend=200 frontend=200
+candidate tables=
+candidate backend log errors:
+Error response from daemon: No such container: fb-cand-u-cc-backend-1
+CAND_DONE
+candidate license= backend= frontend=
+candidate backend=200 frontend=200
+candidate tables=
+candidate backend log errors:
+Error response from daemon: No such container: fb-cand-u-cc-backend-1
+CAND_DONE
