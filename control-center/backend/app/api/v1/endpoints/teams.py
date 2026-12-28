@@ -160,7 +160,7 @@ def _license_rows(db: Session, names: dict[int, str]) -> list[dict]:
         {
             "id": lic.id,
             "customer": names.get(lic.customer_id, f"#{lic.customer_id}"),
-            "license_key": lic.license_key,
+            # never the raw key: Finance cannot read licence keys
             "license_type": lic.license_type.value if hasattr(lic.license_type, "value") else str(lic.license_type),
             "status": lic.status.value if hasattr(lic.status, "value") else str(lic.status),
             "plan": lic.plan,
@@ -185,7 +185,7 @@ def _renewals(db: Session, names: dict[int, str], within_days: int = 30) -> list
     return [
         {
             "customer": names.get(lic.customer_id, f"#{lic.customer_id}"),
-            "license_key": lic.license_key,
+            "license_id": lic.id,
             "expires_at": _iso(lic.expires_at),
         }
         for lic in rows
@@ -219,16 +219,27 @@ def _fleet_rows(db: Session) -> list[dict]:
 
 @router.get("/finance/summary")
 def finance_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_FINANCE_VIEW, "finance"))):
-    c = _counts(db)
+    today = date.today()
     names = _customer_names(db)
+    rows = [_invoice_row(db, inv, names, today) for inv in db.query(Invoice).order_by(Invoice.id.desc()).all()]
+    billed = round(sum(r["amount"] for r in rows), 2)
+    collected = round(sum(r["paid"] for r in rows), 2)
     return {
         "team": "finance",
-        "customers": c["customers"],
-        "licenses": c["licenses"],
-        # Real rows: there is no invoice table yet, so the finance team works from
-        # the issue ledger (licences) and the renewal window.
-        "invoices": _license_rows(db, names),
-        "overdue": _renewals(db, names),
+        "customers": len(names),
+        "revenue": {
+            "billed": billed,
+            "collected": collected,
+            "outstanding": round(billed - collected, 2),
+            "currency": rows[0]["currency"] if rows else "ETB",
+        },
+        "invoices": rows,
+        "overdue": [r for r in rows if r["status"] == "overdue"],
+        "renewals": {
+            "30": _renewals(db, names, 30),
+            "60": _renewals(db, names, 60),
+            "90": _renewals(db, names, 90),
+        },
     }
 
 
@@ -274,3 +285,156 @@ def sales_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_requir
 def developer_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_DEV_VIEW, "developer"))):
     c = _counts(db)
     return {"team": "developer", "customers": c["customers"], "licenses": c["licenses"], "read_only": True}
+
+
+# ── Finance: real invoices + payments ──────────────────────────────────────
+from datetime import date, timedelta  # noqa: E402
+
+from fastapi.responses import Response  # noqa: E402
+
+from app.models.finance import Invoice, Payment  # noqa: E402
+from app.services.audit import record_audit  # noqa: E402
+
+
+class InvoiceCreateBody(BaseModel):
+    customer_id: int
+    amount: float
+    due_at: date
+    currency: str = "ETB"
+    issued_at: date | None = None
+    notes: str = ""
+
+
+class PaymentCreateBody(BaseModel):
+    amount: float
+    method: str = "bank"
+    reference: str = ""
+    paid_at: date | None = None
+    notes: str = ""
+
+
+def _invoice_number(db: Session) -> str:
+    year = date.today().year
+    existing = db.query(Invoice).all()
+    return f"INV-{year}-{len(existing) + 1:04d}"
+
+
+def _paid_for(db: Session, invoice_id: int) -> float:
+    rows = db.query(Payment).filter(Payment.invoice_id == invoice_id).all()
+    return round(sum(float(r.amount or 0) for r in rows), 2)
+
+
+def _invoice_status(invoice: Invoice, paid: float, today: date) -> str:
+    amount = float(invoice.amount or 0)
+    if paid >= amount and amount > 0:
+        return "paid"
+    if paid > 0:
+        return "partial"
+    if invoice.due_at and invoice.due_at < today:
+        return "overdue"
+    return "open"
+
+
+def _invoice_row(db: Session, invoice: Invoice, names: dict[int, str], today: date) -> dict:
+    paid = _paid_for(db, invoice.id)
+    amount = float(invoice.amount or 0)
+    return {
+        "id": invoice.id,
+        "number": invoice.number,
+        "customer_id": invoice.customer_id,
+        "customer": names.get(invoice.customer_id, f"School #{invoice.customer_id}"),
+        "amount": amount,
+        "paid": paid,
+        "balance": round(amount - paid, 2),
+        "currency": invoice.currency,
+        "issued_at": _iso(invoice.issued_at),
+        "due_at": _iso(invoice.due_at),
+        "status": _invoice_status(invoice, paid, today),
+        "notes": invoice.notes,
+    }
+
+
+@router.get("/finance/invoices")
+def finance_invoices(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_FINANCE_VIEW, "finance"))):
+    names = _customer_names(db)
+    today = date.today()
+    rows = [_invoice_row(db, inv, names, today) for inv in db.query(Invoice).order_by(Invoice.id.desc()).all()]
+    return {"team": "finance", "invoices": rows, "total": len(rows)}
+
+
+@router.post("/finance/invoices", status_code=status.HTTP_201_CREATED)
+def finance_create_invoice(body: InvoiceCreateBody, db: Session = Depends(get_db),
+                           user: StaffUser = Depends(_require(tp.PERM_FINANCE_VIEW, "finance"))):
+    customer = db.query(Customer).filter(Customer.id == body.customer_id).first()
+    if customer is None:
+        raise HTTPException(status_code=404, detail="School not found")
+    if body.amount <= 0:
+        raise HTTPException(status_code=422, detail="Amount must be greater than zero")
+    invoice = Invoice(
+        customer_id=body.customer_id,
+        number=_invoice_number(db),
+        amount=body.amount,
+        currency=body.currency,
+        issued_at=body.issued_at or date.today(),
+        due_at=body.due_at,
+        notes=body.notes,
+        created_by=user.email,
+    )
+    db.add(invoice)
+    db.commit()
+    db.refresh(invoice)
+    record_audit(db, "finance.invoice.create", "invoice", invoice.id,
+                 detail=f"customer_id={invoice.customer_id} amount={invoice.amount} due={invoice.due_at}",
+                 actor=user.email)
+    db.commit()
+    return _invoice_row(db, invoice, _customer_names(db), date.today())
+
+
+@router.post("/finance/invoices/{invoice_id}/payments", status_code=status.HTTP_201_CREATED)
+def finance_record_payment(invoice_id: int, body: PaymentCreateBody, db: Session = Depends(get_db),
+                           user: StaffUser = Depends(_require(tp.PERM_FINANCE_VIEW, "finance"))):
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if invoice is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    if body.amount <= 0:
+        raise HTTPException(status_code=422, detail="Amount must be greater than zero")
+    payment = Payment(
+        invoice_id=invoice.id,
+        customer_id=invoice.customer_id,
+        amount=body.amount,
+        method=body.method,
+        reference=body.reference,
+        paid_at=body.paid_at or date.today(),
+        notes=body.notes,
+        recorded_by=user.email,
+    )
+    db.add(payment)
+    db.commit()
+    db.refresh(payment)
+    record_audit(db, "finance.payment.record", "invoice", invoice.id,
+                 detail=f"customer_id={invoice.customer_id} amount={payment.amount} method={payment.method}",
+                 actor=user.email)
+    db.commit()
+    return _invoice_row(db, invoice, _customer_names(db), date.today())
+
+
+@router.get("/finance/invoices/export")
+def finance_export_csv(db: Session = Depends(get_db),
+                       _u: StaffUser = Depends(_require(tp.PERM_FINANCE_VIEW, "finance"))):
+    import csv
+    import io
+
+    names = _customer_names(db)
+    today = date.today()
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["number", "school", "amount", "paid", "balance", "currency", "issued", "due", "status"])
+    for inv in db.query(Invoice).order_by(Invoice.id.desc()).all():
+        row = _invoice_row(db, inv, names, today)
+        writer.writerow([row["number"], row["customer"], row["amount"], row["paid"], row["balance"],
+                         row["currency"], row["issued_at"], row["due_at"], row["status"]])
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="zenova-invoices.csv"'},
+    )
