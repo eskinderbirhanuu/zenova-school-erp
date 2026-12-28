@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 187 | 689 |
+| frontend | 420 | 173 | 561 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -13,28 +13,28 @@
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
 | `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 11 | yes |
 | `frontend/src/components/branding/Logo.tsx` | 10 | yes |
-| `frontend/src/app/(hr)/hr/leave-requests/new/page.tsx` | 9 | no |
-| `frontend/src/app/(installer)/installer/school/page.tsx` | 9 | no |
-| `frontend/src/app/(library)/library/borrow/page.tsx` | 9 | no |
-| `frontend/src/app/(registrar)/registrar/promotions/page.tsx` | 9 | no |
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
-| `frontend/src/app/(teacher)/teacher/attendance/mark/page.tsx` | 9 | no |
-| `frontend/src/app/(teacher)/teacher/attendance/scanner/page.tsx` | 9 | no |
-| `frontend/src/app/page.tsx` | 9 | no |
-| `frontend/src/components/dashboard/approvals-inbox.tsx` | 9 | no |
-| `frontend/src/components/dashboard/now-teaching-card.tsx` | 9 | no |
-| `frontend/src/app/(admin)/admin/students/[studentId]/page.tsx` | 8 | no |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
-| `frontend/src/app/(director)/director/audit/page.tsx` | 8 | no |
-| `frontend/src/app/(hr)/hr/leave-requests/page.tsx` | 8 | no |
-| `frontend/src/app/(legacy)/academic/promotion/page.tsx` | 8 | no |
-| `frontend/src/app/(legacy)/inventory/categories/page.tsx` | 8 | no |
-| `frontend/src/app/(registrar)/registrar/students/import/page.tsx` | 8 | no |
 | `frontend/src/components/dashboard/school-year-progress-card.tsx` | 8 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/pos/page.tsx` | 7 | no |
 | `frontend/src/app/(corporate)/corporate/setup/page.tsx` | 7 | no |
 | `frontend/src/app/(legacy)/academic/page.tsx` | 7 | no |
 | `frontend/src/app/(public)/forgot-password/page.tsx` | 7 | no |
+| `frontend/src/app/(student)/student/timetable/page.tsx` | 7 | no |
+| `frontend/src/app/(teacher)/teacher/timetable/page.tsx` | 7 | no |
+| `frontend/src/components/layout/theme-picker.tsx` | 7 | no |
+| `frontend/src/components/settings/appearance-settings.tsx` | 7 | no |
+| `frontend/src/app/(admin)/admin/branches/[id]/page.tsx` | 6 | no |
+| `frontend/src/app/(finance)/finance/ap-aging/page.tsx` | 6 | no |
+| `frontend/src/app/(finance)/finance/approvals/page.tsx` | 6 | no |
+| `frontend/src/app/(inventory)/inventory/procurement/page.tsx` | 6 | no |
+| `frontend/src/app/(parent)/parent/wallet/page.tsx` | 6 | no |
+| `frontend/src/app/(registrar)/registrar/students/[id]/page.tsx` | 6 | no |
+| `frontend/src/app/(super-admin)/super-admin/branches/page.tsx` | 6 | no |
+| `frontend/src/components/dashboard/widgets/activity-feed-widget.tsx` | 6 | no |
+| `frontend/src/components/dashboard/widgets/kpi-grid-widget.tsx` | 6 | no |
+| `frontend/src/components/layout/notification-bell.tsx` | 6 | no |
+| `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
 
 ## control-center — top 25 files
 

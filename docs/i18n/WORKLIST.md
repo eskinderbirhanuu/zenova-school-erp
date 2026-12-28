@@ -1,29 +1,14 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 689 strings in 187 files
+## frontend — 561 strings in 173 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
 | `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 11 | yes |
 | `frontend/src/components/branding/Logo.tsx` | 10 | yes |
-| `frontend/src/app/(hr)/hr/leave-requests/new/page.tsx` | 9 | no |
-| `frontend/src/app/(installer)/installer/school/page.tsx` | 9 | no |
-| `frontend/src/app/(library)/library/borrow/page.tsx` | 9 | no |
-| `frontend/src/app/(registrar)/registrar/promotions/page.tsx` | 9 | no |
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
-| `frontend/src/app/(teacher)/teacher/attendance/mark/page.tsx` | 9 | no |
-| `frontend/src/app/(teacher)/teacher/attendance/scanner/page.tsx` | 9 | no |
-| `frontend/src/app/page.tsx` | 9 | no |
-| `frontend/src/components/dashboard/approvals-inbox.tsx` | 9 | no |
-| `frontend/src/components/dashboard/now-teaching-card.tsx` | 9 | no |
-| `frontend/src/app/(admin)/admin/students/[studentId]/page.tsx` | 8 | no |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
-| `frontend/src/app/(director)/director/audit/page.tsx` | 8 | no |
-| `frontend/src/app/(hr)/hr/leave-requests/page.tsx` | 8 | no |
-| `frontend/src/app/(legacy)/academic/promotion/page.tsx` | 8 | no |
-| `frontend/src/app/(legacy)/inventory/categories/page.tsx` | 8 | no |
-| `frontend/src/app/(registrar)/registrar/students/import/page.tsx` | 8 | no |
 | `frontend/src/components/dashboard/school-year-progress-card.tsx` | 8 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/pos/page.tsx` | 7 | no |
 | `frontend/src/app/(corporate)/corporate/setup/page.tsx` | 7 | no |
@@ -180,6 +165,7 @@
 | `frontend/src/app/(super-admin)/super-admin/card-print/page.tsx` | 1 | yes |
 | `frontend/src/app/(super-admin)/super-admin/login/page.tsx` | 1 | yes |
 | `frontend/src/app/(super-admin)/super-admin/schools/new/page.tsx` | 1 | yes |
+| `frontend/src/app/page.tsx` | 1 | yes |
 | `frontend/src/components/auth/role-guard.tsx` | 1 | no |
 | `frontend/src/components/layout/appearance-settings.tsx` | 1 | no |
 | `frontend/src/components/parent/parent-dashboard-view.tsx` | 1 | yes |
