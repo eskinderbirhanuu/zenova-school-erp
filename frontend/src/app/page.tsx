@@ -4,9 +4,45 @@ import React, { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight } from "lucide-react"
 import { useSetupStatus } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    eyebrow: "Enterprise School Management",
+    heading: "Welcome to ZENOVA",
+    subheading: "Your school management platform is ready.",
+    goToLogin: "Go to Login",
+    about: "About",
+    docs: "Docs",
+    privacy: "Privacy",
+    terms: "Terms",
+  },
+  am: {
+    eyebrow: "የድርጅት ትምህርት ቤት አስተዳደር",
+    heading: "ወደ ZENOVA እንኳን በደህና መጡ",
+    subheading: "የትምህርት ቤት አስተዳደር መድረክዎ ዝግጁ ነው።",
+    goToLogin: "ወደ መግቢያ ይሂዱ",
+    about: "ስለ እኛ",
+    docs: "ሰነዶች",
+    privacy: "ግላዊነት",
+    terms: "ውሎች",
+  },
+  om: {
+    eyebrow: "Bulchiinsa Mana Barumsaa Daldalaa",
+    heading: "Baga gara ZENOVA dhuftan",
+    subheading: "Waltajjiin bulchiinsa mana barumsaa keessan qophaa'eera.",
+    goToLogin: "Gara Seensaa Deemi",
+    about: "Waa'ee Keenya",
+    docs: "Dokumantii",
+    privacy: "Iccitii",
+    terms: "Haalawwan",
+  },
+}
 
 export default function ZenovaLanding() {
   const router = useRouter()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: setupStatus, isLoading: checking } = useSetupStatus()
 
   useEffect(() => {
@@ -64,26 +100,26 @@ export default function ZenovaLanding() {
         <div className="zr-wrap">
           <div className="zr-mark"><span>Z</span></div>
 
-          <span className="eyebrow">Enterprise School Management</span>
+          <span className="eyebrow">{t.eyebrow}</span>
 
           <h1>
-            Welcome to ZENOVA
+            {t.heading}
           </h1>
 
           <p className="hero-sub">
-            Your school management platform is ready.
+            {t.subheading}
           </p>
 
           <button className="btn" onClick={() => router.push("/login")}>
-            <span>Go to Login</span><ArrowRight size={14} />
+            <span>{t.goToLogin}</span><ArrowRight size={14} />
           </button>
         </div>
 
         <div className="foot">
-          <a href="/about">About</a>
-          <a href="/documentation">Docs</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
+          <a href="/about">{t.about}</a>
+          <a href="/documentation">{t.docs}</a>
+          <a href="/privacy">{t.privacy}</a>
+          <a href="/terms">{t.terms}</a>
           <span style={{ marginLeft: 8 }}>© 2026 ZENOVA</span>
         </div>
       </div>

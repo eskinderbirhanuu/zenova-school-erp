@@ -4,10 +4,58 @@ import { useEffect, useRef, useState } from "react"
 import { hrService } from "@/services/api"
 import { useClasses, useSections } from "@/hooks/queries"
 import { Html5Qrcode } from "html5-qrcode"
+import { pick, useLang } from "@/lib/i18n"
 
 const SCANNER_ID = "qr-reader"
 
+const COPY = {
+  en: {
+    heading: "QR Attendance Scanner",
+    subheading: "Scan student QR codes to mark attendance.",
+    classLabel: "Class",
+    selectClass: "Select class",
+    sectionLabel: "Section",
+    allSections: "All sections",
+    dateLabel: "Date",
+    startScanner: "Start Scanner",
+    stopScanner: "Stop Scanner",
+    cameraError: "Camera access denied or not available",
+    scanFailed: "Failed to mark attendance",
+    scannedStudents: "Scanned Students ({count})",
+  },
+  am: {
+    heading: "የQR መገኘት ስካነር",
+    subheading: "የተማሪዎችን QR ኮድ በመቃኘት መገኘትን ይመዝግቡ።",
+    classLabel: "ክፍል",
+    selectClass: "ክፍል ይምረጡ",
+    sectionLabel: "ክፍልፍል",
+    allSections: "ሁሉም ክፍልፍሎች",
+    dateLabel: "ቀን",
+    startScanner: "ስካነር ጀምር",
+    stopScanner: "ስካነር አቁም",
+    cameraError: "የካሜራ መዳረሻ ተከልክሏል ወይም አይገኝም",
+    scanFailed: "መገኘትን መመዝገብ አልተሳካም",
+    scannedStudents: "የተቃኙ ተማሪዎች ({count})",
+  },
+  om: {
+    heading: "Iskanaara Argannaa QR",
+    subheading: "Koodii QR barattootaa iskaan gochuun argannaa galmeessi.",
+    classLabel: "Kutaa",
+    selectClass: "Kutaa filadhu",
+    sectionLabel: "Kutaa xiqqaa",
+    allSections: "Kutaa xiqqaa hunda",
+    dateLabel: "Guyyaa",
+    startScanner: "Iskanaara jalqabi",
+    stopScanner: "Iskanaara dhaabi",
+    cameraError: "Eeyyamni kaameraa dhorkameera yookaan hin jiru",
+    scanFailed: "Argannaa galmeessuu hin milkoofne",
+    scannedStudents: "Barattoota Iskaanaman ({count})",
+  },
+}
+
 export default function QRScannerPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const [scannerStarted, setScannerStarted] = useState(false)
   const [scanResult, setScanResult] = useState<{ student_name: string; message: string } | null>(null)
@@ -37,7 +85,7 @@ export default function QRScannerPage() {
       )
       setScannerStarted(true)
     } catch {
-      setScanError("Camera access denied or not available")
+      setScanError(t.cameraError)
     }
   }
 
@@ -60,7 +108,7 @@ export default function QRScannerPage() {
         ...prev,
       ])
     } catch (e: any) {
-      setScanError(e?.response?.data?.detail || "Failed to mark attendance")
+      setScanError(e?.response?.data?.detail || t.scanFailed)
     }
   }
 
@@ -70,39 +118,39 @@ export default function QRScannerPage() {
 
   return (
     <div className="max-w-2xl mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">QR Attendance Scanner</h1>
-      <p className="text-gray-600 mb-6">Scan student QR codes to mark attendance.</p>
+      <h1 className="text-2xl font-bold text-gray-900 mb-2">{t.heading}</h1>
+      <p className="text-gray-600 mb-6">{t.subheading}</p>
 
       <div className="bg-white rounded-lg shadow-sm border p-6 mb-6 space-y-4">
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Class</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t.classLabel}</label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
               className="w-full px-3 py-2 border rounded-lg text-sm"
             >
-              <option value="">Select class</option>
+              <option value="">{t.selectClass}</option>
               {classes.map((c: any) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Section</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t.sectionLabel}</label>
             <select
               value={selectedSection}
               onChange={(e) => setSelectedSection(e.target.value)}
               className="w-full px-3 py-2 border rounded-lg text-sm"
             >
-              <option value="">All sections</option>
+              <option value="">{t.allSections}</option>
               {sections.map((s: any) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t.dateLabel}</label>
             <input
               type="date"
               value={scanDate}
@@ -122,7 +170,7 @@ export default function QRScannerPage() {
             onClick={startScanner}
             className="w-full py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
           >
-            Start Scanner
+            {t.startScanner}
           </button>
         )}
 
@@ -131,7 +179,7 @@ export default function QRScannerPage() {
             onClick={stopScanner}
             className="w-full py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium"
           >
-            Stop Scanner
+            {t.stopScanner}
           </button>
         )}
 
@@ -151,7 +199,7 @@ export default function QRScannerPage() {
 
       {scannedList.length > 0 && (
         <div className="bg-white rounded-lg shadow-sm border p-6">
-          <h2 className="text-lg font-semibold mb-4">Scanned Students ({scannedList.length})</h2>
+          <h2 className="text-lg font-semibold mb-4">{t.scannedStudents.replace("{count}", String(scannedList.length))}</h2>
           <div className="space-y-2">
             {scannedList.map((s, i) => (
               <div key={i} className="flex justify-between items-center py-2 border-b last:border-0">
