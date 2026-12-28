@@ -11,14 +11,59 @@ import { Users, DollarSign, GraduationCap, Loader2, ScanLine } from "lucide-reac
 import api from "@/services/api"
 import { useDashboardOverview, useDashboardTrends } from "@/hooks/queries"
 import { formatCurrency } from "@/lib/currency"
+import { pick, useLang } from "@/lib/i18n"
 
 const COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2, 210 80% 55%))", "hsl(var(--chart-3, 142 70% 50%))", "hsl(var(--chart-4, 30 90% 55%))"]
+
+const COPY = {
+  en: {
+    title: "Analytics", subtitle: "Data-driven insights and performance metrics",
+    totalStudents: "Total Students", teachers: "Teachers", staff: "Staff",
+    revenue: "Revenue", attendanceToday: "Attendance Today",
+    enrollmentByGrade: "Enrollment by Grade",
+    enrollmentByGradeDesc: "Student distribution by grade level and gender",
+    boys: "Boys", girls: "Girls", noEnrollment: "No enrollment data",
+    staffDist: "Staff Distribution", staffDistDesc: "Staff composition by department type", noStaff: "No staff data",
+    revenueTrend: "Revenue Trend", revenueTrendDesc: "Monthly revenue over the past 12 months", noRevenue: "No revenue data",
+    enrollmentTrend: "Enrollment Trend", enrollmentTrendDesc: "New student enrollment over the past 12 months",
+    attendanceTrend: "Attendance Trend", attendanceTrendDesc: "Monthly scan volume over the past 12 months",
+    noAttendance: "No attendance data",
+  },
+  am: {
+    title: "ትንታኔ", subtitle: "በመረጃ ላይ የተመሠረቱ ግንዛቤዎችና የአፈጻጸም መለኪያዎች",
+    totalStudents: "ጠቅላላ ተማሪዎች", teachers: "መምህራን", staff: "ሰራተኞች",
+    revenue: "ገቢ", attendanceToday: "የዛሬ መገኘት",
+    enrollmentByGrade: "በክፍል ደረጃ ምዝገባ",
+    enrollmentByGradeDesc: "የተማሪዎች ክፍፍል በክፍል ደረጃና በጾታ",
+    boys: "ወንዶች", girls: "ሴቶች", noEnrollment: "የምዝገባ መረጃ የለም",
+    staffDist: "የሰራተኞች ስርጭት", staffDistDesc: "የሰራተኞች ቅንብር በክፍል ዓይነት", noStaff: "የሰራተኞች መረጃ የለም",
+    revenueTrend: "የገቢ አዝማሚያ", revenueTrendDesc: "ባለፉት 12 ወራት ወርሃዊ ገቢ", noRevenue: "የገቢ መረጃ የለም",
+    enrollmentTrend: "የምዝገባ አዝማሚያ", enrollmentTrendDesc: "ባለፉት 12 ወራት አዲስ የተማሪ ምዝገባ",
+    attendanceTrend: "የመገኘት አዝማሚያ", attendanceTrendDesc: "ባለፉት 12 ወራት ወርሃዊ የስካን መጠን",
+    noAttendance: "የመገኘት መረጃ የለም",
+  },
+  om: {
+    title: "Xiinxala", subtitle: "Hubannoo daataa irratti hundaa'e fi safartuu raawwii",
+    totalStudents: "Barattoota Waliigalaa", teachers: "Barsiisota", staff: "Hojjettoota",
+    revenue: "Galii", attendanceToday: "Argannaa Har'aa",
+    enrollmentByGrade: "Galmee Kutaa Irratti",
+    enrollmentByGradeDesc: "Raabsa barattootaa sadarkaa kutaa fi saalaan",
+    boys: "Dhiirota", girls: "Dubartoota", noEnrollment: "Daataa galmee hin jiru",
+    staffDist: "Raabsa Hojjettootaa", staffDistDesc: "Itti fufiinsa hojjettootaa gosa muummeen", noStaff: "Daataa hojjettootaa hin jiru",
+    revenueTrend: "Adeemsa Galii", revenueTrendDesc: "Galii ji'aa ji'oota 12 darban keessatti", noRevenue: "Daataa galii hin jiru",
+    enrollmentTrend: "Adeemsa Galmee", enrollmentTrendDesc: "Galmee barattoota haaraa ji'oota 12 darban keessatti",
+    attendanceTrend: "Adeemsa Argannaa", attendanceTrendDesc: "Baay'ina iskaanii ji'aa ji'oota 12 darban keessatti",
+    noAttendance: "Daataa argannaa hin jiru",
+  },
+}
 
 export default function AdminAnalytics() {
   const [gradeDist, setGradeDist] = useState<any[]>([])
   const [staffDist, setStaffDist] = useState<any[]>([])
   const [attSummary, setAttSummary] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   const { data: overview } = useDashboardOverview()
   const { data: trends } = useDashboardTrends(12)
@@ -49,23 +94,23 @@ export default function AdminAnalytics() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Analytics</h1>
-        <p className="text-sm text-muted-foreground">Data-driven insights and performance metrics</p>
+        <h1 className="text-3xl font-bold">{t.title}</h1>
+        <p className="text-sm text-muted-foreground">{t.subtitle}</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-        <KPICard title="Total Students" value={String(totals.students || 0)} icon={GraduationCap} iconColor="text-blue-600" />
-        <KPICard title="Teachers" value={String(totals.teachers || 0)} icon={Users} iconColor="text-green-600" />
-        <KPICard title="Staff" value={String(totals.staff || 0)} icon={Users} iconColor="text-emerald-600" />
-        <KPICard title="Revenue" value={formatCurrency(finance.revenue || 0)} icon={DollarSign} iconColor="text-yellow-600" />
-        <KPICard title="Attendance Today" value={String(todayAtt)} icon={ScanLine} iconColor="text-purple-600" />
+        <KPICard title={t.totalStudents} value={String(totals.students || 0)} icon={GraduationCap} iconColor="text-blue-600" />
+        <KPICard title={t.teachers} value={String(totals.teachers || 0)} icon={Users} iconColor="text-green-600" />
+        <KPICard title={t.staff} value={String(totals.staff || 0)} icon={Users} iconColor="text-emerald-600" />
+        <KPICard title={t.revenue} value={formatCurrency(finance.revenue || 0)} icon={DollarSign} iconColor="text-yellow-600" />
+        <KPICard title={t.attendanceToday} value={String(todayAtt)} icon={ScanLine} iconColor="text-purple-600" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Enrollment by Grade</CardTitle>
-            <CardDescription>Student distribution by grade level and gender</CardDescription>
+            <CardTitle>{t.enrollmentByGrade}</CardTitle>
+            <CardDescription>{t.enrollmentByGradeDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-72">
@@ -77,12 +122,12 @@ export default function AdminAnalytics() {
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="boys" name="Boys" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="girls" name="Girls" fill="hsl(var(--chart-2, 210 80% 55%))" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="boys" name={t.boys} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="girls" name={t.girls} fill="hsl(var(--chart-2, 210 80% 55%))" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex items-center justify-center h-full text-gray-400">No enrollment data</div>
+                <div className="flex items-center justify-center h-full text-gray-400">{t.noEnrollment}</div>
               )}
             </div>
           </CardContent>
@@ -90,8 +135,8 @@ export default function AdminAnalytics() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Staff Distribution</CardTitle>
-            <CardDescription>Staff composition by department type</CardDescription>
+            <CardTitle>{t.staffDist}</CardTitle>
+            <CardDescription>{t.staffDistDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-72 flex items-center justify-center">
@@ -107,7 +152,7 @@ export default function AdminAnalytics() {
                   </PieChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="text-gray-400">No staff data</div>
+                <div className="text-gray-400">{t.noStaff}</div>
               )}
             </div>
           </CardContent>
@@ -117,8 +162,8 @@ export default function AdminAnalytics() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Revenue Trend</CardTitle>
-            <CardDescription>Monthly revenue over the past 12 months</CardDescription>
+            <CardTitle>{t.revenueTrend}</CardTitle>
+            <CardDescription>{t.revenueTrendDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-60">
@@ -133,7 +178,7 @@ export default function AdminAnalytics() {
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex items-center justify-center h-full text-gray-400">No revenue data</div>
+                <div className="flex items-center justify-center h-full text-gray-400">{t.noRevenue}</div>
               )}
             </div>
           </CardContent>
@@ -141,8 +186,8 @@ export default function AdminAnalytics() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Enrollment Trend</CardTitle>
-            <CardDescription>New student enrollment over the past 12 months</CardDescription>
+            <CardTitle>{t.enrollmentTrend}</CardTitle>
+            <CardDescription>{t.enrollmentTrendDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-60">
@@ -157,7 +202,7 @@ export default function AdminAnalytics() {
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex items-center justify-center h-full text-gray-400">No enrollment data</div>
+                <div className="flex items-center justify-center h-full text-gray-400">{t.noEnrollment}</div>
               )}
             </div>
           </CardContent>
@@ -165,8 +210,8 @@ export default function AdminAnalytics() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Attendance Trend</CardTitle>
-            <CardDescription>Monthly scan volume over the past 12 months</CardDescription>
+            <CardTitle>{t.attendanceTrend}</CardTitle>
+            <CardDescription>{t.attendanceTrendDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-60">
@@ -181,7 +226,7 @@ export default function AdminAnalytics() {
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex items-center justify-center h-full text-gray-400">No attendance data</div>
+                <div className="flex items-center justify-center h-full text-gray-400">{t.noAttendance}</div>
               )}
             </div>
           </CardContent>

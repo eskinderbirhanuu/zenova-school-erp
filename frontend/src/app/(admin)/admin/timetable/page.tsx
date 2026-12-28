@@ -7,9 +7,83 @@ import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { toast } from "@/hooks/use-toast"
 import { Pencil, Trash2, X, Check, AlertTriangle, Loader2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const HOURS = Array.from({ length: 10 }, (_, i) => i + 7)
+
+const COPY = {
+  en: {
+    title: "Timetable Builder", subtitle: "Create and manage class schedules.",
+    classLabel: "Class", selectClass: "Select class",
+    sectionLabel: "Section", selectSection: "Select section",
+    time: "Time",
+    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    hint: "💡 Click an empty cell to add a lesson. Hover over an entry to edit or delete.",
+    selectToView: "Select a class and section to view the timetable.",
+    editEntry: "Edit Entry", addLesson: "Add Lesson",
+    day: "Day", startHour: "Start Hour", endHour: "End Hour",
+    subject: "Subject", selectSubject: "Select subject",
+    teacher: "Teacher", noTeacher: "No teacher",
+    classroom: "Classroom", classroomPlaceholder: "e.g. Room 101",
+    cancel: "Cancel", update: "Update", add: "Add",
+    lessonRemoved: "Lesson removed from the timetable",
+    removeFailed: "Failed to remove lesson",
+    selectSubjectError: "Please select a subject",
+    saveFailed: "Save failed",
+    deleteTitle: "Delete lesson?",
+    deleteDescBefore: "This removes the lesson in the",
+    deleteDescAfter: "slot from the timetable. It reappears only if you add it again, so this cannot be undone.",
+    deleteConfirm: "Delete lesson",
+  },
+  am: {
+    title: "የጊዜ ሰሌዳ ገንቢ", subtitle: "የክፍል የጊዜ ሰሌዳዎችን ይፍጠሩና ያስተዳድሩ።",
+    classLabel: "ክፍል", selectClass: "ክፍል ይምረጡ",
+    sectionLabel: "ክፍልፍል", selectSection: "ክፍልፍል ይምረጡ",
+    time: "ሰዓት",
+    days: ["ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "ዓርብ", "ቅዳሜ"],
+    hint: "💡 ትምህርት ለመጨመር ባዶ ሕዋስ ጠቅ ያድርጉ። ለማስተካከል ወይም ለማጥፋት በግቤቱ ላይ ያንዣብቡ።",
+    selectToView: "የጊዜ ሰሌዳውን ለማየት ክፍልና ክፍልፍል ይምረጡ።",
+    editEntry: "ግቤት አስተካክል", addLesson: "ትምህርት ጨምር",
+    day: "ቀን", startHour: "የመጀመሪያ ሰዓት", endHour: "የመጨረሻ ሰዓት",
+    subject: "ትምህርት አይነት", selectSubject: "ትምህርት አይነት ይምረጡ",
+    teacher: "መምህር", noTeacher: "መምህር የለም",
+    classroom: "የመማሪያ ክፍል", classroomPlaceholder: "ለምሳሌ ክፍል 101",
+    cancel: "ሰርዝ", update: "አስተካክል", add: "ጨምር",
+    lessonRemoved: "ትምህርቱ ከጊዜ ሰሌዳው ተወግዷል",
+    removeFailed: "ትምህርቱን ማስወገድ አልተሳካም",
+    selectSubjectError: "እባክዎ ትምህርት አይነት ይምረጡ",
+    saveFailed: "ማስቀመጥ አልተሳካም",
+    deleteTitle: "ትምህርቱን ማጥፋት?",
+    deleteDescBefore: "ይህ በ",
+    deleteDescAfter: "የሰዓት ቦታ ላይ ያለውን ትምህርት ከጊዜ ሰሌዳው ያስወግዳል። እንደገና ካልጨመሩት ብቻ ይታያል፣ ስለዚህ ይህ ሊቀለበስ አይችልም።",
+    deleteConfirm: "ትምህርቱን አጥፋ",
+  },
+  om: {
+    title: "Ijaarsa Sagantaa Yeroo", subtitle: "Sagantaa yeroo kutaa uumiitii bulchi.",
+    classLabel: "Kutaa", selectClass: "Kutaa filadhu",
+    sectionLabel: "Ramaddii", selectSection: "Ramaddii filadhu",
+    time: "Yeroo",
+    days: ["Wiixata", "Kibxata", "Roobii", "Kamisa", "Jimaata", "Sanbata"],
+    hint: "💡 Barnoota dabaluuf huwwa duwwaa cuqaasi. Gulaali yookaan balleessuuf galfata irratti darbi.",
+    selectToView: "Sagantaa yeroo ilaaluuf kutaa fi ramaddii filadhu.",
+    editEntry: "Galfata Gulaali", addLesson: "Barnoota Dabali",
+    day: "Guyyaa", startHour: "Sa'aatii Jalqabaa", endHour: "Sa'aatii Xumuraa",
+    subject: "Barnoota", selectSubject: "Barnoota filadhu",
+    teacher: "Barsiisaa", noTeacher: "Barsiisaa hin jiru",
+    classroom: "Kutaa barnootaa", classroomPlaceholder: "fkn. Kutaa 101",
+    cancel: "Haqi", update: "Haaromsi", add: "Dabali",
+    lessonRemoved: "Barnootni sun sagantaa yeroo irraa haqameera",
+    removeFailed: "Barnoota haquun hin milkoofne",
+    selectSubjectError: "Maaloo barnoota filadhu",
+    saveFailed: "Olkaa'uun hin milkoofne",
+    deleteTitle: "Barnoota haquu?",
+    deleteDescBefore: "Kun barnoota yeroo",
+    deleteDescAfter: "keessa jiru sagantaa yeroo irraa haqa. Yoo irra deebi'ii daballe malee hin mul'atu, kanaaf deebisanii buusuu hin danda'amu.",
+    deleteConfirm: "Barnoota haqi",
+  },
+}
+
 export default function TimetableBuilderPage() {
   const [selectedClass, setSelectedClass] = useState("")
   const [selectedSection, setSelectedSection] = useState("")
@@ -18,6 +92,8 @@ export default function TimetableBuilderPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null)
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [formData, setFormData] = useState({
     subject: "",
     teacher: "",
@@ -55,7 +131,7 @@ export default function TimetableBuilderPage() {
   }
 
   const handleSave = async () => {
-    if (!formData.subject) { setError("Please select a subject"); return }
+    if (!formData.subject) { setError(t.selectSubjectError); return }
     setSaving(true)
     setError("")
     try {
@@ -82,7 +158,7 @@ export default function TimetableBuilderPage() {
       refetchTimetable()
       setShowForm(false)
     } catch (e: any) {
-      setError(e?.response?.data?.detail || "Save failed")
+      setError(e?.response?.data?.detail || t.saveFailed)
     }
     setSaving(false)
   }
@@ -90,16 +166,16 @@ export default function TimetableBuilderPage() {
   const handleDelete = async (id: string) => {
     try {
       await academicService.timetable.delete(id)
-      toast({ title: "Lesson removed from the timetable" })
+      toast({ title: t.lessonRemoved })
       refetchTimetable()
     } catch (err: any) {
-      toast({ title: "Failed to remove lesson", description: err?.response?.data?.detail, variant: "destructive" })
+      toast({ title: t.removeFailed, description: err?.response?.data?.detail, variant: "destructive" })
     }
   }
 
   // Name the slot in the confirmation so the dialog says which lesson goes away.
   const openDeleteConfirm = (entry: any) => {
-    const day = DAYS[entry.day_of_week] ?? ""
+    const day = t.days[entry.day_of_week] ?? ""
     const start = String(parseInt(entry.start_time, 10)).padStart(2, "0")
     const end = String(parseInt(entry.end_time, 10)).padStart(2, "0")
     setDeleteTarget({ id: entry.id, label: `${day} ${start}:00–${end}:00`.trim() })
@@ -110,8 +186,8 @@ export default function TimetableBuilderPage() {
 
   const teacherName = (id: string) => {
     if (!id) return ""
-    const t = teachers.find((t: any) => t.id === id || t.user_id === id || t.teacher_id === id)
-    return (t as any)?.full_name || (t as any)?.name || ""
+    const teacher = teachers.find((teacher: any) => teacher.id === id || teacher.user_id === id || teacher.teacher_id === id)
+    return (teacher as any)?.full_name || (teacher as any)?.name || ""
   }
 
   const entryColor = (entry: any) => {
@@ -137,31 +213,31 @@ export default function TimetableBuilderPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Timetable Builder</h1>
-          <p className="text-gray-600">Create and manage class schedules.</p>
+          <h1 className="text-2xl font-bold">{t.title}</h1>
+          <p className="text-gray-600">{t.subtitle}</p>
         </div>
       </div>
 
       <div className="flex gap-4">
         <div className="w-64">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Class</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t.classLabel}</label>
           <select
             value={selectedClass}
             onChange={(e) => { setSelectedClass(e.target.value); setSelectedSection("") }}
             className="w-full px-3 py-2 border rounded-lg text-sm"
           >
-            <option value="">Select class</option>
+            <option value="">{t.selectClass}</option>
             {classes.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div className="w-64">
-          <label className="block text-sm font-medium text-gray-700 mb-1">Section</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t.sectionLabel}</label>
           <select
             value={selectedSection}
             onChange={(e) => setSelectedSection(e.target.value)}
             className="w-full px-3 py-2 border rounded-lg text-sm"
           >
-            <option value="">Select section</option>
+            <option value="">{t.selectSection}</option>
             {sections.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
@@ -173,9 +249,9 @@ export default function TimetableBuilderPage() {
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>
-                  <th className="w-20 p-2 border bg-gray-50 text-left text-gray-600 font-medium">Time</th>
-                  {DAYS.map((d: any) => (
-                    <th key={d} className="p-2 border bg-gray-50 text-center text-gray-600 font-medium w-32">{d}</th>
+                  <th className="w-20 p-2 border bg-gray-50 text-left text-gray-600 font-medium">{t.time}</th>
+                  {DAYS.map((d: any, di: number) => (
+                    <th key={d} className="p-2 border bg-gray-50 text-center text-gray-600 font-medium w-32">{t.days[di]}</th>
                   ))}
                 </tr>
               </thead>
@@ -222,18 +298,18 @@ export default function TimetableBuilderPage() {
           </div>
 
           <div className="flex gap-3 text-xs text-gray-500">
-            <span>💡 Click an empty cell to add a lesson. Hover over an entry to edit or delete.</span>
+            <span>{t.hint}</span>
           </div>
         </>
       ) : (
-        <div className="text-center py-16 text-gray-500">Select a class and section to view the timetable.</div>
+        <div className="text-center py-16 text-gray-500">{t.selectToView}</div>
       )}
 
       {showForm && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50" onClick={() => setShowForm(false)}>
           <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">{editEntry ? "Edit Entry" : "Add Lesson"}</h2>
+              <h2 className="text-lg font-semibold">{editEntry ? t.editEntry : t.addLesson}</h2>
               <button onClick={() => setShowForm(false)}><X className="h-5 w-5 text-gray-500" /></button>
             </div>
 
@@ -246,12 +322,12 @@ export default function TimetableBuilderPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Day</label>
-                <p className="text-sm text-gray-900">{DAYS[formData.day]}</p>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t.day}</label>
+                <p className="text-sm text-gray-900">{t.days[formData.day]}</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Start Hour</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.startHour}</label>
                   <select
                     value={formData.startHour}
                     onChange={(e) => setFormData({ ...formData, startHour: parseInt(e.target.value) })}
@@ -261,7 +337,7 @@ export default function TimetableBuilderPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">End Hour</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t.endHour}</label>
                   <select
                     value={formData.endHour}
                     onChange={(e) => setFormData({ ...formData, endHour: parseInt(e.target.value) })}
@@ -274,48 +350,48 @@ export default function TimetableBuilderPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t.subject}</label>
                 <select
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm"
                 >
-                  <option value="">Select subject</option>
+                  <option value="">{t.selectSubject}</option>
                   {subjects.map((s: any) => (
                     <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Teacher</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t.teacher}</label>
                 <select
                   value={formData.teacher}
                   onChange={(e) => setFormData({ ...formData, teacher: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm"
                 >
-                  <option value="">No teacher</option>
-                  {teachers.map((t: any) => (
-                    <option key={t.id || t.user_id} value={t.id || t.user_id}>{t.full_name || t.name || t.email}</option>
+                  <option value="">{t.noTeacher}</option>
+                  {teachers.map((teacher: any) => (
+                    <option key={teacher.id || teacher.user_id} value={teacher.id || teacher.user_id}>{teacher.full_name || teacher.name || teacher.email}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Classroom</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t.classroom}</label>
                 <input
                   type="text"
                   value={formData.classroom}
                   onChange={(e) => setFormData({ ...formData, classroom: e.target.value })}
-                  placeholder="e.g. Room 101"
+                  placeholder={t.classroomPlaceholder}
                   className="w-full px-3 py-2 border rounded-lg text-sm"
                 />
               </div>
             </div>
 
             <div className="flex justify-end gap-3 mt-6">
-              <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setShowForm(false)}>{t.cancel}</Button>
               <Button onClick={handleSave} disabled={saving}>
                 {saving ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Check className="h-4 w-4 mr-1" />}
-                {editEntry ? "Update" : "Add"}
+                {editEntry ? t.update : t.add}
               </Button>
             </div>
           </div>
@@ -325,13 +401,13 @@ export default function TimetableBuilderPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}
-        title="Delete lesson?"
+        title={t.deleteTitle}
         description={
           deleteTarget
-            ? <>This removes the lesson in the <span className="font-semibold">{deleteTarget.label}</span> slot from the timetable. It reappears only if you add it again, so this cannot be undone.</>
+            ? <>{t.deleteDescBefore} <span className="font-semibold">{deleteTarget.label}</span> {t.deleteDescAfter}</>
             : ""
         }
-        confirmLabel="Delete lesson"
+        confirmLabel={t.deleteConfirm}
         variant="destructive"
         onConfirm={async () => { if (deleteTarget) await handleDelete(deleteTarget.id) }}
       />
