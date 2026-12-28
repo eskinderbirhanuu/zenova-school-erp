@@ -66,6 +66,11 @@ const COPY = {
     auditHistory: "License Audit History", noAudit: "No audit events",
     noAuditDesc: "State changes for this license appear here, newest first.",
     time: "Time", action: "Action", detail: "Detail",
+    reveal: "Reveal key", revealTitle: "Confirm your password to show the licence key",
+    revealHint: "Enter your own password. This is recorded in the audit log.",
+    revealFailed: "Could not reveal the key", revealDenied: "Your team cannot view licence keys.",
+    copyKey: "Copy key", keyCopied: "Key copied", copyManual: "Copy manually (select the text and press Ctrl+C)",
+    hideKey: "Hide key",
   },
   am: {
     title: "የፍቃድ ዝርዝር", subtitle: "ሁኔታ፣ የሕይወት ዑደት እርምጃዎችና የኦዲት ታሪክ",
@@ -91,6 +96,11 @@ const COPY = {
     auditHistory: "የፍቃድ ኦዲት ታሪክ", noAudit: "የኦዲት ክስተት የለም",
     noAuditDesc: "የዚህ ፍቃድ ሁኔታ ለውጦች እዚህ ይታያሉ፤ አዲሱ መጀመሪያ።",
     time: "ሰዓት", action: "እርምጃ", detail: "ዝርዝር",
+    reveal: "ቁልፉን አሳይ", revealTitle: "የፍቃድ ቁልፉን ለማሳየት የይለፍ ቃልዎን አረጋግጡ",
+    revealHint: "የራስዎን የይለፍ ቃል ያስገቡ። ይህ በኦዲት ምዝግብ ውስጥ ይመዘገባል።",
+    revealFailed: "ቁልፉን ማሳየት አልተቻለም", revealDenied: "የቲምዎ ፍቃድ ቁልፎችን ማየት አይችልም።",
+    copyKey: "ቁልፉን ቅዳ", keyCopied: "ቁልፉ ተቀድቷል", copyManual: "በእጅ ቅዳ (ጽሑፉን መርጠው Ctrl+C ይጫኑ)",
+    hideKey: "ቁልፉን ደብቅ",
   },
   om: {
     title: "Bal'ina Eeyyamaa", subtitle: "Haala, gochawwan jireenyaa fi seenaa odiitii",
@@ -116,6 +126,11 @@ const COPY = {
     auditHistory: "Seenaa Odiitii Eeyyamaa", noAudit: "Taatteen odiitii hin jiru",
     noAuditDesc: "Jijjiiramni haala eeyyama kanaa asitti mul'ata, haaraan dursa.",
     time: "Yeroo", action: "Gocha", detail: "Bal'ina",
+    reveal: "Furtuu agarsiisi", revealTitle: "Furtuu eeyyamaa agarsiisuuf jecha jecha darbii kee mirkaneessi",
+    revealHint: "Jecha darbii kee galchi. Kun galmee odiitiitti ni galmaa'a.",
+    revealFailed: "Furtuu agarsiisuu hin danda'amne", revealDenied: "Gareen kee furtuu eeyyamaa ilaaluu hin danda'u.",
+    copyKey: "Furtuu garagalchi", keyCopied: "Furtuun garagalfameera", copyManual: "Harkaan garagalchi (barruu filadhuuti Ctrl+C tuqi)",
+    hideKey: "Furtuu dhoksi",
   },
 }
 
@@ -133,6 +148,75 @@ function LicenseDetailContent() {
   const [loading, setLoading] = useState(true)
   const [showRenew, setShowRenew] = useState(false)
   const [renewDate, setRenewDate] = useState("")
+  const [revealedKey, setRevealedKey] = useState("")
+  const [showReveal, setShowReveal] = useState(false)
+  const [revealPassword, setRevealPassword] = useState("")
+  const [revealBusy, setRevealBusy] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
+
+  const closeReveal = () => {
+    setShowReveal(false)
+    setRevealPassword("")
+  }
+
+  const submitReveal = async () => {
+    if (!id || !revealPassword) return
+    setRevealBusy(true)
+    const res = await apiFetch(`/licenses/${id}/reveal`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: revealPassword }),
+    })
+    setRevealBusy(false)
+    if (res && res.__error) {
+      const raw = String(res.detail || "")
+      showToast({
+        type: "error",
+        title: t.revealFailed,
+        message: raw.includes("team") ? t.revealDenied : raw || t.revealFailed,
+      })
+      return
+    }
+    if (res?.license_key) {
+      setRevealedKey(res.license_key)
+      setCopyFailed(false)
+      closeReveal()
+    }
+  }
+
+  // Copy must work over plain http too: navigator.clipboard only exists in a
+  // secure context, so fall back to execCommand on a hidden selected textarea.
+  const copyKey = async () => {
+    const key = revealedKey
+    if (!key) return
+    let ok = false
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(key)
+        ok = true
+      }
+    } catch {
+      ok = false
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea")
+        ta.value = key
+        ta.setAttribute("readonly", "")
+        ta.style.position = "fixed"
+        ta.style.top = "0"
+        ta.style.opacity = "0"
+        document.body.appendChild(ta)
+        ta.select()
+        ok = document.execCommand("copy")
+        document.body.removeChild(ta)
+      } catch {
+        ok = false
+      }
+    }
+    if (ok) showToast({ type: "success", title: t.keyCopied, message: key })
+    else setCopyFailed(true)
+  }
 
   const load = useCallback(async () => {
     if (!id) return
@@ -219,7 +303,60 @@ function LicenseDetailContent() {
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="break-all text-h3 font-mono">{maskLicenseKey(license.license_key)}</h1>
+            <h1 className="break-all text-h3 font-mono">{revealedKey || maskLicenseKey(license.license_key)}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {revealedKey ? (
+                <>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={copyKey}>{t.copyKey}</button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => { setRevealedKey(""); setCopyFailed(false) }}
+                  >
+                    {t.hideKey}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowReveal(true)}
+                  disabled={!statusOk}
+                >
+                  {t.reveal}
+                </button>
+              )}
+            </div>
+            {copyFailed && revealedKey && (
+              <p className="mt-2 text-body-sm text-amber-600 dark:text-amber-400">{t.copyManual}</p>
+            )}
+            {showReveal && (
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="text-body-sm text-slate-600 dark:text-slate-400">
+                  {t.revealHint}
+                  <input
+                    type="password"
+                    className="input mt-1 w-56"
+                    autoFocus
+                    value={revealPassword}
+                    aria-label={t.revealTitle}
+                    onChange={(e) => setRevealPassword(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") submitReveal() }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={submitReveal}
+                  disabled={revealBusy || !revealPassword}
+                >
+                  {t.revealTitle}
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={closeReveal}>
+                  {t.cancel}
+                </button>
+              </div>
+            )}
             <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">
               <span className="capitalize">{license.license_type}</span> · <span className="capitalize">{license.plan}</span> · {license.seats} seats
             </p>

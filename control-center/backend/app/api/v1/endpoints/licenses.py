@@ -21,6 +21,8 @@ from app.schemas.license import (
     LicenseValidateResponse,
     LicenseKeyGenerateRequest,
     LicenseKeyGenerateResponse,
+    LicenseKeyRevealRequest,
+    LicenseKeyRevealResponse,
     LicenseUpdate,
 )
 from app.services.license_server_service import (
@@ -518,3 +520,69 @@ def deactivate_license(
     record_audit(db, "license.deactivate", "license", lic.id, detail="is_active -> false")
     db.commit()
     return {"ok": True}
+
+def _requester_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else ""
+
+
+@router.post("/{license_id}/reveal", response_model=LicenseKeyRevealResponse)
+def reveal_license_key(
+    license_id: int,
+    body: LicenseKeyRevealRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    payload: dict = Depends(verify_token),
+):
+    """Show the raw licence key again.
+
+    Every read path masks the key, so an operator who handed it over and lost
+    it had no way to read it back. Reveal is:
+      * team-gated — owner/admin, support and sales only; finance and developer
+        are denied (their teams never get the permission key);
+      * password-confirmed — the caller re-enters their own password (or the
+        environment admin password), so a stolen bearer token is not enough;
+      * audited — both the success and every denial are written to the audit
+        log with the actor, team and IP.
+    """
+    import hmac as _hmac
+
+    from app.api.v1.endpoints.auth import _staff_user
+    from app.core.team_permissions import can_reveal_license_key, normalise_team
+    from app.services import admin_auth
+
+    lic = db.query(License).filter(License.id == license_id).first()
+    if not lic:
+        raise HTTPException(status_code=404, detail="License not found")
+
+    user = _staff_user(db, payload)
+    email = (user.email if user else None) or payload.get("email") or "admin"
+    team = user.team if user else None
+    ip = _requester_ip(request)
+
+    if not can_reveal_license_key(team):
+        record_audit(db, "license.key.reveal_denied", "license", lic.id,
+                     detail=f"team={normalise_team(team) or 'owner'} not allowed",
+                     actor=email, ip=ip)
+        db.commit()
+        raise HTTPException(status_code=403, detail="Your team cannot view licence keys")
+
+    password_ok = False
+    if user is not None and getattr(user, "password_hash", ""):
+        password_ok = admin_auth.verify_password(body.password, user.password_hash)
+    env_password = settings.super_admin_password or ""
+    if not password_ok and env_password:
+        password_ok = _hmac.compare_digest(body.password, env_password)
+
+    if not password_ok:
+        record_audit(db, "license.key.reveal_denied", "license", lic.id,
+                     detail="password confirmation failed", actor=email, ip=ip)
+        db.commit()
+        raise HTTPException(status_code=401, detail="Password confirmation failed")
+
+    record_audit(db, "license.key.reveal", "license", lic.id,
+                 detail=f"customer_id={lic.customer_id}", actor=email, ip=ip)
+    db.commit()
+    return LicenseKeyRevealResponse(license_key=lic.license_key)

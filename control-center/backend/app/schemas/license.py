@@ -140,3 +140,17 @@ class LicenseKeyGenerateRequest(BaseModel):
 class LicenseKeyGenerateResponse(BaseModel):
     license_key: str
     license: LicenseResponse
+
+class LicenseKeyRevealRequest(BaseModel):
+    """Re-authentication for showing the raw licence key again.
+
+    The key is masked on every read path; revealing it needs the caller's own
+    password (or the environment admin password) — a stolen bearer token alone
+    must not be enough to hand out a working key.
+    """
+
+    password: str
+
+
+class LicenseKeyRevealResponse(BaseModel):
+    license_key: str

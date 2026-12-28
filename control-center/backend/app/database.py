@@ -56,12 +56,46 @@ def _ensure_license_columns():
     existing = {col["name"] for col in inspector.get_columns("licenses")}
     new_columns = {
         "features": "TEXT NULL",
+        "license_key_encrypted": "TEXT NULL",
     }
     with engine.begin() as conn:
         for col, ddl in new_columns.items():
             if col not in existing:
                 conn.execute(text(f"ALTER TABLE licenses ADD COLUMN {col} {ddl}"))
                 logger.info("Added missing column licenses.%s", col)
+    _backfill_encrypted_license_keys()
+
+
+def _backfill_encrypted_license_keys():
+    """Encrypt keys issued before the encrypted copy existed.
+
+    Rows whose plaintext cannot be encrypted (empty key) are skipped; a key
+    that is already encrypted is left alone so a restart is idempotent.
+    """
+    import logging
+
+    from app.models.license import License
+    from app.services.secret_box import encrypt_secret
+
+    logger = logging.getLogger("zenova.cc.db")
+    session = SessionLocal()
+    try:
+        rows = (
+            session.query(License)
+            .filter((License.license_key_encrypted.is_(None)) | (License.license_key_encrypted == ""))
+            .all()
+        )
+        for row in rows:
+            if row.license_key:
+                row.license_key_encrypted = encrypt_secret(row.license_key)
+        if rows:
+            session.commit()
+            logger.info("Encrypted %d stored licence key(s)", len(rows))
+    except Exception:  # pragma: no cover - never block startup on the backfill
+        session.rollback()
+        logger.warning("Licence-key encryption backfill skipped", exc_info=True)
+    finally:
+        session.close()
 
 
 def _ensure_customer_columns():
