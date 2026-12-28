@@ -8,6 +8,70 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { usePendingApprovalJournals, useApproveJournalEntry } from "@/hooks/queries"
 import { useAuth } from "@/services/auth-context"
 import { toast } from "@/hooks/use-toast"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    approvedTitle: "Journal entry approved",
+    approvedDesc: "{entry} has been signed off.",
+    failedTitle: "Could not approve entry",
+    failedDesc: "It may have been approved or reversed already.",
+    title: "Journal Approvals",
+    description: "Entries awaiting finance review — inventory receipts auto-post Dr Inventory / Cr AP and land here for sign-off",
+    entry: "Entry",
+    date: "Date",
+    descriptionCol: "Description",
+    status: "Status",
+    pending: "Pending approval",
+    approve: "Approve",
+    financeOnly: "Finance only",
+    emptyTitle: "Nothing awaiting approval",
+    emptyDescription: "Every posted journal entry has been reviewed by finance.",
+    confirmTitle: "Approve {entry}",
+    confirmDescription: "Approving signs off this journal entry for the ledger. Approval is permanent — the entry cannot be re-approved or un-approved afterwards.",
+    confirmLabel: "Approve entry",
+  },
+  am: {
+    approvedTitle: "የጆርናል መዝገብ ጸድቋል",
+    approvedDesc: "{entry} ተፈቅዷል።",
+    failedTitle: "መዝገቡን ማጽደቅ አልተሳካም",
+    failedDesc: "ቀድሞ ጸድቆ ወይም ተመልሶ ሊሆን ይችላል።",
+    title: "የጆርናል ማጽደቆች",
+    description: "የፋይናንስ ግምገማ የሚጠብቁ መዝገቦች — የንብረት ክምችት ደረሰኞች በራስ-ሰር Dr Inventory / Cr AP ሆነው ለፊርማ ወደዚህ ይመጣሉ",
+    entry: "መዝገብ",
+    date: "ቀን",
+    descriptionCol: "መግለጫ",
+    status: "ሁኔታ",
+    pending: "በማጽደቅ ላይ ያለ",
+    approve: "አጽድቅ",
+    financeOnly: "ለፋይናንስ ብቻ",
+    emptyTitle: "ለማጽደቅ የቀረ የለም",
+    emptyDescription: "የተመዘገበ የጆርናል መዝገብ በሙሉ በፋይናንስ ተገምግሟል።",
+    confirmTitle: "{entry}ን አጽድቅ",
+    confirmDescription: "ማጽደቅ ይህን የጆርናል መዝገብ ለሂሳብ መዝገብ ያፀድቃል። ማጽደቅ ቋሚ ነው — ከዚያ በኋላ መዝገቡ እንደገና ማጽደቅም ማፈንም አይቻልም።",
+    confirmLabel: "መዝገቡን አጽድቅ",
+  },
+  om: {
+    approvedTitle: "Galmeen joornaalii mirkanaa'eera",
+    approvedDesc: "{entry} mallattoo kennameefii jira.",
+    failedTitle: "Galmee mirkaneessuu hin dandeenye",
+    failedDesc: "Dursee mirkanaa'ee yookaan deebi'ee ta'uu danda'a.",
+    title: "Mirkaneessawwan Joornaalii",
+    description: "Galmeewwan gamaaggama faayinaansii eegaa jiran — nagaheen kuusaa qabeenyaa ofumaan Dr Inventory / Cr AP jechuun asitti mallattoof dhufu",
+    entry: "Galmee",
+    date: "Guyyaa",
+    descriptionCol: "Ibsa",
+    status: "Haala",
+    pending: "Mirkaneessa eegaa",
+    approve: "Mirkaneessi",
+    financeOnly: "Faayinaansii qofaaf",
+    emptyTitle: "Mirkaneessa eegu hin jiru",
+    emptyDescription: "Galmeen joornaalii galmaa'e hunda faayinaansiin gamaaggamameera.",
+    confirmTitle: "{entry} mirkaneessi",
+    confirmDescription: "Mirkaneessuun galmee joornaalii kanaaf ledjerii irratti mallattoo kenna. Mirkaneessuun dhaabbataa — booda irra deebi'anii mirkaneessuun yookaan haquun hin danda'amu.",
+    confirmLabel: "Galmee mirkaneessi",
+  },
+}
 
 /**
  * Journal approvals — finance review queue for auto-posted entries.
@@ -20,6 +84,8 @@ import { toast } from "@/hooks/use-toast"
  */
 export default function FinanceApprovalsPage() {
   const { hasRole } = useAuth()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: entries, isLoading } = usePendingApprovalJournals({ limit: 200 })
   const approveMutation = useApproveJournalEntry()
   const [target, setTarget] = useState<{ id: string; entryNumber: string } | null>(null)
@@ -38,51 +104,51 @@ export default function FinanceApprovalsPage() {
   const handleApprove = async (id: string, entryNumber: string) => {
     try {
       await approveMutation.mutateAsync(id)
-      toast({ title: "Journal entry approved", description: `${entryNumber} has been signed off.` })
+      toast({ title: t.approvedTitle, description: t.approvedDesc.replace("{entry}", entryNumber) })
     } catch {
-      toast({ title: "Could not approve entry", description: "It may have been approved or reversed already." })
+      toast({ title: t.failedTitle, description: t.failedDesc })
     }
   }
 
   return (
     <>
       <GenericListPage
-        title="Journal Approvals"
-        description="Entries awaiting finance review — inventory receipts auto-post Dr Inventory / Cr AP and land here for sign-off"
+        title={t.title}
+        description={t.description}
         columns={[
-          { key: "entry_number", header: "Entry", render: (e) => <span className="font-mono font-medium">{e.entry_number}</span> },
-          { key: "entry_date", header: "Date", render: (e) => <span className="text-muted-foreground">{e.entry_date || "—"}</span> },
+          { key: "entry_number", header: t.entry, render: (e) => <span className="font-mono font-medium">{e.entry_number}</span> },
+          { key: "entry_date", header: t.date, render: (e) => <span className="text-muted-foreground">{e.entry_date || "—"}</span> },
           {
-            key: "description", header: "Description",
+            key: "description", header: t.descriptionCol,
             render: (e) => <span className="text-muted-foreground max-w-[360px] truncate block">{e.description}</span>,
           },
           {
-            key: "status", header: "Status",
-            render: () => <Badge variant="warning" size="default">Pending approval</Badge>,
+            key: "status", header: t.status,
+            render: () => <Badge variant="warning" size="default">{t.pending}</Badge>,
           },
           {
             key: "actions", header: "",
             render: (e) => canApprove ? (
               <Button size="sm" disabled={approveMutation.isPending} onClick={() => setTarget({ id: e.id, entryNumber: e.entry_number })}>
-                Approve
+                {t.approve}
               </Button>
             ) : (
-              <span className="text-xs text-muted-foreground">Finance only</span>
+              <span className="text-xs text-muted-foreground">{t.financeOnly}</span>
             ),
           },
         ]}
         data={normalized}
         keyExtractor={(e) => e.id}
         loading={isLoading}
-        emptyTitle="Nothing awaiting approval"
-        emptyDescription="Every posted journal entry has been reviewed by finance."
+        emptyTitle={t.emptyTitle}
+        emptyDescription={t.emptyDescription}
       />
       <ConfirmDialog
         open={!!target}
         onOpenChange={(o) => { if (!o) setTarget(null) }}
-        title={`Approve ${target?.entryNumber ?? ""}`}
-        description="Approving signs off this journal entry for the ledger. Approval is permanent — the entry cannot be re-approved or un-approved afterwards."
-        confirmLabel="Approve entry"
+        title={t.confirmTitle.replace("{entry}", target?.entryNumber ?? "")}
+        description={t.confirmDescription}
+        confirmLabel={t.confirmLabel}
         onConfirm={() => handleApprove(target!.id, target!.entryNumber)}
       />
     </>
