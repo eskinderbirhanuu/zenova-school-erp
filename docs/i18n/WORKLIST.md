@@ -1,25 +1,10 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2185 strings in 264 files
+## frontend — 1872 strings in 255 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(super-admin)/super-admin/support/page.tsx` | 23 | no |
-| `frontend/src/app/(admin)/admin/analytics/page.tsx` | 22 | no |
-| `frontend/src/app/(admin)/admin/timetable/page.tsx` | 22 | no |
-| `frontend/src/app/(inventory)/inventory/purchases/[poId]/grn/[grnId]/page.tsx` | 22 | no |
-| `frontend/src/app/(parent)/parent/profile/page.tsx` | 22 | no |
-| `frontend/src/app/(student)/student/profile/page.tsx` | 22 | no |
-| `frontend/src/app/(super-admin)/super-admin/branches/new/page.tsx` | 22 | no |
-| `frontend/src/app/(finance)/finance/trial-balance/page.tsx` | 21 | no |
-| `frontend/src/app/(installer)/installer/branch/page.tsx` | 21 | no |
-| `frontend/src/app/(public)/activate/admin/page.tsx` | 21 | no |
-| `frontend/src/app/(teacher)/teacher/profile/page.tsx` | 21 | no |
-| `frontend/src/components/payments/payment-result.tsx` | 21 | no |
-| `frontend/src/components/student/student-dashboard-view.tsx` | 21 | no |
-| `frontend/src/app/(corporate)/corporate/qr-scan/page.tsx` | 20 | no |
-| `frontend/src/app/(finance)/finance/fee-collection/page.tsx` | 20 | no |
 | `frontend/src/app/(public)/activate/page.tsx` | 19 | no |
 | `frontend/src/app/(super-admin)/super-admin/dashboard/page.tsx` | 19 | no |
 | `frontend/src/app/(super-admin)/super-admin/revenue/page.tsx` | 19 | no |
@@ -184,6 +169,7 @@
 | `frontend/src/app/(director)/director/teachers/page.tsx` | 3 | no |
 | `frontend/src/app/(finance)/finance/payments/page.tsx` | 3 | no |
 | `frontend/src/app/(hr)/hr/employees/page.tsx` | 3 | no |
+| `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(legacy)/academic/timetable/page.tsx` | 3 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
@@ -254,13 +240,18 @@
 | `frontend/src/components/ui/_empty-state-base.tsx` | 2 | no |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 1 | yes |
 | `frontend/src/app/(director)/director/messages/page.tsx` | 1 | yes |
+| `frontend/src/app/(finance)/finance/fee-collection/page.tsx` | 1 | yes |
 | `frontend/src/app/(installer)/installer/page.tsx` | 1 | no |
 | `frontend/src/app/(library)/library/returns/page.tsx` | 1 | no |
+| `frontend/src/app/(public)/activate/admin/page.tsx` | 1 | yes |
+| `frontend/src/app/(student)/student/profile/page.tsx` | 1 | yes |
+| `frontend/src/app/(super-admin)/super-admin/branches/new/page.tsx` | 1 | yes |
 | `frontend/src/app/(super-admin)/super-admin/card-print/page.tsx` | 1 | yes |
 | `frontend/src/app/(super-admin)/super-admin/schools/new/page.tsx` | 1 | yes |
 | `frontend/src/components/auth/role-guard.tsx` | 1 | no |
 | `frontend/src/components/layout/appearance-settings.tsx` | 1 | no |
 | `frontend/src/components/parent/parent-dashboard-view.tsx` | 1 | yes |
+| `frontend/src/components/payments/payment-result.tsx` | 1 | yes |
 | `frontend/src/components/public/static-page-layout.tsx` | 1 | no |
 | `frontend/src/components/ui/badge.tsx` | 1 | no |
 | `frontend/src/components/ui/button.tsx` | 1 | no |
