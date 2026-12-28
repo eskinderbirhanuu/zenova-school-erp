@@ -8,8 +8,47 @@ import { useStudents } from "@/hooks/queries"
 import api from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { FileText, Upload, Search, Download, Trash2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Student Documents", selectStudent: "Select Student",
+    searchPlaceholder: "Search students...", noStudents: "No students found",
+    docsFor: "Documents for {name}",
+    upload: "Upload", uploading: "Uploading...",
+    colName: "Name", colType: "Type", colSize: "Size", colUploaded: "Uploaded", colActions: "Actions",
+    noDocs: "No documents uploaded yet",
+    selectPrompt: "Select a student from the list to manage their documents",
+    uploaded: "Document uploaded", uploadFailed: "Upload failed",
+    deleted: "Document deleted", deleteFailed: "Delete failed",
+  },
+  am: {
+    heading: "የተማሪ ሰነዶች", selectStudent: "ተማሪ ይምረጡ",
+    searchPlaceholder: "ተማሪዎችን ፈልግ...", noStudents: "ምንም ተማሪዎች አልተገኙም",
+    docsFor: "የ{name} ሰነዶች",
+    upload: "ጫን", uploading: "በመጫን ላይ...",
+    colName: "ስም", colType: "ዓይነት", colSize: "መጠን", colUploaded: "የተጫነበት", colActions: "ተግባራት",
+    noDocs: "እስካሁን ምንም ሰነዶች አልተጫኑም",
+    selectPrompt: "ሰነዶቻቸውን ለማስተዳደር ከዝርዝሩ ውስጥ ተማሪ ይምረጡ",
+    uploaded: "ሰነዱ ተጭኗል", uploadFailed: "መጫን አልተሳካም",
+    deleted: "ሰነዱ ተሰርዟል", deleteFailed: "መሰረዝ አልተሳካም",
+  },
+  om: {
+    heading: "Dokumantiiwwan Barataa", selectStudent: "Barataa Filadhu",
+    searchPlaceholder: "Barattoota barbaadi...", noStudents: "Barattoonni hin argamne",
+    docsFor: "Dokumantiiwwan {name}",
+    upload: "Olkaa'i", uploading: "Olkaa'aa jira...",
+    colName: "Maqaa", colType: "Gosa", colSize: "Guddina", colUploaded: "Kan Olkaa'ame", colActions: "Gochaawwan",
+    noDocs: "Ammaaf dokumantiin hin olkaa'amne",
+    selectPrompt: "Dokumantiiwwan isaanii bulchuuf tarree irraa barataa filadhu",
+    uploaded: "Dokumantiin olkaa'ameera", uploadFailed: "Olkaa'uun hin milkoofne",
+    deleted: "Dokumantiin haqameera", deleteFailed: "Haqaan hin milkoofne",
+  },
+}
 
 export default function DocumentsPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [search, setSearch] = useState("")
   const [selectedStudent, setSelectedStudent] = useState<any | null>(null)
   const [documents, setDocuments] = useState<any[]>([])
@@ -43,18 +82,18 @@ export default function DocumentsPage() {
       await api.post(`/students/${selectedStudent.id}/documents`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       })
-      toast({ title: "Document uploaded" })
+      toast({ title: t.uploaded })
       loadDocuments(selectedStudent.id)
-    } catch { toast({ title: "Upload failed", variant: "destructive" }) }
+    } catch { toast({ title: t.uploadFailed, variant: "destructive" }) }
     setUploading(false)
   }
 
   const deleteDocument = async (docId: string) => {
     try {
       await api.delete(`/students/${selectedStudent.id}/documents/${docId}`)
-      toast({ title: "Document deleted" })
+      toast({ title: t.deleted })
       loadDocuments(selectedStudent.id)
-    } catch { toast({ title: "Delete failed", variant: "destructive" }) }
+    } catch { toast({ title: t.deleteFailed, variant: "destructive" }) }
   }
 
   const filtered = students.filter((s: any) =>
@@ -65,13 +104,13 @@ export default function DocumentsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Student Documents</h1>
+      <h1 className="text-3xl font-bold">{t.heading}</h1>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-1">
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Search className="h-4 w-4" /> Select Student</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Search className="h-4 w-4" /> {t.selectStudent}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <Input placeholder="Search students..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Input placeholder={t.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} />
               <div className="max-h-80 space-y-1 overflow-y-auto">
                 {filtered.map((s: any) => (
                   <button key={s.id} onClick={() => selectStudent(s)}
@@ -83,7 +122,7 @@ export default function DocumentsPage() {
                   </button>
                 ))}
                 {filtered.length === 0 && (
-                  <p className="py-4 text-center text-sm text-muted-foreground">No students found</p>
+                  <p className="py-4 text-center text-sm text-muted-foreground">{t.noStudents}</p>
                 )}
               </div>
             </CardContent>
@@ -96,11 +135,11 @@ export default function DocumentsPage() {
                 <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
                     <FileText className="h-5 w-5" />
-                    Documents for {selectedStudent.first_name} {selectedStudent.last_name}
+                    {t.docsFor.replace("{name}", `${selectedStudent.first_name} ${selectedStudent.last_name}`)}
                   </CardTitle>
                   <label className="cursor-pointer">
                     <Button variant="outline" size="sm" disabled={uploading} asChild>
-                      <span><Upload className="mr-2 h-4 w-4" />{uploading ? "Uploading..." : "Upload"}</span>
+                      <span><Upload className="mr-2 h-4 w-4" />{uploading ? t.uploading : t.upload}</span>
                     </Button>
                     <input type="file" className="hidden" onChange={handleUpload} disabled={uploading} />
                   </label>
@@ -116,11 +155,11 @@ export default function DocumentsPage() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b text-left text-muted-foreground">
-                          <th className="pb-3 font-medium">Name</th>
-                          <th className="pb-3 font-medium">Type</th>
-                          <th className="pb-3 font-medium">Size</th>
-                          <th className="pb-3 font-medium">Uploaded</th>
-                          <th className="pb-3 font-medium">Actions</th>
+                          <th className="pb-3 font-medium">{t.colName}</th>
+                          <th className="pb-3 font-medium">{t.colType}</th>
+                          <th className="pb-3 font-medium">{t.colSize}</th>
+                          <th className="pb-3 font-medium">{t.colUploaded}</th>
+                          <th className="pb-3 font-medium">{t.colActions}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -147,7 +186,7 @@ export default function DocumentsPage() {
                       </tbody>
                     </table>
                   ) : (
-                    <p className="py-8 text-center text-sm text-muted-foreground">No documents uploaded yet</p>
+                    <p className="py-8 text-center text-sm text-muted-foreground">{t.noDocs}</p>
                   )}
                 </CardContent>
               </Card>
@@ -156,7 +195,7 @@ export default function DocumentsPage() {
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
                 <FileText className="mx-auto mb-3 h-8 w-8" />
-                <p>Select a student from the list to manage their documents</p>
+                <p>{t.selectPrompt}</p>
               </CardContent>
             </Card>
           )}
