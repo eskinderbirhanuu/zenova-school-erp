@@ -13,8 +13,119 @@ import { useMessages, useStudentGuardians } from "@/hooks/queries"
 import { useStudents } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { Loader2, Send, Plus, X, Users, AtSign, Megaphone } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Communication",
+    subtitle: "Write to a specific guardian, or send school-wide announcements",
+    cancel: "Cancel", compose: "Compose",
+    inbox: "Inbox", inboxDesc: "Messages and announcements",
+    colFrom: "From", colSubject: "Subject", colMessage: "Message", colDate: "Date",
+    unread: "Unread", noMessages: "No messages",
+    sendMessage: "Send Message",
+    sendMessageDesc: "Pick a student to reach one guardian specifically — or switch to announcement mode for school-wide notes",
+    specificGuardian: "Specific guardian", schoolAnnouncement: "School announcement",
+    findStudent: "Find student",
+    studentPlaceholder: "Type a name or ID (e.g. Samuel, STU0014)…",
+    noStudentsMatch: "No students match \"{query}\".",
+    guardian: "Guardian",
+    loadingGuardians: "Loading guardians…",
+    noGuardians: "No linked parent accounts with an email for this student yet.",
+    recipientEmail: "Recipient Email",
+    broadcastHint: "(blank = school admin)",
+    autoFilledHint: "(auto-filled, editable)",
+    recipientPlaceholder: "parent@school.com",
+    subject: "Subject", subjectPlaceholder: "Message subject",
+    message: "Message", messagePlaceholder: "Type your message...",
+    sendAnnouncement: "Send Announcement", sendMessageButton: "Send Message",
+    studentBody: "Student Body",
+    studentsCount: "{count} enrolled students — search above to reach any guardian",
+    moreCount: "+{count} more",
+    system: "System", noSubject: "(No subject)",
+    regarding: "Regarding {name}",
+    recipientSelected: "Recipient selected",
+    subjectMessageRequired: "Subject and message required",
+    announcementSent: "Announcement sent",
+    announcementDesc: "Delivered to the school admin for distribution.",
+    messageSent: "Message sent",
+    failedToSend: "Failed to send",
+  },
+  am: {
+    title: "ግንኙነት",
+    subtitle: "ለተወሰነ አሳዳጊ ይጻፉ ወይም ለመላው ትምህርት ቤት ማስታወቂያ ይላኩ",
+    cancel: "ሰርዝ", compose: "አዘጋጅ",
+    inbox: "መልዕክት ሳጥን", inboxDesc: "መልእክቶችና ማስታወቂያዎች",
+    colFrom: "ከ", colSubject: "ርዕስ", colMessage: "መልእክት", colDate: "ቀን",
+    unread: "ያልተነበበ", noMessages: "መልእክቶች የሉም",
+    sendMessage: "መልእክት ላክ",
+    sendMessageDesc: "አንድን አሳዳጊ ለመድረስ ተማሪ ይምረጡ — ወይም ለመላው ትምህርት ቤት ማስታወቂያ ሁኔታ ይቀይሩ",
+    specificGuardian: "የተወሰነ አሳዳጊ", schoolAnnouncement: "የትምህርት ቤት ማስታወቂያ",
+    findStudent: "ተማሪ ፈልግ",
+    studentPlaceholder: "ስም ወይም መለያ ይጻፉ (ለምሳሌ ሳሙኤል፣ STU0014)…",
+    noStudentsMatch: "\"{query}\" የሚመስል ተማሪ የለም።",
+    guardian: "አሳዳጊ",
+    loadingGuardians: "አሳዳጊዎችን በመጫን ላይ…",
+    noGuardians: "ለዚህ ተማሪ ኢሜይል ያላቸው የተገናኙ የወላጅ መለያዎች እስካሁን የሉም።",
+    recipientEmail: "የተቀባዩ ኢሜይል",
+    broadcastHint: "(ባዶ = የትምህርት ቤት አስተዳዳሪ)",
+    autoFilledHint: "(በራስ-ሰር ተሞልቷል፣ ሊስተካከል ይችላል)",
+    recipientPlaceholder: "parent@school.com",
+    subject: "ርዕስ", subjectPlaceholder: "የመልእክት ርዕስ",
+    message: "መልእክት", messagePlaceholder: "መልእክትዎን ይጻፉ...",
+    sendAnnouncement: "ማስታወቂያ ላክ", sendMessageButton: "መልእክት ላክ",
+    studentBody: "የተማሪዎች አካል",
+    studentsCount: "{count} የተመዘገቡ ተማሪዎች — ማንኛውንም አሳዳጊ ለመድረስ ከላይ ይፈልጉ",
+    moreCount: "+{count} ተጨማሪ",
+    system: "ሲስተም", noSubject: "(ርዕስ የለውም)",
+    regarding: "ስለ {name}",
+    recipientSelected: "ተቀባይ ተመርጧል",
+    subjectMessageRequired: "ርዕስና መልእክት ያስፈልጋሉ",
+    announcementSent: "ማስታወቂያ ተልኳል",
+    announcementDesc: "ለስርጭት ለትምህርት ቤቱ አስተዳዳሪ ተልኳል።",
+    messageSent: "መልእክት ተልኳል",
+    failedToSend: "መላክ አልተሳካም",
+  },
+  om: {
+    title: "Quunnamtii",
+    subtitle: "Eegduu addaatiif barreessi, yookaan beeksisa mana barumsaa guutuu ergi",
+    cancel: "Haqi", compose: "Barreessi",
+    inbox: "Saanduqa Ergaa", inboxDesc: "Ergaawwan fi beeksisawwan",
+    colFrom: "Irraa", colSubject: "Mata-duree", colMessage: "Ergaa", colDate: "Guyyaa",
+    unread: "Hin dubbifamne", noMessages: "Ergaawwan hin jiran",
+    sendMessage: "Ergaa Ergi",
+    sendMessageDesc: "Eegduu tokko quunnamuuf barataa filadhu — yookaan haala beeksisaa mana barumsaa guutuutiif jijjiiri",
+    specificGuardian: "Eegduu addaa", schoolAnnouncement: "Beeksisa mana barumsaa",
+    findStudent: "Barataa barbaadi",
+    studentPlaceholder: "Maqaa yookaan eenyummaa barreessi (fkn. Samuel, STU0014)…",
+    noStudentsMatch: "Barataan \"{query}\" waliin walsimu hin jiru.",
+    guardian: "Eegduu",
+    loadingGuardians: "Eegduuwwan fe'aa jira…",
+    noGuardians: "Barataa kanaaf herregni maatii imeeylii qabu ammaaf hin hidhamne.",
+    recipientEmail: "Imeeylii Fudhataa",
+    broadcastHint: "(duwwaa = bulchaa mana barumsaa)",
+    autoFilledHint: "(ofumaan guutame, gulaalamuu danda'a)",
+    recipientPlaceholder: "parent@school.com",
+    subject: "Mata-duree", subjectPlaceholder: "Mata-duree ergaa",
+    message: "Ergaa", messagePlaceholder: "Ergaa keessan barreessaa...",
+    sendAnnouncement: "Beeksisa Ergi", sendMessageButton: "Ergaa Ergi",
+    studentBody: "Gareen Barattootaa",
+    studentsCount: "Barattoota galmaa'an {count} — eegduu kamiyyuu quunnamuuf gara olitti barbaadi",
+    moreCount: "+{count} dabalataa",
+    system: "Sisteemii", noSubject: "(Mata-dureen hin jiru)",
+    regarding: "Waa'ee {name}",
+    recipientSelected: "Fudhataan filatameera",
+    subjectMessageRequired: "Mata-dureen fi ergaan barbaachisu",
+    announcementSent: "Beeksisni ergameera",
+    announcementDesc: "Raabsuuf bulchaa mana barumsaatti dhiyaateera.",
+    messageSent: "Ergaan ergameera",
+    failedToSend: "Erguun hin milkoofne",
+  },
+}
 
 export default function DirectorMessagesPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [showCompose, setShowCompose] = useState(false)
   const [broadcast, setBroadcast] = useState(false)
   const [sending, setSending] = useState(false)
@@ -27,8 +138,8 @@ export default function DirectorMessagesPage() {
 
   const messages = (messagesData ?? []).map((m: any) => ({
     id: m.id,
-    from: m.sender_name || m.sender_id || "System",
-    subject: m.subject || "(No subject)",
+    from: m.sender_name || m.sender_id || t.system,
+    subject: m.subject || t.noSubject,
     message: m.message || m.body || "",
     date: m.created_at ? new Date(m.created_at).toLocaleDateString() : "—",
     is_read: m.is_read || m.read_at !== null,
@@ -47,24 +158,24 @@ export default function DirectorMessagesPage() {
   const messagable = guardians.filter((g) => g.email)
 
   const pickGuardian = (email: string, name: string) => {
-    setForm((p) => ({ ...p, recipient_email: email, subject: p.subject || `Regarding ${name}` }))
+    setForm((p) => ({ ...p, recipient_email: email, subject: p.subject || t.regarding.replace("{name}", name) }))
     setShowCompose(true)
     setBroadcast(false)
-    toast({ title: "Recipient selected", description: name })
+    toast({ title: t.recipientSelected, description: name })
   }
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.subject || !form.message) {
-      toast({ title: "Subject and message required", variant: "destructive" })
+      toast({ title: t.subjectMessageRequired, variant: "destructive" })
       return
     }
     setSending(true)
     try {
       await api.post("/messages", form)
       toast({
-        title: broadcast ? "Announcement sent" : "Message sent",
-        description: broadcast ? "Delivered to the school admin for distribution." : undefined,
+        title: broadcast ? t.announcementSent : t.messageSent,
+        description: broadcast ? t.announcementDesc : undefined,
       })
       setShowCompose(false)
       setSelectedStudent(undefined)
@@ -72,7 +183,7 @@ export default function DirectorMessagesPage() {
       setForm({ recipient_email: "", subject: "", message: "" })
       refetch()
     } catch (err: any) {
-      toast({ title: err.response?.data?.detail || "Failed to send", variant: "destructive" })
+      toast({ title: err.response?.data?.detail || t.failedToSend, variant: "destructive" })
     } finally {
       setSending(false)
     }
@@ -81,35 +192,35 @@ export default function DirectorMessagesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Communication"
-        description="Write to a specific guardian, or send school-wide announcements"
+        title={t.title}
+        description={t.subtitle}
         actions={
           <Button onClick={() => setShowCompose(!showCompose)}>
             {showCompose ? <X className="mr-2 h-4 w-4" aria-hidden="true" /> : <Plus className="mr-2 h-4 w-4" aria-hidden="true" />}
-            {showCompose ? "Cancel" : "Compose"}
+            {showCompose ? t.cancel : t.compose}
           </Button>
         }
       />
 
       <GenericListPage
-        title="Inbox" description="Messages and announcements"
+        title={t.inbox} description={t.inboxDesc}
         columns={[
-          { key: "from", header: "From", render: (m) => <span className="font-medium">{m.from}</span> },
-          { key: "subject", header: "Subject", render: (m) => <span>{m.subject}</span> },
-          { key: "message", header: "Message", render: (m) => <span className="text-muted-foreground max-w-[250px] truncate block">{m.message}</span> },
-          { key: "date", header: "Date", render: (m) => <span className="text-muted-foreground">{m.date}</span> },
-          { key: "read", header: "", render: (m) => !m.is_read ? <span className="flex h-2 w-2 rounded-full bg-blue-500" aria-label="Unread" /> : null },
+          { key: "from", header: t.colFrom, render: (m) => <span className="font-medium">{m.from}</span> },
+          { key: "subject", header: t.colSubject, render: (m) => <span>{m.subject}</span> },
+          { key: "message", header: t.colMessage, render: (m) => <span className="text-muted-foreground max-w-[250px] truncate block">{m.message}</span> },
+          { key: "date", header: t.colDate, render: (m) => <span className="text-muted-foreground">{m.date}</span> },
+          { key: "read", header: "", render: (m) => !m.is_read ? <span className="flex h-2 w-2 rounded-full bg-blue-500" aria-label={t.unread} /> : null },
         ]}
         data={messages} keyExtractor={(m) => m.id}
-        loading={isLoading} emptyTitle="No messages"
+        loading={isLoading} emptyTitle={t.noMessages}
       />
 
       {showCompose && (
         <Card>
           <CardHeader>
-            <CardTitle>Send Message</CardTitle>
+            <CardTitle>{t.sendMessage}</CardTitle>
             <CardDescription>
-              Pick a student to reach one guardian specifically — or switch to announcement mode for school-wide notes
+              {t.sendMessageDesc}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -121,7 +232,7 @@ export default function DirectorMessagesPage() {
                   size="sm"
                   onClick={() => setBroadcast(false)}
                 >
-                  <AtSign className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Specific guardian
+                  <AtSign className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> {t.specificGuardian}
                 </Button>
                 <Button
                   type="button"
@@ -129,24 +240,24 @@ export default function DirectorMessagesPage() {
                   size="sm"
                   onClick={() => { setBroadcast(true); setForm((p) => ({ ...p, recipient_email: "" })) }}
                 >
-                  <Megaphone className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> School announcement
+                  <Megaphone className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> {t.schoolAnnouncement}
                 </Button>
               </div>
 
               {!broadcast && (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="student-search">Find student</Label>
+                    <Label htmlFor="student-search">{t.findStudent}</Label>
                     <Input
                       id="student-search"
                       value={studentQuery}
                       onChange={(e) => { setStudentQuery(e.target.value); setSelectedStudent(undefined) }}
-                      placeholder="Type a name or ID (e.g. Samuel, STU0014)…"
+                      placeholder={t.studentPlaceholder}
                     />
                     {studentQuery && (
                       <div className="flex flex-wrap gap-2">
                         {matchedStudents.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">No students match "{studentQuery}".</p>
+                          <p className="text-sm text-muted-foreground">{t.noStudentsMatch.replace("{query}", studentQuery)}</p>
                         ) : (
                           matchedStudents.map((s: any) => (
                             <button
@@ -170,11 +281,11 @@ export default function DirectorMessagesPage() {
 
                   {selectedStudent && (
                     <div className="space-y-2">
-                      <Label>Guardian</Label>
+                      <Label>{t.guardian}</Label>
                       {guardiansLoading ? (
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading guardians…</div>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t.loadingGuardians}</div>
                       ) : messagable.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No linked parent accounts with an email for this student yet.</p>
+                        <p className="text-sm text-muted-foreground">{t.noGuardians}</p>
                       ) : (
                         <div className="flex flex-wrap gap-2">
                           {messagable.map((g) => (
@@ -201,33 +312,33 @@ export default function DirectorMessagesPage() {
               )}
 
               <div className="space-y-2">
-                <Label>Recipient Email <span className="text-xs text-muted-foreground">{broadcast ? "(blank = school admin)" : "(auto-filled, editable)"}</span></Label>
+                <Label>{t.recipientEmail} <span className="text-xs text-muted-foreground">{broadcast ? t.broadcastHint : t.autoFilledHint}</span></Label>
                 <Input
                   type="email"
                   value={form.recipient_email}
                   onChange={e => setForm(p => ({ ...p, recipient_email: e.target.value }))}
-                  placeholder="parent@school.com"
+                  placeholder={t.recipientPlaceholder}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Subject</Label>
-                <Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} required placeholder="Message subject" />
+                <Label>{t.subject}</Label>
+                <Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} required placeholder={t.subjectPlaceholder} />
               </div>
               <div className="space-y-2">
-                <Label>Message</Label>
+                <Label>{t.message}</Label>
                 <textarea
                   value={form.message}
                   onChange={e => setForm(p => ({ ...p, message: e.target.value }))}
                   required
                   rows={4}
-                  placeholder="Type your message..."
+                  placeholder={t.messagePlaceholder}
                   className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm"
                 />
               </div>
               <div className="flex justify-end">
                 <Button type="submit" disabled={sending}>
                   {sending ? <Loader2 className="h-4 w-4 animate-spin mr-2" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
-                  {broadcast ? "Send Announcement" : "Send Message"}
+                  {broadcast ? t.sendAnnouncement : t.sendMessageButton}
                 </Button>
               </div>
             </form>
@@ -238,9 +349,9 @@ export default function DirectorMessagesPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Users className="h-4 w-4 text-primary" aria-hidden="true" /> Student Body
+            <Users className="h-4 w-4 text-primary" aria-hidden="true" /> {t.studentBody}
           </CardTitle>
-          <CardDescription>{students.length} enrolled students — search above to reach any guardian</CardDescription>
+          <CardDescription>{t.studentsCount.replace("{count}", String(students.length))}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-2">
@@ -249,7 +360,7 @@ export default function DirectorMessagesPage() {
                 {s.full_name || `${s.first_name ?? ""} ${s.middle_name ?? ""} ${s.last_name ?? ""}`.trim()}
               </TokenBadge>
             ))}
-            {students.length > 40 && <TokenBadge variant="info">+{students.length - 40} more</TokenBadge>}
+            {students.length > 40 && <TokenBadge variant="info">{t.moreCount.replace("{count}", String(students.length - 40))}</TokenBadge>}
           </div>
         </CardContent>
       </Card>
