@@ -1,0 +1,64 @@
+Phase 1.12 — review of v3 heartbeat verification in license-server/app/main.py
+Date: 2026-12-28 ~06:52Z. No secret values are printed anywhere in this file.
+
+## 1. Review findings
+- v2 and legacy paths are unchanged from b88db0c. The only change to them is the
+  new `raw_body` parameter on `_verify_heartbeat_hmac` (unused by v2/legacy).
+  Order is still: missing signature -> 401; legacy school_code-only HMAC ->
+  accepted with deprecation warning; v2 timestamp + server_id + canonical body.
+- v3 runs only when the request carries `X-Heartbeat-Nonce` or
+  `X-Heartbeat-Timestamp`; partial headers are rejected (401).
+- Nonce replay table `_v3_nonces` before this review:
+  - entries were added only after HMAC + timestamp checks, so an unauthenticated
+    caller could not add entries;
+  - each entry expired after 10 min and expired entries were pruned on the next
+    verified v3 request;
+  - no hard size limit existed (bounded in practice only by valid secret holders).
+- Timestamp boundary: a nonce is recorded at insert time t0, but a timestamp may
+  be up to 5 min in the future, so a nonce could fall out of the table exactly at
+  the skew boundary. TTL is now skew (5 min) + replay window (10 min) = 15 min.
+
+## 2. Changes made
+- `HEARTBEAT_V3_NONCE_TTL = HEARTBEAT_MAX_CLOCK_SKEW + HEARTBEAT_REPLAY_WINDOW` (15 min).
+- `_V3_NONCE_MAX_ENTRIES = 4096`: after pruning expired entries, if the table is
+  at the cap the entry nearest expiry is evicted; table size is always <= 4096.
+- `_v3_nonce_ok` now requires ASCII (`isascii()`), 8..128 chars, `[A-Za-z0-9_-]`.
+- `_verify_heartbeat_v3` takes the already-read `signature` argument (no second
+  header read); `int(ts_raw)` catches only `ValueError`; `raw_body` is used
+  directly (`await request.body()` is always bytes); `license_key` /
+  `school_code` / `server_id` read via `str(data.get(...) or "")`.
+- Tests added in `license-server/tests/test_heartbeat_v3.py`:
+  - rejected signatures do not add entries to `_v3_nonces`;
+  - with cap 3, 5 valid heartbeats keep `len(_v3_nonces) <= 3`.
+
+## 3. Tests
+- W: `cd license-server && python -m pytest tests -q` -> 54 passed.
+- U clean image build (`zenova/license-server:deploy-20261228e-b88db0c`,
+  id `sha256:d7f438e15287...`, from /home/john/fb-build-license-clean):
+  pytest in throwaway container -> 54 passed.
+- Source hashes: app/main.py `382f7161881b9af5...` (matches deployed file);
+  tests/test_heartbeat_v3.py `ab267b04f25dbe4c...`.
+
+## 4. Deploy and re-check
+- sqlite backup `zenova_cloud.db.bak-fb-20261228e-pre-review`;
+  compose backup `docker-compose.yml.bak-fb-20261228e-pre-review`.
+- `docker compose up -d --no-deps license-server` -> zenova-u-license healthy on
+  `deploy-20261228e-b88db0c`; logs 0 error lines; public ping 200.
+- Tamper suites over the public name: v2 valid 200 + 6x401; v3 valid 200 + 8x401
+  (replay, tampered body/ts, stale, bad/missing sig, wrong server id, missing nonce).
+- Cleanup: FB-TEST-HB 0, FB-V3-TEST 0; real rows only HS1-R2.
+- Real S heartbeat -> `{'status': 'received'}`, last_seen 2026-12-28 06:50:51,
+  licence heartbeat_events HS1-R2 count 4, FB- rows 0. remote_suspend still True
+  (CC customer 7 is_active=f, unchanged).
+
+## 5. Images kept
+- `deploy-20261228e-b88db0c` current; `deploy-20261228d-b88db0c` (previous clean),
+  `deploy-20261228c-b88db0c` (derived), `deploy-20261227-b88db0c` (base).
+
+## 6. Side observation (not changed)
+- SSH to `s` alias (192.168.1.6) reported a changed ECDSA host key
+  (known: SHA256:LndnNHEOUgT..., served on .6: SHA256:XanUt/...).
+  S (`hostname pp`) answered at 192.168.1.8 with the trusted S key
+  (SHA256:LndnNHEOUgT...) and was used for the heartbeat check with
+  `HostKeyAlias=192.168.1.6`. known_hosts was not changed. Owner should check
+  which device holds 192.168.1.6.

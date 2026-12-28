@@ -2,7 +2,7 @@
 
 Branch: `freebuff/deploy-2026-12-27` (worktree `ZENOVA.worktrees/freebuff-deploy`)
 Deployed SHA: `b88db0c` (`origin/integration/2026-12-26`)
-Current image tags (after 2026-12-28 changes): U CC `deploy-20261227-b88db0c`; U licence `deploy-20261228d-b88db0c` (clean rebuild from the b88db0c source archive + v3 heartbeat receiver; Phase 1.11); S `deploy-20261228-b88db0c` (b88db0c + recovery CLI + login branding URL fix).
+Current image tags (after 2026-12-28 changes): U CC `deploy-20261227-b88db0c`; U licence `deploy-20261228e-b88db0c` (clean rebuild from the b88db0c source archive + v3 heartbeat receiver, reviewed in Phase 1.12); S `deploy-20261228-b88db0c` (b88db0c + recovery CLI + login branding URL fix).
 
 No `origin/review/*` branch exists, so the minimum checks were run by me (see `EVIDENCE/phase0-*`):
 - conflict markers: none in source
@@ -75,12 +75,19 @@ No `origin/review/*` branch exists, so the minimum checks were run by me (see `E
 - Same checks repeated on the clean image: tamper suites over the public name -> v2 valid 200 + 6x401, v3 valid 200 + 8x401; synthetic rows cleaned (FB-TEST-HB, FB-V3-TEST -> 0); real S heartbeat via `send_heartbeat` -> `{'status': 'received'}`, `last_seen` 06:40:35Z, licence DB rows `HS1-R2` only. `remote_suspend` still True (CC customer 7 `is_active=f`, unchanged open finding).
 - Rollback images on U: previous derived `deploy-20261228c-b88db0c` and base `deploy-20261227-b88db0c` kept. Evidence: `EVIDENCE/phase1d-licence-clean-rebuild.txt`.
 
+### Phase 1.12 — review of v3 heartbeat verification (2026-12-28 ~06:52Z)
+- v2 and legacy checks are unchanged from b88db0c; v3 still runs only when `X-Heartbeat-Nonce` or `X-Heartbeat-Timestamp` is present, and partial headers get 401.
+- Nonce table: entries were already added only after HMAC + timestamp checks and pruned on the next verified v3 request, but there was no hard size cap and the 10 min TTL could expire a nonce exactly at the clock-skew boundary. Now TTL = clock skew (5 min) + replay window (10 min) = 15 min, plus a hard cap of 4096 entries (evict the entry nearest expiry after pruning). Nonce check now also requires ASCII. Small cleanups in `_verify_heartbeat_v3` (signature passed in, `raw_body` used directly, narrower `ValueError`).
+- Two tests added (`_v3_nonces` empty after rejected signatures; cap respected). `pytest license-server/tests` -> 54 passed (W and inside the clean image).
+- Rebuilt clean image `zenova/license-server:deploy-20261228e-b88db0c` (id `sha256:d7f438e15287...`), deployed; sqlite + compose backups `*bak-fb-20261228e-pre-review`; healthy, 0 errors, ping 200; tamper suites repeated (v2 200 + 6x401, v3 200 + 8x401), synthetic rows cleaned, real S heartbeat `received` (last_seen 06:50:51Z). `remote_suspend` still True (customer 7 unchanged).
+- Evidence: `EVIDENCE/phase1e-heartbeat-v3-review.txt`.
+
 ### Not run in Phase 1 (honest gaps)
 - (Resolved in Phase 1.10: signed heartbeat v2 + v3 tamper tests now run over the public name through Caddy.)
 - suspend → S blocks, resume → works, expire → grace, revoke → blocked: CC admin API needs a DB super_admin login with TOTP (`staff_users` has 2 super_admins); I do not have that TOTP. Steps for the owner are in `MUST_DO_BY_OWNER.md`.
 
 ### Heartbeat generation pair
-U and S both run `b88db0c` code (U licence image `deploy-20261228d-b88db0c` = clean build of b88db0c + v3 receiver; S `deploy-20261228-b88db0c` = b88db0c + CLI + branding fix). S signs heartbeats with v3; the licence container accepts v3 and v2 (Phase 1.10).
+U and S both run `b88db0c` code (U licence image `deploy-20261228e-b88db0c` = clean build of b88db0c + reviewed v3 receiver; S `deploy-20261228-b88db0c` = b88db0c + CLI + branding fix). S signs heartbeats with v3; the licence container accepts v3 and v2 (Phase 1.10).
 
 ## Unplanned U reboot — 2026-12-28 05:12Z to 05:27Z (recovery PASS)
 - 05:12Z: U (192.168.1.240) stopped answering mid `docker save`: ssh timeout from W and S, 100% ping loss, `tailscale status` on S showed `john` offline. Cause not known (power/Wi-Fi); U was NOT rebooted by me.

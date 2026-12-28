@@ -138,19 +138,23 @@ def ping():
 
 HEARTBEAT_MAX_CLOCK_SKEW = timedelta(minutes=5)
 HEARTBEAT_REPLAY_WINDOW = timedelta(minutes=10)
-HEARTBEAT_V3_NONCE_TTL = timedelta(minutes=10)
+# A nonce must be remembered at least until its timestamp leaves the clock-skew window.
+HEARTBEAT_V3_NONCE_TTL = HEARTBEAT_MAX_CLOCK_SKEW + HEARTBEAT_REPLAY_WINDOW
 _NONCE_MIN_LENGTH = 8
 _NONCE_MAX_LENGTH = 128
+_V3_NONCE_MAX_ENTRIES = 4096
 _v3_nonces: dict[str, datetime] = {}
 
 
 def _v3_nonce_ok(nonce: str) -> bool:
     return _NONCE_MIN_LENGTH <= len(nonce) <= _NONCE_MAX_LENGTH and all(
-        c.isalnum() or c in "-_" for c in nonce
+        c.isascii() and (c.isalnum() or c in "-_") for c in nonce
     )
 
 
-def _verify_heartbeat_v3(data: dict, request: Request, raw_body: bytes) -> tuple[bool, str]:
+def _verify_heartbeat_v3(
+    data: dict, request: Request, raw_body: bytes, signature: str
+) -> tuple[bool, str]:
     """A-12 scheme sent by current school servers (v3).
 
     Headers: X-Heartbeat-Timestamp (unix seconds), X-Heartbeat-Nonce,
@@ -158,36 +162,41 @@ def _verify_heartbeat_v3(data: dict, request: Request, raw_body: bytes) -> tuple
     ``school_code.server_id.license_key.timestamp.nonce.sha256(raw_body)``).
     Rejects stale timestamps and replayed nonces inside the replay window.
     """
-    signature = request.headers.get("X-HMAC-Signature", "")
     ts_raw = request.headers.get("X-Heartbeat-Timestamp", "")
     nonce = request.headers.get("X-Heartbeat-Nonce", "")
-    if not (signature and ts_raw and nonce):
-        return False, "v3"
-    if not _v3_nonce_ok(nonce):
+    if not (ts_raw and nonce) or not _v3_nonce_ok(nonce):
         return False, "v3"
     try:
         ts_epoch = int(ts_raw)
-    except (TypeError, ValueError):
+    except ValueError:
         return False, "v3"
     now = datetime.now(timezone.utc)
     if abs(now.timestamp() - ts_epoch) > HEARTBEAT_MAX_CLOCK_SKEW.total_seconds():
         return False, "v3"
-    school_code = str(data.get("school_code", ""))
-    server_id = str(data.get("server_id", ""))
-    license_key = str(data.get("license_key", "") or "")
-    body_hash = hashlib.sha256(raw_body or b"").hexdigest()
+    school_code = str(data.get("school_code") or "")
+    server_id = str(data.get("server_id") or "")
+    license_key = str(data.get("license_key") or "")
+    body_hash = hashlib.sha256(raw_body).hexdigest()
     message = f"{school_code}.{server_id}.{license_key}.{ts_raw}.{nonce}.{body_hash}"
     expected = hmac.new(
         settings.heartbeat_secret.encode(), message.encode(), hashlib.sha256
     ).hexdigest()
     if not hmac.compare_digest(expected, signature):
         return False, "v3"
-    scope = f"{school_code}:{server_id}:{nonce}"
+
+    # Replay table: entries expire after HEARTBEAT_V3_NONCE_TTL and are pruned on
+    # each verified request. Only a holder of HEARTBEAT_SECRET can add entries;
+    # the hard cap keeps memory bounded even then (evict the entry nearest expiry).
     for key in [k for k, exp in _v3_nonces.items() if exp <= now]:
         _v3_nonces.pop(key, None)
+    scope = f"{school_code}:{server_id}:{nonce}"
     if scope in _v3_nonces:
         logger.warning("Heartbeat refused: replayed nonce from %s", server_id)
         return False, "v3-replay"
+    if len(_v3_nonces) >= _V3_NONCE_MAX_ENTRIES:
+        oldest = min(_v3_nonces, key=_v3_nonces.get)
+        _v3_nonces.pop(oldest, None)
+        logger.warning("Heartbeat nonce table full; evicted one expired-first entry")
     _v3_nonces[scope] = now + HEARTBEAT_V3_NONCE_TTL
     return True, "v3"
 
@@ -208,7 +217,7 @@ def _verify_heartbeat_hmac(data: dict, request: Request, raw_body: bytes = b"") 
 
     # v3 (A-12) when the sender supplies the nonce / unix timestamp headers.
     if request.headers.get("X-Heartbeat-Nonce") or request.headers.get("X-Heartbeat-Timestamp"):
-        return _verify_heartbeat_v3(data, request, raw_body)
+        return _verify_heartbeat_v3(data, request, raw_body, provided)
 
     school_code = data.get("school_code", "")
 

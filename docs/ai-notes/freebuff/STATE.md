@@ -2,6 +2,12 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~06:52Z — v3 heartbeat review (Phase 1.12)
+- v2/legacy paths unchanged from b88db0c. Nonce table: added only after valid HMAC + timestamp; now TTL 15 min (skew + replay window) and hard cap 4096 (evict nearest expiry); ASCII nonce check (8..128 chars). Small cleanups in `_verify_heartbeat_v3`. Two new tests; pytest 54 passed (W and image).
+- Clean image rebuilt `zenova/license-server:deploy-20261228e-b88db0c` (id `d7f438e15287...`), deployed; backups `*bak-fb-20261228e-pre-review`; healthy, 0 errors, ping 200; tamper suites v2 (200 + 6×401) and v3 (200 + 8×401); synthetic rows 0; real S heartbeat `received` (last_seen 06:50:51Z). Customer 7 still `is_active=f`.
+- Note: SSH alias `s` (192.168.1.6) reported a changed host key; S (`pp`) answered at 192.168.1.8 with the trusted S key. known_hosts not changed.
+- Evidence: `EVIDENCE/phase1e-heartbeat-v3-review.txt`.
+
 ## UPDATE 2026-12-28 ~06:45Z — clean licence image rebuild (Phase 1.11)
 - U network OK (pypi 200, Docker Hub reachable). Licence image rebuilt clean from `/home/john/fb-src-b88db0c.tar.gz` (`license-server/`) + the v3 patch; diff vs branch = only `app/main.py` + new `tests/test_heartbeat_v3.py`. Single-stage `FROM python:3.12-slim` (no derived `FROM zenova/...` layer).
 - New tag `zenova/license-server:deploy-20261228d-b88db0c` (id `sha256:e744b2674440...`, 321 MB, uid 999); pytest inside the image 52 passed; deployed file sha256 prefix `703bb6ce9e789918` == committed. Compose backup `docker-compose.yml.bak-fb-20261228d-pre-clean`, sqlite backup `zenova_cloud.db.bak-fb-20261228d-pre-clean`; container healthy, 0 errors, ping 200.

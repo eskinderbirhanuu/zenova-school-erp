@@ -15,6 +15,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from app import main as main_mod
 from app.database import Base, engine
 from app.main import app
 
@@ -100,3 +101,24 @@ def test_v3_partial_headers_are_rejected():
     sig = _sign(body, "FB-V3-TEST", "SRV-V3-TEST", "", ts, nonce)
     assert _post(body, ts, None, sig).status_code == 401
     assert _post(body, None, nonce, sig).status_code == 401
+
+
+def test_v3_rejected_requests_do_not_fill_nonce_table():
+    main_mod._v3_nonces.clear()
+    ts, body = int(time.time()), _body()
+    for _ in range(3):
+        nonce = _nonce()
+        sig = _sign(body, "FB-V3-TEST", "SRV-V3-TEST", "", ts, nonce, secret="wrong-secret")
+        assert _post(body, ts, nonce, sig).status_code == 401
+    assert main_mod._v3_nonces == {}
+
+
+def test_v3_nonce_table_is_bounded(monkeypatch):
+    main_mod._v3_nonces.clear()
+    monkeypatch.setattr(main_mod, "_V3_NONCE_MAX_ENTRIES", 3)
+    ts, body = int(time.time()), _body()
+    for _ in range(5):
+        nonce = _nonce()
+        sig = _sign(body, "FB-V3-TEST", "SRV-V3-TEST", "", ts, nonce)
+        assert _post(body, ts, nonce, sig).status_code == 200
+        assert len(main_mod._v3_nonces) <= 3
