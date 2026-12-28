@@ -10,8 +10,128 @@ import { academicService } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { Layers, Loader2, Plus, Pencil, Trash2, X, ChevronDown, ChevronRight, Check } from "lucide-react"
 import { useClasses, useCreateClass, useUpdateClass, useDeleteClass, useCreateSection, useDeleteSection } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    classUpdated: "Class updated",
+    classCreated: "Class created",
+    saveFailed: "Failed to save",
+    classDeleted: "Class deleted",
+    deleteFailed: "Failed to delete",
+    enterSectionName: "Enter section name",
+    sectionAdded: "Section added",
+    sectionAddFailed: "Failed to add section",
+    sectionDeleted: "Section deleted",
+    heading: "Classes & Sections",
+    subtitle: "Manage grades/classes and their sections",
+    cancel: "Cancel",
+    newClass: "New Class",
+    editClass: "Edit Class",
+    createClass: "Create Class",
+    className: "Class Name",
+    classNamePh: "e.g. Grade 10",
+    codeOptional: "Code (optional)",
+    codePh: "e.g. G10",
+    description: "Description",
+    descriptionPh: "Optional description",
+    update: "Update",
+    create: "Create",
+    noClasses: "No classes created yet.",
+    capacity: "(capacity: {capacity})",
+    sectionNamePh: "Section name (e.g. A)",
+    capacityPh: "Capacity",
+    add: "Add",
+    deleteClassTitle: "Delete class?",
+    deleteClassBefore: "This deletes ",
+    deleteClassAfter: ", every section in it and all data attached to the class. Students in those sections lose their placement, so this cannot be undone.",
+    deleteClassConfirm: "Delete class",
+    deleteSectionTitle: "Delete section?",
+    deleteSectionBefore: "This removes section ",
+    deleteSectionAfter: " from the class. Attendance and timetable entries recorded against it are affected, so this cannot be undone.",
+    deleteSectionConfirm: "Delete section",
+  },
+  am: {
+    classUpdated: "ክፍል ተዘምኗል",
+    classCreated: "ክፍል ተፈጥሯል",
+    saveFailed: "ማስቀመጥ አልተሳካም",
+    classDeleted: "ክፍል ተሰርዟል",
+    deleteFailed: "መሰረዝ አልተሳካም",
+    enterSectionName: "የክፍልፍል ስም ያስገቡ",
+    sectionAdded: "ክፍልፍል ተጨምሯል",
+    sectionAddFailed: "ክፍልፍል መጨመር አልተሳካም",
+    sectionDeleted: "ክፍልፍል ተሰርዟል",
+    heading: "ክፍሎችና ክፍልፍሎች",
+    subtitle: "ክፍሎችንና ክፍልፍሎቻቸውን ያስተዳድሩ",
+    cancel: "ሰርዝ",
+    newClass: "አዲስ ክፍል",
+    editClass: "ክፍል አስተካክል",
+    createClass: "ክፍል ፍጠር",
+    className: "የክፍል ስም",
+    classNamePh: "ለምሳሌ ክፍል 10",
+    codeOptional: "ኮድ (አማራጭ)",
+    codePh: "ለምሳሌ G10",
+    description: "መግለጫ",
+    descriptionPh: "አማራጭ መግለጫ",
+    update: "አስተካክል",
+    create: "ፍጠር",
+    noClasses: "እስካሁን የተፈጠሩ ክፍሎች የሉም።",
+    capacity: "(አቅም: {capacity})",
+    sectionNamePh: "የክፍልፍል ስም (ለምሳሌ A)",
+    capacityPh: "አቅም",
+    add: "ጨምር",
+    deleteClassTitle: "ክፍል ይሰረዝ?",
+    deleteClassBefore: "ይህ ",
+    deleteClassAfter: " ይሰርዛል፤ በእሱ ውስጥ ያሉትን ሁሉንም ክፍልፍሎችና ከክፍሉ ጋር የተያያዙ መረጃዎችንም ያጠፋል። በእነዚያ ክፍልፍሎች ውስጥ ያሉ ተማሪዎች ቦታቸውን ያጣሉ፤ ስለዚህ ይህ እርምጃ መመለስ አይቻልም።",
+    deleteClassConfirm: "ክፍል ሰርዝ",
+    deleteSectionTitle: "ክፍልፍል ይሰረዝ?",
+    deleteSectionBefore: "ይህ ክፍልፍል ",
+    deleteSectionAfter: " ከክፍሉ ያስወግዳል። በእሱ ላይ የተመዘገቡ የመገኘትና የጊዜ ሰሌዳ መረጃዎች ይነካሉ፤ ስለዚህ ይህ እርምጃ መመለስ አይቻልም።",
+    deleteSectionConfirm: "ክፍልፍል ሰርዝ",
+  },
+  om: {
+    classUpdated: "Kutaan haaromfameera",
+    classCreated: "Kutaan uumameera",
+    saveFailed: "Olkaa'uun hin milkoofne",
+    classDeleted: "Kutaan haqameera",
+    deleteFailed: "Haqamuu hin dandeenye",
+    enterSectionName: "Maqaa kutaa xiqqaa galchi",
+    sectionAdded: "Kutaan xiqqaa dabalameera",
+    sectionAddFailed: "Kutaa xiqqaa dabaluun hin milkoofne",
+    sectionDeleted: "Kutaan xiqqaa haqameera",
+    heading: "Kutaawwan fi Kutaa Xiqqaa",
+    subtitle: "Kutaa fi kutaa xiqqaa isaanii bulchi",
+    cancel: "Haqi",
+    newClass: "Kutaa Haaraa",
+    editClass: "Kutaa Gulaali",
+    createClass: "Kutaa Uumi",
+    className: "Maqaa Kutaa",
+    classNamePh: "fkn. Kutaa 10",
+    codeOptional: "Koodii (dirqama miti)",
+    codePh: "fkn. G10",
+    description: "Ibsa",
+    descriptionPh: "Ibsa dirqama hin taane",
+    update: "Haaromsi",
+    create: "Uumi",
+    noClasses: "Ammaaf kutaawwan hin uumamne.",
+    capacity: "(dandeettii: {capacity})",
+    sectionNamePh: "Maqaa kutaa xiqqaa (fkn. A)",
+    capacityPh: "Dandeettii",
+    add: "Dabali",
+    deleteClassTitle: "Kutaa haqamuu?",
+    deleteClassBefore: "Kun ",
+    deleteClassAfter: " balleessaa, kutaa xiqqaa isaa hunda fi daataa kutaa waliin hidhame hunda balleessa. Barattoonni kutaa xiqqaa kanneen keessa jiran iddoo isaanii dhabu, kanaaf kuni hin deebi'u.",
+    deleteClassConfirm: "Kutaa Haqi",
+    deleteSectionTitle: "Kutaa xiqqaa haqamuu?",
+    deleteSectionBefore: "Kun kutaa xiqqaa ",
+    deleteSectionAfter: " kutaa keessaa baasa. Galmeewwan argannaa fi sagantaa yeroo isarra galmaa'an ni miidamu, kanaaf kuni hin deebi'u.",
+    deleteSectionConfirm: "Kutaa Xiqqaa Haqi",
+  },
+}
 
 export default function AdminClassesPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: classesData, isLoading } = useClasses()
   const createClass = useCreateClass()
   const updateClass = useUpdateClass()
@@ -47,22 +167,22 @@ export default function AdminClassesPage() {
     try {
       if (editingId) {
         await updateClass.mutateAsync({ id: editingId, data: form })
-        toast({ title: "Class updated" })
+        toast({ title: t.classUpdated })
       } else {
         await createClass.mutateAsync(form)
-        toast({ title: "Class created" })
+        toast({ title: t.classCreated })
       }
       resetForm()
     } catch (err: any) {
-      toast({ title: err?.response?.data?.detail || "Failed to save", variant: "destructive" })
+      toast({ title: err?.response?.data?.detail || t.saveFailed, variant: "destructive" })
     }
   }
 
   const handleDelete = async (id: string) => {
     try {
       await deleteClass.mutateAsync(id)
-      toast({ title: "Class deleted" })
-    } catch { toast({ title: "Failed to delete", variant: "destructive" }) }
+      toast({ title: t.classDeleted })
+    } catch { toast({ title: t.deleteFailed, variant: "destructive" }) }
   }
 
   const toggleExpand = async (classId: string) => {
@@ -81,16 +201,16 @@ export default function AdminClassesPage() {
 
   const addSection = async (classId: string) => {
     const sf = sectionForms[classId]
-    if (!sf?.name) { toast({ title: "Enter section name", variant: "destructive" }); return }
+    if (!sf?.name) { toast({ title: t.enterSectionName, variant: "destructive" }); return }
     setSavingSection(classId)
     try {
       await createSection.mutateAsync({ name: sf.name, class_id: classId, capacity: parseInt(sf.capacity) || 0 } as any)
-      toast({ title: "Section added" })
+      toast({ title: t.sectionAdded })
       setSectionForms(prev => ({ ...prev, [classId]: { name: "", capacity: "30" } }))
       const res = await academicService.sections.list({ class_id: classId })
       setSections(prev => ({ ...prev, [classId]: res.data || [] }))
     } catch (err: any) {
-      toast({ title: err?.response?.data?.detail || "Failed to add section", variant: "destructive" })
+      toast({ title: err?.response?.data?.detail || t.sectionAddFailed, variant: "destructive" })
     } finally { setSavingSection(null) }
   }
 
@@ -99,45 +219,45 @@ export default function AdminClassesPage() {
       await deleteSectionMutation.mutateAsync(sectionId)
       const res = await academicService.sections.list({ class_id: classId })
       setSections(prev => ({ ...prev, [classId]: res.data || [] }))
-      toast({ title: "Section deleted" })
-    } catch { toast({ title: "Failed to delete", variant: "destructive" }) }
+      toast({ title: t.sectionDeleted })
+    } catch { toast({ title: t.deleteFailed, variant: "destructive" }) }
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Classes & Sections</h1>
-          <p className="text-sm text-muted-foreground">Manage grades/classes and their sections</p>
+          <h1 className="text-3xl font-bold">{t.heading}</h1>
+          <p className="text-sm text-muted-foreground">{t.subtitle}</p>
         </div>
         <Button onClick={() => { resetForm(); setShowForm(!showForm) }}>
-          <Plus className="h-4 w-4" /> {showForm ? "Cancel" : "New Class"}
+          <Plus className="h-4 w-4" /> {showForm ? t.cancel : t.newClass}
         </Button>
       </div>
 
       {showForm && (
         <Card>
-          <CardHeader><CardTitle className="text-lg">{editingId ? "Edit Class" : "Create Class"}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">{editingId ? t.editClass : t.createClass}</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Class Name</Label>
-                  <Input placeholder="e.g. Grade 10" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
+                  <Label>{t.className}</Label>
+                  <Input placeholder={t.classNamePh} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Code (optional)</Label>
-                  <Input placeholder="e.g. G10" value={form.code} onChange={e => setForm(p => ({ ...p, code: e.target.value }))} />
+                  <Label>{t.codeOptional}</Label>
+                  <Input placeholder={t.codePh} value={form.code} onChange={e => setForm(p => ({ ...p, code: e.target.value }))} />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Description</Label>
-                <Input placeholder="Optional description" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
+                <Label>{t.description}</Label>
+                <Input placeholder={t.descriptionPh} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
               </div>
               <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline" onClick={resetForm}><X className="h-4 w-4" /> Cancel</Button>
+                <Button type="button" variant="outline" onClick={resetForm}><X className="h-4 w-4" /> {t.cancel}</Button>
                 <Button type="submit" disabled={createClass.isPending || updateClass.isPending}>
-                  {createClass.isPending || updateClass.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {editingId ? "Update" : "Create"}
+                  {createClass.isPending || updateClass.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {editingId ? t.update : t.create}
                 </Button>
               </div>
             </form>
@@ -152,8 +272,8 @@ export default function AdminClassesPage() {
           ) : classes.length === 0 ? (
             <div className="flex flex-col items-center py-12 text-center">
               <Layers className="h-10 w-10 text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No classes created yet.</p>
-              <Button variant="outline" className="mt-4" onClick={() => setShowForm(true)}><Plus className="h-4 w-4" /> Create Class</Button>
+              <p className="text-muted-foreground">{t.noClasses}</p>
+              <Button variant="outline" className="mt-4" onClick={() => setShowForm(true)}><Plus className="h-4 w-4" /> {t.createClass}</Button>
             </div>
           ) : (
             <div className="divide-y">
@@ -177,7 +297,7 @@ export default function AdminClassesPage() {
                     <div className="border-t bg-muted/20 px-4 py-3 pl-12 space-y-2">
                       {(sections[c.id] || []).map((s: any) => (
                         <div key={s.id} className="flex items-center gap-3">
-                          <span className="text-sm flex-1">{s.name} {s.capacity ? <span className="text-xs text-muted-foreground">(capacity: {s.capacity})</span> : null}</span>
+                          <span className="text-sm flex-1">{s.name} {s.capacity ? <span className="text-xs text-muted-foreground">{t.capacity.replace("{capacity}", String(s.capacity))}</span> : null}</span>
                           <Button variant="ghost" size="icon" onClick={() => setDeleteSectionTarget({ id: s.id, classId: c.id, name: s.name })} className="h-7 w-7">
                             <Trash2 className="h-3 w-3 text-red-400" />
                           </Button>
@@ -185,20 +305,20 @@ export default function AdminClassesPage() {
                       ))}
                       <div className="flex items-center gap-2 pt-2">
                         <Input
-                          placeholder="Section name (e.g. A)"
+                          placeholder={t.sectionNamePh}
                           className="h-8 text-sm flex-1"
                           value={sectionForms[c.id]?.name || ""}
                           onChange={e => setSectionForms(prev => ({ ...prev, [c.id]: { ...prev[c.id], name: e.target.value, capacity: prev[c.id]?.capacity || "30" } }))}
                         />
                         <Input
                           type="number"
-                          placeholder="Capacity"
+                          placeholder={t.capacityPh}
                           className="h-8 text-sm w-24"
                           value={sectionForms[c.id]?.capacity || "30"}
                           onChange={e => setSectionForms(prev => ({ ...prev, [c.id]: { ...prev[c.id], name: prev[c.id]?.name || "", capacity: e.target.value } }))}
                         />
                         <Button size="sm" variant="outline" className="h-8" onClick={() => addSection(c.id)} disabled={savingSection === c.id}>
-                          {savingSection === c.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />} Add
+                          {savingSection === c.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />} {t.add}
                         </Button>
                       </div>
                     </div>
@@ -213,13 +333,13 @@ export default function AdminClassesPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(o) => { if (!o) setDeleteTarget(null) }}
-        title="Delete class?"
+        title={t.deleteClassTitle}
         description={
           deleteTarget
-            ? <>This deletes <span className="font-semibold">{deleteTarget.name}</span>, every section in it and all data attached to the class. Students in those sections lose their placement, so this cannot be undone.</>
+            ? <>{t.deleteClassBefore}<span className="font-semibold">{deleteTarget.name}</span>{t.deleteClassAfter}</>
             : ""
         }
-        confirmLabel="Delete class"
+        confirmLabel={t.deleteClassConfirm}
         variant="destructive"
         onConfirm={async () => { if (deleteTarget) await handleDelete(deleteTarget.id) }}
       />
@@ -227,13 +347,13 @@ export default function AdminClassesPage() {
       <ConfirmDialog
         open={!!deleteSectionTarget}
         onOpenChange={(o) => { if (!o) setDeleteSectionTarget(null) }}
-        title="Delete section?"
+        title={t.deleteSectionTitle}
         description={
           deleteSectionTarget
-            ? <>This removes section <span className="font-semibold">{deleteSectionTarget.name}</span> from the class. Attendance and timetable entries recorded against it are affected, so this cannot be undone.</>
+            ? <>{t.deleteSectionBefore}<span className="font-semibold">{deleteSectionTarget.name}</span>{t.deleteSectionAfter}</>
             : ""
         }
-        confirmLabel="Delete section"
+        confirmLabel={t.deleteSectionConfirm}
         variant="destructive"
         onConfirm={async () => { if (deleteSectionTarget) await handleDeleteSection(deleteSectionTarget.id, deleteSectionTarget.classId) }}
       />

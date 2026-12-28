@@ -9,9 +9,87 @@ import { toast } from "@/hooks/use-toast"
 import { Building2, Save, MapPin, Phone, Mail, Globe, Hash, Calendar, Loader2 } from "lucide-react"
 import api from "@/services/api"
 import { useMySchool } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    saved: "School settings saved successfully",
+    saveFailed: "Failed to save school settings",
+    profile: "School Profile",
+    profileDesc: "Manage your school's identity and contact information",
+    saving: "Saving...",
+    saveChanges: "Save Changes",
+    schoolInfo: "School Information",
+    schoolInfoDesc: "Basic information about the school",
+    schoolName: "School Name",
+    schoolCode: "School Code",
+    foundedYear: "Founded Year",
+    motto: "School Motto",
+    contactLocation: "Contact and Location",
+    contactDesc: "School address and contact details",
+    address: "Address",
+    phone: "Phone",
+    email: "Email",
+    website: "Website",
+    regional: "Regional Settings",
+    regionalDesc: "Timezone, language, and localization preferences",
+    timezone: "Timezone",
+    defaultLanguage: "Default Language",
+  },
+  am: {
+    saved: "የትምህርት ቤቱ ቅንብሮች በተሳካ ሁኔታ ተቀምጠዋል",
+    saveFailed: "የትምህርት ቤቱን ቅንብሮች ማስቀመጥ አልተሳካም",
+    profile: "የትምህርት ቤት መገለጫ",
+    profileDesc: "የትምህርት ቤትዎን ማንነትና የመገናኛ መረጃ ያስተዳድሩ",
+    saving: "በማስቀመጥ ላይ...",
+    saveChanges: "ለውጦችን አስቀምጥ",
+    schoolInfo: "የትምህርት ቤት መረጃ",
+    schoolInfoDesc: "ስለ ትምህርት ቤቱ መሠረታዊ መረጃ",
+    schoolName: "የትምህርት ቤት ስም",
+    schoolCode: "የትምህርት ቤት ኮድ",
+    foundedYear: "የተመሠረተበት ዓመት",
+    motto: "የትምህርት ቤት መሪ ቃል",
+    contactLocation: "መገናኛና አድራሻ",
+    contactDesc: "የትምህርት ቤቱ አድራሻና የመገናኛ ዝርዝሮች",
+    address: "አድራሻ",
+    phone: "ስልክ",
+    email: "ኢሜይል",
+    website: "ድረ-ገጽ",
+    regional: "የክልል ቅንብሮች",
+    regionalDesc: "የሰዓት ሰቅ፣ ቋንቋ እና የአካባቢ ምርጫዎች",
+    timezone: "የሰዓት ሰቅ",
+    defaultLanguage: "ነባሪ ቋንቋ",
+  },
+  om: {
+    saved: "Qindaa'inni mana barumsaa milkaa'inaan olkaa'ameera",
+    saveFailed: "Qindaa'ina mana barumsaa olkaa'uun hin milkoofne",
+    profile: "Eenyummeessa Mana Barumsaa",
+    profileDesc: "Eenyummeessa fi odeeffannoo quunnamtii mana barumsaa keessan bulchaa",
+    saving: "Olkaa'aa jira...",
+    saveChanges: "Jijjiirama Olkaa'i",
+    schoolInfo: "Odeeffannoo Mana Barumsaa",
+    schoolInfoDesc: "Odeeffannoo ijoo waa'ee mana barumsaa",
+    schoolName: "Maqaa Mana Barumsaa",
+    schoolCode: "Koodii Mana Barumsaa",
+    foundedYear: "Waggaa Hundeeffame",
+    motto: "Jecha Madaalawaa Mana Barumsaa",
+    contactLocation: "Quunnamtii fi Teessoo",
+    contactDesc: "Teessoo fi bal'ina quunnamtii mana barumsaa",
+    address: "Teessoo",
+    phone: "Bilbila",
+    email: "Imeelii",
+    website: "Weebsaayitii",
+    regional: "Qindaa'ina Naannoo",
+    regionalDesc: "Naannoo yeroo, afaan fi filannoo naannoo",
+    timezone: "Naannoo Yeroo",
+    defaultLanguage: "Afaan Durti",
+  },
+}
 
 export default function AdminSchool() {
   const { data: schoolData, isLoading: loading } = useMySchool()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({
     name: "",
@@ -51,9 +129,9 @@ export default function AdminSchool() {
     setSaving(true)
     try {
       await api.patch("/schools/me", form)
-      toast({ title: "School settings saved successfully" })
+      toast({ title: t.saved })
     } catch (err: any) {
-      toast({ title: "Failed to save school settings", description: err?.response?.data?.detail || err.message, variant: "destructive" })
+      toast({ title: t.saveFailed, description: err?.response?.data?.detail || err.message, variant: "destructive" })
     } finally {
       setSaving(false)
     }
@@ -70,11 +148,11 @@ export default function AdminSchool() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="School Profile"
-        description="Manage your school's identity and contact information"
+        title={t.profile}
+        description={t.profileDesc}
         actions={
           <Button onClick={handleSave} disabled={saving}>
-            <Save className="h-4 w-4 mr-2" /> {saving ? "Saving..." : "Save Changes"}
+            <Save className="h-4 w-4 mr-2" /> {saving ? t.saving : t.saveChanges}
           </Button>
         }
       />
@@ -83,28 +161,28 @@ export default function AdminSchool() {
         <CardHeader className="flex flex-row items-start gap-4">
           <div className="rounded-lg bg-primary/10 p-2"><Building2 className="h-5 w-5 text-primary" /></div>
           <div className="flex-1">
-            <CardTitle className="text-lg">School Information</CardTitle>
-            <CardDescription>Basic information about the school</CardDescription>
+            <CardTitle className="text-lg">{t.schoolInfo}</CardTitle>
+            <CardDescription>{t.schoolInfoDesc}</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label htmlFor="school-name" className="text-sm font-medium">School Name</label>
+              <label htmlFor="school-name" className="text-sm font-medium">{t.schoolName}</label>
               <Input id="school-name" value={form.name} onChange={e => update({ name: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label htmlFor="school-code" className="text-sm font-medium flex items-center gap-2"><Hash className="h-3 w-3" /> School Code</label>
+              <label htmlFor="school-code" className="text-sm font-medium flex items-center gap-2"><Hash className="h-3 w-3" /> {t.schoolCode}</label>
               <Input id="school-code" value={form.code} onChange={e => update({ code: e.target.value })} />
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label htmlFor="school-founded" className="text-sm font-medium flex items-center gap-2"><Calendar className="h-3 w-3" /> Founded Year</label>
+              <label htmlFor="school-founded" className="text-sm font-medium flex items-center gap-2"><Calendar className="h-3 w-3" /> {t.foundedYear}</label>
               <Input id="school-founded" value={form.founded} onChange={e => update({ founded: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label htmlFor="school-motto" className="text-sm font-medium">School Motto</label>
+              <label htmlFor="school-motto" className="text-sm font-medium">{t.motto}</label>
               <Input id="school-motto" value={form.motto} onChange={e => update({ motto: e.target.value })} />
             </div>
           </div>
@@ -115,26 +193,26 @@ export default function AdminSchool() {
         <CardHeader className="flex flex-row items-start gap-4">
           <div className="rounded-lg bg-primary/10 p-2"><MapPin className="h-5 w-5 text-primary" /></div>
           <div className="flex-1">
-            <CardTitle className="text-lg">Contact and Location</CardTitle>
-            <CardDescription>School address and contact details</CardDescription>
+            <CardTitle className="text-lg">{t.contactLocation}</CardTitle>
+            <CardDescription>{t.contactDesc}</CardDescription>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <label htmlFor="school-address" className="text-sm font-medium flex items-center gap-2"><MapPin className="h-3 w-3" /> Address</label>
+            <label htmlFor="school-address" className="text-sm font-medium flex items-center gap-2"><MapPin className="h-3 w-3" /> {t.address}</label>
             <Input id="school-address" value={form.address} onChange={e => update({ address: e.target.value })} />
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <label htmlFor="school-phone" className="text-sm font-medium flex items-center gap-2"><Phone className="h-3 w-3" /> Phone</label>
+              <label htmlFor="school-phone" className="text-sm font-medium flex items-center gap-2"><Phone className="h-3 w-3" /> {t.phone}</label>
               <Input id="school-phone" value={form.phone} onChange={e => update({ phone: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label htmlFor="school-email" className="text-sm font-medium flex items-center gap-2"><Mail className="h-3 w-3" /> Email</label>
+              <label htmlFor="school-email" className="text-sm font-medium flex items-center gap-2"><Mail className="h-3 w-3" /> {t.email}</label>
               <Input id="school-email" type="email" value={form.email} onChange={e => update({ email: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label htmlFor="school-website" className="text-sm font-medium flex items-center gap-2"><Globe className="h-3 w-3" /> Website</label>
+              <label htmlFor="school-website" className="text-sm font-medium flex items-center gap-2"><Globe className="h-3 w-3" /> {t.website}</label>
               <Input id="school-website" value={form.website} onChange={e => update({ website: e.target.value })} />
             </div>
           </div>
@@ -145,18 +223,18 @@ export default function AdminSchool() {
         <CardHeader className="flex flex-row items-start gap-4">
           <div className="rounded-lg bg-primary/10 p-2"><Globe className="h-5 w-5 text-primary" /></div>
           <div className="flex-1">
-            <CardTitle className="text-lg">Regional Settings</CardTitle>
-            <CardDescription>Timezone, language, and localization preferences</CardDescription>
+            <CardTitle className="text-lg">{t.regional}</CardTitle>
+            <CardDescription>{t.regionalDesc}</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <label htmlFor="school-timezone" className="text-sm font-medium">Timezone</label>
+              <label htmlFor="school-timezone" className="text-sm font-medium">{t.timezone}</label>
               <Input id="school-timezone" value={form.timezone} onChange={e => update({ timezone: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <label htmlFor="school-language" className="text-sm font-medium">Default Language</label>
+              <label htmlFor="school-language" className="text-sm font-medium">{t.defaultLanguage}</label>
               <Input id="school-language" value={form.language} onChange={e => update({ language: e.target.value })} />
             </div>
           </div>
