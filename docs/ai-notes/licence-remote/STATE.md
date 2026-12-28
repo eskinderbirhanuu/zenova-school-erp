@@ -11,7 +11,7 @@ Base: `origin/capy/portals-i18n-2026-12-27` @ ba462ec + 7 review cherry-picks.
 | 0 — one clean base | PASS | 7 review commits cherry-picked; conflicts resolved keeping both behaviours; backend 1385 passed / 5 skipped / 2 errors (both = CC `init_db` NameError, fixed); CC backend 197 passed before Phase 2 |
 | 1 — licence works from anywhere | PARTIAL | root causes written; public allow-listed front door + tunnel config + status reporting implemented and proven through a live Cloudflare quick tunnel; the **named** tunnel needs the owner's domain (BLOCKED) |
 | 2 — key saved, visible, copyable | PARTIAL | encrypted copy at rest, gated reveal API + audit + UI Reveal/Copy; handover PDF not built; re-issue/rotate not built |
-| 3 — Control Center team pages | PARTIAL | Finance is now real: `invoices` + `payments` tables, create invoice, record payment, overdue list, 30/60/90 renewal windows, revenue summary, CSV export, and no licence keys reach Finance. Printing/support/operations/sales/developer business tables are untouched |
+| 3 — Control Center team pages | PARTIAL | Finance: `invoices` + `payments` tables, create invoice, record payment, overdue, 30/60/90 renewals, revenue summary, CSV export, no licence keys for Finance. Support: `support_tickets` + `support_ticket_notes`, create/assign/status/notes. Sales: `sales_leads` + `sales_licence_requests`, pipeline lead→trial→paid, licence request approved/rejected by Finance or Owner only (Sales cannot approve its own). Printing queue and Operations incidents still untouched |
 | 4 — deploy to U and S | NOT STARTED | U has the public front door container running from the new Caddyfile (test), nothing else was redeployed |
 
 ## Real numbers (this branch)

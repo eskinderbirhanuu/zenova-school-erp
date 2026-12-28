@@ -251,12 +251,14 @@ def printing_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_req
 @router.get("/support/summary")
 def support_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_SUPPORT_VIEW, "support"))):
     c = _counts(db)
+    names = _customer_names(db)
+    tickets = [_ticket_row(db, t, names) for t in db.query(Ticket).order_by(Ticket.id.desc()).all()]
     return {
         "team": "support",
         "customers": c["customers"],
-        "tickets": [],
+        "tickets": tickets,
+        "open_tickets": [t for t in tickets if t["status"] in ("open", "in_progress")],
         "schools": [row["customer"] for row in _fleet_rows(db)],
-        "note": "Support tickets are not modelled yet; the school list is live",
     }
 
 
@@ -273,12 +275,28 @@ def sales_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_requir
     c = _counts(db)
     licensed = {row.customer_id for row in db.query(License.customer_id).all()}
     cutoff = datetime.utcnow() - timedelta(days=90)
-    leads = [
+    prospects = [
         {"customer": row.name, "school_code": row.school_code, "created_at": _iso(row.created_at)}
         for row in db.query(Customer).order_by(Customer.created_at.desc()).all()
         if row.id not in licensed or (row.created_at and row.created_at >= cutoff)
     ]
-    return {"team": "sales", "customers": c["customers"], "leads": leads}
+    rows = [_lead_row(l) for l in db.query(Lead).order_by(Lead.id.desc()).all()]
+    # Schools with no licence yet stay visible in the same list as "prospect" so
+    # the portal does not lose the discovery view it had before leads existed.
+    prospect_rows = [{**p, "stage": "prospect", "contact_name": "", "contact_email": "", "contact_phone": ""}
+                     for p in prospects]
+    return {
+        "team": "sales",
+        "customers": c["customers"],
+        "leads": rows + prospect_rows,
+        "pipeline": {
+            "lead": [r for r in rows if r["stage"] == "lead"],
+            "trial": [r for r in rows if r["stage"] == "trial"],
+            "paid": [r for r in rows if r["stage"] == "paid"],
+        },
+        "prospects": prospects,
+        "licence_requests": [_request_row(r) for r in db.query(LicenceRequest).order_by(LicenceRequest.id.desc()).all()],
+    }
 
 
 @router.get("/developer/summary")
@@ -438,3 +456,295 @@ def finance_export_csv(db: Session = Depends(get_db),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="zenova-invoices.csv"'},
     )
+
+
+# ── Support: real tickets + notes ──────────────────────────────────────────
+from app.models.support import Ticket, TicketNote  # noqa: E402
+
+TICKET_STATUSES = {"open", "in_progress", "resolved", "closed"}
+TICKET_PRIORITIES = {"low", "normal", "high"}
+
+
+class TicketCreateBody(BaseModel):
+    subject: str
+    body: str = ""
+    customer_id: int | None = None
+    priority: str = "normal"
+
+
+class TicketPatchBody(BaseModel):
+    status: str | None = None
+    assigned_to: str | None = None
+    priority: str | None = None
+
+
+class TicketNoteBody(BaseModel):
+    body: str
+
+
+def _ticket_row(db: Session, ticket: Ticket, names: dict[int, str]) -> dict:
+    notes = db.query(TicketNote).filter(TicketNote.ticket_id == ticket.id).order_by(TicketNote.id.asc()).all()
+    return {
+        "id": ticket.id,
+        "customer_id": ticket.customer_id,
+        "school": names.get(ticket.customer_id, f"#{ticket.customer_id}") if ticket.customer_id else "",
+        "subject": ticket.subject,
+        "body": ticket.body,
+        "status": ticket.status,
+        "priority": ticket.priority,
+        "assigned_to": ticket.assigned_to,
+        "created_by": ticket.created_by,
+        "created_at": _iso(ticket.created_at),
+        "updated_at": _iso(ticket.updated_at),
+        "notes": [
+            {"id": n.id, "body": n.body, "author": n.author, "created_at": _iso(n.created_at)}
+            for n in notes
+        ],
+    }
+
+
+@router.get("/support/tickets")
+def support_tickets(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_SUPPORT_VIEW, "support"))):
+    names = _customer_names(db)
+    rows = [_ticket_row(db, t, names) for t in db.query(Ticket).order_by(Ticket.id.desc()).all()]
+    return {"team": "support", "tickets": rows, "total": len(rows)}
+
+
+@router.post("/support/tickets", status_code=status.HTTP_201_CREATED)
+def support_create_ticket(body: TicketCreateBody, db: Session = Depends(get_db),
+                          user: StaffUser = Depends(_require(tp.PERM_SUPPORT_VIEW, "support"))):
+    if not body.subject.strip():
+        raise HTTPException(status_code=422, detail="Subject is required")
+    if body.priority not in TICKET_PRIORITIES:
+        raise HTTPException(status_code=422, detail="Unknown priority")
+    if body.customer_id is not None:
+        customer = db.query(Customer).filter(Customer.id == body.customer_id).first()
+        if customer is None:
+            raise HTTPException(status_code=404, detail="School not found")
+    ticket = Ticket(
+        customer_id=body.customer_id,
+        subject=body.subject.strip(),
+        body=body.body,
+        priority=body.priority,
+        created_by=user.email,
+    )
+    db.add(ticket)
+    db.commit()
+    db.refresh(ticket)
+    record_audit(db, "support.ticket.create", "ticket", ticket.id,
+                 detail=f"subject={ticket.subject}", actor=user.email)
+    db.commit()
+    return _ticket_row(db, ticket, _customer_names(db))
+
+
+@router.patch("/support/tickets/{ticket_id}")
+def support_update_ticket(ticket_id: int, body: TicketPatchBody, db: Session = Depends(get_db),
+                          user: StaffUser = Depends(_require(tp.PERM_SUPPORT_VIEW, "support"))):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if body.status is not None:
+        if body.status not in TICKET_STATUSES:
+            raise HTTPException(status_code=422, detail="Unknown status")
+        ticket.status = body.status
+    if body.priority is not None:
+        if body.priority not in TICKET_PRIORITIES:
+            raise HTTPException(status_code=422, detail="Unknown priority")
+        ticket.priority = body.priority
+    if body.assigned_to is not None:
+        ticket.assigned_to = body.assigned_to
+    db.commit()
+    db.refresh(ticket)
+    record_audit(db, "support.ticket.update", "ticket", ticket.id,
+                 detail=f"status={ticket.status} assigned_to={ticket.assigned_to}", actor=user.email)
+    db.commit()
+    return _ticket_row(db, ticket, _customer_names(db))
+
+
+@router.post("/support/tickets/{ticket_id}/notes", status_code=status.HTTP_201_CREATED)
+def support_add_note(ticket_id: int, body: TicketNoteBody, db: Session = Depends(get_db),
+                     user: StaffUser = Depends(_require(tp.PERM_SUPPORT_VIEW, "support"))):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if not body.body.strip():
+        raise HTTPException(status_code=422, detail="Note body is required")
+    note = TicketNote(ticket_id=ticket.id, body=body.body.strip(), author=user.email)
+    db.add(note)
+    db.commit()
+    db.refresh(note)
+    record_audit(db, "support.ticket.note", "ticket", ticket.id, detail="note added", actor=user.email)
+    db.commit()
+    return _ticket_row(db, ticket, _customer_names(db))
+
+
+# ── Sales: leads, pipeline, licence requests ───────────────────────────────
+from app.models.sales import Lead, LicenceRequest  # noqa: E402
+
+LEAD_STAGES = {"lead", "trial", "paid", "lost"}
+REQUEST_STATUSES = {"pending", "approved", "rejected"}
+
+
+class LeadCreateBody(BaseModel):
+    school_name: str
+    contact_name: str = ""
+    contact_email: str = ""
+    contact_phone: str = ""
+    notes: str = ""
+
+
+class LeadPatchBody(BaseModel):
+    stage: str | None = None
+    notes: str | None = None
+    contact_name: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+
+
+class LicenceRequestBody(BaseModel):
+    plan: str = "standard"
+    seats: int = 100
+    months: int = 12
+
+
+class LicenceDecisionBody(BaseModel):
+    approve: bool
+    note: str = ""
+
+
+def _lead_row(lead: Lead) -> dict:
+    return {
+        "id": lead.id,
+        "school_name": lead.school_name,
+        "contact_name": lead.contact_name,
+        "contact_email": lead.contact_email,
+        "contact_phone": lead.contact_phone,
+        "stage": lead.stage,
+        "notes": lead.notes,
+        "created_by": lead.created_by,
+        "created_at": _iso(lead.created_at),
+    }
+
+
+def _request_row(req: LicenceRequest) -> dict:
+    return {
+        "id": req.id,
+        "lead_id": req.lead_id,
+        "plan": req.plan,
+        "seats": req.seats,
+        "months": req.months,
+        "status": req.status,
+        "requested_by": req.requested_by,
+        "decided_by": req.decided_by,
+        "decided_at": _iso(req.decided_at),
+        "decision_note": req.decision_note,
+        "created_at": _iso(req.created_at),
+    }
+
+
+@router.get("/sales/leads")
+def sales_leads(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_SALES_VIEW, "sales"))):
+    rows = [_lead_row(l) for l in db.query(Lead).order_by(Lead.id.desc()).all()]
+    return {"team": "sales", "leads": rows, "total": len(rows)}
+
+
+@router.post("/sales/leads", status_code=status.HTTP_201_CREATED)
+def sales_create_lead(body: LeadCreateBody, db: Session = Depends(get_db),
+                      user: StaffUser = Depends(_require(tp.PERM_SALES_VIEW, "sales"))):
+    if not body.school_name.strip():
+        raise HTTPException(status_code=422, detail="School name is required")
+    lead = Lead(
+        school_name=body.school_name.strip(),
+        contact_name=body.contact_name,
+        contact_email=body.contact_email,
+        contact_phone=body.contact_phone,
+        notes=body.notes,
+        created_by=user.email,
+    )
+    db.add(lead)
+    db.commit()
+    db.refresh(lead)
+    record_audit(db, "sales.lead.create", "lead", lead.id, detail=f"school={lead.school_name}", actor=user.email)
+    db.commit()
+    return _lead_row(lead)
+
+
+@router.patch("/sales/leads/{lead_id}")
+def sales_update_lead(lead_id: int, body: LeadPatchBody, db: Session = Depends(get_db),
+                      user: StaffUser = Depends(_require(tp.PERM_SALES_VIEW, "sales"))):
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if lead is None:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if body.stage is not None:
+        if body.stage not in LEAD_STAGES:
+            raise HTTPException(status_code=422, detail="Unknown stage")
+        lead.stage = body.stage
+    for field in ("notes", "contact_name", "contact_email", "contact_phone"):
+        value = getattr(body, field)
+        if value is not None:
+            setattr(lead, field, value)
+    db.commit()
+    db.refresh(lead)
+    record_audit(db, "sales.lead.update", "lead", lead.id, detail=f"stage={lead.stage}", actor=user.email)
+    db.commit()
+    return _lead_row(lead)
+
+
+@router.post("/sales/leads/{lead_id}/licence-requests", status_code=status.HTTP_201_CREATED)
+def sales_request_licence(lead_id: int, body: LicenceRequestBody, db: Session = Depends(get_db),
+                          user: StaffUser = Depends(_require(tp.PERM_SALES_VIEW, "sales"))):
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if lead is None:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    if body.seats <= 0 or body.months <= 0:
+        raise HTTPException(status_code=422, detail="Seats and months must be positive")
+    req = LicenceRequest(
+        lead_id=lead.id, plan=body.plan, seats=body.seats, months=body.months,
+        requested_by=user.email,
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    record_audit(db, "sales.licence_request.create", "licence_request", req.id,
+                 detail=f"lead_id={lead.id} plan={req.plan} seats={req.seats}", actor=user.email)
+    db.commit()
+    return _request_row(req)
+
+
+def _require_licence_approver(payload: dict = Depends(verify_token), db: Session = Depends(get_db)) -> StaffUser:
+    """Only the owner team or Finance may approve/reject a licence request."""
+    user = _caller(db, payload)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown account")
+    team = tp.normalise_team(user.team)
+    if team is not None and team != "finance":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner or Finance only")
+    return user
+
+
+@router.get("/sales/licence-requests")
+def sales_list_requests(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_SALES_VIEW, "sales"))):
+    rows = [_request_row(r) for r in db.query(LicenceRequest).order_by(LicenceRequest.id.desc()).all()]
+    return {"team": "sales", "licence_requests": rows, "total": len(rows)}
+
+
+@router.patch("/sales/licence-requests/{request_id}")
+def sales_decide_request(request_id: int, body: LicenceDecisionBody, db: Session = Depends(get_db),
+                         user: StaffUser = Depends(_require_licence_approver)):
+    req = db.query(LicenceRequest).filter(LicenceRequest.id == request_id).first()
+    if req is None:
+        raise HTTPException(status_code=404, detail="Licence request not found")
+    if req.status != "pending":
+        raise HTTPException(status_code=409, detail="Request already decided")
+    from datetime import datetime as _dt
+
+    req.status = "approved" if body.approve else "rejected"
+    req.decided_by = user.email
+    req.decided_at = _dt.utcnow()
+    req.decision_note = body.note
+    db.commit()
+    db.refresh(req)
+    record_audit(db, f"sales.licence_request.{req.status}", "licence_request", req.id,
+                 detail=f"lead_id={req.lead_id}", actor=user.email)
+    db.commit()
+    return _request_row(req)
