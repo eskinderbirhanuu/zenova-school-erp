@@ -245,7 +245,15 @@ def finance_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_requ
 
 @router.get("/printing/summary")
 def printing_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_PRINT_VIEW, "printing"))):
-    return {"team": "printing", "queue": [], "note": "Print jobs are not recorded in the Control Center yet"}
+    names = _customer_names(db)
+    rows = [_print_row(db, job, names) for job in db.query(PrintJob).order_by(PrintJob.id.desc()).all()]
+    return {
+        "team": "printing",
+        "queue": [r for r in rows if r["status"] in ("queued", "printing")],
+        "done": [r for r in rows if r["status"] == "done"],
+        "failed": [r for r in rows if r["status"] == "failed"],
+        "total": len(rows),
+    }
 
 
 @router.get("/support/summary")
@@ -265,7 +273,15 @@ def support_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_requ
 @router.get("/operations/summary")
 def operations_summary(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_OPS_VIEW, "operations"))):
     c = _counts(db)
-    return {"team": "operations", "heartbeats": c["heartbeats"], "fleet": _fleet_rows(db)}
+    names = _customer_names(db)
+    incidents = [_incident_row(inc, names) for inc in db.query(Incident).order_by(Incident.id.desc()).all()]
+    return {
+        "team": "operations",
+        "heartbeats": c["heartbeats"],
+        "fleet": _fleet_rows(db),
+        "incidents": incidents,
+        "open_incidents": [i for i in incidents if i["status"] != "resolved"],
+    }
 
 
 @router.get("/sales/summary")
@@ -748,3 +764,218 @@ def sales_decide_request(request_id: int, body: LicenceDecisionBody, db: Session
                  detail=f"lead_id={req.lead_id}", actor=user.email)
     db.commit()
     return _request_row(req)
+
+
+# ── Printing: print-job queue (ID cards, printed material) ─────────────────
+from app.models.operations import Incident, PrintJob  # noqa: E402
+
+PRINT_STATUSES = {"queued", "printing", "done", "failed"}
+
+
+class PrintJobBody(BaseModel):
+    item: str
+    quantity: int = 1
+    customer_id: int | None = None
+    notes: str = ""
+
+
+class PrintJobPatchBody(BaseModel):
+    status: str | None = None
+    notes: str | None = None
+
+
+def _print_row(db: Session, job: PrintJob, names: dict[int, str]) -> dict:
+    return {
+        "id": job.id,
+        "customer_id": job.customer_id,
+        "school": names.get(job.customer_id, f"#{job.customer_id}") if job.customer_id else "",
+        "item": job.item,
+        "quantity": job.quantity,
+        "status": job.status,
+        "notes": job.notes,
+        "reprint_of": job.reprint_of,
+        "requested_by": job.requested_by,
+        "created_at": _iso(job.created_at),
+        "updated_at": _iso(job.updated_at),
+    }
+
+
+def _check_school(db: Session, customer_id: int | None) -> None:
+    if customer_id is None:
+        return
+    customer = db.query(Customer).filter(Customer.id == customer_id).first()
+    if customer is None:
+        raise HTTPException(status_code=404, detail="School not found")
+
+
+@router.get("/printing/jobs")
+def printing_jobs(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_PRINT_VIEW, "printing"))):
+    names = _customer_names(db)
+    rows = [_print_row(db, job, names) for job in db.query(PrintJob).order_by(PrintJob.id.desc()).all()]
+    return {"team": "printing", "jobs": rows, "total": len(rows)}
+
+
+@router.post("/printing/jobs", status_code=status.HTTP_201_CREATED)
+def printing_create_job(body: PrintJobBody, db: Session = Depends(get_db),
+                        user: StaffUser = Depends(_require(tp.PERM_PRINT_VIEW, "printing"))):
+    if not body.item.strip():
+        raise HTTPException(status_code=422, detail="Item is required")
+    if body.quantity <= 0:
+        raise HTTPException(status_code=422, detail="Quantity must be positive")
+    _check_school(db, body.customer_id)
+    job = PrintJob(
+        customer_id=body.customer_id, item=body.item.strip(), quantity=body.quantity,
+        notes=body.notes, requested_by=user.email,
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    record_audit(db, "printing.job.create", "print_job", job.id,
+                 detail=f"item={job.item} qty={job.quantity}", actor=user.email)
+    db.commit()
+    return _print_row(db, job, _customer_names(db))
+
+
+@router.patch("/printing/jobs/{job_id}")
+def printing_update_job(job_id: int, body: PrintJobPatchBody, db: Session = Depends(get_db),
+                        user: StaffUser = Depends(_require(tp.PERM_PRINT_VIEW, "printing"))):
+    job = db.query(PrintJob).filter(PrintJob.id == job_id).first()
+    if job is None:
+        raise HTTPException(status_code=404, detail="Print job not found")
+    if body.status is not None:
+        if body.status not in PRINT_STATUSES:
+            raise HTTPException(status_code=422, detail="Unknown status")
+        job.status = body.status
+    if body.notes is not None:
+        job.notes = body.notes
+    db.commit()
+    db.refresh(job)
+    record_audit(db, "printing.job.update", "print_job", job.id, detail=f"status={job.status}", actor=user.email)
+    db.commit()
+    return _print_row(db, job, _customer_names(db))
+
+
+@router.post("/printing/jobs/{job_id}/reprint", status_code=status.HTTP_201_CREATED)
+def printing_reprint(job_id: int, db: Session = Depends(get_db),
+                     user: StaffUser = Depends(_require(tp.PERM_PRINT_VIEW, "printing"))):
+    job = db.query(PrintJob).filter(PrintJob.id == job_id).first()
+    if job is None:
+        raise HTTPException(status_code=404, detail="Print job not found")
+    copy = PrintJob(
+        customer_id=job.customer_id, item=job.item, quantity=job.quantity,
+        notes=job.notes, reprint_of=job.id, requested_by=user.email,
+    )
+    db.add(copy)
+    db.commit()
+    db.refresh(copy)
+    record_audit(db, "printing.job.reprint", "print_job", copy.id,
+                 detail=f"reprint_of={job.id}", actor=user.email)
+    db.commit()
+    return _print_row(db, copy, _customer_names(db))
+
+
+@router.get("/printing/jobs/batch")
+def printing_batch(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_PRINT_VIEW, "printing"))):
+    """Batch manifest for the printer: every queued job, one row each."""
+    import csv
+    import io
+
+    names = _customer_names(db)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["job_id", "school", "item", "quantity", "status", "notes"])
+    for job in db.query(PrintJob).filter(PrintJob.status == "queued").order_by(PrintJob.id.asc()).all():
+        writer.writerow([job.id, names.get(job.customer_id, ""), job.item, job.quantity, job.status, job.notes])
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="zenova-print-batch.csv"'},
+    )
+
+
+# ── Operations: incidents ──────────────────────────────────────────────────
+INCIDENT_SEVERITIES = {"low", "medium", "high", "critical"}
+INCIDENT_STATUSES = {"open", "investigating", "resolved"}
+
+
+class IncidentBody(BaseModel):
+    title: str
+    severity: str = "medium"
+    customer_id: int | None = None
+    notes: str = ""
+
+
+class IncidentPatchBody(BaseModel):
+    status: str | None = None
+    severity: str | None = None
+    notes: str | None = None
+
+
+def _incident_row(inc: Incident, names: dict[int, str]) -> dict:
+    return {
+        "id": inc.id,
+        "customer_id": inc.customer_id,
+        "school": names.get(inc.customer_id, f"#{inc.customer_id}") if inc.customer_id else "",
+        "title": inc.title,
+        "severity": inc.severity,
+        "status": inc.status,
+        "notes": inc.notes,
+        "created_by": inc.created_by,
+        "resolved_at": _iso(inc.resolved_at),
+        "created_at": _iso(inc.created_at),
+    }
+
+
+@router.get("/operations/incidents")
+def operations_incidents(db: Session = Depends(get_db), _u: StaffUser = Depends(_require(tp.PERM_OPS_VIEW, "operations"))):
+    names = _customer_names(db)
+    rows = [_incident_row(i, names) for i in db.query(Incident).order_by(Incident.id.desc()).all()]
+    return {"team": "operations", "incidents": rows, "total": len(rows)}
+
+
+@router.post("/operations/incidents", status_code=status.HTTP_201_CREATED)
+def operations_create_incident(body: IncidentBody, db: Session = Depends(get_db),
+                               user: StaffUser = Depends(_require(tp.PERM_OPS_VIEW, "operations"))):
+    if not body.title.strip():
+        raise HTTPException(status_code=422, detail="Title is required")
+    if body.severity not in INCIDENT_SEVERITIES:
+        raise HTTPException(status_code=422, detail="Unknown severity")
+    _check_school(db, body.customer_id)
+    incident = Incident(
+        customer_id=body.customer_id, title=body.title.strip(),
+        severity=body.severity, notes=body.notes, created_by=user.email,
+    )
+    db.add(incident)
+    db.commit()
+    db.refresh(incident)
+    record_audit(db, "operations.incident.create", "incident", incident.id,
+                 detail=f"severity={incident.severity}", actor=user.email)
+    db.commit()
+    return _incident_row(incident, _customer_names(db))
+
+
+@router.patch("/operations/incidents/{incident_id}")
+def operations_update_incident(incident_id: int, body: IncidentPatchBody, db: Session = Depends(get_db),
+                               user: StaffUser = Depends(_require(tp.PERM_OPS_VIEW, "operations"))):
+    incident = db.query(Incident).filter(Incident.id == incident_id).first()
+    if incident is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    from datetime import datetime as _dt
+
+    if body.status is not None:
+        if body.status not in INCIDENT_STATUSES:
+            raise HTTPException(status_code=422, detail="Unknown status")
+        incident.status = body.status
+        incident.resolved_at = _dt.utcnow() if body.status == "resolved" else None
+    if body.severity is not None:
+        if body.severity not in INCIDENT_SEVERITIES:
+            raise HTTPException(status_code=422, detail="Unknown severity")
+        incident.severity = body.severity
+    if body.notes is not None:
+        incident.notes = body.notes
+    db.commit()
+    db.refresh(incident)
+    record_audit(db, "operations.incident.update", "incident", incident.id,
+                 detail=f"status={incident.status}", actor=user.email)
+    db.commit()
+    return _incident_row(incident, _customer_names(db))
