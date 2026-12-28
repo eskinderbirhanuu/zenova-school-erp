@@ -1,6 +1,49 @@
 "use client"
 
 import { useState, useMemo } from "react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    sort: "Sort",
+    sortAsc: "Sort ascending",
+    sortDesc: "Sort descending",
+    first: "First page",
+    previous: "Previous page",
+    next: "Next page",
+    last: "Last page",
+    noData: "No data available",
+    filter: "Filter...",
+    selectAll: "Select all rows",
+    selectRow: "Select row",
+  },
+  am: {
+    sort: "ደርድር",
+    sortAsc: "በማወጣት ቅደም ተከተል",
+    sortDesc: "በማውረድ ቅደም ተከተል",
+    first: "የመጀመሪያ ገጽ",
+    previous: "የቀድሞው ገጽ",
+    next: "የሚቀጥለው ገጽ",
+    last: "የመጨረሻ ገጽ",
+    noData: "ምንም ውሂብ የለም",
+    filter: "አጣራ...",
+    selectAll: "ሁሉንም ረድፎች ምረጥ",
+    selectRow: "ረድፉን ምረጥ",
+  },
+  om: {
+    sort: "Tartiibessi",
+    sortAsc: "Gadi aanaa irraa ol aanaatti",
+    sortDesc: "Ol aanaa irraa gadi aanaatti",
+    first: "Fuula jalqabaa",
+    previous: "Fuula duraa",
+    next: "Fuula itti aanu",
+    last: "Fuula dhumaa",
+    noData: "Deetaan hin jiru",
+    filter: "Calbii...",
+    selectAll: "Tarreewwan hunda filadhu",
+    selectRow: "Tarree filadhu",
+  },
+}
 import {
   ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
   Search, Filter, Columns, Download, MoreVertical
@@ -39,13 +82,15 @@ interface DataTableProps<T> {
 }
 
 function SortIcon({ column, sortConfig, onSort }: { column: any; sortConfig: { key: string; direction: "asc" | "desc" } | null; onSort: (key: string) => void }) {
+  const [lang] = useLang()
+  const copy = pick(COPY, lang)
   if (!column.sortable) return null
   const isSorted = sortConfig?.key === column.key
   return (
     <button
       onClick={() => onSort(column.key)}
       className="ml-1 inline-flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
-      aria-label={isSorted ? (sortConfig?.direction === "asc" ? "Sort descending" : "Sort ascending") : "Sort"}
+      aria-label={isSorted ? (sortConfig?.direction === "asc" ? copy.sortDesc : copy.sortAsc) : copy.sort}
     >
       {isSorted ? (
         sortConfig?.direction === "asc" ? <ChevronUp className="h-4 w-4 text-brand-600" /> : <ChevronDown className="h-4 w-4 text-brand-600" />
@@ -60,6 +105,8 @@ function SortIcon({ column, sortConfig, onSort }: { column: any; sortConfig: { k
 }
 
 function Pagination({ currentPage, totalPages, onPageChange }: { currentPage: number; totalPages: number; onPageChange: (page: number) => void }) {
+  const [lang] = useLang()
+  const copy = pick(COPY, lang)
   if (totalPages <= 1) return null
   
   const pages = useMemo(() => {
@@ -88,7 +135,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: { currentPage: nu
           onClick={() => onPageChange(1)}
           disabled={currentPage === 1}
           className="btn btn-secondary btn-sm"
-          aria-label="First page"
+          aria-label={copy.first}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -96,7 +143,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: { currentPage: nu
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
           className="btn btn-secondary btn-sm"
-          aria-label="Previous page"
+          aria-label={copy.previous}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -104,7 +151,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: { currentPage: nu
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
           className="btn btn-secondary btn-sm"
-          aria-label="Next page"
+          aria-label={copy.next}
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -112,7 +159,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: { currentPage: nu
           onClick={() => onPageChange(totalPages)}
           disabled={currentPage === totalPages}
           className="btn btn-secondary btn-sm"
-          aria-label="Last page"
+          aria-label={copy.last}
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -125,7 +172,7 @@ export function DataTable<T extends { id: string | number }>({
   data,
   columns,
   loading = false,
-  emptyMessage = "No data available",
+  emptyMessage,
   emptyIcon,
   onRowClick,
   pagination = true,
@@ -140,6 +187,9 @@ export function DataTable<T extends { id: string | number }>({
   const [currentPage, setCurrentPage] = useState(1)
   const [globalFilter, setGlobalFilter] = useState("")
 
+  const [lang] = useLang()
+  const copy = pick(COPY, lang)
+  const emptyText = emptyMessage ?? copy.noData
   const sortedData = useMemo(() => {
     if (!sortConfig) return data
     return [...data].sort((a, b) => {
@@ -217,7 +267,7 @@ export function DataTable<T extends { id: string | number }>({
         <div className="p-8 text-center empty-state">
           {emptyIcon || <div className="empty-state-icon" />}
           <p className="empty-state-title">No data found</p>
-          <p className="empty-state-desc">{emptyMessage}</p>
+          <p className="empty-state-desc">{emptyText}</p>
         </div>
       </div>
     )
@@ -232,7 +282,7 @@ export function DataTable<T extends { id: string | number }>({
               <Search className="h-4 w-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Filter..."
+                placeholder={copy.filter}
                 value={globalFilter}
                 onChange={e => { setGlobalFilter(e.target.value); setCurrentPage(1) }}
                 className="form-input max-w-xs"
@@ -253,7 +303,7 @@ export function DataTable<T extends { id: string | number }>({
                     checked={paginatedData.length > 0 && paginatedData.every(row => selection.selected.has(selection.getKey(row)))}
                     onChange={e => handleSelectAll(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300 text-brand-500 focus:ring-brand-500"
-                    aria-label="Select all rows"
+                    aria-label={copy.selectAll}
                   />
                 </th>
               )}
@@ -284,7 +334,7 @@ export function DataTable<T extends { id: string | number }>({
                       checked={selection.selected.has(selection.getKey(row))}
                       onChange={e => handleRowSelect(row, e.target.checked)}
                       className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                      aria-label="Select row"
+                      aria-label={copy.selectRow}
                     />
                   </td>
                 )}

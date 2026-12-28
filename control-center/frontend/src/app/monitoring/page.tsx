@@ -3,6 +3,43 @@
 import { useCallback, useEffect, useState } from "react"
 import { Activity, Database, Server, Wifi } from "lucide-react"
 import { AppShell } from "../components/AppShell"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Monitoring", subtitle: "Service health and school connectivity",
+    healthFailed: "Health check failed", noResponse: "The Control Center server did not respond.",
+    backend: "Control Center backend", database: "Database", licenseServer: "License server",
+    demo: "Demo environment", checking: "Checking…", responding: "API responding", unreachable: "Unreachable",
+    notSeeded: "Not seeded — run backend/scripts/seed_local_demo.py", authenticated: "authenticated",
+    onlineWindow: "Online (last {h} h)", reachable: "Reachable", down: "Down",
+    serviceHealth: "Service Health", schools: "Registered Schools", activeLicenses: "Active Licenses",
+    school: "School", code: "Code", version: "Version", lastSeen: "Last Seen", licence: "Licence", status: "Status",
+    active: "Active", inactive: "Inactive", ok: "OK",
+  },
+  am: {
+    title: "ክትትል", subtitle: "የአገልግሎት ጤናና የትምህርት ቤቶች ግንኙነት",
+    healthFailed: "የጤና ምርመራ አልተሳካም", noResponse: "የቁጥጥር ማዕከል አገልጋይ ምላሽ አልሰጠም።",
+    backend: "የቁጥጥር ማዕከል ባክኤንድ", database: "ዳታቤዝ", licenseServer: "የፍቃድ አገልጋይ",
+    demo: "የሙከራ አካባቢ", checking: "በመመርመር ላይ…", responding: "API እየሰራ ነው", unreachable: "አይደረስበትም",
+    notSeeded: "አልተዘጋጀም — backend/scripts/seed_local_demo.py ያሂዱ", authenticated: "ተረጋግጧል",
+    onlineWindow: "በመስመር ላይ (ያለፉት {h} ሰዓት)", reachable: "ይደረስበታል", down: "ወድቋል",
+    serviceHealth: "የአገልግሎት ጤና", schools: "የተመዘገቡ ትምህርት ቤቶች", activeLicenses: "ንቁ ፍቃዶች",
+    school: "ትምህርት ቤት", code: "ኮድ", version: "ስሪት", lastSeen: "የመጨረሻ ንክኪ", licence: "ፍቃድ", status: "ሁኔታ",
+    active: "ንቁ", inactive: "ያልነቃ", ok: "ጥሩ",
+  },
+  om: {
+    title: "Hordoffii", subtitle: "Fayyaa tajaajilaa fi walitti hidhamiinsa manneen barnootaa",
+    healthFailed: "Sakatta'insi fayyaa hin milkoofne", noResponse: "Seervarri giddu-gala to'annoo deebii hin kennine.",
+    backend: "Backend giddu-gala to'annoo", database: "Kuusaa Deetaa", licenseServer: "Seervara eeyyamaa",
+    demo: "Naannoo yaalii", checking: "Sakatta'aa jira…", responding: "API deebisaa jira", unreachable: "Hin dhaqqabamu",
+    notSeeded: "Hin qindeeffamne — backend/scripts/seed_local_demo.py fiigsi", authenticated: "mirkanaa'eera",
+    onlineWindow: "Toora irra (sa'aatii {h} darbe)", reachable: "Dhaqqabama", down: "Gad bu'eera",
+    serviceHealth: "Fayyaa Tajaajilaa", schools: "Manneen Barnootaa Galmaa'an", activeLicenses: "Eeyyama Hojii Irra Jiran",
+    school: "Mana Barnootaa", code: "Koodii", version: "Fooyya'insa", lastSeen: "Nyaata dhumaa", licence: "Eeyyama", status: "Haala",
+    active: "Hojii irra", inactive: "Hojii irra hin jiru", ok: "Gaarii",
+  },
+}
 import { LoginScreen } from "../components/LoginScreen"
 import { StatCard } from "../components/StatCard"
 import { LastSeen, LicenseBadge } from "../components/FleetStatus"
@@ -31,6 +68,9 @@ function MonitoringContent() {
   const { showToast } = useToast()
   const [health, setHealth] = useState<ServiceHealth | null>(null)
   const [stats, setStats] = useState<{ total_customers: number; active_licenses: number; online_now: number; online_window_minutes?: number } | null>(null)
+  const [lang] = useLang()
+  const copy = pick(COPY, lang)
+  const t = { ...copy, online: copy.onlineWindow.replace("{h}", String(Math.round((stats?.online_window_minutes ?? 120) / 60))) }
   const [customers, setCustomers] = useState<CustomerRow[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -42,7 +82,7 @@ function MonitoringContent() {
       apiFetch("/customers?limit=200"),
     ])
     if (h && !h.__error) setHealth(h)
-    else showToast({ type: "error", title: "Health check failed", message: "The Control Center server did not respond." })
+    else showToast({ type: "error", title: t.healthFailed, message: t.noResponse })
     if (d && !d.__error) setStats(d)
     if (c && !c.__error) setCustomers(c.items || [])
     setLoading(false)
@@ -51,22 +91,22 @@ function MonitoringContent() {
   useEffect(() => { load() }, [load])
 
   const rows = [
-    { label: "Control Center backend", icon: Server, ok: health?.status === "ok", detail: loading ? "Checking…" : health ? "API responding" : "Unreachable" },
-    { label: "Database", icon: Database, ok: health?.database === "ok", detail: health?.database ?? "—" },
+    { label: t.backend, icon: Server, ok: health?.status === "ok", detail: loading ? t.checking : health ? t.responding : t.unreachable },
+    { label: t.database, icon: Database, ok: health?.database === "ok", detail: health?.database ?? "—" },
     {
-      label: "License server", icon: Activity,
+      label: t.licenseServer, icon: Activity,
       ok: health?.license_server?.reachable ?? false,
       detail: [
         health?.license_server?.detail ?? "—",
-        health?.license_server?.authenticated ? "authenticated" : undefined,
+        health?.license_server?.authenticated ? t.authenticated : undefined,
       ].filter(Boolean).join(" · "),
     },
     {
-      label: "Demo environment", icon: Wifi,
+      label: t.demo, icon: Wifi,
       ok: health?.demo?.configured ?? false,
       detail: health?.demo?.configured
         ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? " (active)" : " (inactive)"}`
-        : "Not seeded — run backend/scripts/seed_local_demo.py",
+        : t.notSeeded,
     },
   ]
 
@@ -78,22 +118,22 @@ function MonitoringContent() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Registered Schools" value={stats?.total_customers ?? 0} loading={loading}
+        <StatCard label={t.schools} value={stats?.total_customers ?? 0} loading={loading}
           icon={<Server />} color="text-brand-600" bg="bg-brand-50 dark:bg-brand-900/30" />
-        <StatCard label="Active Licenses" value={stats?.active_licenses ?? 0} loading={loading}
+        <StatCard label={t.activeLicenses} value={stats?.active_licenses ?? 0} loading={loading}
           icon={<Activity />} color="text-success-600" bg="bg-success-50 dark:bg-success-900/30" />
-        <StatCard label={`Online (last ${Math.round((stats?.online_window_minutes ?? 120) / 60)} h)`} value={stats?.online_now ?? 0} loading={loading}
+        <StatCard label={t.online} value={stats?.online_now ?? 0} loading={loading}
           icon={<Wifi />} color="text-info-600" bg="bg-info-50 dark:bg-info-900/30" />
         <StatCard
-          label="License Server"
-          value={health?.license_server?.reachable ? "Reachable" : "Down"}
+          label={t.licenseServer}
+          value={health?.license_server?.reachable ? t.reachable : t.down}
           loading={loading}
           icon={<Server />} color="text-brand-600" bg="bg-brand-50 dark:bg-brand-900/30"
         />
       </div>
 
       <div className="card">
-        <div className="card-header"><h2 className="text-h4">Service Health</h2></div>
+        <div className="card-header"><h2 className="text-h4">{t.serviceHealth}</h2></div>
         <div className="card-body space-y-4">
           {rows.map(({ label, icon: Icon, ok, detail }) => (
             <div key={label} className="flex items-start justify-between gap-3">
@@ -106,7 +146,7 @@ function MonitoringContent() {
               </div>
               <span className={`badge shrink-0 ${ok ? "badge-success" : "badge-error"}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-success-500" : "bg-error-500"}`} aria-hidden="true" />
-                {ok ? "OK" : "Down"}
+                {ok ? t.ok : t.down}
               </span>
             </div>
           ))}
@@ -129,7 +169,7 @@ function MonitoringContent() {
           <div className="table-container">
             <table className="table">
               <thead>
-                <tr><th>School</th><th>Code</th><th>Version</th><th>Last Seen</th><th>Licence</th><th>Status</th></tr>
+                <tr><th>{t.school}</th><th>{t.code}</th><th>{t.version}</th><th>{t.lastSeen}</th><th>{t.licence}</th><th>{t.status}</th></tr>
               </thead>
               <tbody>
                 {customers.map(c => (
@@ -141,7 +181,7 @@ function MonitoringContent() {
                     <td><LicenseBadge status={c.license_status} /></td>
                     <td>
                       <span className={`status-badge ${c.is_active ? "status-active" : "status-inactive"}`}>
-                        {c.is_active ? "Active" : "Inactive"}
+                        {c.is_active ? t.active : t.inactive}
                       </span>
                     </td>
                   </tr>
@@ -157,6 +197,8 @@ function MonitoringContent() {
 
 export default function MonitoringPage() {
   const { token, ready } = useAuth()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
@@ -166,7 +208,7 @@ export default function MonitoringPage() {
   }
   if (!token) return <LoginScreen />
   return (
-    <AppShell title="Monitoring" subtitle="Service health and school connectivity">
+    <AppShell title={t.title} subtitle={t.subtitle}>
       <MonitoringContent />
     </AppShell>
   )

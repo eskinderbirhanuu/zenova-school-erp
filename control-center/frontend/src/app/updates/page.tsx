@@ -7,6 +7,43 @@ import { LoginScreen } from "../components/LoginScreen"
 import { DataTable, Column } from "../components/DataTable"
 import { useAuth, getStoredToken } from "../hooks/useAuth"
 import { useToast } from "../components/Toast"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Updates", subtitle: "ERP version management and distribution",
+    downloadFailed: "Download failed", networkError: "Network error.",
+    loadFailed: "Could not load updates", checkServer: "Check the Control Center server.",
+    uploadFailed: "Upload failed", checkFile: "Check the file and try again.",
+    uploaded: "Update uploaded", uploadedBody: "The new version is available to schools.",
+    version: "Version", minVersion: "Min Version", size: "Size", download: "Download",
+    downloading: "Downloading…", mandatory: "Mandatory", optional: "Optional", date: "Date",
+    packageFile: "Package file", upload: "Upload", uploading: "Uploading…",
+    noUpdates: "No updates uploaded yet.",
+  },
+  am: {
+    title: "ዝማኔዎች", subtitle: "የ ERP ስሪት አስተዳደርና ስርጭት",
+    downloadFailed: "ማውረድ አልተሳካም", networkError: "የኔትወርክ ስህተት።",
+    loadFailed: "ዝማኔዎችን መጫን አልተቻለም", checkServer: "የቁጥጥር ማዕከል አገልጋዩን ያረጋግጡ።",
+    uploadFailed: "መጫን አልተሳካም", checkFile: "ፋይሉን አረጋግጠው እንደገና ይሞክሩ።",
+    uploaded: "ዝማኔ ተጭኗል", uploadedBody: "አዲሱ ስሪት ለትምህርት ቤቶች ተገኝቷል።",
+    version: "ስሪት", minVersion: "አነስተኛ ስሪት", size: "መጠን", download: "አውርድ",
+    downloading: "በማውረድ ላይ…", mandatory: "አስገዳጅ", optional: "አማራጭ", date: "ቀን",
+    packageFile: "የጥቅል ፋይል", upload: "ጫን", uploading: "በመጫን ላይ…",
+    noUpdates: "እስካሁን ዝማኔ አልተጫነም።",
+  },
+  om: {
+    title: "Haaromsa", subtitle: "Bulchiinsa fooyya'insa ERP fi raabsa",
+    downloadFailed: "Buusuu hin dandeenye", networkError: "Dogoggora neetworkii.",
+    loadFailed: "Haaromsa fe'uu hin dandeenye", checkServer: "Seervara giddu-gala to'annoo ilaalaa.",
+    uploadFailed: "Olkaa'uun hin milkoofne", checkFile: "Faayilii ilaalaatii irra deebi'ii yaalaa.",
+    uploaded: "Haaromsi olkaa'ameera", uploadedBody: "Fooyya'insi haaraan manneen barnootaatiif argameera.",
+    version: "Fooyya'insa", minVersion: "Fooyya'insa xiqqaa", size: "Guddina", download: "Buusi",
+    downloading: "Buusaa jira…", mandatory: "Dirqama", optional: "Filannoo", date: "Guyyaa",
+    packageFile: "Faayilii paakejii", upload: "Olkaa'i", uploading: "Olkaa'aa jira…",
+    noUpdates: "Ammaaf haaromsi hin olkaa'amne.",
+  },
+}
 
 interface UpdateRow {
   id: number
@@ -19,6 +56,8 @@ interface UpdateRow {
 }
 
 function UpdatesContent() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { token, ready, apiFetch, apiBase } = useAuth()
   const { showToast } = useToast()
   const [updates, setUpdates] = useState<UpdateRow[]>([])
@@ -33,7 +72,7 @@ function UpdatesContent() {
         headers: { Authorization: `Bearer ${getStoredToken()}` },
       })
       if (!res.ok) {
-        showToast({ type: "error", title: "Download failed", message: `Server returned ${res.status}.` })
+        showToast({ type: "error", title: t.downloadFailed, message: `Server returned ${res.status}.` })
         return
       }
       const blob = await res.blob()
@@ -46,7 +85,7 @@ function UpdatesContent() {
       a.remove()
       URL.revokeObjectURL(url)
     } catch {
-      showToast({ type: "error", title: "Download failed", message: "Network error." })
+      showToast({ type: "error", title: t.downloadFailed, message: t.networkError })
     } finally {
       setDownloadingId(null)
     }
@@ -56,7 +95,7 @@ function UpdatesContent() {
     setLoading(true)
     const res = await apiFetch("/updates")
     if (res && !res.__error) setUpdates(Array.isArray(res) ? res : res.items || [])
-    else showToast({ type: "error", title: "Could not load updates", message: "Check the Control Center server." })
+    else showToast({ type: "error", title: t.loadFailed, message: t.checkServer })
     setLoading(false)
   }, [apiFetch, showToast])
 
@@ -71,18 +110,18 @@ function UpdatesContent() {
     const res = await apiFetch("/updates", { method: "POST", body: fd })
     setUploading(false)
     if (res && res.__error) {
-      showToast({ type: "error", title: "Upload failed", message: "Check the file and try again." })
+      showToast({ type: "error", title: t.uploadFailed, message: t.checkFile })
       return
     }
-    showToast({ type: "success", title: "Update uploaded", message: "The new version is available to schools." })
+    showToast({ type: "success", title: t.uploaded, message: t.uploadedBody })
     e.currentTarget.reset()
     load()
   }
 
   const columns: Column<UpdateRow>[] = [
-    { key: "version", header: "Version", sortable: true, render: (row) => <span className="font-medium">v{row.version}</span> },
-    { key: "min_version", header: "Min Version", render: (row) => <span className="font-mono text-xs">v{row.min_version}</span> },
-    { key: "file_size", header: "Size", render: (row) => `${(row.file_size / 1024 / 1024).toFixed(1)} MB` },
+    { key: "version", header: t.version, sortable: true, render: (row) => <span className="font-medium">v{row.version}</span> },
+    { key: "min_version", header: t.minVersion, render: (row) => <span className="font-mono text-xs">v{row.min_version}</span> },
+    { key: "file_size", header: t.size, render: (row) => `${(row.file_size / 1024 / 1024).toFixed(1)} MB` },
     {
       key: "download", header: "", sortable: false,
       render: (row) => (
@@ -92,17 +131,17 @@ function UpdatesContent() {
           disabled={downloadingId === row.id}
           onClick={() => download(row)}
         >
-          {downloadingId === row.id ? "Downloading…" : "Download"}
+          {downloadingId === row.id ? t.downloading : t.download}
         </button>
       ),
     },
     {
-      key: "is_mandatory", header: "Mandatory", sortable: true,
+      key: "is_mandatory", header: t.mandatory, sortable: true,
       render: (row) => row.is_mandatory
-        ? <span className="badge badge-error">Mandatory</span>
-        : <span className="badge badge-neutral">Optional</span>,
+        ? <span className="badge badge-error">{t.mandatory}</span>
+        : <span className="badge badge-neutral">{t.optional}</span>,
     },
-    { key: "created_at", header: "Date", sortable: true, render: (row) => new Date(row.created_at).toLocaleDateString() },
+    { key: "created_at", header: t.date, sortable: true, render: (row) => new Date(row.created_at).toLocaleDateString() },
   ]
 
   return (
@@ -135,11 +174,11 @@ function UpdatesContent() {
               <textarea id="up-changelog" name="changelog" className="form-input" placeholder="What changed in this version?" rows={3} />
             </div>
             <div>
-              <label className="form-label" htmlFor="up-file">Package file <span className="text-error-500" aria-hidden="true">*</span></label>
+              <label className="form-label" htmlFor="up-file">{t.packageFile} <span className="text-error-500" aria-hidden="true">*</span></label>
               <input id="up-file" type="file" name="file" className="form-input" required accept=".tar.gz,.tgz" />
             </div>
             <button type="submit" className="btn btn-primary" disabled={uploading || !ready || !token}>
-              {uploading ? "Uploading…" : "Upload"}
+              {uploading ? t.uploading : t.upload}
             </button>
           </form>
         </div>
@@ -150,7 +189,7 @@ function UpdatesContent() {
         columns={columns}
         loading={loading}
         pageSize={10}
-        emptyMessage="No updates uploaded yet."
+        emptyMessage={t.noUpdates}
         emptyIcon={<Package className="empty-state-icon" />}
       />
     </div>
@@ -159,6 +198,8 @@ function UpdatesContent() {
 
 export default function UpdatesPage() {
   const { token, ready } = useAuth()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
@@ -168,7 +209,7 @@ export default function UpdatesPage() {
   }
   if (!token) return <LoginScreen />
   return (
-    <AppShell title="Updates" subtitle="ERP version management and distribution">
+    <AppShell title={t.title} subtitle={t.subtitle}>
       <UpdatesContent />
     </AppShell>
   )
