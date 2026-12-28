@@ -13,6 +13,7 @@ import api from "@/services/api"
 import { useToast } from "@/hooks/use-toast"
 import { getApiUrl } from "@/lib/runtime-config"
 import { Loader2, HardDrive, DatabaseBackup, ShieldCheck, AlertTriangle, RotateCcw, Download, ShieldQuestion } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
 
 interface BackupEntry {
   filename: string
@@ -40,16 +41,84 @@ interface VerifyResult {
   test_restore_rows?: Record<string, number>
 }
 
-function ageLabel(entry: BackupEntry): string {
-  const created = new Date(entry.created_at)
-  const hours = (Date.now() - created.getTime()) / 3_600_000
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min ago`
-  if (hours < 24) return `${Math.round(hours)}h ago`
-  return `${Math.round(hours / 24)}d ago`
+const COPY = {
+  en: {
+    created: "Backup created", failed: "Backup failed",
+    verified: "Backup verified", checksumOk: "Checksum OK — test restore passed.",
+    verifyFailed: "Backup verification failed", verificationFailed: "Verification failed",
+    restoreComplete: "Restore complete", preRestore: "A pre-restore safety snapshot was taken first.",
+    restoreFailed: "Restore failed",
+    title: "Backup & Restore",
+    description: "Automatic safety net for school data. Verify backups regularly and keep an offsite copy.",
+    creating: "Creating...", createBackup: "Create Backup",
+    healthy: "Backups healthy — {count} stored, latest {latest}",
+    noBackupsYet: "No backups yet — create your first backup now.",
+    backupStale: "Last backup is older than 24 hours — create a fresh backup.",
+    noBackupsServer: "No backups on this server yet. The one you just created will appear here.",
+    encrypted: "encrypted", verifiedBadge: "Verified", failedBadge: "Failed",
+    verify: "Verify", download: "Download", restore: "Restore",
+    restoreTitle: "Restore database?",
+    restoreDesc: "This replaces ALL current data with the contents of {filename}. A pre-restore safety snapshot is taken automatically, but every change made after that backup will be lost.",
+    typePrefix: "Type", typeSuffix: "to confirm",
+    cancel: "Cancel", restoring: "Restoring...", restoreNow: "Restore now",
+    minAgo: "{n} min ago", hoursAgo: "{n}h ago", daysAgo: "{n}d ago",
+  },
+  am: {
+    created: "ምትኬ ተፈጥሯል", failed: "ምትኬ አልተሳካም",
+    verified: "ምትኬ ተረጋግጧል", checksumOk: "Checksum ትክክል ነው — የሙከራ መልሶ ማዋቀር ተሳክቷል።",
+    verifyFailed: "የምትኬ ማረጋገጫ አልተሳካም", verificationFailed: "ማረጋገጫ አልተሳካም",
+    restoreComplete: "መልሶ ማዋቀር ተጠናቅቋል", preRestore: "በመጀመሪያ የመልሶ ማዋቀር ቅድመ-ደህንነት ቅጂ ተወስዷል።",
+    restoreFailed: "መልሶ ማዋቀር አልተሳካም",
+    title: "ምትኬ እና መልሶ ማዋቀር",
+    description: "ለትምህርት ቤት ውሂብ አውቶማቲክ የደህንነት መረብ። ምትኬዎችን በመደበኛ ደረጃ ያረጋግጡ እና ከጣቢያ ውጪ ቅጂ ያስቀምጡ።",
+    creating: "በመፍጠር ላይ...", createBackup: "ምትኬ ፍጠር",
+    healthy: "ምትኬዎች ጤናማ ናቸው — {count} ተከማችተዋል፣ የቅርብ ጊዜ {latest}",
+    noBackupsYet: "እስካሁን ምትኬ የለም — የመጀመሪያ ምትኬዎን አሁን ይፍጠሩ።",
+    backupStale: "የመጨረሻው ምትኬ ከ24 ሰዓት በላይ አልፎበታል — አዲስ ምትኬ ይፍጠሩ።",
+    noBackupsServer: "በዚህ አገልጋይ ላይ እስካሁን ምትኬ የለም። አሁን የፈጠሩት እዚህ ይታያል።",
+    encrypted: "የተመሰጠረ", verifiedBadge: "ተረጋግጧል", failedBadge: "አልተሳካም",
+    verify: "አረጋግጥ", download: "አውርድ", restore: "መልስ አዋቅር",
+    restoreTitle: "ውሂቡን መልሶ ማዋቀር ይፈልጋሉ?",
+    restoreDesc: "ይህ ሁሉንም አሁናዊ ውሂብ በ {filename} ይዘት ይተካል። የቅድመ-መልሶ ማዋቀር የደህንነት ቅጂ በራስ-ሰር ይወሰዳል፣ ነገር ግን ከዚያ ምትኬ በኋላ የተደረጉ ለውጦች ሁሉ ይጠፋሉ።",
+    typePrefix: "ለማረጋገጥ", typeSuffix: "ብለው ይተይቡ",
+    cancel: "ተወው", restoring: "በመመለስ ላይ...", restoreNow: "አሁን መልስ አዋቅር",
+    minAgo: "ከ{n} ደቂቃ በፊት", hoursAgo: "ከ{n} ሰዓት በፊት", daysAgo: "ከ{n} ቀን በፊት",
+  },
+  om: {
+    created: "Kuusaan uumameera", failed: "Kuusaan hin milkoofne",
+    verified: "Kuusaan mirkanaa'eera", checksumOk: "Checksum sirrii dha — yaaliin deebisanii qindeessuu milkaa'eera.",
+    verifyFailed: "Mirkaneessi kuusaa hin milkoofne", verificationFailed: "Mirkaneessuun hin milkoofne",
+    restoreComplete: "Deebisanii qindeessuun xumurameera", preRestore: "Dursa snapshot nageenyaa deebisanii qindeessuu dura fudhatameera.",
+    restoreFailed: "Deebisanii qindeessuun hin milkoofne",
+    title: "Kuusaa fi Deebisanii Qindeessuu",
+    description: "Deetaa manaa barnootaa keessatti network nageenyaa ofumaan. Kuusawwan yeroo yeroon mirkaneessaa qofa koppii ala jiru qabaadhaa.",
+    creating: "Uumaa jira...", createBackup: "Kuusaa Uumi",
+    healthy: "Kuusawwan fayyaa qabu — {count} kuufamaniiru, kan dhiyoo {latest}",
+    noBackupsYet: "Ammaaf kuusni hin jiru — kuusaa jalqabaa keessan amma uumaa.",
+    backupStale: "Kuusaan dhumaa sa'aatii 24 caalaa darbee — kuusaa haaraa uumaa.",
+    noBackupsServer: "Sarvarii kana irratti ammaaf kuusni hin jiru. Kan amma uumtan asitti mul'ata.",
+    encrypted: "iccitii", verifiedBadge: "Mirkanaa'e", failedBadge: "Hin milkoofne",
+    verify: "Mirkaneessi", download: "Buufadhu", restore: "Deebisii Qindeessi",
+    restoreTitle: "Database deebisanii qindeessuu?",
+    restoreDesc: "Kun deetaa ammaa HUNDAA qaama {filename} waliin bakka buusa. Snapshot nageenyaa deebisanii qindeessuu dura ofumaan fudhatama, garuu jijjiiramni kuusaa sana booda godhame hundi ni badata.",
+    typePrefix: "Mirkaneessuuf", typeSuffix: "barreessaa",
+    cancel: "Dhiisi", restoring: "Deebisaa jira...", restoreNow: "Amma Deebisii Qindeessi",
+    minAgo: "daqiiqaa {n} dura", hoursAgo: "sa'aa {n} dura", daysAgo: "guyaa {n} dura",
+  },
 }
 
 export function BackupCard() {
   const { toast } = useToast()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+
+  const ageLabel = (entry: BackupEntry): string => {
+    const created = new Date(entry.created_at)
+    const hours = (Date.now() - created.getTime()) / 3_600_000
+    if (hours < 1) return t.minAgo.replace("{n}", String(Math.max(1, Math.round(hours * 60))))
+    if (hours < 24) return t.hoursAgo.replace("{n}", String(Math.round(hours)))
+    return t.daysAgo.replace("{n}", String(Math.round(hours / 24)))
+  }
   const [restoreTarget, setRestoreTarget] = useState<BackupEntry | null>(null)
   const [confirmText, setConfirmText] = useState("")
   const [verifyResult, setVerifyResult] = useState<Record<string, VerifyResult>>({})
@@ -62,8 +131,8 @@ export function BackupCard() {
   const invalidate = [["backups"], ["backups", "status"]]
 
   const createMutation = useApiMutation(() => api.post("/backups"), {
-    onSuccess: () => { toast({ title: "Backup created" }); listQuery.refetch(); statusQuery.refetch() },
-    onError: () => toast({ title: "Backup failed", variant: "destructive" }),
+    onSuccess: () => { toast({ title: t.created }); listQuery.refetch(); statusQuery.refetch() },
+    onError: () => toast({ title: t.failed, variant: "destructive" }),
     invalidate,
   })
 
@@ -73,25 +142,25 @@ export function BackupCard() {
       const result = (data as { data?: VerifyResult })?.data || (data as unknown as VerifyResult)
       setVerifyResult(prev => ({ ...prev, [filename]: result }))
       if (result?.ok) {
-        toast({ title: "Backup verified", description: "Checksum OK — test restore passed." })
+        toast({ title: t.verified, description: t.checksumOk })
       } else {
-        toast({ title: "Backup verification failed", description: result?.reason, variant: "destructive" })
+        toast({ title: t.verifyFailed, description: result?.reason, variant: "destructive" })
       }
     },
-    onError: () => toast({ title: "Verification failed", variant: "destructive" }),
+    onError: () => toast({ title: t.verificationFailed, variant: "destructive" }),
   })
 
   const restoreMutation = useApiMutation((filename: string) =>
     api.post(`/backups/${encodeURIComponent(filename)}/restore`, { confirm: true }), {
     onSuccess: () => {
-      toast({ title: "Restore complete", description: "A pre-restore safety snapshot was taken first." })
+      toast({ title: t.restoreComplete, description: t.preRestore })
       setRestoreTarget(null)
       setConfirmText("")
       listQuery.refetch(); statusQuery.refetch()
     },
     onError: (err) => toast({
-      title: "Restore failed",
-      description: (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || "Restore failed",
+      title: t.restoreFailed,
+      description: (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || t.restoreFailed,
       variant: "destructive",
     }),
   })
@@ -113,16 +182,16 @@ export function BackupCard() {
           <DatabaseBackup className="h-5 w-5 text-primary" aria-hidden="true" />
         </div>
         <div className="flex-1">
-          <CardTitle className="text-lg">Backup &amp; Restore</CardTitle>
+          <CardTitle className="text-lg">{t.title}</CardTitle>
           <CardDescription>
-            Automatic safety net for school data. Verify backups regularly and keep an offsite copy.
+            {t.description}
           </CardDescription>
         </div>
         <Button onClick={() => createMutation.mutate()} disabled={createMutation.isPending} size="sm">
           {createMutation.isPending
             ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             : <HardDrive className="h-4 w-4" aria-hidden="true" />}
-          {createMutation.isPending ? "Creating..." : "Create Backup"}
+          {createMutation.isPending ? t.creating : t.createBackup}
         </Button>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -148,14 +217,16 @@ export function BackupCard() {
               )}
               {healthy ? (
                 <span>
-                  Backups healthy — {status?.backup_count} stored, latest {status?.latest?.filename}{" "}
-                  ({status?.age_hours != null ? `${status.age_hours}h ago` : ""})
+                  {t.healthy
+                    .replace("{count}", String(status?.backup_count ?? 0))
+                    .replace("{latest}", status?.latest?.filename ?? "")}{" "}
+                  ({status?.age_hours != null ? t.hoursAgo.replace("{n}", String(status.age_hours)) : ""})
                 </span>
               ) : (
                 <span>
                   {status?.reason === "no_backups"
-                    ? "No backups yet — create your first backup now."
-                    : "Last backup is older than 24 hours — create a fresh backup."}
+                    ? t.noBackupsYet
+                    : t.backupStale}
                 </span>
               )}
             </div>
@@ -163,7 +234,7 @@ export function BackupCard() {
             {/* Backup list */}
             {backups.length === 0 ? (
               <p className="py-2 text-sm text-muted-foreground">
-                No backups on this server yet. The one you just created will appear here.
+                {t.noBackupsServer}
               </p>
             ) : (
               <ul className="divide-y divide-border rounded-md border border-border">
@@ -175,13 +246,13 @@ export function BackupCard() {
                         <p className="truncate font-mono text-sm" title={b.filename}>{b.filename}</p>
                         <p className="text-xs text-muted-foreground">
                           {ageLabel(b)} · {b.size_display || `${((b.size_bytes || 0) / 1024).toFixed(0)} KB`}
-                          {b.encrypted ? " · encrypted" : ""}
+                          {b.encrypted ? ` · ${t.encrypted}` : ""}
                         </p>
                       </div>
                       {vr && (
                         <Badge variant={vr.ok ? "default" : "destructive"} className="gap-1">
                           {vr.ok ? <ShieldCheck className="h-3 w-3" aria-hidden="true" /> : <ShieldQuestion className="h-3 w-3" aria-hidden="true" />}
-                          {vr.ok ? "Verified" : (vr.reason || "Failed")}
+                          {vr.ok ? t.verifiedBadge : (vr.reason || t.failedBadge)}
                         </Badge>
                       )}
                       <Button variant="outline" size="sm" onClick={() => verifyMutation.mutate(b.filename)}
@@ -189,15 +260,15 @@ export function BackupCard() {
                         {verifyMutation.isPending
                           ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                           : <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
-                        Verify
+                        {t.verify}
                       </Button>
                       <Button variant="outline" size="sm" onClick={() => handleDownload(b.filename)}>
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        Download
+                        {t.download}
                       </Button>
                       <Button variant="destructive" size="sm" onClick={() => { setRestoreTarget(b); setConfirmText("") }}>
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        Restore
+                        {t.restore}
                       </Button>
                     </li>
                   )
@@ -213,17 +284,15 @@ export function BackupCard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="h-5 w-5" aria-hidden="true" /> Restore database?
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" /> {t.restoreTitle}
             </DialogTitle>
             <DialogDescription>
-              This replaces ALL current data with the contents of{" "}
-              <span className="font-mono">{restoreTarget?.filename}</span>. A pre-restore safety snapshot is taken
-              automatically, but every change made after that backup will be lost.
+              {t.restoreDesc.replace("{filename}", restoreTarget?.filename ?? "")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <label htmlFor="restore-confirm" className="text-sm font-medium">
-              Type <span className="font-mono font-semibold">RESTORE</span> to confirm
+              {t.typePrefix} <span className="font-mono font-semibold">RESTORE</span> {t.typeSuffix}
             </label>
             <Input
               id="restore-confirm"
@@ -234,14 +303,14 @@ export function BackupCard() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setRestoreTarget(null); setConfirmText("") }}>Cancel</Button>
+            <Button variant="outline" onClick={() => { setRestoreTarget(null); setConfirmText("") }}>{t.cancel}</Button>
             <Button
               variant="destructive"
               disabled={confirmText !== "RESTORE" || restoreMutation.isPending}
               onClick={() => restoreTarget && restoreMutation.mutate(restoreTarget.filename)}
             >
               {restoreMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}
-              {restoreMutation.isPending ? "Restoring..." : "Restore now"}
+              {restoreMutation.isPending ? t.restoring : t.restoreNow}
             </Button>
           </DialogFooter>
         </DialogContent>

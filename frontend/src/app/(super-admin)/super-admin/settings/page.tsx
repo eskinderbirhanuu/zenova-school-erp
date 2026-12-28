@@ -163,7 +163,7 @@ export default function SuperAdminSettings() {
                   >
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${security.twoFactor ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
-                  <span className="text-sm text-muted-foreground">{security.twoFactor ? "Enabled" : "Disabled"}</span>
+                  <span className="text-sm text-muted-foreground">{security.twoFactor ? t.enabled : t.disabled}</span>
                 </div>
               </div>
             </div>

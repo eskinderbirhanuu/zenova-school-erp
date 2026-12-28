@@ -10,6 +10,7 @@ import { useBooks, useLibraryCategories, useCreateBook } from "@/hooks/queries"
 import { toNumber } from "@/lib/currency"
 import { toast } from "@/hooks/use-toast"
 import { Plus } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
 
 // §10.33: category filter now selects by category_id (rows carry only the id —
 // matching by name never matched anything and filtered the table to zero),
@@ -17,7 +18,48 @@ import { Plus } from "lucide-react"
 // form finally wires the existing POST /library/books endpoint into the UI.
 const EMPTY_FORM = { title: "", author: "", isbn: "", category_id: "", total_quantity: "", shelf_location: "" }
 
+const COPY = {
+  en: {
+    books: "Books", description: "Manage library catalog",
+    colTitle: "Title", colAuthor: "Author", colIsbn: "ISBN", colCategory: "Category",
+    colCopies: "Copies", colAvailable: "Available",
+    searchPlaceholder: "Search by title, author or ISBN...",
+    emptyTitle: "No books found", addBook: "Add Book", adding: "Adding…", cancel: "Cancel",
+    allCategories: "All Categories",
+    titleRequired: "Title is required", added: "Book added to catalogue", addFailed: "Failed to add book",
+    titlePlaceholder: "Title *", authorPlaceholder: "Author", isbnPlaceholder: "ISBN",
+    categoryPlaceholder: "Category", totalCopies: "Total copies",
+    shelfPlaceholder: "Shelf location (e.g. A1)",
+  },
+  am: {
+    books: "መጻሕፍት", description: "የቤተ-መጻሕፍት ካታሎግ ያስተዳድሩ",
+    colTitle: "ርዕስ", colAuthor: "ደራሲ", colIsbn: "ISBN", colCategory: "ምድብ",
+    colCopies: "ቅጂዎች", colAvailable: "ያለው",
+    searchPlaceholder: "በርዕስ፣ በደራሲ ወይም በISBN ፈልግ...",
+    emptyTitle: "ምንም መጻሕፍት አልተገኙም", addBook: "መጽሐፍ ጨምር", adding: "በመጨመር ላይ…", cancel: "ተወው",
+    allCategories: "ሁሉም ምድቦች",
+    titleRequired: "ርዕስ ያስፈልጋል", added: "መጽሐፉ ወደ ካታሎግ ተጨምሯል", addFailed: "መጽሐፍ መጨመር አልተሳካም",
+    titlePlaceholder: "ርዕስ *", authorPlaceholder: "ደራሲ", isbnPlaceholder: "ISBN",
+    categoryPlaceholder: "ምድብ", totalCopies: "አጠቃላይ ቅጂዎች",
+    shelfPlaceholder: "የመደርዴያ ቦታ (ለምሳሌ A1)",
+  },
+  om: {
+    books: "Kitaabilee", description: "Kaataaloogii manaa kitaabaa bulchi",
+    colTitle: "Mata Duree", colAuthor: "Barreessaa", colIsbn: "ISBN", colCategory: "Ramaddii",
+    colCopies: "Koppiiwwan", colAvailable: "Jiru",
+    searchPlaceholder: "Mata dureen, barreessaan yookaan ISBN barbaadi...",
+    emptyTitle: "Kitaableen hin argamne", addBook: "Kitaaba Dabali", adding: "Dabalaa jira…", cancel: "Dhiisi",
+    allCategories: "Ramaddii Hunda",
+    titleRequired: "Mata dureen barbaachisa", added: "Kitaabni kaataaloogii dabalaman", addFailed: "Kitaaba dabaluu hin milkoofne",
+    titlePlaceholder: "Mata Duree *", authorPlaceholder: "Barreessaa", isbnPlaceholder: "ISBN",
+    categoryPlaceholder: "Ramaddii", totalCopies: "Koppiiwwan Waliigalaa",
+    shelfPlaceholder: "Bakka shelves (fkn A1)",
+  },
+}
+
 export default function LibraryBooksPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [search, setSearch] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("")
   const [showForm, setShowForm] = useState(false)
@@ -43,7 +85,7 @@ export default function LibraryBooksPage() {
 
   const handleCreate = async () => {
     if (!form.title) {
-      toast({ title: "Title is required", variant: "destructive" })
+      toast({ title: t.titleRequired, variant: "destructive" })
       return
     }
     try {
@@ -55,27 +97,27 @@ export default function LibraryBooksPage() {
         total_quantity: form.total_quantity === "" ? 1 : Number(form.total_quantity),
         shelf_location: form.shelf_location || undefined,
       } as any)
-      toast({ title: "Book added to catalogue" })
+      toast({ title: t.added })
       setForm(EMPTY_FORM)
       setShowForm(false)
     } catch (e: any) {
-      toast({ title: "Failed to add book", description: e?.response?.data?.detail || undefined, variant: "destructive" })
+      toast({ title: t.addFailed, description: e?.response?.data?.detail || undefined, variant: "destructive" })
     }
   }
 
   return (
     <div className="space-y-6">
       <GenericListPage
-        title="Books"
-        description="Manage library catalog"
+        title={t.books}
+        description={t.description}
         columns={[
-          { key: "title", header: "Title", render: (b) => <span className="font-medium">{b.title}</span> },
-          { key: "author", header: "Author", render: (b) => <span>{b.author || "—"}</span> },
-          { key: "isbn", header: "ISBN", render: (b) => <span className="font-mono text-xs">{b.isbn || "—"}</span> },
-          { key: "category", header: "Category", render: (b: any) => <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">{categoryName(b.category_id)}</span> },
-          { key: "copies", header: "Copies", render: (b: any) => <span>{toNumber(b.total_quantity)}</span> },
+          { key: "title", header: t.colTitle, render: (b) => <span className="font-medium">{b.title}</span> },
+          { key: "author", header: t.colAuthor, render: (b) => <span>{b.author || "—"}</span> },
+          { key: "isbn", header: t.colIsbn, render: (b) => <span className="font-mono text-xs">{b.isbn || "—"}</span> },
+          { key: "category", header: t.colCategory, render: (b: any) => <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">{categoryName(b.category_id)}</span> },
+          { key: "copies", header: t.colCopies, render: (b: any) => <span>{toNumber(b.total_quantity)}</span> },
           {
-            key: "available", header: "Available",
+            key: "available", header: t.colAvailable,
             render: (b: any) => {
               const avail = toNumber(b.available_quantity)
               return <span className={`font-medium ${avail > 0 ? "text-green-600" : "text-red-600"}`}>{avail}</span>
@@ -85,38 +127,38 @@ export default function LibraryBooksPage() {
         data={filtered}
         keyExtractor={(b) => b.id}
         loading={loading}
-        searchPlaceholder="Search by title, author or ISBN..."
+        searchPlaceholder={t.searchPlaceholder}
         onSearch={setSearch}
-        emptyTitle="No books found"
-        onCreateLabel="Add Book"
+        emptyTitle={t.emptyTitle}
+        onCreateLabel={t.addBook}
         onCreateClick={() => setShowForm(!showForm)}
         extraFilters={
           <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <option value="">All Categories</option>
+            <option value="">{t.allCategories}</option>
             {(categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         }
       />
       {showForm && (
         <Card>
-          <CardHeader><CardTitle>Add Book</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t.addBook}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Input placeholder="Title *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-            <Input placeholder="Author" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} />
-            <Input placeholder="ISBN" value={form.isbn} onChange={(e) => setForm({ ...form, isbn: e.target.value })} />
+            <Input placeholder={t.titlePlaceholder} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <Input placeholder={t.authorPlaceholder} value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} />
+            <Input placeholder={t.isbnPlaceholder} value={form.isbn} onChange={(e) => setForm({ ...form, isbn: e.target.value })} />
             <Select value={form.category_id} onValueChange={(v) => setForm({ ...form, category_id: v })}>
-              <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t.categoryPlaceholder} /></SelectTrigger>
               <SelectContent>
                 {(categories || []).map((c: any) => (
                   <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Input type="number" min="1" placeholder="Total copies" value={form.total_quantity} onChange={(e) => setForm({ ...form, total_quantity: e.target.value })} />
-            <Input placeholder="Shelf location (e.g. A1)" value={form.shelf_location} onChange={(e) => setForm({ ...form, shelf_location: e.target.value })} />
+            <Input type="number" min="1" placeholder={t.totalCopies} value={form.total_quantity} onChange={(e) => setForm({ ...form, total_quantity: e.target.value })} />
+            <Input placeholder={t.shelfPlaceholder} value={form.shelf_location} onChange={(e) => setForm({ ...form, shelf_location: e.target.value })} />
             <div className="sm:col-span-2 flex gap-2">
-              <Button onClick={handleCreate} disabled={createMutation.isPending}><Plus className="mr-2 h-4 w-4" />{createMutation.isPending ? "Adding…" : "Add Book"}</Button>
-              <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+              <Button onClick={handleCreate} disabled={createMutation.isPending}><Plus className="mr-2 h-4 w-4" />{createMutation.isPending ? t.adding : t.addBook}</Button>
+              <Button variant="outline" onClick={() => setShowForm(false)}>{t.cancel}</Button>
             </div>
           </CardContent>
         </Card>
