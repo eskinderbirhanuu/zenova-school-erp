@@ -1,25 +1,10 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2576 strings in 271 files
+## frontend — 2185 strings in 264 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `frontend/src/app/design/page.tsx` | 37 | no |
-| `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 32 | no |
-| `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
-| `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(inventory)/inventory/suppliers/[supplierId]/statement/page.tsx` | 27 | no |
-| `frontend/src/app/(super-admin)/super-admin/fleet/page.tsx` | 26 | no |
-| `frontend/src/app/(super-admin)/super-admin/schools/new/page.tsx` | 26 | no |
-| `frontend/src/app/(finance)/finance/reconciliation/page.tsx` | 25 | no |
-| `frontend/src/app/(inventory)/inventory/suppliers/page.tsx` | 25 | no |
-| `frontend/src/app/(super-admin)/super-admin/licenses/new/page.tsx` | 25 | no |
-| `frontend/src/components/parent/parent-dashboard-view.tsx` | 25 | no |
-| `frontend/src/app/(finance)/finance/dashboard/page.tsx` | 24 | no |
-| `frontend/src/app/(installer)/installer/main/page.tsx` | 24 | no |
-| `frontend/src/app/(super-admin)/super-admin/card-print/page.tsx` | 24 | no |
-| `frontend/src/app/(director)/director/messages/page.tsx` | 23 | no |
 | `frontend/src/app/(super-admin)/super-admin/support/page.tsx` | 23 | no |
 | `frontend/src/app/(admin)/admin/analytics/page.tsx` | 22 | no |
 | `frontend/src/app/(admin)/admin/timetable/page.tsx` | 22 | no |
@@ -177,6 +162,7 @@
 | `frontend/src/app/(admin)/admin/dashboard/page.tsx` | 4 | no |
 | `frontend/src/app/(admin)/admin/exports/page.tsx` | 4 | no |
 | `frontend/src/app/(admin)/admin/students/page.tsx` | 4 | no |
+| `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 4 | yes |
 | `frontend/src/app/(finance)/finance/invoices/page.tsx` | 4 | no |
 | `frontend/src/app/(public)/about/page.tsx` | 4 | no |
 | `frontend/src/app/(public)/careers/page.tsx` | 4 | no |
@@ -198,7 +184,9 @@
 | `frontend/src/app/(director)/director/teachers/page.tsx` | 3 | no |
 | `frontend/src/app/(finance)/finance/payments/page.tsx` | 3 | no |
 | `frontend/src/app/(hr)/hr/employees/page.tsx` | 3 | no |
+| `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(legacy)/academic/timetable/page.tsx` | 3 | no |
+| `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(public)/unauthorized/page.tsx` | 3 | no |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/(super-admin)/super-admin/reports/page.tsx` | 3 | no |
@@ -264,10 +252,15 @@
 | `frontend/src/components/ui/page-header.tsx` | 2 | no |
 | `frontend/src/components/ui/sheet.tsx` | 2 | no |
 | `frontend/src/components/ui/_empty-state-base.tsx` | 2 | no |
+| `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 1 | yes |
+| `frontend/src/app/(director)/director/messages/page.tsx` | 1 | yes |
 | `frontend/src/app/(installer)/installer/page.tsx` | 1 | no |
 | `frontend/src/app/(library)/library/returns/page.tsx` | 1 | no |
+| `frontend/src/app/(super-admin)/super-admin/card-print/page.tsx` | 1 | yes |
+| `frontend/src/app/(super-admin)/super-admin/schools/new/page.tsx` | 1 | yes |
 | `frontend/src/components/auth/role-guard.tsx` | 1 | no |
 | `frontend/src/components/layout/appearance-settings.tsx` | 1 | no |
+| `frontend/src/components/parent/parent-dashboard-view.tsx` | 1 | yes |
 | `frontend/src/components/public/static-page-layout.tsx` | 1 | no |
 | `frontend/src/components/ui/badge.tsx` | 1 | no |
 | `frontend/src/components/ui/button.tsx` | 1 | no |
