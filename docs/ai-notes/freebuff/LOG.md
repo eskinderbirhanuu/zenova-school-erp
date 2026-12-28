@@ -15,4 +15,6 @@
 - Found `backend/.dockerignore` excluded `scripts/` → recovery CLI missing from school image. Fixed `.dockerignore` (`scripts/*` + `!scripts/reset_admin_password.py`), rebuilt on U: `--no-cache` failed on Docker Hub timeout; derived image `zenova/backend:deploy-20261227c-b88db0c` built FROM b + CLI (4.7s), verified `/app/scripts/reset_admin_password.py` 0755 owner zenova. Frontend c tag alias made on S.
 - 05:12Z: U went offline mid `docker save` (ssh timeout, ping loss, tailscale `john` offline). Image c not shipped; S stays on b and serves normally (307/200).
 - Phase 3 scratch test on S: PASS (restore 123 tables, 4 users; CLI created admin; handover mode 600 owner zenova; pw matches; must_change_password True; mfa cleared; history 1; audit 2; second reset: new matches, old rejected; scratch cleaned).
-- Phase 4 plan written (`PUBLIC_ACCESS_PLAN.md`). Docs updated, second commit/push.
+- Phase 4 plan written (`PUBLIC_ACCESS_PLAN.md`). Docs updated, second commit/push (f0a2c53).
+- 05:23Z U reboots on its own (boot 08:23:06 U local); 05:27Z reachable, all containers healthy via `restart: unless-stopped`, CC https 200, `app.cli status` OK — unplanned reboot-recovery proof for U.
+- Shipped `zenova/backend:deploy-20261227c-b88db0c` to S (125MB gzip), loaded, S `.env` `ZENOVA_VERSION=deploy-20261227c-b88db0c`; backend/frontend healthy; `/app/scripts/reset_admin_password.py` present (0755 zenova), `--help` OK; https 502→307 after `nginx -s reload`; S heartbeat 05:29:50Z delivered; CC customer 7 last_seen_at updated, licence 7 ACTIVE.

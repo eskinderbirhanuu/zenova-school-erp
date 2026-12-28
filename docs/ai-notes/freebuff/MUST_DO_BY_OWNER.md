@@ -2,15 +2,9 @@
 
 All `sudo` steps run by you (Paste one block at a time). Never paste secrets into chat.
 
-## 0. URGENT — U went offline at 2026-12-28 05:12Z
-- From W and S: `ssh u` times out, ping to 192.168.1.240 is 100% loss, `tailscale status` on S shows `john` offline (last seen 20m ago). S is still serving (`https://127.0.0.1/` 307, live 200).
-- Check U physically: power, cable/Wi-Fi. After it boots: `uptime`, `docker ps --format '{{.Names}} {{.Status}} {{.Image}}' | grep zenova-u`, `curl -sk -o /dev/null -w '%{http_code}\n' https://127.0.0.1/`. If the IP changed, tell me the new IP.
-- When U is back, ship the recovery-CLI image to S (built on U as `zenova/backend:deploy-20261227c-b88db0c`):
-  ```bash
-  ssh u 'docker save zenova/backend:deploy-20261227c-b88db0c | gzip -1' | ssh s 'cat > /home/p/fb-backend-p3.tar.gz'
-  ssh s 'gunzip -c /home/p/fb-backend-p3.tar.gz | docker load; cd /home/p/zenova-1.1.0; sed -i "s/^ZENOVA_VERSION=.*/ZENOVA_VERSION=deploy-20261227c-b88db0c/" .env; docker compose -f docker-compose.yml -f docker-compose.names.yml --env-file .env up -d --no-build db redis backend frontend; docker exec zenova-school1-backend-1 ls -la /app/scripts/'
-  ```
-  (`zenova/frontend:deploy-20261227c-b88db0c` already exists on S as an alias of the b frontend image.) Alternatively rebuild on U when Docker Hub is reachable: `.dockerignore` is fixed in the repo (`scripts/*` + `!scripts/reset_admin_password.py`).
+## 0. U reboot at 2026-12-28 05:12Z (resolved by itself)
+- U went offline at 05:12Z and rebooted (boot 08:23:06 U local). All containers returned healthy by themselves (`restart: unless-stopped`), CC https 200. Cause unknown — please check the power/UPS and Wi-Fi on U. If this was not you, find out why it rebooted.
+- The recovery-CLI image `deploy-20261227c-b88db0c` is now deployed on S (backend c + frontend c tag alias). Nothing to do for that.
 
 ## 1. Phase 2 — auto-start, watchdog, reboot (U and S)
 ### On U (`ssh u`)
@@ -71,7 +65,7 @@ Also decide: should U's Caddy route `/api/v1/license/*` and `/api/v1/heartbeat` 
 
 ## 3. Phase 3 — login recovery
 - Scratch test on a copy of the school DB passed (CLI creates/resets the admin, one-time password verifies, `must_change_password=True`, MFA cleared, history + audit rows written, second reset rejects the old password). Evidence: `docs/ai-notes/freebuff/EVIDENCE/phase3-scratch.log`.
-- On the live S image (`deploy-20261227-b88db0c`) the CLI is NOT present (`scripts/` was excluded by `.dockerignore`). Ship `deploy-20261227c-b88db0c` first (section 0), then run on S:
+- On S the CLI is now present (`deploy-20261227c-b88db0c`, `/app/scripts/reset_admin_password.py`, checked with `--help`). To reset the owner account run on S (never print the password):
 ```bash
 ssh s
 docker exec zenova-school1-backend-1 ls -la /app/scripts/reset_admin_password.py
