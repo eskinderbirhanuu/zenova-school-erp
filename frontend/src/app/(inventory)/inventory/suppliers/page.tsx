@@ -9,6 +9,58 @@ import { useSuppliers, useCreateSupplier, usePurchaseOrderStats, usePurchaseOrde
 import { formatCurrency, toNumber } from "@/lib/currency"
 import { toast } from "@/hooks/use-toast"
 import { Plus, ClipboardList } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    nameRequired: "Supplier name is required", created: "Supplier created",
+    createFailed: "Failed to create supplier",
+    title: "Suppliers", description: "Vendors, contacts and procurement performance",
+    colName: "Name", colContact: "Contact Person", colPhone: "Phone", colEmail: "Email",
+    colPos: "POs", posCount: "{total} ({open} open)", colOnTime: "On-time",
+    searchPlaceholder: "Search suppliers...", addSupplier: "Add Supplier",
+    emptyTitle: "No suppliers found", overview: "Procurement overview",
+    thSupplier: "Supplier", thTotalPos: "Total POs", thOpen: "Open", thReceived: "Received",
+    thOutstandingUnits: "Outstanding units", thReceivedValue: "Received value", thOnTime: "On-time",
+    notLinked: "(not linked)", purchaseOrders: "Purchase orders · {name}", close: "Close",
+    loadingPos: "Loading purchase orders…", noPos: "No purchase orders for this supplier yet.",
+    thPo: "PO #", thExpected: "Expected", thLines: "Lines", thTotal: "Total", thStatus: "Status",
+    newSupplier: "New Supplier", supplierName: "Supplier Name", contactPerson: "Contact Person",
+    phone: "Phone", email: "Email", create: "Create", cancel: "Cancel",
+  },
+  am: {
+    nameRequired: "የአቅራቢ ስም ያስፈልጋል", created: "አቅራቢ ተፈጥሯል",
+    createFailed: "አቅራቢ መፍጠር አልተሳካም",
+    title: "አቅራቢዎች", description: "ሻጮች፣ እውቂያዎች እና የግዢ አፈጻጸም",
+    colName: "ስም", colContact: "የእውቂያ ሰው", colPhone: "ስልክ", colEmail: "ኢሜይል",
+    colPos: "የግዢ ትዕዛዞች", posCount: "{total} ({open} ክፍት)", colOnTime: "በሰዓቱ",
+    searchPlaceholder: "አቅራቢዎችን ፈልግ...", addSupplier: "አቅራቢ ጨምር",
+    emptyTitle: "ምንም አቅራቢዎች አልተገኙም", overview: "የግዢ አጠቃላይ እይታ",
+    thSupplier: "አቅራቢ", thTotalPos: "ጠቅላላ ትዕዛዞች", thOpen: "ክፍት", thReceived: "የተቀበለ",
+    thOutstandingUnits: "ቀሪ ክፍሎች", thReceivedValue: "የተቀበለው ዋጋ", thOnTime: "በሰዓቱ",
+    notLinked: "(ያልተገናኘ)", purchaseOrders: "የግዢ ትዕዛዞች · {name}", close: "ዝጋ",
+    loadingPos: "የግዢ ትዕዛዞችን በመጫን ላይ…", noPos: "ለዚህ አቅራቢ እስካሁን የግዢ ትዕዛዞች የሉም።",
+    thPo: "የትዕዛዝ ቁጥር", thExpected: "የሚጠበቅበት", thLines: "መስመሮች", thTotal: "ጠቅላላ", thStatus: "ሁኔታ",
+    newSupplier: "አዲስ አቅራቢ", supplierName: "የአቅራቢ ስም", contactPerson: "የእውቂያ ሰው",
+    phone: "ስልክ", email: "ኢሜይል", create: "ፍጠር", cancel: "ተወው",
+  },
+  om: {
+    nameRequired: "Maqaan dhiyeessaa barbaachisa", created: "Dhiyeessaan uumameera",
+    createFailed: "Dhiyeessaa uumuu hin dandeenye",
+    title: "Dhiyeessitoota", description: "Gurgurtoota, quunnamtii fi raawwii bittaa",
+    colName: "Maqaa", colContact: "Nama Quunnamtii", colPhone: "Bilbila", colEmail: "Imeeylii",
+    colPos: "Ajajoota Bittaa", posCount: "{total} ({open} banaa)", colOnTime: "Yeroo irratti",
+    searchPlaceholder: "Dhiyeessitoota barbaadi...", addSupplier: "Dhiyeessaa Dabali",
+    emptyTitle: "Dhiyeessitoota hin argamne", overview: "Ilaalcha waliigalaa bittaa",
+    thSupplier: "Dhiyeessaa", thTotalPos: "Waliigala Ajajoota", thOpen: "Banaa", thReceived: "Fudhatame",
+    thOutstandingUnits: "Ramaddiiwwan hafan", thReceivedValue: "Gatii fudhatame", thOnTime: "Yeroo irratti",
+    notLinked: "(hin hidhamne)", purchaseOrders: "Ajajoota bittaa · {name}", close: "Cufi",
+    loadingPos: "Ajajoota bittaa fechaa jira…", noPos: "Ammaaf dhiyeessaa kanaaf ajajni bittaa hin jiru.",
+    thPo: "Lakkoofsa Ajajaa", thExpected: "Eegame", thLines: "Sararaawwan", thTotal: "Waliigala", thStatus: "Haala",
+    newSupplier: "Dhiyeessaa Haaraa", supplierName: "Maqaa Dhiyeessaa", contactPerson: "Nama Quunnamtii",
+    phone: "Bilbila", email: "Imeeylii", create: "Uumi", cancel: "Dhiisi",
+  },
+}
 
 const EMPTY_FORM = { name: "", contact_person: "", phone: "", email: "" }
 
@@ -19,6 +71,8 @@ function OnTimeBadge({ rate }: { rate: number | null }) {
 }
 
 export default function InventorySuppliersPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [search, setSearch] = useState("")
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
@@ -36,7 +90,7 @@ export default function InventorySuppliersPage() {
 
   const handleCreate = async () => {
     if (!form.name) {
-      toast({ title: "Supplier name is required", variant: "destructive" })
+      toast({ title: t.nameRequired, variant: "destructive" })
       return
     }
     try {
@@ -46,21 +100,21 @@ export default function InventorySuppliersPage() {
         phone: form.phone || undefined,
         email: form.email || undefined,
       } as any)
-      toast({ title: "Supplier created" })
+      toast({ title: t.created })
       setForm(EMPTY_FORM)
       setShowForm(false)
     } catch (e: any) {
-      toast({ title: "Failed to create supplier", description: e?.response?.data?.detail, variant: "destructive" })
+      toast({ title: t.createFailed, description: e?.response?.data?.detail, variant: "destructive" })
     }
   }
 
   return (
     <div className="space-y-6">
       <GenericListPage
-        title="Suppliers" description="Vendors, contacts and procurement performance"
+        title={t.title} description={t.description}
         columns={[
           {
-            key: "name", header: "Name", render: (s) => (
+            key: "name", header: t.colName, render: (s) => (
               <button
                 type="button"
                 className="text-left font-medium hover:underline"
@@ -70,31 +124,31 @@ export default function InventorySuppliersPage() {
               </button>
             ),
           },
-          { key: "contact", header: "Contact Person", render: (s: any) => <span>{s.contact_person || "—"}</span> },
-          { key: "phone", header: "Phone", render: (s: any) => <span>{s.phone || "—"}</span> },
-          { key: "email", header: "Email", render: (s: any) => <span className="text-muted-foreground">{s.email || "—"}</span> },
+          { key: "contact", header: t.colContact, render: (s: any) => <span>{s.contact_person || "—"}</span> },
+          { key: "phone", header: t.colPhone, render: (s: any) => <span>{s.phone || "—"}</span> },
+          { key: "email", header: t.colEmail, render: (s: any) => <span className="text-muted-foreground">{s.email || "—"}</span> },
           {
-            key: "pos", header: "POs", render: (s: any) => {
+            key: "pos", header: t.colPos, render: (s: any) => {
               const st = statsById.get(s.id)
               if (!st) return <span className="text-xs text-muted-foreground">0</span>
               return (
                 <span className="text-xs">
-                  {st.total_pos} ({st.open_pos} open)
+                  {t.posCount.replace("{total}", String(st.total_pos)).replace("{open}", String(st.open_pos))}
                 </span>
               )
             },
           },
           {
-            key: "ontime", header: "On-time", render: (s: any) => {
+            key: "ontime", header: t.colOnTime, render: (s: any) => {
               const st = statsById.get(s.id)
               return st ? <OnTimeBadge rate={st.on_time_rate} /> : <span className="text-xs text-muted-foreground">—</span>
             },
           },
         ]}
         data={filtered} keyExtractor={(s) => s.id}
-        loading={isLoading} searchPlaceholder="Search suppliers..." onSearch={setSearch}
-        onCreateLabel="Add Supplier" onCreateClick={() => setShowForm(!showForm)}
-        emptyTitle="No suppliers found"
+        loading={isLoading} searchPlaceholder={t.searchPlaceholder} onSearch={setSearch}
+        onCreateLabel={t.addSupplier} onCreateClick={() => setShowForm(!showForm)}
+        emptyTitle={t.emptyTitle}
       />
 
       {/* Procurement rollups across all suppliers (incl. unlinked PO suppliers) */}
@@ -102,20 +156,20 @@ export default function InventorySuppliersPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <ClipboardList className="h-4 w-4" />Procurement overview
+              <ClipboardList className="h-4 w-4" />{t.overview}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Supplier</th>
-                  <th className="p-3 font-medium">Total POs</th>
-                  <th className="p-3 font-medium">Open</th>
-                  <th className="p-3 font-medium">Received</th>
-                  <th className="p-3 font-medium">Outstanding units</th>
-                  <th className="p-3 font-medium">Received value</th>
-                  <th className="p-3 font-medium">On-time</th>
+                  <th className="p-3 font-medium">{t.thSupplier}</th>
+                  <th className="p-3 font-medium">{t.thTotalPos}</th>
+                  <th className="p-3 font-medium">{t.thOpen}</th>
+                  <th className="p-3 font-medium">{t.thReceived}</th>
+                  <th className="p-3 font-medium">{t.thOutstandingUnits}</th>
+                  <th className="p-3 font-medium">{t.thReceivedValue}</th>
+                  <th className="p-3 font-medium">{t.thOnTime}</th>
                 </tr>
               </thead>
               <tbody>
@@ -129,7 +183,7 @@ export default function InventorySuppliersPage() {
                   >
                     <td className="p-3 font-medium">
                       {s.supplier}
-                      {!s.supplier_id && <span className="ml-1 text-xs text-muted-foreground">(not linked)</span>}
+                      {!s.supplier_id && <span className="ml-1 text-xs text-muted-foreground">{t.notLinked}</span>}
                     </td>
                     <td className="p-3">{s.total_pos}</td>
                     <td className="p-3">{s.open_pos}</td>
@@ -150,25 +204,25 @@ export default function InventorySuppliersPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-base">
-              <span>Purchase orders · {selectedSupplier.name}</span>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedSupplier(null)}>Close</Button>
+              <span>{t.purchaseOrders.replace("{name}", selectedSupplier.name)}</span>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedSupplier(null)}>{t.close}</Button>
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {posLoading ? (
-              <p className="p-6 text-sm text-muted-foreground">Loading purchase orders…</p>
+              <p className="p-6 text-sm text-muted-foreground">{t.loadingPos}</p>
             ) : (supplierPOs || []).length === 0 ? (
-              <p className="p-6 text-sm text-muted-foreground">No purchase orders for this supplier yet.</p>
+              <p className="p-6 text-sm text-muted-foreground">{t.noPos}</p>
             ) : (
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-muted-foreground">
-                    <th className="p-3 font-medium">PO #</th>
-                    <th className="p-3 font-medium">Expected</th>
-                    <th className="p-3 font-medium">Lines</th>
-                    <th className="p-3 font-medium">Total</th>
-                    <th className="p-3 font-medium">Received</th>
-                    <th className="p-3 font-medium">Status</th>
+                    <th className="p-3 font-medium">{t.thPo}</th>
+                    <th className="p-3 font-medium">{t.thExpected}</th>
+                    <th className="p-3 font-medium">{t.thLines}</th>
+                    <th className="p-3 font-medium">{t.thTotal}</th>
+                    <th className="p-3 font-medium">{t.thReceived}</th>
+                    <th className="p-3 font-medium">{t.thStatus}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -191,15 +245,15 @@ export default function InventorySuppliersPage() {
 
       {showForm && (
         <Card>
-          <CardHeader><CardTitle>New Supplier</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t.newSupplier}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Input placeholder="Supplier Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <Input placeholder="Contact Person" value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} />
-            <Input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            <Input placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input placeholder={t.supplierName} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input placeholder={t.contactPerson} value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} />
+            <Input placeholder={t.phone} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Input placeholder={t.email} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <div className="sm:col-span-2 flex gap-2">
-              <Button onClick={handleCreate}><Plus className="mr-2 h-4 w-4" />Create</Button>
-              <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+              <Button onClick={handleCreate}><Plus className="mr-2 h-4 w-4" />{t.create}</Button>
+              <Button variant="outline" onClick={() => setShowForm(false)}>{t.cancel}</Button>
             </div>
           </CardContent>
         </Card>

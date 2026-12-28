@@ -11,8 +11,74 @@ import { toast } from "@/hooks/use-toast"
 import { useCardDesign, useSaveCardDesign } from "@/hooks/queries"
 import { nfcV2Service } from "@/services/api"
 import { CreditCard, Download, Save, Upload, Loader2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Card Designer",
+    description: "Design your NFC ID card front & back with ZENOVA branding",
+    saveDesign: "Save Design", downloadPdf: "Download PDF",
+    cardPreview: "Card Preview", frontSide: "Front side", backSide: "Back side", chip: "chip",
+    front: "Front", back: "Back",
+    noSchoolId: "No school ID", noSchoolIdDesc: "Set school ID in localStorage: zenova_school_id",
+    saved: "Card design saved!", saveFailed: "Failed to save design",
+    pdfDownloaded: "PDF downloaded", pdfFailed: "Failed to generate PDF",
+    pdfFailedDesc: "Ensure the reference ID exists in the system",
+    section: "Section", poweredBy: "Powered By ZENOVA", qrCode: "QR Code", nfcTech: "NFC Technology",
+    properties: "Properties", cardType: "Card Type",
+    student: "Student", staff: "Staff", parent: "Parent", employee: "Corporate Employee",
+    chipTier: "NFC Chip Tier",
+    standard: "Standard (MIFARE Classic 1K) — $0.50", premium: "Premium (MIFARE DESFire EV2) — $2.50",
+    schoolLogo: "School Logo", uploadLogo: "Upload Logo", altSchool: "School",
+    fullName: "Full Name", idLabel: "ID / Student ID", grade: "Grade",
+    schoolName: "School Name", emergencyPhone: "Emergency Phone", address: "Address", website: "Website",
+    schoolIdForSave: "School ID (for save)", schoolIdPlaceholder: "Enter school UUID",
+  },
+  am: {
+    title: "የካርድ ንድፍ አዘጋጅ",
+    description: "የNFC መታወቂያ ካርድዎን ፊትና ጀርባ በZENOVA አርማ ያዘጋጁ",
+    saveDesign: "ንድፍ አስቀምጥ", downloadPdf: "PDF አውርድ",
+    cardPreview: "የካርድ ቅድመ እይታ", frontSide: "የፊት ጎን", backSide: "የጀርባ ጎን", chip: "ቺፕ",
+    front: "ፊት", back: "ጀርባ",
+    noSchoolId: "ምንም የትምህርት ቤት መለያ የለም", noSchoolIdDesc: "በlocalStorage ውስጥ የትምህርት ቤት መለያ ያዘጋጁ፦ zenova_school_id",
+    saved: "የካርድ ንድፍ ተቀምጧል!", saveFailed: "ንድፉን ማስቀመጥ አልተሳካም",
+    pdfDownloaded: "PDF ተወርዷል", pdfFailed: "PDF ማውጣት አልተሳካም",
+    pdfFailedDesc: "የማጠቃለያ መለያው በስርዓቱ ውስጥ መኖሩን ያረጋግጡ",
+    section: "ምድብ", poweredBy: "በZENOVA የተደገፈ", qrCode: "QR ኮድ", nfcTech: "የNFC ቴክኖሎጂ",
+    properties: "ባህሪያት", cardType: "የካርድ ዓይነት",
+    student: "ተማሪ", staff: "ሠራተኛ", parent: "ወላጅ", employee: "የኩባንያ ሠራተኛ",
+    chipTier: "የNFC ቺፕ ደረጃ",
+    standard: "መደበኛ (MIFARE Classic 1K) — $0.50", premium: "ፕሪሚየም (MIFARE DESFire EV2) — $2.50",
+    schoolLogo: "የትምህርት ቤት አርማ", uploadLogo: "አርማ ስቀል", altSchool: "ትምህርት ቤት",
+    fullName: "ሙሉ ስም", idLabel: "መለያ / የተማሪ መለያ", grade: "ክፍል",
+    schoolName: "የትምህርት ቤት ስም", emergencyPhone: "የአደጋ ጊዜ ስልክ", address: "አድራሻ", website: "ድረ-ገጽ",
+    schoolIdForSave: "የትምህርት ቤት መለያ (ለማስቀመጥ)", schoolIdPlaceholder: "የትምህርት ቤት UUID ያስገቡ",
+  },
+  om: {
+    title: "Dizayinii Kaardii",
+    description: "Kaardii eenyummaa NFC keessan fuulaa fi duubaan mallattoo ZENOVA tiin dizaayinii godhaa",
+    saveDesign: "Dizayinii Olkaa'i", downloadPdf: "PDF Buufadhu",
+    cardPreview: "Dursee Ilaaluu Kaardii", frontSide: "Fuula duraa", backSide: "Fuula duubaa", chip: "chip",
+    front: "Fuuldura", back: "Duubaan",
+    noSchoolId: "Eenyummanni mana barumsaa hin jiru", noSchoolIdDesc: "Eenyummaa mana barumsaa localStorage keessatti qopheessaa: zenova_school_id",
+    saved: "Dizayiniin kaardii olkaa'ameera!", saveFailed: "Dizayinii olkaa'uu hin dandeenye",
+    pdfDownloaded: "PDF buufatameera", pdfFailed: "PDF uumuu hin dandeenye",
+    pdfFailedDesc: "Eenyummaan wabii sistamii keessatti akka jiru mirkaneessaa",
+    section: "Ramaddii", poweredBy: "ZENOVA'n deeggarame", qrCode: "Koodii QR", nfcTech: "Teeknooloojii NFC",
+    properties: "Amaloota", cardType: "Gosa Kaardii",
+    student: "Barataa", staff: "Hojjetaa", parent: "Maatii", employee: "Hojjetaa Daldalaa",
+    chipTier: "Sadarkaa Chip NFC",
+    standard: "Idilee (MIFARE Classic 1K) — $0.50", premium: "Piriimiyeem (MIFARE DESFire EV2) — $2.50",
+    schoolLogo: "Mallattoo Mana Barumsaa", uploadLogo: "Mallattoo Fe'i", altSchool: "Mana Barumsaa",
+    fullName: "Maqaa Guutuu", idLabel: "Eenyummaa / Eenyummaa Barataa", grade: "Kutaa",
+    schoolName: "Maqaa Mana Barumsaa", emergencyPhone: "Bilbila Balaa", address: "Teessoo", website: "Marsariitii",
+    schoolIdForSave: "Eenyummaa Mana Barumsaa (olkaa'uuf)", schoolIdPlaceholder: "UUID mana barumsaa galchaa",
+  },
+}
 
 export default function CardDesignPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [side, setSide] = useState<"front" | "back">("front")
   const [cardType, setCardType] = useState("student")
   const [cardTier, setCardTier] = useState<"standard" | "premium">("standard")
@@ -72,7 +138,7 @@ export default function CardDesignPage() {
 
   const saveDesign = async () => {
     if (!schoolId) {
-      toast({ title: "No school ID", description: "Set school ID in localStorage: zenova_school_id", variant: "destructive" })
+      toast({ title: t.noSchoolId, description: t.noSchoolIdDesc, variant: "destructive" })
       return
     }
     setSaving(true)
@@ -82,9 +148,9 @@ export default function CardDesignPage() {
         schoolId,
         data: { logo_url: schoolLogo, design_json: designJson } as any,
       })
-      toast({ title: "Card design saved!" })
+      toast({ title: t.saved })
     } catch {
-      toast({ title: "Failed to save design", variant: "destructive" })
+      toast({ title: t.saveFailed, variant: "destructive" })
     }
     setSaving(false)
   }
@@ -99,9 +165,9 @@ export default function CardDesignPage() {
       a.download = `${cardType}_${refId}.pdf`
       a.click()
       URL.revokeObjectURL(url)
-      toast({ title: "PDF downloaded" })
+      toast({ title: t.pdfDownloaded })
     } catch {
-      toast({ title: "Failed to generate PDF", description: "Ensure the reference ID exists in the system", variant: "destructive" })
+      toast({ title: t.pdfFailed, description: t.pdfFailedDesc, variant: "destructive" })
     }
   }
 
@@ -121,16 +187,16 @@ export default function CardDesignPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Card Designer"
-        description="Design your NFC ID card front & back with ZENOVA branding"
+        title={t.title}
+        description={t.description}
         actions={
           <div className="flex gap-2">
             <Button variant="outline" onClick={saveDesign} disabled={saving}>
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-              Save Design
+              {t.saveDesign}
             </Button>
             <Button variant="outline" onClick={downloadPdf}>
-              <Download className="h-4 w-4 mr-2" /> Download PDF
+              <Download className="h-4 w-4 mr-2" /> {t.downloadPdf}
             </Button>
           </div>
         }
@@ -141,19 +207,19 @@ export default function CardDesignPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" /> Card Preview
+                <CreditCard className="h-5 w-5" /> {t.cardPreview}
               </CardTitle>
-              <CardDescription>{side === "front" ? "Front" : "Back"} side — {tierLabel} chip</CardDescription>
+              <CardDescription>{side === "front" ? t.frontSide : t.backSide} — {tierLabel} {t.chip}</CardDescription>
             </div>
             <div className="flex gap-1">
               <Button
                 variant={side === "front" ? "default" : "outline"} size="sm"
                 onClick={() => setSide("front")}
-              >Front</Button>
+              >{t.front}</Button>
               <Button
                 variant={side === "back" ? "default" : "outline"} size="sm"
                 onClick={() => setSide("back")}
-              >Back</Button>
+              >{t.back}</Button>
             </div>
           </CardHeader>
           <CardContent className="flex justify-center py-6">
@@ -169,7 +235,7 @@ export default function CardDesignPage() {
                       <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
                         {schoolLogo ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={schoolLogo} alt="School" className="h-8 w-8 rounded-full object-cover" />
+                          <img src={schoolLogo} alt={t.altSchool} className="h-8 w-8 rounded-full object-cover" />
                         ) : "S"}
                       </div>
                       <span className="text-xs font-semibold opacity-80">{form.school_name}</span>
@@ -188,18 +254,18 @@ export default function CardDesignPage() {
                     <p className="text-xs opacity-75">{form.student_id}</p>
                     <div className="flex gap-4 text-[11px] opacity-70 mt-1">
                       <span>{form.grade}</span>
-                      <span>Section {form.section}</span>
+                      <span>{t.section} {form.section}</span>
                     </div>
                   </div>
                   <div className="mt-auto pt-2 border-t border-white/10 flex items-center justify-between text-[9px] opacity-50">
-                    <span>Powered By ZENOVA</span>
+                    <span>{t.poweredBy}</span>
                     <span className="font-mono">{tierLabel}</span>
                   </div>
                 </div>
               ) : (
                 <div className="relative z-10 p-5 h-full flex flex-col justify-between">
                   <div className="flex items-center justify-center flex-1">
-                    <div className="h-24 w-24 border-2 border-dashed border-current/20 rounded flex items-center justify-center text-[10px] opacity-40">QR Code</div>
+                    <div className="h-24 w-24 border-2 border-dashed border-current/20 rounded flex items-center justify-center text-[10px] opacity-40">{t.qrCode}</div>
                   </div>
                   <div className="space-y-1 text-[10px] opacity-60 text-center">
                     <p>{form.emergency}</p>
@@ -207,7 +273,7 @@ export default function CardDesignPage() {
                     <p className="font-mono text-[8px]">{form.website}</p>
                     <div className="pt-1 border-t border-white/10 flex items-center justify-center gap-1 text-[8px]">
                       <span className="font-semibold tracking-wider">ZENOVA</span>
-                      <span>NFC Technology</span>
+                      <span>{t.nfcTech}</span>
                     </div>
                   </div>
                 </div>
@@ -218,39 +284,39 @@ export default function CardDesignPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Properties</CardTitle>
+            <CardTitle className="text-base">{t.properties}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Card Type</Label>
+              <Label>{t.cardType}</Label>
               <Select value={cardType} onValueChange={setCardType}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="student">Student</SelectItem>
-                  <SelectItem value="staff">Staff</SelectItem>
-                  <SelectItem value="parent">Parent</SelectItem>
-                  <SelectItem value="employee">Corporate Employee</SelectItem>
+                  <SelectItem value="student">{t.student}</SelectItem>
+                  <SelectItem value="staff">{t.staff}</SelectItem>
+                  <SelectItem value="parent">{t.parent}</SelectItem>
+                  <SelectItem value="employee">{t.employee}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1.5">
-              <Label>NFC Chip Tier</Label>
+              <Label>{t.chipTier}</Label>
               <Select value={cardTier} onValueChange={(v) => setCardTier(v as "standard" | "premium")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="standard">Standard (MIFARE Classic 1K) — $0.50</SelectItem>
-                  <SelectItem value="premium">Premium (MIFARE DESFire EV2) — $2.50</SelectItem>
+                  <SelectItem value="standard">{t.standard}</SelectItem>
+                  <SelectItem value="premium">{t.premium}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1.5">
-              <Label>School Logo</Label>
+              <Label>{t.schoolLogo}</Label>
               <div className="flex gap-2">
                 <Input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
                 <Button variant="outline" className="w-full" onClick={() => fileInputRef.current?.click()}>
-                  <Upload className="h-4 w-4 mr-2" /> Upload Logo
+                  <Upload className="h-4 w-4 mr-2" /> {t.uploadLogo}
                 </Button>
                 {schoolLogo && (
                   <Button variant="ghost" size="icon" onClick={() => setSchoolLogo(null)}>×</Button>
@@ -259,45 +325,45 @@ export default function CardDesignPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Full Name</Label>
+              <Label>{t.fullName}</Label>
               <Input value={form.full_name} onChange={e => handleChange("full_name", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>ID / Student ID</Label>
+              <Label>{t.idLabel}</Label>
               <Input value={form.student_id} onChange={e => handleChange("student_id", e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">
-                <Label>Grade</Label>
+                <Label>{t.grade}</Label>
                 <Input value={form.grade} onChange={e => handleChange("grade", e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Section</Label>
+                <Label>{t.section}</Label>
                 <Input value={form.section} onChange={e => handleChange("section", e.target.value)} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>School Name</Label>
+              <Label>{t.schoolName}</Label>
               <Input value={form.school_name} onChange={e => handleChange("school_name", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Emergency Phone</Label>
+              <Label>{t.emergencyPhone}</Label>
               <Input value={form.emergency} onChange={e => handleChange("emergency", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Address</Label>
+              <Label>{t.address}</Label>
               <Input value={form.address} onChange={e => handleChange("address", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Website</Label>
+              <Label>{t.website}</Label>
               <Input value={form.website} onChange={e => handleChange("website", e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>School ID (for save)</Label>
+              <Label>{t.schoolIdForSave}</Label>
               <Input value={schoolId} onChange={e => {
                 setSchoolId(e.target.value)
                 localStorage.setItem("zenova_school_id", e.target.value)
-              }} placeholder="Enter school UUID" />
+              }} placeholder={t.schoolIdPlaceholder} />
             </div>
           </CardContent>
         </Card>
