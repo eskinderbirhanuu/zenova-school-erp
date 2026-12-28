@@ -18,6 +18,85 @@ import {
 import { formatCurrency, toNumber } from "@/lib/currency"
 import { toast } from "@/hooks/use-toast"
 import { Plus, Trash2, PackageCheck, Send, CheckCircle2, XCircle, Lightbulb, Printer, Banknote } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Purchases", description: "Purchase orders with line items, approvals and stock receiving",
+    poNumber: "PO #", supplier: "Supplier", expected: "Expected", lines: "Lines", total: "Total", status: "Status",
+    searchPlaceholder: "Search by PO number or supplier...", newPo: "New PO",
+    noOrders: "No purchase orders", reorder: "Reorder suggestions", close: "Close",
+    suggestionsNote: "Items at or below their minimum stock, skipping anything already on an open order. Quantities top stock back up to twice the minimum at the last ordered cost.",
+    noSupplier: "No supplier linked — pick one before creating", draftPo: "Draft PO", allStatuses: "All statuses",
+    newOrder: "New Purchase Order", supplierName: "Supplier name", supplierHint: "e.g. Addis Office Supplies",
+    supplierRecord: "Supplier record (optional)", linkSupplier: "Link supplier", expectedDate: "Expected date",
+    lineItems: "Line items", inventoryItem: "Inventory item", qty: "Qty", unitCost: "Unit cost",
+    removeLine: "Remove line", createOrder: "Create order", cancel: "Cancel",
+    supplierRequired: "Supplier is required",
+    lineInvalid: "Each line needs a description, quantity > 0 and unit cost",
+    createFailed: "Failed to create purchase order", statusFailed: "Status update failed",
+    receiveFailed: "Receive failed", paymentFailed: "Payment failed",
+    receiveTitle: "Receive {po}",
+    receiveDesc: "Receiving adds the outstanding quantities to inventory stock, writes stock-in movements and records a goods receipt note. This cannot be undone.",
+    receiveStock: "Receive stock", conditionNotes: "Condition notes (optional, stored on the goods receipt)",
+    conditionHint: "e.g. 5 boxes arrived dented, one carton short…",
+    payTitle: "Pay supplier — {po}",
+    payDesc: "Outstanding payable: {amount}. Posts a balanced Dr Accounts Payable / Cr Cash journal entry.",
+    recordPayment: "Record payment", amount: "Amount", method: "Method", paymentDate: "Payment date",
+    reference: "Reference (optional)", referenceHint: "e.g. cheque #4521",
+    cash: "Cash", bank: "Bank transfer", cheque: "Cheque", mobile: "Mobile money",
+  },
+  am: {
+    title: "ግዢዎች", description: "የግዢ ትዕዛዞች ከዝርዝር እቃዎች፣ ማጽደቆችና ከመጋዘን መቀበያ ጋር",
+    poNumber: "ትዕዛዝ #", supplier: "አቅራቢ", expected: "የሚጠበቅበት", lines: "መስመሮች", total: "ጠቅላላ", status: "ሁኔታ",
+    searchPlaceholder: "በትዕዛዝ ቁጥር ወይም በአቅራቢ ፈልግ...", newPo: "አዲስ ትዕዛዝ",
+    noOrders: "የግዢ ትዕዛዝ የለም", reorder: "የእንደገና ትዕዛዝ አስተያየቶች", close: "ዝጋ",
+    suggestionsNote: "ከዝቅተኛው ክምችት በታች የሆኑ እቃዎች፤ ክፍት ትዕዛዝ ላይ ያሉት ይዘለላሉ። መጠኑ ክምችቱን እስከ ሁለት እጥፍ ዝቅተኛው በመጨረሻው የግዢ ዋጋ ይሞላል።",
+    noSupplier: "አቅራቢ አልተገናኘም — ከመፍጠር በፊት ይምረጡ", draftPo: "ረቂቅ ትዕዛዝ", allStatuses: "ሁሉም ሁኔታዎች",
+    newOrder: "አዲስ የግዢ ትዕዛዝ", supplierName: "የአቅራቢ ስም", supplierHint: "ለምሳሌ፦ አዲስ የቢሮ መቀሎች",
+    supplierRecord: "የአቅራቢ መዝገብ (አማራጭ)", linkSupplier: "አቅራቢ አገናኝ", expectedDate: "የሚጠበቅበት ቀን",
+    lineItems: "የመስመር እቃዎች", inventoryItem: "የክምችት እቃ", qty: "መጠን", unitCost: "የአንድ እቃ ዋጋ",
+    removeLine: "መስመሩን አስወግድ", createOrder: "ትዕዛዝ ፍጠር", cancel: "ተወው",
+    supplierRequired: "አቅራቢ ያስፈልጋል",
+    lineInvalid: "እያንዳንዱ መስመር መግለጫ፣ መጠን > 0 እና የአንድ እቃ ዋጋ ያስፈልገዋል",
+    createFailed: "የግዢ ትዕዛዝ መፍጠር አልተሳካም", statusFailed: "ሁኔታ ማዘመን አልተሳካም",
+    receiveFailed: "መቀበል አልተሳካም", paymentFailed: "ክፍያ አልተሳካም",
+    receiveTitle: "{po} ተቀበል",
+    receiveDesc: "መቀበል ቀሪውን መጠን ወደ ክምችት ይጨምራል፣ የመግቢያ እንቅስቃሴ ይመዘግባል እና የዕቃ መቀበያ ማስታወሻ ይፈጥራል። ይህ መመለስ አይቻልም።",
+    receiveStock: "ክምችት ተቀበል", conditionNotes: "የሁኔታ ማስታወሻ (አማራጭ፣ በመቀበያ ማስታወሻው ላይ ይቀመጣል)",
+    conditionHint: "ለምሳሌ፦ 5 ሳጥኖች ተጎድተው ደረሱ፣ አንድ ካርቶን ጎድሏል…",
+    payTitle: "አቅራቢን ክፈል — {po}",
+    payDesc: "ቀሪ ዕዳ፦ {amount}። ሚዛናዊ የ Dr Accounts Payable / Cr Cash ጁርናል ይመዘግባል።",
+    recordPayment: "ክፍያ መዝግብ", amount: "መጠን", method: "ዘዴ", paymentDate: "የክፍያ ቀን",
+    reference: "ማጣቀሻ (አማራጭ)", referenceHint: "ለምሳሌ፦ ቼክ #4521",
+    cash: "ጥሬ ገንዘብ", bank: "የባንክ ዝውውር", cheque: "ቼክ", mobile: "የሞባይል ገንዘብ",
+  },
+  om: {
+    title: "Bittaa", description: "Ajajawwan bittaa meeshaalee, hayyamoota fi fudhannaa kuusaatiin",
+    poNumber: "Ajaja #", supplier: "Dhiyeessaa", expected: "Eegama", lines: "Sarara", total: "Waliigala", status: "Haala",
+    searchPlaceholder: "Lakkoofsa ajajaa yookaan dhiyeessaan barbaadi...", newPo: "Ajaja haaraa",
+    noOrders: "Ajajni bittaa hin jiru", reorder: "Yaada ajaja irra deebi'ii", close: "Cufi",
+    suggestionsNote: "Meeshaalee kuusaa xiqqaa gadi ta'an, kanneen ajaja banaa irra jiran dhiisanii. Baay'inni kuusaa hanga dachaa lamaa xiqqaatti gatii bittaa dhumaa irratti deebi'ee guutama.",
+    noSupplier: "Dhiyeessaan hin hidhamne — uumuun dura tokko filadhaa", draftPo: "Ajaja waraqaa", allStatuses: "Haalota hunda",
+    newOrder: "Ajaja Bittaa Haaraa", supplierName: "Maqaa dhiyeessaa", supplierHint: "fkn. Addis Office Supplies",
+    supplierRecord: "Galmee dhiyeessaa (filannoo)", linkSupplier: "Dhiyeessaa hidhi", expectedDate: "Guyyaa eegamu",
+    lineItems: "Meeshaalee sararaa", inventoryItem: "Meeshaa kuusaa", qty: "Baay'ina", unitCost: "Gatii tokkoo",
+    removeLine: "Sarara balleessi", createOrder: "Ajaja uumi", cancel: "Dhiisi",
+    supplierRequired: "Dhiyeessaan barbaachisa",
+    lineInvalid: "Sarara tokkoon tokkoon ibsa, baay'ina > 0 fi gatii tokkoo barbaachisa",
+    createFailed: "Ajaja bittaa uumuu hin dandeenye", statusFailed: "Haala haaromsuu hin dandeenye",
+    receiveFailed: "Fudhachuun hin milkoofne", paymentFailed: "Kaffaltiin hin milkoofne",
+    receiveTitle: "{po} fudhadhu",
+    receiveDesc: "Fudhachuun baay'ina hafee kuusaatti dabala, sochii seenaa galmeessa, reedii fudhannaa meeshaas galmeessa. Kun hin deebi'u.",
+    receiveStock: "Kuusaa fudhadhu", conditionNotes: "Yaadannoo haalaa (filannoo, reedii fudhannaa irratti olkaa'ama)",
+    conditionHint: "fkn. saanduqa 5 tuqamee dhufe, kaartoonni tokko hir'e…",
+    payTitle: "Dhiyeessaa kaffali — {po}",
+    payDesc: "Kaffaltii hafe: {amount}. Galmeen joornaalii Dr Accounts Payable / Cr Cash wal-madaalawaa galmeeffama.",
+    recordPayment: "Kaffaltii galmeessi", amount: "Baay'ina", method: "Mala", paymentDate: "Guyyaa kaffaltii",
+    reference: "Wabii (filannoo)", referenceHint: "fkn. chekii #4521",
+    cash: "Maallaqa harkaa", bank: "Dabarsa baankii", cheque: "Chekii", mobile: "Maallaqa mobaayilaa",
+  },
+}
 
 const STATUS_STYLES: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700",
@@ -46,6 +125,8 @@ interface LineDraft {
 const EMPTY_LINE: LineDraft = { item_id: "", description: "", quantity: "", unit_cost: "" }
 
 export default function InventoryPurchasesPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -100,7 +181,7 @@ export default function InventoryPurchasesPage() {
 
   const handleCreate = async () => {
     if (!supplier.trim()) {
-      toast({ title: "Supplier is required", variant: "destructive" })
+      toast({ title: t.supplierRequired, variant: "destructive" })
       return
     }
     const payloadLines = lines
@@ -112,7 +193,7 @@ export default function InventoryPurchasesPage() {
         unit_cost: Number(l.unit_cost),
       }))
     if (!payloadLines.length || payloadLines.some((l) => !l.quantity || l.quantity <= 0 || l.unit_cost < 0)) {
-      toast({ title: "Each line needs a description, quantity > 0 and unit cost", variant: "destructive" })
+      toast({ title: t.lineInvalid, variant: "destructive" })
       return
     }
     try {
@@ -127,7 +208,7 @@ export default function InventoryPurchasesPage() {
       setShowForm(false)
       setSelectedId(created.id)
     } catch (e: any) {
-      toast({ title: "Failed to create purchase order", description: e?.response?.data?.detail, variant: "destructive" })
+      toast({ title: t.createFailed, description: e?.response?.data?.detail, variant: "destructive" })
     }
   }
 
@@ -136,7 +217,7 @@ export default function InventoryPurchasesPage() {
       await statusMutation.mutateAsync({ id, status })
       toast({ title: `Order ${status}` })
     } catch (e: any) {
-      toast({ title: "Status update failed", description: e?.response?.data?.detail, variant: "destructive" })
+      toast({ title: t.statusFailed, description: e?.response?.data?.detail, variant: "destructive" })
     }
   }
 
@@ -148,7 +229,7 @@ export default function InventoryPurchasesPage() {
       setReceiveTarget(null)
       setReceiveNotes("")
     } catch (e: any) {
-      toast({ title: "Receive failed", description: e?.response?.data?.detail, variant: "destructive" })
+      toast({ title: t.receiveFailed, description: e?.response?.data?.detail, variant: "destructive" })
     }
   }
 
@@ -175,7 +256,7 @@ export default function InventoryPurchasesPage() {
       setPayTarget(null)
       setPayAmount(""); setPayRef("")
     } catch (e: any) {
-      toast({ title: "Payment failed", description: e?.response?.data?.detail, variant: "destructive" })
+      toast({ title: t.paymentFailed, description: e?.response?.data?.detail, variant: "destructive" })
     }
   }
 
@@ -203,14 +284,14 @@ export default function InventoryPurchasesPage() {
   return (
     <div className="space-y-6">
       <GenericListPage
-        title="Purchases" description="Purchase orders with line items, approvals and stock receiving"
+        title={t.title} description={t.description}
         columns={[
-          { key: "po_number", header: "PO #", render: (p) => <span className="font-mono text-xs font-medium">{p.po_number}</span> },
-          { key: "supplier", header: "Supplier", render: (p) => <span className="font-medium">{p.supplier}</span> },
-          { key: "expected", header: "Expected", render: (p) => <span className="text-muted-foreground">{p.expected_date || "—"}</span> },
-          { key: "lines", header: "Lines", render: (p) => <span>{p.items?.length ?? 0}</span> },
-          { key: "total", header: "Total", render: (p) => <span className="font-mono">{formatCurrency(p.total_amount ?? 0)}</span> },
-          { key: "status", header: "Status", render: (p) => <StatusBadge status={p.status} /> },
+          { key: "po_number", header: t.poNumber, render: (p) => <span className="font-mono text-xs font-medium">{p.po_number}</span> },
+          { key: "supplier", header: t.supplier, render: (p) => <span className="font-medium">{p.supplier}</span> },
+          { key: "expected", header: t.expected, render: (p) => <span className="text-muted-foreground">{p.expected_date || "—"}</span> },
+          { key: "lines", header: t.lines, render: (p) => <span>{p.items?.length ?? 0}</span> },
+          { key: "total", header: t.total, render: (p) => <span className="font-mono">{formatCurrency(p.total_amount ?? 0)}</span> },
+          { key: "status", header: t.status, render: (p) => <StatusBadge status={p.status} /> },
           {
             key: "actions", header: "", render: (p) => (
               <span className="flex justify-end">{actionsFor(p)}</span>
@@ -218,13 +299,13 @@ export default function InventoryPurchasesPage() {
           },
         ]}
         data={filtered} keyExtractor={(p) => p.id}
-        loading={isLoading} searchPlaceholder="Search by PO number or supplier..." onSearch={setSearch}
-        onCreateLabel="New PO" onCreateClick={() => setShowForm(!showForm)}
+        loading={isLoading} searchPlaceholder={t.searchPlaceholder} onSearch={setSearch}
+        onCreateLabel={t.newPo} onCreateClick={() => setShowForm(!showForm)}
         actions={
           (suggestions || []).length > 0 && (
             <Button variant="outline" size="sm" onClick={() => setShowSuggestions(!showSuggestions)}>
               <Lightbulb aria-hidden />
-              <span className="hidden sm:inline">Reorder suggestions</span>
+              <span className="hidden sm:inline">{t.reorder}</span>
               <span className="rounded-full bg-amber-100 px-1.5 text-xs text-amber-700">{(suggestions || []).length}</span>
             </Button>
           )
@@ -234,34 +315,33 @@ export default function InventoryPurchasesPage() {
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="h-8 w-[150px]"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="all">{t.allStatuses}</SelectItem>
               {Object.keys(STATUS_STYLES).map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
             </SelectContent>
           </Select>
         }
-        emptyTitle="No purchase orders"
+        emptyTitle={t.noOrders}
       />
 
       {showSuggestions && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-base">
-              <span className="flex items-center gap-2"><Lightbulb className="h-4 w-4 text-amber-500" />Reorder suggestions</span>
-              <Button variant="ghost" size="sm" onClick={() => setShowSuggestions(false)}>Close</Button>
+              <span className="flex items-center gap-2"><Lightbulb className="h-4 w-4 text-amber-500" />{t.reorder}</span>
+              <Button variant="ghost" size="sm" onClick={() => setShowSuggestions(false)}>{t.close}</Button>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Items at or below their minimum stock, skipping anything already on an open order.
-              Quantities top stock back up to twice the minimum at the last ordered cost.
+              {t.suggestionsNote}
             </p>
             {(suggestions || []).map((g) => (
               <div key={g.supplier_id || g.supplier_name || "unassigned"} className="rounded-lg border p-3">
                 <div className="mb-2 flex items-center justify-between">
                   <div className="text-sm font-medium">
-                    {g.supplier_name || <span className="text-muted-foreground">No supplier linked — pick one before creating</span>}
+                    {g.supplier_name || <span className="text-muted-foreground">{t.noSupplier}</span>}
                   </div>
-                  <Button size="sm" onClick={() => prefillFromGroup(g)}>Draft PO</Button>
+                  <Button size="sm" onClick={() => prefillFromGroup(g)}>{t.draftPo}</Button>
                 </div>
                 <table className="w-full text-sm">
                   <thead>
@@ -298,17 +378,17 @@ export default function InventoryPurchasesPage() {
 
       {showForm && (
         <Card>
-          <CardHeader><CardTitle>New Purchase Order</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t.newOrder}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <Label>Supplier name</Label>
-                <Input placeholder="e.g. Addis Office Supplies" value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+                <Label>{t.supplierName}</Label>
+                <Input placeholder={t.supplierHint} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label>Supplier record (optional)</Label>
+                <Label>{t.supplierRecord}</Label>
                 <Select value={supplierId || "none"} onValueChange={(v) => setSupplierId(v === "none" ? "" : v)}>
-                  <SelectTrigger><SelectValue placeholder="Link supplier" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t.linkSupplier} /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">— none —</SelectItem>
                     {(suppliers || []).map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
@@ -316,13 +396,13 @@ export default function InventoryPurchasesPage() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Expected date</Label>
+                <Label>{t.expectedDate}</Label>
                 <Input type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label>Line items</Label>
+              <Label>{t.lineItems}</Label>
               {lines.map((l, idx) => (
                 <div key={idx} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
                   <Select
@@ -333,19 +413,19 @@ export default function InventoryPurchasesPage() {
                       setLine(idx, { item_id: itemId, description: item ? item.name : l.description })
                     }}
                   >
-                    <SelectTrigger><SelectValue placeholder="Inventory item" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t.inventoryItem} /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">— non-stock —</SelectItem>
                       {(items || []).map((i: any) => <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <Input placeholder="Description" value={l.description} onChange={(e) => setLine(idx, { description: e.target.value })} className="sm:col-span-1" />
-                  <Input type="number" min="0" step="0.01" placeholder="Qty" value={l.quantity} onChange={(e) => setLine(idx, { quantity: e.target.value })} />
-                  <Input type="number" min="0" step="0.01" placeholder="Unit cost" value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />
+                  <Input type="number" min="0" step="0.01" placeholder={t.qty} value={l.quantity} onChange={(e) => setLine(idx, { quantity: e.target.value })} />
+                  <Input type="number" min="0" step="0.01" placeholder={t.unitCost} value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />
                   <span className="font-mono text-sm leading-9">
                     {l.quantity && l.unit_cost ? formatCurrency(Number(l.quantity) * Number(l.unit_cost)) : "—"}
                   </span>
-                  <Button variant="ghost" size="icon" aria-label="Remove line" onClick={() => setLines(lines.filter((_, i) => i !== idx))}>
+                  <Button variant="ghost" size="icon" aria-label={t.removeLine} onClick={() => setLines(lines.filter((_, i) => i !== idx))}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -356,8 +436,8 @@ export default function InventoryPurchasesPage() {
             </div>
 
             <div className="flex gap-2">
-              <Button onClick={handleCreate} loading={createMutation.isPending}>Create order</Button>
-              <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+              <Button onClick={handleCreate} loading={createMutation.isPending}>{t.createOrder}</Button>
+              <Button variant="outline" onClick={() => setShowForm(false)}>{t.cancel}</Button>
             </div>
           </CardContent>
         </Card>
@@ -467,16 +547,16 @@ export default function InventoryPurchasesPage() {
       <ConfirmDialog
         open={!!receiveTarget}
         onOpenChange={(o) => { if (!o) { setReceiveTarget(null); setReceiveNotes("") } }}
-        title={`Receive ${receiveTarget?.poNumber ?? ""}`}
-        description="Receiving adds the outstanding quantities to inventory stock, writes stock-in movements and records a goods receipt note. This cannot be undone."
-        confirmLabel="Receive stock"
+        title={t.receiveTitle.replace("{po}", receiveTarget?.poNumber ?? "")}
+        description={t.receiveDesc}
+        confirmLabel={t.receiveStock}
         onConfirm={handleReceive}
       >
         <div className="space-y-1.5">
-          <Label htmlFor="receive-notes" className="text-caption">Condition notes (optional, stored on the goods receipt)</Label>
+          <Label htmlFor="receive-notes" className="text-caption">{t.conditionNotes}</Label>
           <Textarea
             id="receive-notes"
-            placeholder="e.g. 5 boxes arrived dented, one carton short…"
+            placeholder={t.conditionHint}
             value={receiveNotes}
             onChange={(e) => setReceiveNotes(e.target.value)}
             rows={3}
@@ -487,37 +567,37 @@ export default function InventoryPurchasesPage() {
       <ConfirmDialog
         open={!!payTarget}
         onOpenChange={(o) => { if (!o) { setPayTarget(null); setPayAmount(""); setPayRef("") } }}
-        title={`Pay supplier — ${payTarget?.poNumber ?? ""}`}
-        description={`Outstanding payable: ${formatCurrency(payTarget?.balance ?? 0)}. Posts a balanced Dr Accounts Payable / Cr Cash journal entry.`}
-        confirmLabel="Record payment"
+        title={t.payTitle.replace("{po}", payTarget?.poNumber ?? "")}
+        description={t.payDesc.replace("{amount}", formatCurrency(payTarget?.balance ?? 0))}
+        confirmLabel={t.recordPayment}
         onConfirm={handlePay}
       >
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="pay-amount" className="text-caption">Amount</Label>
+            <Label htmlFor="pay-amount" className="text-caption">{t.amount}</Label>
             <Input id="pay-amount" type="number" min="0.01" step="0.01" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label className="text-caption">Method</Label>
+              <Label className="text-caption">{t.method}</Label>
               <Select value={payMethod} onValueChange={setPayMethod}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="bank_transfer">Bank transfer</SelectItem>
-                  <SelectItem value="cheque">Cheque</SelectItem>
-                  <SelectItem value="mobile_money">Mobile money</SelectItem>
+                  <SelectItem value="cash">{t.cash}</SelectItem>
+                  <SelectItem value="bank_transfer">{t.bank}</SelectItem>
+                  <SelectItem value="cheque">{t.cheque}</SelectItem>
+                  <SelectItem value="mobile_money">{t.mobile}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-caption">Payment date</Label>
+              <Label className="text-caption">{t.paymentDate}</Label>
               <Input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="pay-ref" className="text-caption">Reference (optional)</Label>
-            <Input id="pay-ref" placeholder="e.g. cheque #4521" value={payRef} onChange={(e) => setPayRef(e.target.value)} />
+            <Label htmlFor="pay-ref" className="text-caption">{t.reference}</Label>
+            <Input id="pay-ref" placeholder={t.referenceHint} value={payRef} onChange={(e) => setPayRef(e.target.value)} />
           </div>
         </div>
       </ConfirmDialog>
