@@ -42,6 +42,19 @@ const SHELL_COPY = {
     navMenu: "የአሰሳ ምናሌ",
     controlCenter: "የመቆጣጠሪያ ማዕከል",
   },
+  om: {
+    skip: "Gara qabiyyee ijoo darbi",
+    mainNav: "Menu ijoo",
+    signOut: "Ba'i",
+    openNav: "Menu bani",
+    closeNav: "Menu cufi",
+    expand: "Garba cinaa babal'isi",
+    collapse: "Garba cinaa gabaabsi",
+    search: "Barbaadi",
+    openPalette: "Dirree barbaachaa bani",
+    navMenu: "Menu naannessuu",
+    controlCenter: "Giddu-gala To'annoo",
+  },
 } as const
 type ShellCopy = Record<keyof (typeof SHELL_COPY)["en"], string>
 

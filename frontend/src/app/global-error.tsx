@@ -33,6 +33,13 @@ const COPY = {
     retry: "እንደገና ሞክር",
     digest: "የስህተት መለያ",
   },
+  om: {
+    code: "500",
+    title: "Rakkoon tokko uumameera",
+    body: "Dogoggorri hin eegamne uumameera. Maaloo irra deebi'ii yaalaa. Rakkoon yoo itti fufe deeggarsa qunnamaa.",
+    retry: "Irra deebi'ii yaali",
+    digest: "Eenyummeessa dogoggoraa",
+  },
 } as const
 
 export default function GlobalError({

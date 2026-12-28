@@ -23,6 +23,12 @@ export const ERROR_FALLBACK_COPY = {
     digest: "የስህተት መለያ",
     retry: "እንደገና ሞክር",
   },
+  om: {
+    title: "Rakkoon tokko uumameera",
+    body: "Fuula kana fe'uu yeroo yaalaman dogoggorri hin eegamne uumameera. Irra deebi'ii yaaluu yookaan rakkoon yoo itti fufe deeggarsa argachuu dandeessu.",
+    digest: "Eenyummeessa dogoggoraa",
+    retry: "Irra deebi'ii yaali",
+  },
 } as const
 
 export function ErrorFallback({ error, reset }: ErrorFallbackProps) {
