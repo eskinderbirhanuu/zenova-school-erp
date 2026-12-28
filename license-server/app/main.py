@@ -138,18 +138,77 @@ def ping():
 
 HEARTBEAT_MAX_CLOCK_SKEW = timedelta(minutes=5)
 HEARTBEAT_REPLAY_WINDOW = timedelta(minutes=10)
+HEARTBEAT_V3_NONCE_TTL = timedelta(minutes=10)
+_NONCE_MIN_LENGTH = 8
+_NONCE_MAX_LENGTH = 128
+_v3_nonces: dict[str, datetime] = {}
 
 
-def _verify_heartbeat_hmac(data: dict, request: Request) -> tuple[bool, str]:
+def _v3_nonce_ok(nonce: str) -> bool:
+    return _NONCE_MIN_LENGTH <= len(nonce) <= _NONCE_MAX_LENGTH and all(
+        c.isalnum() or c in "-_" for c in nonce
+    )
+
+
+def _verify_heartbeat_v3(data: dict, request: Request, raw_body: bytes) -> tuple[bool, str]:
+    """A-12 scheme sent by current school servers (v3).
+
+    Headers: X-Heartbeat-Timestamp (unix seconds), X-Heartbeat-Nonce,
+    X-HMAC-Signature = HMAC-SHA256(HEARTBEAT_SECRET,
+    ``school_code.server_id.license_key.timestamp.nonce.sha256(raw_body)``).
+    Rejects stale timestamps and replayed nonces inside the replay window.
+    """
+    signature = request.headers.get("X-HMAC-Signature", "")
+    ts_raw = request.headers.get("X-Heartbeat-Timestamp", "")
+    nonce = request.headers.get("X-Heartbeat-Nonce", "")
+    if not (signature and ts_raw and nonce):
+        return False, "v3"
+    if not _v3_nonce_ok(nonce):
+        return False, "v3"
+    try:
+        ts_epoch = int(ts_raw)
+    except (TypeError, ValueError):
+        return False, "v3"
+    now = datetime.now(timezone.utc)
+    if abs(now.timestamp() - ts_epoch) > HEARTBEAT_MAX_CLOCK_SKEW.total_seconds():
+        return False, "v3"
+    school_code = str(data.get("school_code", ""))
+    server_id = str(data.get("server_id", ""))
+    license_key = str(data.get("license_key", "") or "")
+    body_hash = hashlib.sha256(raw_body or b"").hexdigest()
+    message = f"{school_code}.{server_id}.{license_key}.{ts_raw}.{nonce}.{body_hash}"
+    expected = hmac.new(
+        settings.heartbeat_secret.encode(), message.encode(), hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(expected, signature):
+        return False, "v3"
+    scope = f"{school_code}:{server_id}:{nonce}"
+    for key in [k for k, exp in _v3_nonces.items() if exp <= now]:
+        _v3_nonces.pop(key, None)
+    if scope in _v3_nonces:
+        logger.warning("Heartbeat refused: replayed nonce from %s", server_id)
+        return False, "v3-replay"
+    _v3_nonces[scope] = now + HEARTBEAT_V3_NONCE_TTL
+    return True, "v3"
+
+
+def _verify_heartbeat_hmac(data: dict, request: Request, raw_body: bytes = b"") -> tuple[bool, str]:
     """Validate heartbeat authenticity. Returns (ok, mode).
 
-    Current scheme: X-Timestamp header + X-HMAC-Signature over
-    ``timestamp|server_id|canonical_json(body)`` with a replay window.
+    Current schemes:
+      - v3 (A-12): X-Heartbeat-Timestamp + X-Heartbeat-Nonce + X-HMAC-Signature
+        over ``school_code.server_id.license_key.ts.nonce.sha256(raw_body)``.
+      - v2: X-Timestamp + X-HMAC-Signature over
+        ``timestamp|server_id|canonical_json(body)`` with a replay window.
     Legacy fallback (deprecated): signature over ``school_code`` only.
     """
     provided = request.headers.get("X-HMAC-Signature", "")
     if not provided:
         return False, "missing"
+
+    # v3 (A-12) when the sender supplies the nonce / unix timestamp headers.
+    if request.headers.get("X-Heartbeat-Nonce") or request.headers.get("X-Heartbeat-Timestamp"):
+        return _verify_heartbeat_v3(data, request, raw_body)
 
     school_code = data.get("school_code", "")
 
@@ -188,11 +247,12 @@ def _verify_heartbeat_hmac(data: dict, request: Request) -> tuple[bool, str]:
 
 
 @app.post("/api/v1/heartbeat")
-def heartbeat(data: dict, request: Request, db=Depends(get_db)):
+async def heartbeat(data: dict, request: Request, db=Depends(get_db)):
     """Receive heartbeat from school servers.
 
-    Authenticated via X-HMAC-Signature covering timestamp + server_id + body
-    (legacy school_code-only signatures accepted, deprecated).
+    Authenticated via X-HMAC-Signature: v3 (nonce + unix timestamp + body hash,
+    current school servers), v2 (timestamp + server_id + canonical body) or the
+    deprecated legacy school_code-only signature.
     """
     from app.models.models import HeartbeatEvent, School, SchoolLicense
 
@@ -200,7 +260,8 @@ def heartbeat(data: dict, request: Request, db=Depends(get_db)):
     if not school_code:
         return JSONResponse(status_code=400, content={"detail": "school_code is required"})
 
-    ok, mode = _verify_heartbeat_hmac(data, request)
+    raw_body = await request.body()
+    ok, mode = _verify_heartbeat_hmac(data, request, raw_body)
     if not ok:
         return JSONResponse(
             status_code=401,

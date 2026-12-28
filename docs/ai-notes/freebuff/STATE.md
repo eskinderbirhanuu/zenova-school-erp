@@ -2,6 +2,15 @@
 
 Status: **PARTIAL** — Phase 1 deployed and verified on both machines; Phases 2, 3, 4, 6 BLOCKED on owner (sudo / TOTP / domain / cert import); Phase 5 partial.
 
+## UPDATE 2026-12-28 ~06:25Z — Caddy licence routing + v3 heartbeat
+- U Caddyfile (`/home/john/zenova-deploy/caddy/Caddyfile`, backup `Caddyfile.bak-fb-20261228`): `/api/v1/heartbeat`, `/api/v1/heartbeat/*`, `/api/v1/license/*` → `license-server:8000`; `/api/*` → `cc-backend:8001` (plural `/api/v1/licenses/*` stays on CC); UI → `cc-frontend:3001`; same in alias and LAN `:8080` blocks. `caddy validate` OK; applied with `docker restart zenova-u-caddy` (`caddy reload` impossible: `admin off`).
+- Public-name checks (W `--resolve`): `/api/v1/license/ping` 200 (was 404), `/api/v1/heartbeat` GET 405 / POST bad sig 401 (was 404), `validate-public` still CC (422 on empty body), `/api/v1/health/live` 200, CC `/` 200, alias ping 200, LAN :8080 200.
+- Fixed from routing: U `LS_HEARTBEAT_SECRET` (=S `SYNC_SECRET`, hash `c3bdd70a9492` len 64, backup `.env.fb-bak-20261228-pre-hbsecret`); `license-server/app/main.py` now accepts heartbeat v3 (nonce + unix ts + raw body hash; v2/legacy kept); new `license-server/tests/test_heartbeat_v3.py`; `pytest license-server/tests` 52 passed; derived image `zenova/license-server:deploy-20261228c-b88db0c` deployed (compose backup `docker-compose.yml.bak-fb-20261228`; sqlite backup in volume). Old image kept.
+- S real heartbeat now `received` (`last_seen` 06:18:13Z, real `HS1-R2` rows in licence DB); S verify over public name: `valid=True`, contract `license/school-verify`.
+- Tamper tests over public name (v2: 7 cases; v3: 9 cases incl. replay nonce) all as expected (valid 200, rest 401); synthetic rows cleaned; 0 errors.
+- OPEN FINDING (pre-existing): CC customer 7 `is_active=f` → CC heartbeat returns `control.suspend=true` → S keeps `remote_suspend=True`. Licence 7 ACTIVE. Owner: activate customer 7 in CC UI.
+- Evidence: `EVIDENCE/phase1c-licence-routing-heartbeat-v3.txt`.
+
 ## UPDATE 2026-12-28 ~05:55Z
 - Phase 6 partial on W (headless Edge/Chromium via host-resolver-rules; no hosts file change): Edge → `ERR_CERT_AUTHORITY_INVALID` on both names (CA not in Windows Root store); router DNS returns no Address for the names. Login pages render with TLS ignored: CC 200 (Email/Password/Authenticator), school /login 200 (English/አማርኛ, Email/Employee ID), no horizontal overflow at 1366 and 390 px. Screenshots `EVIDENCE/screens/login/`.
 - BUG FOUND + FIXED: school login called `/api/v1/api/v1/setup/school-branding` (404) → school name/logo missing. Fixed in `frontend/src/app/(public)/login/page.tsx`; tsc exit 0; frontend rebuilt on U as `zenova/frontend:deploy-20261228-b88db0c`; shipped (79MB gz) and S switched to `ZENOVA_VERSION=deploy-20261228-b88db0c` (backend tag alias of c). After switch: healthy, https 307, branding 200, login shows "High School 1" + logo; probe shows only expected 401 /auth/me.

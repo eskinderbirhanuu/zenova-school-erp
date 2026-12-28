@@ -46,7 +46,10 @@ Log in to the Control Center UI as a super_admin (with your authenticator), then
 2. Create a `FB-TEST-…` customer + licence, validate it on a test school, Revoke → blocked; then remove the test rows through the UI.
 3. Expire test: set a `FB-TEST` licence `expires_at` to the past in the CC UI (if editable) and confirm grace behaviour.
 
-Also decide: should U's Caddy route `/api/v1/license/*` and `/api/v1/heartbeat` to `zenova-u-license:8000`? Today all `/api/*` goes to `cc-backend:8001`, so the signed-heartbeat v3 receiver (license_authority) is not reachable from S (S uses `validate-public` + public liveness heartbeat, both 200). No change was made by me.
+Routing DONE on 2026-12-28: U's Caddy now sends `/api/v1/license/*` and `/api/v1/heartbeat*` to the licence container (see DEPLOY_REPORT Phase 1.10); S heartbeat + school-verify now work over the public name.
+
+### Open data finding — activate customer 7 in the Control Center
+The CC DB customer 7 `High School 1` (`HS1-R2`) has `is_active = f`, although licence 7 is ACTIVE. Because of that, the CC public heartbeat returns `control.suspend = true` (message "License active — contact ZENOVA") and S keeps `remote_suspend = True`, so the school stays in suspended (restricted) mode. I did not change the data. Please log in to the Control Center UI with your authenticator and activate "High School 1", then restart `zenova-school1-backend-1` on S (or wait for the next hour) and check `docker logs zenova-school1-backend-1 | grep -i "remote control"` shows the suspend released. If the customer must stay inactive, tell me.
 
 ## 3. Phase 3 — login recovery
 - Scratch test on a copy of the school DB passed (CLI creates/resets the admin, one-time password verifies, `must_change_password=True`, MFA cleared, history + audit rows written, second reset rejects the old password). Evidence: `docs/ai-notes/freebuff/EVIDENCE/phase3-scratch.log`.
