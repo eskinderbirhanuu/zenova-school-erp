@@ -4,6 +4,58 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { KPICard } from "@/components/ui/kpi-card"
 import { useRecruitment } from "@/hooks/queries"
 import { Briefcase, Users, Calendar, FileCheck, Loader2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Recruitment",
+    openPositions: "Open Positions",
+    totalApplicants: "Total Applicants",
+    interviews: "Interviews Scheduled",
+    offers: "Offers Extended",
+    position: "Position",
+    department: "Department",
+    applicants: "Applicants",
+    status: "Status",
+    postedDate: "Posted Date",
+    noRecords: "No records found",
+    stOpen: "Open",
+    stInterviewing: "Interviewing",
+    stClosed: "Closed",
+  },
+  am: {
+    heading: "ቅጥር",
+    openPositions: "ክፍት የሥራ ቦታዎች",
+    totalApplicants: "ጠቅላላ አመልካቾች",
+    interviews: "የተያዙ ቃለ መጠይቆች",
+    offers: "የቀረቡ ቅናሾች",
+    position: "የሥራ ቦታ",
+    department: "ክፍል",
+    applicants: "አመልካቾች",
+    status: "ሁኔታ",
+    postedDate: "የተለጠፈበት ቀን",
+    noRecords: "ምዝገባ አልተገኘም",
+    stOpen: "ክፍት",
+    stInterviewing: "በቃለ መጠይቅ ላይ",
+    stClosed: "ተዘግቷል",
+  },
+  om: {
+    heading: "Qacaru",
+    openPositions: "Iddoowwan Hojii Banaa",
+    totalApplicants: "Iyyattoota Waliigalaa",
+    interviews: "Gaaffii Afaanii Yaalame",
+    offers: "Dhiyeessii Darbee",
+    position: "Iddoo Hojii",
+    department: "Muummii",
+    applicants: "Iyyattoota",
+    status: "Haala",
+    postedDate: "Guyyaa Maxxanfame",
+    noRecords: "Galmeen hin argamne",
+    stOpen: "Banaa",
+    stInterviewing: "Gaaffii Afaanii Irra Jira",
+    stClosed: "Cufame",
+  },
+}
 
 const statusColor: Record<string, string> = {
   Open: "bg-green-100 text-green-700",
@@ -12,6 +64,8 @@ const statusColor: Record<string, string> = {
 }
 
 export default function HrRecruitmentPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: positions, isLoading } = useRecruitment({ limit: 200 })
 
   const openPositions = positions?.filter((p: any) => p.status === "Open").length || 0
@@ -19,26 +73,28 @@ export default function HrRecruitmentPage() {
   const interviews = positions?.filter((p: any) => p.status === "Interviewing").length || 0
   const offers = positions?.filter((p: any) => p.status === "Closed").length || 0
 
+  const statusLabel = (s: string) => s === "Open" ? t.stOpen : s === "Interviewing" ? t.stInterviewing : s === "Closed" ? t.stClosed : s
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Recruitment</h1>
+        <h1 className="text-3xl font-bold">{t.heading}</h1>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KPICard title="Open Positions" value={isLoading ? "-" : openPositions} icon={Briefcase} iconColor="text-blue-600" />
-        <KPICard title="Total Applicants" value={isLoading ? "-" : totalApplicants} icon={Users} iconColor="text-green-600" />
-        <KPICard title="Interviews Scheduled" value={isLoading ? "-" : interviews} icon={Calendar} iconColor="text-yellow-600" />
-        <KPICard title="Offers Extended" value={isLoading ? "-" : offers} icon={FileCheck} iconColor="text-purple-600" />
+        <KPICard title={t.openPositions} value={isLoading ? "-" : openPositions} icon={Briefcase} iconColor="text-blue-600" />
+        <KPICard title={t.totalApplicants} value={isLoading ? "-" : totalApplicants} icon={Users} iconColor="text-green-600" />
+        <KPICard title={t.interviews} value={isLoading ? "-" : interviews} icon={Calendar} iconColor="text-yellow-600" />
+        <KPICard title={t.offers} value={isLoading ? "-" : offers} icon={FileCheck} iconColor="text-purple-600" />
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Open Positions</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t.openPositions}</CardTitle></CardHeader>
         <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th className="p-4 font-medium">Position</th><th className="p-4 font-medium">Department</th><th className="p-4 font-medium">Applicants</th><th className="p-4 font-medium">Status</th><th className="p-4 font-medium">Posted Date</th>
+                <th className="p-4 font-medium">{t.position}</th><th className="p-4 font-medium">{t.department}</th><th className="p-4 font-medium">{t.applicants}</th><th className="p-4 font-medium">{t.status}</th><th className="p-4 font-medium">{t.postedDate}</th>
               </tr>
             </thead>
             <tbody>
@@ -48,11 +104,11 @@ export default function HrRecruitmentPage() {
                   <td className="p-4 font-medium">{p.position}</td>
                   <td className="p-4 text-muted-foreground">{p.department || "—"}</td>
                   <td className="p-4">{p.applicants_count || 0}</td>
-                  <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${statusColor[p.status] || ""}`}>{p.status}</span></td>
+                  <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${statusColor[p.status] || ""}`}>{statusLabel(p.status)}</span></td>
                   <td className="p-4 text-muted-foreground">{p.posted_date ? new Date(p.posted_date).toLocaleDateString() : "—"}</td>
                 </tr>
               ))}
-              {!isLoading && (!positions || positions.length === 0) && <tr><td colSpan={5} className="p-8 text-center text-muted-foreground"><Briefcase className="mx-auto h-8 w-8 mb-2 opacity-50" /><p>No records found</p></td></tr>}
+              {!isLoading && (!positions || positions.length === 0) && <tr><td colSpan={5} className="p-8 text-center text-muted-foreground"><Briefcase className="mx-auto h-8 w-8 mb-2 opacity-50" /><p>{t.noRecords}</p></td></tr>}
             </tbody>
           </table>
         </CardContent>
