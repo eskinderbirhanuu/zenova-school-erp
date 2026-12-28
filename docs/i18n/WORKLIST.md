@@ -1,25 +1,10 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 1610 strings in 244 files
+## frontend — 1375 strings in 232 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(admin)/admin/directors/new/page.tsx` | 16 | no |
-| `frontend/src/app/(admin)/admin/students/[studentId]/transcript/page.tsx` | 16 | no |
-| `frontend/src/app/(auditor)/audit/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(corporate)/corporate/nfc-scan/page.tsx` | 16 | no |
-| `frontend/src/app/(director)/director/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(director)/director/finance/page.tsx` | 16 | no |
-| `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 16 | no |
-| `frontend/src/app/(inventory)/inventory/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(legacy)/procurement/page.tsx` | 16 | no |
-| `frontend/src/app/(library)/library/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(parent)/parent/notifications/page.tsx` | 16 | no |
-| `frontend/src/app/(super-admin)/super-admin/backups/page.tsx` | 16 | no |
-| `frontend/src/components/students/student-id-card-preview.tsx` | 16 | no |
-| `frontend/src/components/students/student-import-workflow.tsx` | 16 | no |
 | `frontend/src/app/(admin)/admin/password-recovery/page.tsx` | 15 | no |
 | `frontend/src/app/(admin)/admin/report-cards/page.tsx` | 15 | no |
 | `frontend/src/app/(corporate)/corporate/employees/page.tsx` | 15 | no |
@@ -156,6 +141,7 @@
 | `frontend/src/app/(hr)/hr/employees/page.tsx` | 3 | no |
 | `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
+| `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 3 | yes |
 | `frontend/src/app/(legacy)/academic/timetable/page.tsx` | 3 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(public)/unauthorized/page.tsx` | 3 | no |
@@ -224,6 +210,8 @@
 | `frontend/src/components/ui/page-header.tsx` | 2 | no |
 | `frontend/src/components/ui/sheet.tsx` | 2 | no |
 | `frontend/src/components/ui/_empty-state-base.tsx` | 2 | no |
+| `frontend/src/app/(admin)/admin/directors/new/page.tsx` | 1 | yes |
+| `frontend/src/app/(admin)/admin/students/[studentId]/transcript/page.tsx` | 1 | yes |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 1 | yes |
 | `frontend/src/app/(corporate)/corporate/employees/new/page.tsx` | 1 | yes |
 | `frontend/src/app/(director)/director/messages/page.tsx` | 1 | yes |

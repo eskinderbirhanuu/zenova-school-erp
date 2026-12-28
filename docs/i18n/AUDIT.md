@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 244 | 1610 |
+| frontend | 420 | 232 | 1375 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -11,21 +11,6 @@
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(admin)/admin/directors/new/page.tsx` | 16 | no |
-| `frontend/src/app/(admin)/admin/students/[studentId]/transcript/page.tsx` | 16 | no |
-| `frontend/src/app/(auditor)/audit/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(corporate)/corporate/nfc-scan/page.tsx` | 16 | no |
-| `frontend/src/app/(director)/director/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(director)/director/finance/page.tsx` | 16 | no |
-| `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 16 | no |
-| `frontend/src/app/(inventory)/inventory/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(legacy)/procurement/page.tsx` | 16 | no |
-| `frontend/src/app/(library)/library/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(parent)/parent/notifications/page.tsx` | 16 | no |
-| `frontend/src/app/(super-admin)/super-admin/backups/page.tsx` | 16 | no |
-| `frontend/src/components/students/student-id-card-preview.tsx` | 16 | no |
-| `frontend/src/components/students/student-import-workflow.tsx` | 16 | no |
 | `frontend/src/app/(admin)/admin/password-recovery/page.tsx` | 15 | no |
 | `frontend/src/app/(admin)/admin/report-cards/page.tsx` | 15 | no |
 | `frontend/src/app/(corporate)/corporate/employees/page.tsx` | 15 | no |
@@ -35,6 +20,21 @@
 | `frontend/src/app/(public)/activate/reset-password/page.tsx` | 15 | no |
 | `frontend/src/app/(public)/privacy/page.tsx` | 15 | no |
 | `frontend/src/app/(registrar)/registrar/dashboard/page.tsx` | 15 | no |
+| `frontend/src/app/(registrar)/registrar/nfc/page.tsx` | 15 | no |
+| `frontend/src/app/(teacher)/teacher/grades/enter/page.tsx` | 15 | no |
+| `frontend/src/components/ui/pagination.tsx` | 15 | no |
+| `frontend/src/app/(admin)/admin/branches/new/page.tsx` | 14 | no |
+| `frontend/src/app/(director)/director/registrars/new/page.tsx` | 14 | no |
+| `frontend/src/app/(parent)/parent/messages/page.tsx` | 14 | no |
+| `frontend/src/app/(public)/terms/page.tsx` | 14 | no |
+| `frontend/src/app/(super-admin)/super-admin/device-changes/page.tsx` | 14 | no |
+| `frontend/src/app/(teacher)/teacher/dashboard/page.tsx` | 14 | no |
+| `frontend/src/app/(teacher)/teacher/marksheet/page.tsx` | 14 | no |
+| `frontend/src/components/layout/role-layout.tsx` | 14 | yes |
+| `frontend/src/app/(director)/director/inventory/page.tsx` | 13 | no |
+| `frontend/src/app/(finance)/finance/ar-aging/page.tsx` | 13 | no |
+| `frontend/src/app/(hr)/hr/dashboard/page.tsx` | 13 | no |
+| `frontend/src/app/(hr)/hr/payroll/page.tsx` | 13 | no |
 
 ## control-center — top 25 files
 
