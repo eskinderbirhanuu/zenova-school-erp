@@ -19,6 +19,127 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { PageHeader } from "@/components/ui/page-header"
 import DashboardShell from "@/components/dashboard/dashboard-shell"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    selectChild: "Select a child",
+    loadError: "Parent dashboard could not be loaded",
+    checkConnection: "Check your connection and try again.",
+    tryAgain: "Try again",
+    noChildren: "No children are linked to this account",
+    noChildrenHint: "Ask your school administrator to verify your parent profile and student links.",
+    selectedStudent: "Selected student",
+    viewProfile: "View student profile",
+    atGlance: "At a glance",
+    attendance: "Attendance",
+    attendanceDetail: "{present} present of {total} recorded days",
+    noAttendance: "No attendance records yet",
+    examResults: "Exam results",
+    recordedResults: "Recorded results",
+    outstandingFees: "Outstanding fees",
+    invoicesOnRecord: "{count} invoices on record",
+    noInvoices: "No invoices on record",
+    teacherComm: "Teacher communication",
+    openMessages: "Open messages",
+    viewConversations: "View your school conversations",
+    recentGrades: "Recent grades",
+    resultsFor: "Results recorded for {name}",
+    allResults: "All results",
+    noExamResults: "No exam results are available yet.",
+    gradeLabel: "Grade {grade}",
+    feesInvoices: "Fees and invoices",
+    feesDesc: "Amounts and status from the school ledger",
+    walletHistory: "Wallet and payment history",
+    noInvoicesStudent: "No invoices are available for this student.",
+    dueOn: "Due {date}",
+    noDueDate: "No due date",
+    stayConnected: "Stay connected",
+    schoolNotifications: "School notifications",
+    messagesWithTeachers: "Messages with teachers",
+    welcome: "Welcome",
+    welcomeUser: "Welcome, {name}",
+    headerDesc: "A clear view of your linked students' school progress.",
+  },
+  am: {
+    selectChild: "ልጅ ይምረጡ",
+    loadError: "የወላጅ ዳሽቦርድ መጫን አልተቻለም",
+    checkConnection: "ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
+    tryAgain: "እንደገና ይሞክሩ",
+    noChildren: "ወደዚህ መለያ የተገናኙ ልጆች የሉም",
+    noChildrenHint: "የወላጅ መገለጫዎንና የተማሪ ትስስሮችዎን እንዲያረጋግጥ የትምህርት ቤት አስተዳዳሪዎን ይጠይቁ።",
+    selectedStudent: "የተመረጠ ተማሪ",
+    viewProfile: "የተማሪ መገለጫ ይመልከቱ",
+    atGlance: "በጨረፍታ",
+    attendance: "መገኘት",
+    attendanceDetail: "ከ{total} ከተመዘገቡ ቀናት {present} ተገኝቷል",
+    noAttendance: "እስካሁን የመገኘት መዝገብ የለም",
+    examResults: "የፈተና ውጤቶች",
+    recordedResults: "የተመዘገቡ ውጤቶች",
+    outstandingFees: "ያልተከፈሉ ክፍያዎች",
+    invoicesOnRecord: "{count} ደረሰኝ ጥያቄዎች በመዝገብ ላይ",
+    noInvoices: "በመዝገብ ላይ ደረሰኝ ጥያቄ የለም",
+    teacherComm: "ከመምህራን ጋር ግንኙነት",
+    openMessages: "መልእክቶችን ክፈት",
+    viewConversations: "የትምህርት ቤት ውይይቶችዎን ይመልከቱ",
+    recentGrades: "የቅርብ ጊዜ ውጤቶች",
+    resultsFor: "ለ{name} የተመዘገቡ ውጤቶች",
+    allResults: "ሁሉም ውጤቶች",
+    noExamResults: "እስካሁን የፈተና ውጤት የለም።",
+    gradeLabel: "ውጤት {grade}",
+    feesInvoices: "ክፍያዎች እና ደረሰኝ ጥያቄዎች",
+    feesDesc: "ከትምህርት ቤቱ ሂሳብ መዝገብ የተገኙ መጠኖችና ሁኔታ",
+    walletHistory: "ቦርሳ እና የክፍያ ታሪክ",
+    noInvoicesStudent: "ለዚህ ተማሪ ደረሰኝ ጥያቄ የለም።",
+    dueOn: "የሚጠበቅበት {date}",
+    noDueDate: "የመጨረሻ ቀን የለም",
+    stayConnected: "ተገናኝተው ይቆዩ",
+    schoolNotifications: "የትምህርት ቤት ማሳወቂያዎች",
+    messagesWithTeachers: "ከመምህራን ጋር መልእክቶች",
+    welcome: "እንኳን ደህና መጡ",
+    welcomeUser: "እንኳን ደህና መጡ፣ {name}",
+    headerDesc: "የተገናኙ ተማሪዎችዎን የትምህርት እድገት በግልጽ ይመልከቱ።",
+  },
+  om: {
+    selectChild: "Ijoollee filadhu",
+    loadError: "Daashboordiin maatii hin fe'amne",
+    checkConnection: "Quunnamtii kee mirkaneessii irra deebi'ii yaali.",
+    tryAgain: "Irra deebi'ii yaali",
+    noChildren: "Ijoolleen herrega kanaatti hidhaman hin jiran",
+    noChildrenHint: "Odeeffannoo maatii fi hidhannaa barattootaa mirkaneessuuf bulchaa mana barumsaa keessan gaafadhaa.",
+    selectedStudent: "Barataa filatame",
+    viewProfile: "Eenyummeessa barataa ilaali",
+    atGlance: "Ilaalcha gabaabaa",
+    attendance: "Argannaa",
+    attendanceDetail: "Guyyoota galmaa'an {total} keessaa {present} argameera",
+    noAttendance: "Ammaaf galmee argannaa hin jiru",
+    examResults: "Bu'aa qormaataa",
+    recordedResults: "Bu'aa galmaa'an",
+    outstandingFees: "Kaffaltii eegame",
+    invoicesOnRecord: "Gaafannoon nagahee {count} galmee irra jira",
+    noInvoices: "Gaafannoon nagahee galmee irra hin jiru",
+    teacherComm: "Quunnamtii barsiisota waliin",
+    openMessages: "Ergaawwan bani",
+    viewConversations: "Mariyannoo mana barumsaa keessan ilaalaa",
+    recentGrades: "Qabxiiwwan dhihoo",
+    resultsFor: "Bu'aa {name} galmaa'an",
+    allResults: "Bu'aa hunda",
+    noExamResults: "Ammaaf bu'aan qormaataa hin jiru.",
+    gradeLabel: "Qabxii {grade}",
+    feesInvoices: "Kaffaltii fi gaafannoo nagahee",
+    feesDesc: "Hamma fi haala galmee herrega mana barumsaa irraa",
+    walletHistory: "Boorsaa fi seenaa kaffaltii",
+    noInvoicesStudent: "Barataa kanaaf gaafannoon nagahee hin jiru.",
+    dueOn: "Guyyaa xumuraa {date}",
+    noDueDate: "Guyyaan xumuraa hin jiru",
+    stayConnected: "Quunnamtii keessan itti fufaa",
+    schoolNotifications: "Hubachiisawwan mana barumsaa",
+    messagesWithTeachers: "Ergaawwan barsiisota waliin",
+    welcome: "Baga nagaan dhuftan",
+    welcomeUser: "Baga nagaan dhuftan, {name}",
+    headerDesc: "Adeemsa barnootaa barattoota keessan hidhaman ifatti ilaalaa.",
+  },
+}
 
 function amount(value: string | number | undefined): number {
   const parsed = Number(value)
@@ -38,10 +159,12 @@ function ChildSelector({
   selectedId: string
   onSelect: (id: string) => void
 }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   if (linkedChildren.length < 2) return null
 
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2" aria-label="Select a child">
+    <div className="flex gap-2 overflow-x-auto pb-2" aria-label={t.selectChild}>
       {linkedChildren.map((child) => (
         <button
           key={child.id}
@@ -92,6 +215,8 @@ function DashboardLinkCard({
 }
 
 export function ParentDashboardView() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [selectedChildId, setSelectedChildId] = useState("")
   const { data, isLoading, isError, error, refetch } = useParentDashboard()
   const children = data?.children ?? []
@@ -112,13 +237,13 @@ export function ParentDashboardView() {
             <div className="flex items-start gap-3">
               <CircleAlert className="mt-0.5 h-5 w-5 text-destructive" />
               <div>
-                <p className="font-medium">Parent dashboard could not be loaded</p>
+                <p className="font-medium">{t.loadError}</p>
                 <p className="text-sm text-muted-foreground">
-                  {error instanceof Error ? error.message : "Check your connection and try again."}
+                  {error instanceof Error ? error.message : t.checkConnection}
                 </p>
               </div>
             </div>
-            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
+            <Button variant="outline" onClick={() => void refetch()}>{t.tryAgain}</Button>
           </CardContent>
         </Card>,
       ]
@@ -127,9 +252,9 @@ export function ParentDashboardView() {
           <Card key="empty">
             <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
               <Users className="h-8 w-8 text-muted-foreground" />
-              <h2 className="text-lg font-semibold">No children are linked to this account</h2>
+              <h2 className="text-lg font-semibold">{t.noChildren}</h2>
               <p className="max-w-md text-sm text-muted-foreground">
-                Ask your school administrator to verify your parent profile and student links.
+                {t.noChildrenHint}
               </p>
             </CardContent>
           </Card>,
@@ -144,7 +269,7 @@ export function ParentDashboardView() {
           <Card key="profile" className="overflow-hidden border-border/70">
             <CardContent className="grid gap-5 p-5 sm:grid-cols-[1fr_auto] sm:items-center sm:p-7">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Selected student</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t.selectedStudent}</p>
                 <h2 className="mt-2 truncate text-2xl font-semibold tracking-tight">{selectedChild.full_name}</h2>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   <span className="font-mono">{selectedChild.student_id}</span>
@@ -153,43 +278,45 @@ export function ParentDashboardView() {
                 </div>
               </div>
               <Link href="/parent/children" className="inline-flex items-center gap-2 text-sm font-medium text-primary">
-                View student profile <ArrowUpRight className="h-4 w-4" />
+                {t.viewProfile} <ArrowUpRight className="h-4 w-4" />
               </Link>
             </CardContent>
           </Card>,
           <section key="overview" aria-labelledby="parent-overview-heading" className="space-y-3">
             <h2 id="parent-overview-heading" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              At a glance
+              {t.atGlance}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <DashboardLinkCard
                 href="/parent/attendance"
-                label="Attendance"
+                label={t.attendance}
                 value={attendancePercent === null ? "—" : `${attendancePercent}%`}
                 detail={attendanceRecorded
-                  ? `${selectedChild.attendance_present} present of ${selectedChild.attendance_total} recorded days`
-                  : "No attendance records yet"}
+                  ? t.attendanceDetail
+                      .replace("{present}", String(selectedChild.attendance_present))
+                      .replace("{total}", String(selectedChild.attendance_total))
+                  : t.noAttendance}
                 icon={CalendarCheck}
               />
               <DashboardLinkCard
                 href="/parent/results"
-                label="Exam results"
+                label={t.examResults}
                 value={String(selectedChild.grades.length)}
-                detail="Recorded results"
+                detail={t.recordedResults}
                 icon={BookOpen}
               />
               <DashboardLinkCard
                 href="/parent/wallet"
-                label="Outstanding fees"
+                label={t.outstandingFees}
                 value={selectedChild.fees.length ? formatCurrency(balance) : "—"}
-                detail={selectedChild.fees.length ? `${selectedChild.fees.length} invoices on record` : "No invoices on record"}
+                detail={selectedChild.fees.length ? t.invoicesOnRecord.replace("{count}", String(selectedChild.fees.length)) : t.noInvoices}
                 icon={CreditCard}
               />
               <DashboardLinkCard
                 href="/parent/messages"
-                label="Teacher communication"
-                value="Open messages"
-                detail="View your school conversations"
+                label={t.teacherComm}
+                value={t.openMessages}
+                detail={t.viewConversations}
                 icon={MessageSquare}
               />
             </div>
@@ -198,14 +325,14 @@ export function ParentDashboardView() {
             <Card>
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div>
-                  <CardTitle className="text-base">Recent grades</CardTitle>
-                  <CardDescription>Results recorded for {selectedChild.full_name}</CardDescription>
+                  <CardTitle className="text-base">{t.recentGrades}</CardTitle>
+                  <CardDescription>{t.resultsFor.replace("{name}", selectedChild.full_name)}</CardDescription>
                 </div>
-                <Link href="/parent/results" className="text-sm font-medium text-primary">All results</Link>
+                <Link href="/parent/results" className="text-sm font-medium text-primary">{t.allResults}</Link>
               </CardHeader>
               <CardContent>
                 {selectedChild.grades.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">No exam results are available yet.</p>
+                  <p className="py-6 text-center text-sm text-muted-foreground">{t.noExamResults}</p>
                 ) : (
                   <ul className="divide-y divide-border">
                     {selectedChild.grades.slice(0, 5).map((grade, index) => (
@@ -218,7 +345,7 @@ export function ParentDashboardView() {
                           <p className="font-mono text-sm font-semibold tabular-nums">
                             {grade.score} / {grade.max_score}
                           </p>
-                          {grade.grade && <p className="text-xs text-muted-foreground">Grade {grade.grade}</p>}
+                          {grade.grade && <p className="text-xs text-muted-foreground">{t.gradeLabel.replace("{grade}", String(grade.grade))}</p>}
                         </div>
                       </li>
                     ))}
@@ -230,14 +357,14 @@ export function ParentDashboardView() {
             <Card>
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div>
-                  <CardTitle className="text-base">Fees and invoices</CardTitle>
-                  <CardDescription>Amounts and status from the school ledger</CardDescription>
+                  <CardTitle className="text-base">{t.feesInvoices}</CardTitle>
+                  <CardDescription>{t.feesDesc}</CardDescription>
                 </div>
-                <Link href="/parent/wallet" className="text-sm font-medium text-primary">Wallet and payment history</Link>
+                <Link href="/parent/wallet" className="text-sm font-medium text-primary">{t.walletHistory}</Link>
               </CardHeader>
               <CardContent>
                 {selectedChild.fees.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted-foreground">No invoices are available for this student.</p>
+                  <p className="py-6 text-center text-sm text-muted-foreground">{t.noInvoicesStudent}</p>
                 ) : (
                   <ul className="divide-y divide-border">
                     {selectedChild.fees.slice(0, 5).map((fee, index) => (
@@ -245,7 +372,7 @@ export function ParentDashboardView() {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{fee.label}</p>
                           <p className="text-xs text-muted-foreground">
-                            {fee.due ? `Due ${new Date(fee.due).toLocaleDateString()}` : "No due date"}
+                            {fee.due ? t.dueOn.replace("{date}", new Date(fee.due).toLocaleDateString()) : t.noDueDate}
                           </p>
                         </div>
                         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -266,15 +393,15 @@ export function ParentDashboardView() {
           </div>,
           <section key="school-links" aria-labelledby="school-links-heading" className="space-y-3">
             <h2 id="school-links-heading" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Stay connected
+              {t.stayConnected}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <Link href="/parent/notifications" className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium transition-colors hover:bg-accent">
-                <span className="flex items-center gap-3"><Bell className="h-4 w-4 text-primary" /> School notifications</span>
+                <span className="flex items-center gap-3"><Bell className="h-4 w-4 text-primary" /> {t.schoolNotifications}</span>
                 <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
               </Link>
               <Link href="/parent/messages" className="flex items-center justify-between rounded-xl border border-border bg-card p-4 text-sm font-medium transition-colors hover:bg-accent">
-                <span className="flex items-center gap-3"><MessageSquare className="h-4 w-4 text-primary" /> Messages with teachers</span>
+                <span className="flex items-center gap-3"><MessageSquare className="h-4 w-4 text-primary" /> {t.messagesWithTeachers}</span>
                 <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
               </Link>
             </div>
@@ -286,8 +413,8 @@ export function ParentDashboardView() {
       isLoading={isLoading}
       header={
         <PageHeader
-          title={`Welcome${data?.parent.full_name ? `, ${data.parent.full_name}` : ""}`}
-          description="A clear view of your linked students' school progress."
+          title={data?.parent.full_name ? t.welcomeUser.replace("{name}", data.parent.full_name) : t.welcome}
+          description={t.headerDesc}
         />
       }
       widgets={widgets}
