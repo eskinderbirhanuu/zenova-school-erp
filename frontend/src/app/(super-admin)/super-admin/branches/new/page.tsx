@@ -12,8 +12,92 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSchoolList, useCreateBranch } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    newBranch: "New Branch",
+    branchCreated: "Branch Created",
+    registered: "{name} ({code}) has been registered",
+    viewBranches: "View Branches",
+    addAnother: "Add Another",
+    description: "Register a new branch under a school",
+    back: "Back",
+    branchDetails: "Branch Details",
+    branchHint: "Fill in the branch information and license key",
+    school: "School",
+    selectSchool: "Select school",
+    branchCode: "Branch Code",
+    branchName: "Branch Name",
+    phone: "Phone",
+    principal: "Principal",
+    licenseKey: "Branch License Key",
+    address: "Address",
+    addressHint: "Street, city, region",
+    nameHint: "Main Campus",
+    principalHint: "Full name",
+    cancel: "Cancel",
+    creating: "Creating...",
+    createBranch: "Create Branch",
+    failedCreate: "Failed to create branch",
+  },
+  am: {
+    newBranch: "አዲስ ቅርንጫፍ",
+    branchCreated: "ቅርንጫፍ ተፈጥሯል",
+    registered: "{name} ({code}) ተመዝግቧል",
+    viewBranches: "ቅርንጫፎችን ይመልከቱ",
+    addAnother: "ሌላ ጨምር",
+    description: "ከትምህርት ቤት ስር አዲስ ቅርንጫፍ ይመዝገቡ",
+    back: "ተመለስ",
+    branchDetails: "የቅርንጫፍ ዝርዝሮች",
+    branchHint: "የቅርንጫፉን መረጃ እና የፈቃድ ቁልፍ ይሙሉ",
+    school: "ትምህርት ቤት",
+    selectSchool: "ትምህርት ቤት ይምረጡ",
+    branchCode: "የቅርንጫፍ ኮድ",
+    branchName: "የቅርንጫፍ ስም",
+    phone: "ስልክ",
+    principal: "ርዕሰ መምህር",
+    licenseKey: "የቅርንጫፍ ፈቃድ ቁልፍ",
+    address: "አድራሻ",
+    addressHint: "መንገድ፣ ከተማ፣ ክልል",
+    nameHint: "ዋና ካምፓስ",
+    principalHint: "ሙሉ ስም",
+    cancel: "ሰርዝ",
+    creating: "በመፍጠር ላይ...",
+    createBranch: "ቅርንጫፍ ፍጠር",
+    failedCreate: "ቅርንጫፍ መፍጠር አልተሳካም",
+  },
+  om: {
+    newBranch: "Damee Haaraa",
+    branchCreated: "Damee Uumameera",
+    registered: "{name} ({code}) galmaa'eera",
+    viewBranches: "Dameewwan Ilaali",
+    addAnother: "Kan Biraa Dabali",
+    description: "Mana barumsaa jala damee haaraa galmeessi",
+    back: "Deebi'i",
+    branchDetails: "Bal'ina Damee",
+    branchHint: "Odeeffannoo damee fi furtuu eeyyamaa guuti",
+    school: "Mana barumsaa",
+    selectSchool: "Mana barumsaa filadhu",
+    branchCode: "Koodii Damee",
+    branchName: "Maqaa Damee",
+    phone: "Bilbila",
+    principal: "Rakaa Barreessaa",
+    licenseKey: "Furtuu Eeyyama Damee",
+    address: "Teessoo",
+    addressHint: "Daandii, magaalaa, naannoo",
+    nameHint: "Kaampasii Guddaa",
+    principalHint: "Maqaa Guutuu",
+    cancel: "Haqi",
+    creating: "Uumaa jira...",
+    createBranch: "Damee Uumi",
+    failedCreate: "Damee uumuu hin milkoofne",
+  },
+}
 
 export default function NewBranch() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const router = useRouter()
   const { data: schoolsData } = useSchoolList()
   const schools = ((schoolsData as any)?.schools ?? schoolsData ?? []) as { id: string; name: string; code: string }[]
@@ -42,7 +126,7 @@ export default function NewBranch() {
       } as any)
       setSuccess(true)
     } catch (err: any) {
-      toast({ title: "Failed to create branch", description: (err as any)?.response?.data?.detail || (err as any)?.message, variant: "destructive" })
+      toast({ title: t.failedCreate, description: (err as any)?.response?.data?.detail || (err as any)?.message, variant: "destructive" })
     } finally {
       setSubmitting(false)
     }
@@ -51,18 +135,18 @@ export default function NewBranch() {
   if (success) {
     return (
       <div className="space-y-6">
-        <PageHeader title="New Branch" />
+        <PageHeader title={t.newBranch} />
         <Card>
           <CardContent className="flex flex-col items-center py-12">
             <div className="rounded-full bg-emerald-500/10 p-3 mb-4"><CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></div>
-            <h2 className="text-xl font-bold mb-2">Branch Created</h2>
-            <p className="text-sm text-muted-foreground mb-6">{name} ({code}) has been registered</p>
+            <h2 className="text-xl font-bold mb-2">{t.branchCreated}</h2>
+            <p className="text-sm text-muted-foreground mb-6">{t.registered.replace("{name}", name).replace("{code}", code)}</p>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => router.push("/super-admin/branches")}>
-                <GitBranch className="h-4 w-4 mr-2" /> View Branches
+                <GitBranch className="h-4 w-4 mr-2" /> {t.viewBranches}
               </Button>
               <Button onClick={() => { setSuccess(false); setName(""); setCode(""); setLicenseKey("") }}>
-                <GitBranch className="h-4 w-4 mr-2" /> Add Another
+                <GitBranch className="h-4 w-4 mr-2" /> {t.addAnother}
               </Button>
             </div>
           </CardContent>
@@ -74,26 +158,26 @@ export default function NewBranch() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="New Branch"
-        description="Register a new branch under a school"
+        title={t.newBranch}
+        description={t.description}
         actions={
           <Link href="/super-admin/branches">
-            <Button variant="outline"><ArrowLeft className="h-4 w-4 mr-2" /> Back</Button>
+            <Button variant="outline"><ArrowLeft className="h-4 w-4 mr-2" /> {t.back}</Button>
           </Link>
         }
       />
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><GitBranch className="h-4 w-4" /> Branch Details</CardTitle>
-          <CardDescription>Fill in the branch information and license key</CardDescription>
+          <CardTitle className="flex items-center gap-2"><GitBranch className="h-4 w-4" /> {t.branchDetails}</CardTitle>
+          <CardDescription>{t.branchHint}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="school">School *</Label>
+                <Label htmlFor="school">{t.school} *</Label>
                 <Select value={schoolId} onValueChange={setSchoolId} required>
-                  <SelectTrigger><SelectValue placeholder="Select school" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t.selectSchool} /></SelectTrigger>
                   <SelectContent>
                     {schools.map((s: any) => (
                       <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>
@@ -102,35 +186,35 @@ export default function NewBranch() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="code">Branch Code *</Label>
+                <Label htmlFor="code">{t.branchCode} *</Label>
                 <Input id="code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="BR-001" className="font-mono" required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name">Branch Name *</Label>
-                <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder="Main Campus" required />
+                <Label htmlFor="name">{t.branchName} *</Label>
+                <Input id="name" value={name} onChange={e => setName(e.target.value)} placeholder={t.nameHint} required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
+                <Label htmlFor="phone">{t.phone}</Label>
                 <Input id="phone" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+251..." />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="principal">Principal</Label>
-                <Input id="principal" value={principal} onChange={e => setPrincipal(e.target.value)} placeholder="Full name" />
+                <Label htmlFor="principal">{t.principal}</Label>
+                <Input id="principal" value={principal} onChange={e => setPrincipal(e.target.value)} placeholder={t.principalHint} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="license">Branch License Key *</Label>
+                <Label htmlFor="license">{t.licenseKey} *</Label>
                 <Input id="license" value={licenseKey} onChange={e => setLicenseKey(e.target.value.toUpperCase())} placeholder="BRN-XXXX-XXXX" className="font-mono" required />
               </div>
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="address">Address</Label>
-              <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, city, region" />
+              <Label htmlFor="address">{t.address}</Label>
+              <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder={t.addressHint} />
             </div>
             <div className="flex justify-end gap-3 pt-4">
-              <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => router.back()}>{t.cancel}</Button>
               <Button type="submit" disabled={submitting}>
                 {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <GitBranch className="h-4 w-4" />}
-                {submitting ? "Creating..." : "Create Branch"}
+                {submitting ? t.creating : t.createBranch}
               </Button>
             </div>
           </form>

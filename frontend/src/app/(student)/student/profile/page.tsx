@@ -27,6 +27,106 @@ import {
   BadgeCheck,
   QrCode,
 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    myProfile: "My Profile",
+    profileDescription: "Your personal details and digital ID card.",
+    loading: "Loading…",
+    noProfileTitle: "No student profile linked",
+    noProfileDesc: "This account is not linked to a student record yet. Ask the registrar to link your account, then reload.",
+    gradeLabel: "Grade {grade}",
+    classNotAssigned: "Class not assigned",
+    enrolled: "Enrolled {date}",
+    enrollmentNotSet: "Enrollment date not set",
+    digitalIdCard: "Digital ID Card",
+    digitalIdDesc: "Show this QR at the gate, library or cafeteria scanner. Carry the printed card when asked.",
+    student: "Student",
+    validIdentity: "Valid student identity",
+    statusLabel: "Status: {status}",
+    unknown: "unknown",
+    getQr: "Get my QR code",
+    qrHint: "One QR per student — it is reused once issued.",
+    personalInfo: "Personal Information",
+    personalDetails: "Your personal details",
+    firstName: "First Name",
+    lastName: "Last Name",
+    email: "Email",
+    phone: "Phone",
+    dob: "Date of Birth",
+    gender: "Gender",
+    address: "Address",
+    notSet: "Not set",
+    qrReady: "Digital ID QR ready",
+    qrIssued: "QR issued for your ID card",
+    qrFailed: "Could not issue a QR right now",
+  },
+  am: {
+    myProfile: "የእኔ መገለጫ",
+    profileDescription: "የግል ዝርዝሮችዎ እና የዲጂታል መታወቂያ ካርድዎ።",
+    loading: "በመጫን ላይ…",
+    noProfileTitle: "የተማሪ መገለጫ አልተገናኘም",
+    noProfileDesc: "ይህ መለያ እስካሁን ከተማሪ መዝገብ ጋር አልተገናኘም። ሬጅስትራሩ መለያዎን እንዲያገናኝ ይጠይቁ፣ ከዚያ እንደገና ይጫኑ።",
+    gradeLabel: "ክፍል {grade}",
+    classNotAssigned: "ክፍል አልተመደበም",
+    enrolled: "የተመዘገበበት {date}",
+    enrollmentNotSet: "የምዝገባ ቀን አልተዘጋጀም",
+    digitalIdCard: "ዲጂታል መታወቂያ ካርድ",
+    digitalIdDesc: "ይህን QR በበሩ፣ በቤተ መጻሕፍት ወይም በካፊቴሪያ ስካነር ያሳዩ። ሲጠየቁ የታተመውን ካርድ ይያዙ።",
+    student: "ተማሪ",
+    validIdentity: "ትክክለኛ የተማሪ መታወቂያ",
+    statusLabel: "ሁኔታ፡ {status}",
+    unknown: "ያልታወቀ",
+    getQr: "QR ኮዴኔ አግኝ",
+    qrHint: "አንድ QR ለአንድ ተማሪ — ከተሰጠ በኋላ እንደገና ይጠቀማል።",
+    personalInfo: "የግል መረጃ",
+    personalDetails: "የእርስዎ የግል ዝርዝሮች",
+    firstName: "የመጀመሪያ ስም",
+    lastName: "የአያት ስም",
+    email: "ኢሜይል",
+    phone: "ስልክ",
+    dob: "የትውልድ ቀን",
+    gender: "ጾታ",
+    address: "አድራሻ",
+    notSet: "አልተዘጋጀም",
+    qrReady: "የዲጂታል መታወቂያ QR ዝግጁ ነው",
+    qrIssued: "QR ለመታወቂያ ካርድዎ ተሰጥቷል",
+    qrFailed: "አሁን QR መስጠት አልተቻለም",
+  },
+  om: {
+    myProfile: "Eenyummeessa Koo",
+    profileDescription: "Odeeffannoo dhuunfaa kee fi kaardii eenyummaa dijitaalaa.",
+    loading: "Fe'aa jira…",
+    noProfileTitle: "Eenyummeessi barataa hin hidhamne",
+    noProfileDesc: "Herregaan kun ammaaf galmee barataa hin hidhamne. Galmeessaan herrega kee akka hidhu gaafadhu, sana booda irra deebi'ii fe'i.",
+    gradeLabel: "Kutaa {grade}",
+    classNotAssigned: "Kutaan hin ramadamne",
+    enrolled: "Galmaa'e {date}",
+    enrollmentNotSet: "Guyyaan galmee hin qindeeffamne",
+    digitalIdCard: "Kaardii Eenyummaa Dijitaalaa",
+    digitalIdDesc: "QR kana karaa balbalaa, mana kitaabaa yookaan iskaanarii kafiteeriyaa agarsiisi. Yeroo gaafatamtu kaardii maxxanfame qabi.",
+    student: "Barataa",
+    validIdentity: "Eenyummaa barataa sirrii",
+    statusLabel: "Haala: {status}",
+    unknown: "hin beekamne",
+    getQr: "Koodii QR koo argadhu",
+    qrHint: "QR tokko barataa tokkoof — yeroo kenname booda irra deebi'amee tajaajilama.",
+    personalInfo: "Odeeffannoo Dhuunfaa",
+    personalDetails: "Bal'ina odeeffannoo dhuunfaa kee",
+    firstName: "Maqaa Jalqabaa",
+    lastName: "Maqaa Akaakayyuu",
+    email: "Imeelii",
+    phone: "Bilbila",
+    dob: "Guyyaa Dhalootaa",
+    gender: "Saala",
+    address: "Teessoo",
+    notSet: "Hin qindeeffamne",
+    qrReady: "QR eenyummaa dijitaalaa qophii dha",
+    qrIssued: "QR kaardii eenyummaa keetiif kennameera",
+    qrFailed: "Amma QR kennuu hin dandeenye",
+  },
+}
 
 interface MyStudentProfile {
   id: string
@@ -53,6 +153,8 @@ interface MyStudentProfile {
  * no mock fallback in a production page).
  */
 export default function StudentProfile() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: profile, isLoading, error } = useQuery<MyStudentProfile>({
     queryKey: ["students", "me"],
     queryFn: async () => {
@@ -70,20 +172,20 @@ export default function StudentProfile() {
   const issueQr = async () => {
     try {
       const res = await api.post("/students/me/qr")
-      toast({ title: res.data.reused ? "Digital ID QR ready" : "QR issued for your ID card" })
+      toast({ title: res.data.reused ? t.qrReady : t.qrIssued })
       window.location.reload()
     } catch (err: any) {
-      toast({ title: err.response?.data?.detail || "Could not issue a QR right now", variant: "destructive" })
+      toast({ title: err.response?.data?.detail || t.qrFailed, variant: "destructive" })
     }
   }
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <PageHeader title="My Profile" />
+        <PageHeader title={t.myProfile} />
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          <span className="ml-2 text-muted-foreground">Loading…</span>
+          <span className="ml-2 text-muted-foreground">{t.loading}</span>
         </div>
       </div>
     )
@@ -92,11 +194,11 @@ export default function StudentProfile() {
   if (error || !profile) {
     return (
       <div className="space-y-6">
-        <PageHeader title="My Profile" />
+        <PageHeader title={t.myProfile} />
         <EmptyState
           variant="error"
-          title="No student profile linked"
-          description="This account is not linked to a student record yet. Ask the registrar to link your account, then reload."
+          title={t.noProfileTitle}
+          description={t.noProfileDesc}
         />
       </div>
     )
@@ -104,7 +206,7 @@ export default function StudentProfile() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Profile" description="Your personal details and digital ID card." />
+      <PageHeader title={t.myProfile} description={t.profileDescription} />
 
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="md:col-span-1">
@@ -140,14 +242,14 @@ export default function StudentProfile() {
               )}
               <div className="flex items-center gap-2">
                 <School className="h-4 w-4 text-muted-foreground" />
-                <span>{profile.grade_id ? `Grade ${profile.grade_id}` : "Class not assigned"}</span>
+                <span>{profile.grade_id ? t.gradeLabel.replace("{grade}", profile.grade_id) : t.classNotAssigned}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
                 <span>
                   {profile.admission_date
-                    ? `Enrolled ${new Date(profile.admission_date).toLocaleDateString()}`
-                    : "Enrollment date not set"}
+                    ? t.enrolled.replace("{date}", new Date(profile.admission_date).toLocaleDateString())
+                    : t.enrollmentNotSet}
                 </span>
               </div>
             </div>
@@ -159,10 +261,10 @@ export default function StudentProfile() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BadgeCheck className="h-5 w-5" /> Digital ID Card
+                <BadgeCheck className="h-5 w-5" /> {t.digitalIdCard}
               </CardTitle>
               <CardDescription>
-                Show this QR at the gate, library or cafeteria scanner. Carry the printed card when asked.
+                {t.digitalIdDesc}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -170,7 +272,7 @@ export default function StudentProfile() {
                 <div className="flex h-full flex-col justify-between">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Student</p>
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t.student}</p>
                       <p className="truncate text-sm font-bold leading-tight">{fullName}</p>
                       <p className="font-mono text-xs text-muted-foreground">{profile.student_id}</p>
                     </div>
@@ -185,7 +287,7 @@ export default function StudentProfile() {
                     </div>
                   </div>
                   <div className="flex items-end justify-between text-[11px] text-muted-foreground">
-                    <span>{profile.status === "active" ? "Valid student identity" : `Status: ${profile.status || "unknown"}`}</span>
+                    <span>{profile.status === "active" ? t.validIdentity : t.statusLabel.replace("{status}", profile.status || t.unknown)}</span>
                     <span className="font-medium">ZENOVA</span>
                   </div>
                 </div>
@@ -193,9 +295,9 @@ export default function StudentProfile() {
               {!profile.qr_uuid && (
                 <div className="mt-4 text-center">
                   <Button variant="outline" onClick={issueQr}>
-                    <QrCode className="mr-2 h-4 w-4" /> Get my QR code
+                    <QrCode className="mr-2 h-4 w-4" /> {t.getQr}
                   </Button>
-                  <p className="mt-1 text-xs text-muted-foreground">One QR per student — it is reused once issued.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{t.qrHint}</p>
                 </div>
               )}
             </CardContent>
@@ -205,41 +307,41 @@ export default function StudentProfile() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Personal Information
+                {t.personalInfo}
               </CardTitle>
-              <CardDescription>Your personal details</CardDescription>
+              <CardDescription>{t.personalDetails}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 text-sm">
                 <div>
-                  <span className="text-muted-foreground">First Name</span>
+                  <span className="text-muted-foreground">{t.firstName}</span>
                   <p className="font-medium">{profile.first_name}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Last Name</span>
+                  <span className="text-muted-foreground">{t.lastName}</span>
                   <p className="font-medium">{profile.last_name}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Email</span>
-                  <p className="font-medium">{profile.email || "Not set"}</p>
+                  <span className="text-muted-foreground">{t.email}</span>
+                  <p className="font-medium">{profile.email || t.notSet}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Phone</span>
-                  <p className="font-medium">{profile.phone || "Not set"}</p>
+                  <span className="text-muted-foreground">{t.phone}</span>
+                  <p className="font-medium">{profile.phone || t.notSet}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Date of Birth</span>
+                  <span className="text-muted-foreground">{t.dob}</span>
                   <p className="font-medium">
-                    {profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString() : "Not set"}
+                    {profile.date_of_birth ? new Date(profile.date_of_birth).toLocaleDateString() : t.notSet}
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Gender</span>
-                  <p className="font-medium capitalize">{profile.gender || "Not set"}</p>
+                  <span className="text-muted-foreground">{t.gender}</span>
+                  <p className="font-medium capitalize">{profile.gender || t.notSet}</p>
                 </div>
                 <div className="md:col-span-2">
-                  <span className="text-muted-foreground">Address</span>
-                  <p className="font-medium">{profile.address || "Not set"}</p>
+                  <span className="text-muted-foreground">{t.address}</span>
+                  <p className="font-medium">{profile.address || t.notSet}</p>
                 </div>
               </div>
             </CardContent>
