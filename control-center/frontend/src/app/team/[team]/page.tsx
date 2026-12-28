@@ -174,6 +174,62 @@ export default function TeamHomePage() {
     }
   }
 
+  const mutate = async (path: string, method: string, body?: unknown) => {
+    const token = localStorage.getItem(TOKEN_KEY) || ""
+    setActionMessage("")
+    try {
+      const res = await fetch(`${API}${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+      if (!res.ok) {
+        setActionMessage((await res.text()) || "Request failed")
+        return
+      }
+      setActionMessage("Saved")
+      await load()
+    } catch {
+      setActionMessage(t.unreachable)
+    }
+  }
+
+  type RowAction = { label: string; run: () => void }
+
+  const rowActions = (key: string, row: Record<string, unknown>): RowAction[] => {
+    const id = typeof row.id === "number" ? row.id : null
+    if (id === null) return []
+    const status = String(row.status ?? "")
+    if (team === "support" && key === "tickets") {
+      const next = status === "open" ? "in_progress" : status === "in_progress" ? "resolved" : status === "resolved" ? "closed" : ""
+      return next ? [{ label: next.replace("_", " "), run: () => mutate(`/team/support/tickets/${id}`, "PATCH", { status: next }) }] : []
+    }
+    if (team === "printing" && key === "queue") {
+      return status === "queued"
+        ? [{ label: "start printing", run: () => mutate(`/team/printing/jobs/${id}`, "PATCH", { status: "printing" }) }]
+        : [{ label: "mark done", run: () => mutate(`/team/printing/jobs/${id}`, "PATCH", { status: "done" }) }]
+    }
+    if (team === "printing" && key === "done") {
+      return [{ label: "reprint", run: () => mutate(`/team/printing/jobs/${id}/reprint`, "POST") }]
+    }
+    if (team === "operations" && key === "incidents") {
+      const next = status === "open" ? "investigating" : status === "investigating" ? "resolved" : ""
+      return next ? [{ label: next, run: () => mutate(`/team/operations/incidents/${id}`, "PATCH", { status: next }) }] : []
+    }
+    if (team === "sales" && key === "leads" && row.stage === "lead") {
+      return [{ label: "move to trial", run: () => mutate(`/team/sales/leads/${id}`, "PATCH", { stage: "trial" }) }]
+    }
+    if (team === "sales" && key === "leads" && row.stage === "trial") {
+      return [{ label: "mark paid", run: () => mutate(`/team/sales/leads/${id}`, "PATCH", { stage: "paid" }) }]
+    }
+    if (team === "finance" && (key === "invoices" || key === "overdue")) {
+      const balance = Number(row.balance ?? 0)
+      if (balance <= 0) return []
+      return [{ label: "record payment", run: () => mutate(`/team/finance/invoices/${id}/payments`, "POST", { amount: balance }) }]
+    }
+    return []
+  }
+
   const downloadExport = async () => {
     const exp = EXPORT_PATHS[team]
     if (!exp) return
@@ -310,15 +366,30 @@ export default function TeamHomePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((row, i) => (
-                        <tr key={i} className="border-b">
-                          {columns.map((col) => (
-                            <td key={col} className="py-1.5 pr-3">
-                              {row[col] === null || row[col] === undefined ? "—" : String(row[col])}
+                      {rows.map((row, i) => {
+                        const actions = rowActions(key, row)
+                        return (
+                          <tr key={i} className="border-b">
+                            {columns.map((col) => (
+                              <td key={col} className="py-1.5 pr-3">
+                                {row[col] === null || row[col] === undefined ? "—" : String(row[col])}
+                              </td>
+                            ))}
+                            <td className="py-1.5 pr-3">
+                              {actions.map((action) => (
+                                <button
+                                  key={action.label}
+                                  type="button"
+                                  className="mr-2 rounded border px-2 py-0.5 text-xs"
+                                  onClick={action.run}
+                                >
+                                  {action.label}
+                                </button>
+                              ))}
                             </td>
-                          ))}
-                        </tr>
-                      ))}
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
