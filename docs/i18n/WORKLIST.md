@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2600 strings in 271 files
+## frontend — 2576 strings in 271 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -9,7 +9,6 @@
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(director)/director/staff/new/page.tsx` | 27 | no |
 | `frontend/src/app/(inventory)/inventory/suppliers/[supplierId]/statement/page.tsx` | 27 | no |
 | `frontend/src/app/(super-admin)/super-admin/fleet/page.tsx` | 26 | no |
 | `frontend/src/app/(super-admin)/super-admin/schools/new/page.tsx` | 26 | no |
@@ -194,6 +193,7 @@
 | `frontend/src/app/(admin)/admin/directors/page.tsx` | 3 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/orders/page.tsx` | 3 | no |
 | `frontend/src/app/(director)/director/registrars/page.tsx` | 3 | no |
+| `frontend/src/app/(director)/director/staff/new/page.tsx` | 3 | yes |
 | `frontend/src/app/(director)/director/staff/page.tsx` | 3 | no |
 | `frontend/src/app/(director)/director/teachers/page.tsx` | 3 | no |
 | `frontend/src/app/(finance)/finance/payments/page.tsx` | 3 | no |

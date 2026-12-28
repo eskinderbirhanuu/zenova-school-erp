@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 271 | 2600 |
+| frontend | 420 | 271 | 2576 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -15,7 +15,6 @@
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
 | `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 31 | no |
 | `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(director)/director/staff/new/page.tsx` | 27 | no |
 | `frontend/src/app/(inventory)/inventory/suppliers/[supplierId]/statement/page.tsx` | 27 | no |
 | `frontend/src/app/(super-admin)/super-admin/fleet/page.tsx` | 26 | no |
 | `frontend/src/app/(super-admin)/super-admin/schools/new/page.tsx` | 26 | no |
@@ -35,6 +34,7 @@
 | `frontend/src/app/(student)/student/profile/page.tsx` | 22 | no |
 | `frontend/src/app/(super-admin)/super-admin/branches/new/page.tsx` | 22 | no |
 | `frontend/src/app/(finance)/finance/trial-balance/page.tsx` | 21 | no |
+| `frontend/src/app/(installer)/installer/branch/page.tsx` | 21 | no |
 
 ## control-center — top 25 files
 
