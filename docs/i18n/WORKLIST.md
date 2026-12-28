@@ -1,11 +1,10 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 2750 strings in 271 files
+## frontend — 2719 strings in 271 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/design/page.tsx` | 37 | no |
-| `frontend/src/app/(admin)/admin/setup/page.tsx` | 36 | no |
 | `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 34 | no |
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 32 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
@@ -165,6 +164,7 @@
 | `frontend/src/components/dashboard/widgets/activity-feed-widget.tsx` | 6 | no |
 | `frontend/src/components/dashboard/widgets/kpi-grid-widget.tsx` | 6 | no |
 | `frontend/src/components/layout/notification-bell.tsx` | 6 | no |
+| `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
 | `frontend/src/app/(director)/director/cafeteria/page.tsx` | 5 | no |
 | `frontend/src/app/(director)/director/hr/page.tsx` | 5 | no |
 | `frontend/src/app/(public)/recovery/codes/page.tsx` | 5 | no |

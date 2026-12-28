@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 271 | 2750 |
+| frontend | 420 | 271 | 2719 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -11,7 +11,6 @@
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
 | `frontend/src/app/design/page.tsx` | 37 | no |
-| `frontend/src/app/(admin)/admin/setup/page.tsx` | 36 | no |
 | `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 34 | no |
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 32 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 32 | no |
@@ -35,6 +34,7 @@
 | `frontend/src/app/(director)/director/messages/page.tsx` | 23 | no |
 | `frontend/src/app/(super-admin)/super-admin/support/page.tsx` | 23 | no |
 | `frontend/src/app/(admin)/admin/analytics/page.tsx` | 22 | no |
+| `frontend/src/app/(admin)/admin/timetable/page.tsx` | 22 | no |
 
 ## control-center — top 25 files
 
