@@ -174,13 +174,32 @@ test("a student with an empty timetable, no grades and no work due is told so", 
   assert.ok(text.includes("No assignments."), text)
 })
 
+test("a null wallet_balance (no wallet row yet) renders as 0 ETB instead of crashing", async () => {
+  stub.route("GET", "/student-portal/dashboard", () => ({ body: { ...DASHBOARD, wallet_balance: null } }))
+  stub.route("GET", "/student-portal/finance", () => ({ body: { ...FINANCE, wallet_balance: null } }))
+
+  const dashboard = await render(screen())
+  mounted = dashboard
+  await waitFor(() => dashboard.text().includes("Abel Tesfaye"), { label: "the dashboard" })
+  assert.ok(dashboard.text().includes(money(0)), "null wallet renders as zero")
+  assert.ok(dashboard.text().includes("Today's schedule"), "the rest of the dashboard still renders")
+  await dashboard.unmount()
+
+  const finance = await render(screen("finance"))
+  mounted = finance
+  await waitFor(() => finance.text().includes("INV-100"), { label: "the finance view" })
+  assert.ok(finance.text().includes(money(0)), "null wallet renders as zero on finance too")
+  assert.ok(finance.text().includes(money(3000)), "the other money totals still render")
+})
+
 test("a failed dashboard load offers a retry that recovers", async () => {
   stub.route("GET", "/student-portal/dashboard", () => ({ status: 503, body: { detail: "down" } }))
 
   const harness = await render(screen())
   mounted = harness
 
-  await waitFor(() => harness.text().includes("Request failed (503)"), { label: "the error state" })
+  // Failed GETs surface the backend's `detail`, not the bare status.
+  await waitFor(() => harness.text().includes("down"), { label: "the error state" })
   assert.ok(harness.text().includes("Retry"))
 
   stub.route("GET", "/student-portal/dashboard", () => ({ body: DASHBOARD }))

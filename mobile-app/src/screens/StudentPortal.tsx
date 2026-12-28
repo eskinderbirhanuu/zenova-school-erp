@@ -403,8 +403,9 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-function formatMoney(n: number): string {
-  return `${n.toLocaleString()} ETB`
+function formatMoney(n: number | null | undefined): string {
+  // The API returns wallet_balance=null until the student has a wallet row.
+  return `${(n ?? 0).toLocaleString()} ETB`
 }
 
 const styles = createThemedStyles({
