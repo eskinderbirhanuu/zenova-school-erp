@@ -20,6 +20,7 @@ import { InlineSpinner } from "@/components/ui/loading-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { formatCurrency } from "@/lib/currency"
+import { pick, useLang } from "@/lib/i18n"
 import { usePaymentSession } from "@/hooks/queries"
 
 /**
@@ -31,6 +32,117 @@ import { usePaymentSession } from "@/hooks/queries"
  * payment, or the failed URL after a successful one, sees the truth, with a
  * line explaining that they were redirected somewhere unexpected.
  */
+
+const COPY = {
+  en: {
+    backToPayments: "Back to payments",
+    noSessionTitle: "No payment session provided",
+    noSessionDesc: "This page is the return point from the payment provider. Open your payments to see their current status.",
+    checking: "Checking your payment…",
+    notFoundTitle: "We couldn't find that payment",
+    notFoundDesc: "The session may have expired, or it belongs to a different account. Nothing was deducted by this page — check your payments for the latest status.",
+    checkFailedTitle: "We couldn't check your payment",
+    checkFailedMsg: "The server didn't answer. Your payment may still have gone through — check your payments before trying again.",
+    paidHeading: "Payment successful",
+    failedHeading: "Payment failed",
+    awaitingHeading: "Confirming your payment",
+    paidBody: "Your payment has been received. A receipt has been issued for this transaction.",
+    failedBody: "The payment was not completed, so nothing has been charged to your account.",
+    awaitingBody: "Your payment provider hasn't confirmed the transaction yet. This usually takes under a minute — you can safely leave this page, the receipt appears in your payments once it settles.",
+    redirectedLead: "You were sent to the {page} page, but the payment provider reports this session as",
+    redirectedTail: "— the details below are the recorded result.",
+    successPage: "success",
+    failurePage: "failure",
+    paymentDetails: "Payment details",
+    session: "Session",
+    student: "Student",
+    invoice: "Invoice",
+    amountPaid: "Amount paid",
+    amount: "Amount",
+    method: "Method",
+    receipt: "Receipt",
+    started: "Started",
+    checkAgain: "Check again",
+    viewReceipt: "View receipt",
+    retry: "Try again",
+    waitingLabel: "Waiting for confirmation",
+    awaitingSuffix: "waiting for the provider to confirm…",
+    problemPrefix: "Problem with this payment? Contact",
+    problemSuffix: "with the session reference above.",
+  },
+  am: {
+    backToPayments: "ወደ ክፍያዎች ተመለስ",
+    noSessionTitle: "የክፍያ ክፍለ ጊዜ አልተሰጠም",
+    noSessionDesc: "ይህ ገጽ ከክፍያ አቅራቢው የሚመለሱበት ቦታ ነው። የአሁኑን ሁኔታ ለማየት ክፍያዎችዎን ይክፈቱ።",
+    checking: "ክፍያዎን በመፈተሽ ላይ…",
+    notFoundTitle: "ያንን ክፍያ ማግኘት አልቻልንም",
+    notFoundDesc: "ክፍለ ጊዜው ጊዜው አልፎበት ሊሆን ይችላል፣ ወይም የተለየ መለያ ነው። በዚህ ገጽ ምንም አልተቀነሰም — የቅርብ ጊዜውን ሁኔታ ለማየት ክፍያዎችዎን ይመልከቱ።",
+    checkFailedTitle: "ክፍያዎን መፈተሽ አልቻልንም",
+    checkFailedMsg: "አገልጋዩ ምላሽ አልሰጠም። ክፍያዎ አሁንም ሊሳካ ይችላል — እንደገና ከመሞከርዎ በፊት ክፍያዎችዎን ይመልከቱ።",
+    paidHeading: "ክፍያ ተሳክቷል",
+    failedHeading: "ክፍያ አልተሳካም",
+    awaitingHeading: "ክፍያዎን በማረጋገጥ ላይ",
+    paidBody: "ክፍያዎ ተቀብሏል። ለዚህ ግብይት ደረሰኝ ተሰጥቷል።",
+    failedBody: "ክፍያው አልተጠናቀቀም፣ ስለዚህ በመለያዎ ላይ ምንም አልተጠየቀም።",
+    awaitingBody: "የክፍያ አቅራቢዎ ግብይቱን እስካሁን አላረጋገጠም። ይህ አብዛኛውን ጊዜ ከአንድ ደቂቃ በታች ይወስዳል — ከዚህ ገጽ በአስተማማኝ ሁኔታ መውጣት ይችላሉ፣ ክፍያው ከተረጋገጠ በኋላ ደረሰኙ በክፍያዎችዎ ውስጥ ይታያል።",
+    redirectedLead: "ወደ {page} ገጽ ተላኩበት፣ ነገር ግን የክፍያ አቅራቢው ይህን ክፍለ ጊዜ እንደ",
+    redirectedTail: "ሪፖርት ያደርጋል — ከታች ያሉት ዝርዝሮች የተመዘገበው ውጤት ናቸው።",
+    successPage: "ስኬት",
+    failurePage: "ውድቀት",
+    paymentDetails: "የክፍያ ዝርዝሮች",
+    session: "ክፍለ ጊዜ",
+    student: "ተማሪ",
+    invoice: "ደረሰኝ ጥያቄ",
+    amountPaid: "የተከፈለ መጠን",
+    amount: "መጠን",
+    method: "ዘዴ",
+    receipt: "ደረሰኝ",
+    started: "የተጀመረው",
+    checkAgain: "እንደገና ፈትሽ",
+    viewReceipt: "ደረሰኝ ይመልከቱ",
+    retry: "እንደገና ይሞክሩ",
+    waitingLabel: "ማረጋገጫ በመጠበቅ ላይ",
+    awaitingSuffix: "አቅራቢው እስኪያረጋግጥ በመጠበቅ ላይ…",
+    problemPrefix: "በዚህ ክፍያ ላይ ችግር አለ? ከላይ ያለውን የክፍለ ጊዜ ማጣቀሻ በመጠቀም",
+    problemSuffix: "ን ያግኙ።",
+  },
+  om: {
+    backToPayments: "Gara kaffaltiitti deebi'i",
+    noSessionTitle: "Seeshinii kaffaltii hin kennamne",
+    noSessionDesc: "Fuulli kun iddoo deebii dhiyeessaa kaffaltiiti. Haala ammaa ilaaluuf kaffaltii kee bani.",
+    checking: "Kaffaltii kee ilaalaa jira…",
+    notFoundTitle: "Kaffaltii sana argachuu hin dandeenye",
+    notFoundDesc: "Seeshiniin yeroo darbeera, yookaan akkaawuntii biraatiif ta'uu danda'a. Fuula kanaan homaa hin hir'ifne — haala haaraa ilaaluuf kaffaltii kee ilaali.",
+    checkFailedTitle: "Kaffaltii kee ilaaluu hin dandeenye",
+    checkFailedMsg: "Seerari deebii hin kennine. Kaffaltiin kee ammumaas raawwatameera ta'uu danda'a — irra deebi'ii yaaluu kee dura kaffaltii kee ilaali.",
+    paidHeading: "Kaffaltiin milkaa'eera",
+    failedHeading: "Kaffaltiin hin milkoofne",
+    awaitingHeading: "Kaffaltii kee mirkaneessaa jira",
+    paidBody: "Kaffaltiin kee fudhatameera. Daldalaa kanaaf nagaheen ba'eera.",
+    failedBody: "Kaffaltiin hin xumuramne, kanaaf akkaawuntii kee irraa homaa hin fudhatamne.",
+    awaitingBody: "Dhiyeessaan kaffaltii kee daldala kana ammaaf hin mirkaneessine. Yeroo baay'ee daqiiqaa tokkoo gadi fudhata — fuula kana nagaan dhiisuu dandeessa, nagaheen yeroo mirkanaa'u kaffaltii kee keessatti mul'ata.",
+    redirectedLead: "Gara fuula {page}tti ergamtanii, garuu dhiyeessaan kaffaltii seeshinii kana akka",
+    redirectedTail: "gabaasaa jira — bal'inni armaan gadii bu'aa galmaa'edha.",
+    successPage: "milkaa'inaa",
+    failurePage: "kufaannaa",
+    paymentDetails: "Bal'ina kaffaltii",
+    session: "Seeshinii",
+    student: "Barataa",
+    invoice: "Nagahee gaafannoo",
+    amountPaid: "Kaffallamaa",
+    amount: "Hamma",
+    method: "Mala",
+    receipt: "Nagahee",
+    started: "Yeroo jalqabame",
+    checkAgain: "Irra deebi'ii ilaali",
+    viewReceipt: "Nagahee ilaali",
+    retry: "Irra deebi'i yaali",
+    waitingLabel: "Mirkaneessa eegaa jira",
+    awaitingSuffix: "dhiyeessaan akka mirkaneessu eegaa jira…",
+    problemPrefix: "Kaffaltii kana keessatti rakkoo qabdaa? Maqaa seeshinii armaan gadiitti fayyadamuun",
+    problemSuffix: "quunnami.",
+  },
+}
 
 interface PaymentSessionView {
   session_id?: string
@@ -83,6 +195,8 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 }
 
 export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const searchParams = useSearchParams()
   const sessionId = searchParams.get("session")
   const {
@@ -99,7 +213,7 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
     <Button variant="outline" asChild>
       <Link href="/parent/payments">
         <ArrowLeft aria-hidden />
-        Back to payments
+        {t.backToPayments}
       </Link>
     </Button>
   )
@@ -110,9 +224,9 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
       <Shell>
         <EmptyState
           icon={<SearchX className="h-5 w-5" aria-hidden />}
-          title="No payment session provided"
-          description="This page is the return point from the payment provider. Open your payments to see their current status."
-          action={{ label: "Back to payments", onClick: () => { window.location.href = "/parent/payments" } }}
+          title={t.noSessionTitle}
+          description={t.noSessionDesc}
+          action={{ label: t.backToPayments, onClick: () => { window.location.href = "/parent/payments" } }}
         />
       </Shell>
     )
@@ -139,7 +253,7 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
           </CardContent>
         </Card>
         <p className="text-center text-caption text-muted-foreground" role="status" aria-live="polite">
-          Checking your payment…
+          {t.checking}
         </p>
       </Shell>
     )
@@ -154,9 +268,9 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
         <Shell>
           <EmptyState
             icon={<SearchX className="h-5 w-5" aria-hidden />}
-            title="We couldn't find that payment"
-            description="The session may have expired, or it belongs to a different account. Nothing was deducted by this page — check your payments for the latest status."
-            action={{ label: "Back to payments", onClick: () => { window.location.href = "/parent/payments" } }}
+            title={t.notFoundTitle}
+            description={t.notFoundDesc}
+            action={{ label: t.backToPayments, onClick: () => { window.location.href = "/parent/payments" } }}
           />
         </Shell>
       )
@@ -165,8 +279,8 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
       <Shell>
         <ErrorState
           kind="generic"
-          title="We couldn't check your payment"
-          message="The server didn't answer. Your payment may still have gone through — check your payments before trying again."
+          title={t.checkFailedTitle}
+          message={t.checkFailedMsg}
           onRetry={() => refetch()}
         />
       </Shell>
@@ -181,7 +295,7 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
   )
 
   const heading =
-    outcome === "paid" ? "Payment successful" : outcome === "failed" ? "Payment failed" : "Confirming your payment"
+    outcome === "paid" ? t.paidHeading : outcome === "failed" ? t.failedHeading : t.awaitingHeading
 
   const tone =
     outcome === "paid"
@@ -203,55 +317,51 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
         <div role="status" aria-live="polite" className="space-y-2">
           <h1 className={`text-h2 font-semibold ${tone.text}`}>{heading}</h1>
           <p className="mx-auto max-w-md text-body text-muted-foreground">
-            {outcome === "paid" &&
-              "Your payment has been received. A receipt has been issued for this transaction."}
-            {outcome === "failed" &&
-              (session.error_message ||
-                "The payment was not completed, so nothing has been charged to your account.")}
-            {outcome === "awaiting" &&
-              "Your payment provider hasn't confirmed the transaction yet. This usually takes under a minute — you can safely leave this page, the receipt appears in your payments once it settles."}
+            {outcome === "paid" && t.paidBody}
+            {outcome === "failed" && (session.error_message || t.failedBody)}
+            {outcome === "awaiting" && t.awaitingBody}
           </p>
         </div>
 
         {redirectedOddly && (
           <p className="mx-auto max-w-md rounded-md border border-border bg-muted px-3 py-2 text-caption text-muted-foreground">
-            You were sent to the {expect === "success" ? "success" : "failure"} page, but the payment provider
-            reports this session as <span className="font-medium">{session.status}</span> — the details below are
-            the recorded result.
+            {t.redirectedLead.replace("{page}", expect === "success" ? t.successPage : t.failurePage)}{" "}
+            <span className="font-medium">{session.status}</span>{" "}
+            {t.redirectedTail}
           </p>
         )}
 
         <Card className="text-left">
           <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-            <CardTitle className="text-body">Payment details</CardTitle>
+            <CardTitle className="text-body">{t.paymentDetails}</CardTitle>
             <StatusBadge status={session.status || "unknown"} />
           </CardHeader>
           <CardContent>
             <dl className="space-y-3">
               {session.session_id && (
-                <DetailRow label="Session">
+                <DetailRow label={t.session}>
                   <span className="font-mono text-micro" title={session.session_id}>
                     {session.session_id}
                   </span>
                 </DetailRow>
               )}
-              {session.student_name && <DetailRow label="Student">{session.student_name}</DetailRow>}
-              {session.invoice_number && <DetailRow label="Invoice">{session.invoice_number}</DetailRow>}
-              <DetailRow label={outcome === "paid" ? "Amount paid" : "Amount"}>
+              {session.student_name && <DetailRow label={t.student}>{session.student_name}</DetailRow>}
+              {session.invoice_number && <DetailRow label={t.invoice}>{session.invoice_number}</DetailRow>}
+              <DetailRow label={outcome === "paid" ? t.amountPaid : t.amount}>
                 <span className="text-body font-semibold">{amount}</span>
               </DetailRow>
               {session.payment_method && (
-                <DetailRow label="Method">
+                <DetailRow label={t.method}>
                   <span className="capitalize">{session.payment_method}</span>
                 </DetailRow>
               )}
               {session.receipt_number && (
-                <DetailRow label="Receipt">
+                <DetailRow label={t.receipt}>
                   <span className="font-mono text-micro">{session.receipt_number}</span>
                 </DetailRow>
               )}
               {formatWhen(session.created_at) && (
-                <DetailRow label="Started">{formatWhen(session.created_at)}</DetailRow>
+                <DetailRow label={t.started}>{formatWhen(session.created_at)}</DetailRow>
               )}
             </dl>
           </CardContent>
@@ -261,14 +371,14 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
           {outcome === "awaiting" && (
             <Button onClick={() => refetch()} loading={isFetching}>
               <RefreshCw aria-hidden />
-              Check again
+              {t.checkAgain}
             </Button>
           )}
           {outcome === "paid" && session.receipt_id && (
             <Button asChild>
               <Link href="/parent/receipts">
                 <Receipt aria-hidden />
-                View receipt
+                {t.viewReceipt}
               </Link>
             </Button>
           )}
@@ -276,7 +386,7 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
             <Button asChild>
               <Link href="/parent/payments">
                 <RefreshCw aria-hidden />
-                Try again
+                {t.retry}
               </Link>
             </Button>
           )}
@@ -285,16 +395,16 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
 
         {outcome === "awaiting" && (
           <p className="text-caption text-muted-foreground">
-            <InlineSpinner label="Waiting for confirmation" /> waiting for the provider to confirm…
+            <InlineSpinner label={t.waitingLabel} /> {t.awaitingSuffix}
           </p>
         )}
 
         <p className="text-caption text-muted-foreground">
-          Problem with this payment? Contact{" "}
+          {t.problemPrefix}{" "}
           <a className="text-primary underline underline-offset-4" href="mailto:support@zenova.app">
             support@zenova.app
           </a>{" "}
-          with the session reference above.
+          {t.problemSuffix}
         </p>
       </div>
     </Shell>

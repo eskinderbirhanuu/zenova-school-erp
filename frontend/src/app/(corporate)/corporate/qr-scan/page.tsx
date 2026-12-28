@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { nfcV2Service } from "@/services/api"
 import { toast } from "@/hooks/use-toast"
 import { Scan, QrCode, CheckCircle, XCircle, User, Camera, CameraOff } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
 
 const CARD_COLORS: Record<string, string> = {
   student: "bg-blue-50 border-blue-200 text-blue-700",
@@ -16,7 +17,99 @@ const CARD_COLORS: Record<string, string> = {
   employee: "bg-emerald-50 border-emerald-200 text-emerald-700",
 }
 
+const COPY = {
+  en: {
+    pageTitle: "QR Scan",
+    pageDesc: "Scan QR code on card to identify cardholder (iOS & Android)",
+    scannerTitle: "QR Scanner",
+    scannerDesc: "Point camera at the QR code on the card",
+    cameraOff: "Camera off",
+    startCamera: "Start Camera",
+    stopCamera: "Stop Camera",
+    manualHint: "Or enter UID manually",
+    manualPlaceholder: "e.g. 04:A7:12:9C:B1",
+    scan: "Scan",
+    scanType: "Scan Type",
+    verification: "Verification",
+    attendance: "Attendance",
+    gate: "Gate Entry",
+    library: "Library",
+    cafeteria: "Cafeteria",
+    resultTitle: "Scan Result",
+    resultDesc: "Cardholder information will appear here",
+    noScan: "No scan yet. Scan a QR code to begin.",
+    unknown: "Unknown",
+    cardUid: "Card UID:",
+    reference: "Reference:",
+    toastQrScanned: "QR scanned",
+    cameraError: "Camera error",
+    cannotAccessCamera: "Cannot access camera",
+    cardNotFound: "Card not found",
+    enterUid: "Enter a card UID",
+  },
+  am: {
+    pageTitle: "QR ስካን",
+    pageDesc: "ባለቤቱን ለመለየት በካርዱ ላይ ያለውን QR ኮድ ስካን ያድርጉ (iOS እና Android)",
+    scannerTitle: "QR ስካነር",
+    scannerDesc: "ካሜራውን በካርዱ ላይ ያለው የQR ኮድ ላይ ያቅርቡ",
+    cameraOff: "ካሜራ ተዘግቷል",
+    startCamera: "ካሜራ ጀምር",
+    stopCamera: "ካሜራ አቁም",
+    manualHint: "ወይም UID በእጅ ያስገቡ",
+    manualPlaceholder: "e.g. 04:A7:12:9C:B1",
+    scan: "ስካን",
+    scanType: "የስካን ዓይነት",
+    verification: "ማረጋገጫ",
+    attendance: "መገኘት",
+    gate: "የበር መግቢያ",
+    library: "ቤተ መጻሕፍት",
+    cafeteria: "ካፊቴሪያ",
+    resultTitle: "የስካን ውጤት",
+    resultDesc: "የካርድ ባለቤት መረጃ እዚህ ይታያል",
+    noScan: "እስካሁን ስካን አልተደረገም። ለመጀመር QR ኮድ ስካን ያድርጉ።",
+    unknown: "ያልታወቀ",
+    cardUid: "የካርድ UID:",
+    reference: "ማጣቀሻ:",
+    toastQrScanned: "QR ተስካኗል",
+    cameraError: "የካሜራ ስህተት",
+    cannotAccessCamera: "ካሜራን መድረስ አልተቻለም",
+    cardNotFound: "ካርድ አልተገኘም",
+    enterUid: "የካርድ UID ያስገቡ",
+  },
+  om: {
+    pageTitle: "QR Iskaan",
+    pageDesc: "Eenyummaa qabata kaardii beekuuf kaardii irra QR iskaan godhi (iOS fi Android)",
+    scannerTitle: "Iskaanaa QR",
+    scannerDesc: "Kaameeraa gara koodii QR kaardii irra jiru qajeelchi",
+    cameraOff: "Kaameeraan dhaamameera",
+    startCamera: "Kaameeraa jalqabi",
+    stopCamera: "Kaameeraa dhaabi",
+    manualHint: "Yookaan UID harkaan galchi",
+    manualPlaceholder: "e.g. 04:A7:12:9C:B1",
+    scan: "Iskaan",
+    scanType: "Gosa Iskaanaa",
+    verification: "Mirkaneessa",
+    attendance: "Argannaa",
+    gate: "Seensa Balbalaa",
+    library: "Mana Kitaabaa",
+    cafeteria: "Kafiteeriyaa",
+    resultTitle: "Bu'aa Iskaanaa",
+    resultDesc: "Odeeffannoon qabata kaardii asitti mul'ata",
+    noScan: "Iskaan ammaaf hin jiru. Jalqabuuf koodii QR iskaan godhi.",
+    unknown: "Hin beekamu",
+    cardUid: "UID Kaardii:",
+    reference: "Wabii:",
+    toastQrScanned: "QR iskaafameera",
+    cameraError: "Dogoggora kaameeraa",
+    cannotAccessCamera: "Kaameeraa argachuu hin dandeenye",
+    cardNotFound: "Kaardiin hin argamne",
+    enterUid: "UID kaardii galchi",
+  },
+}
+
 export default function QrScanPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [scanning, setScanning] = useState(false)
   const [result, setResult] = useState<any>(null)
   const [manualUid, setManualUid] = useState("")
@@ -43,14 +136,14 @@ export default function QrScanPage() {
           scanner.stop().catch(() => {})
           setManualUid(decodedText.trim())
           setScanning(false)
-          toast({ title: "QR scanned", description: decodedText.trim() })
+          toast({ title: t.toastQrScanned, description: decodedText.trim() })
           doScanWithUid(decodedText.trim())
         },
         () => { /* ignore partial scans */ },
       )
       setScanning(true)
     } catch (err: any) {
-      toast({ title: "Camera error", description: err.message || "Cannot access camera", variant: "destructive" })
+      toast({ title: t.cameraError, description: err.message || t.cannotAccessCamera, variant: "destructive" })
     }
   }
 
@@ -68,26 +161,26 @@ export default function QrScanPage() {
       const res = await nfcV2Service.scan({ card_uid: uid, scan_type: scanType } as any)
       setResult(res.data)
     } catch (err: any) {
-      setResult({ success: false, message: err.response?.data?.detail || "Card not found" })
+      setResult({ success: false, message: err.response?.data?.detail || t.cardNotFound })
     }
   }
 
   const doManualScan = async () => {
-    if (!manualUid) { toast({ title: "Enter a card UID", variant: "destructive" }); return }
+    if (!manualUid) { toast({ title: t.enterUid, variant: "destructive" }); return }
     await doScanWithUid(manualUid)
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader title="QR Scan" description="Scan QR code on card to identify cardholder (iOS & Android)" />
+      <PageHeader title={t.pageTitle} description={t.pageDesc} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <QrCode className="h-5 w-5" /> QR Scanner
+              <QrCode className="h-5 w-5" /> {t.scannerTitle}
             </CardTitle>
-            <CardDescription>Point camera at the QR code on the card</CardDescription>
+            <CardDescription>{t.scannerDesc}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div
@@ -97,7 +190,7 @@ export default function QrScanPage() {
               {!scanning && (
                 <div className="text-center text-muted-foreground p-8">
                   <QrCode className="h-12 w-12 mx-auto mb-2 opacity-40" />
-                  <p className="text-sm">Camera off</p>
+                  <p className="text-sm">{t.cameraOff}</p>
                 </div>
               )}
             </div>
@@ -105,41 +198,41 @@ export default function QrScanPage() {
             <div className="flex gap-2">
               {!scanning ? (
                 <Button onClick={startScanner} className="w-full">
-                  <Camera className="h-4 w-4 mr-2" /> Start Camera
+                  <Camera className="h-4 w-4 mr-2" /> {t.startCamera}
                 </Button>
               ) : (
                 <Button onClick={stopScanner} variant="outline" className="w-full">
-                  <CameraOff className="h-4 w-4 mr-2" /> Stop Camera
+                  <CameraOff className="h-4 w-4 mr-2" /> {t.stopCamera}
                 </Button>
               )}
             </div>
 
             <div className="border-t pt-4">
-              <p className="text-sm font-medium mb-2">Or enter UID manually</p>
+              <p className="text-sm font-medium mb-2">{t.manualHint}</p>
               <div className="flex gap-2">
                 <input
                   value={manualUid}
                   onChange={e => setManualUid(e.target.value)}
-                  placeholder="e.g. 04:A7:12:9C:B1"
+                  placeholder={t.manualPlaceholder}
                   className="flex h-10 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
                   onKeyDown={e => e.key === "Enter" && doManualScan()}
                 />
-                <Button variant="outline" onClick={doManualScan}>Scan</Button>
+                <Button variant="outline" onClick={doManualScan}>{t.scan}</Button>
               </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">Scan Type</label>
+              <label className="text-sm font-medium">{t.scanType}</label>
               <select
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 value={scanType}
                 onChange={e => setScanType(e.target.value)}
               >
-                <option value="verification">Verification</option>
-                <option value="attendance">Attendance</option>
-                <option value="gate">Gate Entry</option>
-                <option value="library">Library</option>
-                <option value="cafeteria">Cafeteria</option>
+                <option value="verification">{t.verification}</option>
+                <option value="attendance">{t.attendance}</option>
+                <option value="gate">{t.gate}</option>
+                <option value="library">{t.library}</option>
+                <option value="cafeteria">{t.cafeteria}</option>
               </select>
             </div>
           </CardContent>
@@ -148,15 +241,15 @@ export default function QrScanPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" /> Scan Result
+              <User className="h-5 w-5" /> {t.resultTitle}
             </CardTitle>
-            <CardDescription>Cardholder information will appear here</CardDescription>
+            <CardDescription>{t.resultDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {!result ? (
               <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
                 <Scan className="h-12 w-12 mb-4 opacity-30" />
-                <p className="text-sm">No scan yet. Scan a QR code to begin.</p>
+                <p className="text-sm">{t.noScan}</p>
               </div>
             ) : result.success ? (
               <div className="space-y-4">
@@ -175,13 +268,13 @@ export default function QrScanPage() {
                       </div>
                     )}
                     <div>
-                      <p className="font-semibold">{result.person_name || "Unknown"}</p>
+                      <p className="font-semibold">{result.person_name || t.unknown}</p>
                       <Badge variant="outline" className="mt-1 capitalize">{result.reference_type}</Badge>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div><span className="text-muted-foreground">Card UID:</span> <span className="font-mono text-xs">{result.card_uid}</span></div>
-                    <div><span className="text-muted-foreground">Reference:</span> <span className="font-mono text-xs">{result.reference_id}</span></div>
+                    <div><span className="text-muted-foreground">{t.cardUid}</span> <span className="font-mono text-xs">{result.card_uid}</span></div>
+                    <div><span className="text-muted-foreground">{t.reference}</span> <span className="font-mono text-xs">{result.reference_id}</span></div>
                   </div>
                 </div>
               </div>

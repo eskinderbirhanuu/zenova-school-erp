@@ -10,9 +10,136 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { PageHeader } from "@/components/ui/page-header"
 import DashboardShell from "@/components/dashboard/dashboard-shell"
+import { pick, useLang } from "@/lib/i18n"
 
-function formatDueDate(value: string): string {
-  if (!value) return "No due date"
+const COPY = {
+  en: {
+    noDueDate: "No due date",
+    couldNotLoad: "Your dashboard could not be loaded",
+    checkConnection: "Check your connection and try again.",
+    tryAgain: "Try again",
+    studentProfile: "Student profile",
+    studentFallback: "Student",
+    profileAlt: "profile",
+    section: "Section {name}",
+    enrolled: "Enrolled {date}",
+    viewProfile: "View profile",
+    academicOverview: "Academic overview",
+    attendance: "Attendance",
+    presentOf: "{present} present of {total} recorded days",
+    noAttendance: "No attendance records yet",
+    examResults: "Exam results",
+    recordedResults: "Recorded subject results",
+    todaysTimetable: "Today's timetable",
+    classPeriod: "Class period",
+    classPeriods: "Class periods",
+    walletBalance: "Wallet balance",
+    noWallet: "No wallet account on record",
+    currentBalance: "Current available balance",
+    recentResults: "Recent exam results",
+    latestResult: "Latest recorded result for each subject",
+    allResults: "All results",
+    noExamResults: "No exam results are available yet.",
+    gradeLabel: "Grade {grade}",
+    upcomingAssignments: "Upcoming assignments",
+    upcomingSub: "Work assigned to your class or section",
+    allAssignments: "All assignments",
+    noAssignments: "No upcoming assignments are available.",
+    general: "General",
+    timetableDesc: "Class periods from your assigned section timetable",
+    fullTimetable: "Full timetable",
+    noTimetable: "No timetable entries are available for today.",
+    classFallback: "Class",
+    roomNotAssigned: "Room not assigned",
+    welcome: "Welcome",
+    welcomeDesc: "Your school progress and upcoming work, in one place.",
+  },
+  am: {
+    noDueDate: "የመጨረሻ ቀን የለም",
+    couldNotLoad: "ዳሽቦርድዎ ሊጫን አልቻለም",
+    checkConnection: "ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
+    tryAgain: "እንደገና ይሞክሩ",
+    studentProfile: "የተማሪ መገለጫ",
+    studentFallback: "ተማሪ",
+    profileAlt: "መገለጫ",
+    section: "ምድብ {name}",
+    enrolled: "የተመዘገበበት {date}",
+    viewProfile: "መገለጫ ይመልከቱ",
+    academicOverview: "የትምህርት አጠቃላይ እይታ",
+    attendance: "መገኘት",
+    presentOf: "{present} ተገኝቷል ከ{total} የተመዘገቡ ቀናት",
+    noAttendance: "እስካሁን የመገኘት መዝገብ የለም",
+    examResults: "የፈተና ውጤቶች",
+    recordedResults: "የተመዘገቡ የትምህርት አይነት ውጤቶች",
+    todaysTimetable: "የዛሬ የጊዜ ሰሌዳ",
+    classPeriod: "የክፍል ክፍለ ጊዜ",
+    classPeriods: "የክፍል ክፍለ ጊዜዎች",
+    walletBalance: "የኪስ ቦርሳ ቀሪ ሂሳብ",
+    noWallet: "በመዝገብ ላይ የኪስ ቦርሳ ሂሳብ የለም",
+    currentBalance: "የአሁን ተገኝነት ቀሪ ሂሳብ",
+    recentResults: "የቅርብ ጊዜ የፈተና ውጤቶች",
+    latestResult: "ለእያንዳንዱ ትምህርት አይነት የቅርብ ጊዜ ውጤት",
+    allResults: "ሁሉም ውጤቶች",
+    noExamResults: "እስካሁን የፈተና ውጤቶች አልተገኙም።",
+    gradeLabel: "ውጤት {grade}",
+    upcomingAssignments: "መጪ ምደባዎች",
+    upcomingSub: "ለክፍልዎ ወይም ለምድብዎ የተመደበ ሥራ",
+    allAssignments: "ሁሉም ምደባዎች",
+    noAssignments: "መጪ ምደባዎች አልተገኙም።",
+    general: "አጠቃላይ",
+    timetableDesc: "ከተመደበው የምድብ የጊዜ ሰሌዳ የክፍል ክፍለ ጊዜዎች",
+    fullTimetable: "ሙሉ የጊዜ ሰሌዳ",
+    noTimetable: "ለዛሬ የጊዜ ሰሌዳ መዝገቦች አልተገኙም።",
+    classFallback: "ክፍል",
+    roomNotAssigned: "ክፍል አልተመደበም",
+    welcome: "እንኳን ደህና መጡ",
+    welcomeDesc: "የትምህርት ቤት እድገትዎ እና መጪ ሥራዎ በአንድ ቦታ።",
+  },
+  om: {
+    noDueDate: "Guyyaan dhumaa hin jiru",
+    couldNotLoad: "Daashboordiin kee hin fe'amne",
+    checkConnection: "Interneetii kee ilaalii irra deebi'ii yaali.",
+    tryAgain: "Irra deebi'ii yaali",
+    studentProfile: "Eenyummeessa barataa",
+    studentFallback: "Barataa",
+    profileAlt: "eenyummeessa",
+    section: "Kutaa xiqqaa {name}",
+    enrolled: "Galmaa'eera {date}",
+    viewProfile: "Eenyummeessa ilaali",
+    academicOverview: "Ilaalcha waliigalaa barnootaa",
+    attendance: "Argannaa",
+    presentOf: "{present} argameera kan {total} guyyaa galmaa'ee",
+    noAttendance: "Galmeen argannaa ammaaf hin jiru",
+    examResults: "Bu'aa qormaataa",
+    recordedResults: "Bu'aa barnootaa galmaa'ee",
+    todaysTimetable: "Sagantaa yeroo har'aa",
+    classPeriod: "Yeroo kutaa",
+    classPeriods: "Yeroo kutaa",
+    walletBalance: "Baqii walletii",
+    noWallet: "Herrega walletii galmee irra hin jiru",
+    currentBalance: "Baqii amma jiru",
+    recentResults: "Bu'aa qormaataa dhiyoo",
+    latestResult: "Bu'aa dhiyoo barnoota tokkoon tokkoon isaa",
+    allResults: "Bu'aa hundaa",
+    noExamResults: "Bu'aan qormaataa ammaaf hin jiru.",
+    gradeLabel: "Qabxii {grade}",
+    upcomingAssignments: "Hojiiwwan dhufan",
+    upcomingSub: "Hojii kutaa yookaan ramaddii keetiif ramadame",
+    allAssignments: "Hojiiwwan hundaa",
+    noAssignments: "Hojiiwwan dhufan hin jiran.",
+    general: "Waliigala",
+    timetableDesc: "Yeroo kutaa sagantaa ramaddii kee irraa",
+    fullTimetable: "Sagantaa yeroo guutuu",
+    noTimetable: "Har'aaf galmeen sagantaa yeroo hin jiru.",
+    classFallback: "Kutaa",
+    roomNotAssigned: "Kutaan hin ramadamne",
+    welcome: "Baga nagaan dhufte",
+    welcomeDesc: "Guddina barnootaa kee fi hojiin dhufu bakka tokkotti.",
+  },
+}
+
+function formatDueDate(value: string, noDueDate: string): string {
+  if (!value) return noDueDate
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
 }
@@ -47,6 +174,8 @@ function SummaryCard({
 }
 
 export function StudentDashboardView() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data, isLoading, isError, error, refetch } = useStudentPortalDashboard()
   const grades = data?.subject_grades ?? []
   const schedule = data?.today_schedule ?? []
@@ -60,13 +189,13 @@ export function StudentDashboardView() {
             <div className="flex items-start gap-3">
               <CircleAlert className="mt-0.5 h-5 w-5 text-destructive" />
               <div>
-                <p className="font-medium">Your dashboard could not be loaded</p>
+                <p className="font-medium">{t.couldNotLoad}</p>
                 <p className="text-sm text-muted-foreground">
-                  {error instanceof Error ? error.message : "Check your connection and try again."}
+                  {error instanceof Error ? error.message : t.checkConnection}
                 </p>
               </div>
             </div>
-            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
+            <Button variant="outline" onClick={() => void refetch()}>{t.tryAgain}</Button>
           </CardContent>
         </Card>,
       ]
@@ -75,60 +204,60 @@ export function StudentDashboardView() {
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
             <div className="flex min-w-0 items-center gap-4">
               <Avatar className="h-14 w-14 shrink-0">
-                {data?.photo_url && <AvatarImage src={data.photo_url} alt={`${data.student_name || "Student"} profile`} />}
+                {data?.photo_url && <AvatarImage src={data.photo_url} alt={`${data.student_name || t.studentFallback} ${t.profileAlt}`} />}
                 <AvatarFallback>
                   {(data?.student_name || "S").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Student profile</p>
-                <h2 className="mt-2 truncate text-2xl font-semibold tracking-tight">{data?.student_name || "Student"}</h2>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t.studentProfile}</p>
+                <h2 className="mt-2 truncate text-2xl font-semibold tracking-tight">{data?.student_name || t.studentFallback}</h2>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   {data?.student_id && <span className="font-mono">{data.student_id}</span>}
                   {data?.grade_name && <span>{data.grade_name}</span>}
-                  {data?.section_name && <span>Section {data.section_name}</span>}
-                  {data?.admission_date && <span>Enrolled {formatDueDate(data.admission_date)}</span>}
+                  {data?.section_name && <span>{t.section.replace("{name}", data.section_name)}</span>}
+                  {data?.admission_date && <span>{t.enrolled.replace("{date}", formatDueDate(data.admission_date, t.noDueDate))}</span>}
                 </div>
               </div>
             </div>
             <Link href="/student/profile" className="inline-flex items-center gap-2 text-sm font-medium text-primary">
-              View profile <ArrowUpRight className="h-4 w-4" />
+              {t.viewProfile} <ArrowUpRight className="h-4 w-4" />
             </Link>
           </CardContent>
         </Card>,
         <section key="overview" aria-labelledby="student-overview-heading" className="space-y-3">
           <h2 id="student-overview-heading" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Academic overview
+            {t.academicOverview}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard
               href="/student/attendance"
-              title="Attendance"
+              title={t.attendance}
               value={hasAttendance ? `${data?.attendance_pct ?? 0}%` : "—"}
               detail={hasAttendance
-                ? `${data?.present_days ?? 0} present of ${data?.total_days} recorded days`
-                : "No attendance records yet"}
+                ? t.presentOf.replace("{present}", String(data?.present_days ?? 0)).replace("{total}", String(data?.total_days ?? 0))
+                : t.noAttendance}
               icon={ClipboardCheck}
             />
             <SummaryCard
               href="/student/results"
-              title="Exam results"
+              title={t.examResults}
               value={String(grades.length)}
-              detail="Recorded subject results"
+              detail={t.recordedResults}
               icon={Award}
             />
             <SummaryCard
               href="/student/timetable"
-              title="Today's timetable"
+              title={t.todaysTimetable}
               value={String(schedule.length)}
-              detail={schedule.length === 1 ? "Class period" : "Class periods"}
+              detail={schedule.length === 1 ? t.classPeriod : t.classPeriods}
               icon={CalendarDays}
             />
             <SummaryCard
               href="/student/wallet"
-              title="Wallet balance"
+              title={t.walletBalance}
               value={data?.wallet_balance == null ? "—" : formatCurrency(data.wallet_balance)}
-              detail={data?.wallet_balance == null ? "No wallet account on record" : "Current available balance"}
+              detail={data?.wallet_balance == null ? t.noWallet : t.currentBalance}
               icon={Wallet}
             />
           </div>
@@ -137,14 +266,14 @@ export function StudentDashboardView() {
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-3">
               <div>
-                <CardTitle className="text-base">Recent exam results</CardTitle>
-                <CardDescription>Latest recorded result for each subject</CardDescription>
+                <CardTitle className="text-base">{t.recentResults}</CardTitle>
+                <CardDescription>{t.latestResult}</CardDescription>
               </div>
-              <Link href="/student/results" className="text-sm font-medium text-primary">All results</Link>
+              <Link href="/student/results" className="text-sm font-medium text-primary">{t.allResults}</Link>
             </CardHeader>
             <CardContent>
               {grades.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">No exam results are available yet.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">{t.noExamResults}</p>
               ) : (
                 <ul className="divide-y divide-border">
                   {grades.slice(0, 6).map((grade, index) => (
@@ -154,7 +283,7 @@ export function StudentDashboardView() {
                         <p className="font-mono text-sm font-semibold tabular-nums">
                           {grade.score} / {grade.max_score}
                         </p>
-                        {grade.grade && <p className="text-xs text-muted-foreground">Grade {grade.grade}</p>}
+                        {grade.grade && <p className="text-xs text-muted-foreground">{t.gradeLabel.replace("{grade}", grade.grade)}</p>}
                       </div>
                     </li>
                   ))}
@@ -166,23 +295,23 @@ export function StudentDashboardView() {
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-3">
               <div>
-                <CardTitle className="text-base">Upcoming assignments</CardTitle>
-                <CardDescription>Work assigned to your class or section</CardDescription>
+                <CardTitle className="text-base">{t.upcomingAssignments}</CardTitle>
+                <CardDescription>{t.upcomingSub}</CardDescription>
               </div>
-              <Link href="/student/assignments" className="text-sm font-medium text-primary">All assignments</Link>
+              <Link href="/student/assignments" className="text-sm font-medium text-primary">{t.allAssignments}</Link>
             </CardHeader>
             <CardContent>
               {assignments.length === 0 ? (
-                <p className="py-6 text-center text-sm text-muted-foreground">No upcoming assignments are available.</p>
+                <p className="py-6 text-center text-sm text-muted-foreground">{t.noAssignments}</p>
               ) : (
                 <ul className="divide-y divide-border">
                   {assignments.slice(0, 5).map((assignment, index) => (
                     <li key={`${assignment.title}-${index}`} className="flex items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{assignment.title}</p>
-                        <p className="text-xs text-muted-foreground">{assignment.subject || "General"}</p>
+                        <p className="text-xs text-muted-foreground">{assignment.subject || t.general}</p>
                       </div>
-                      <span className="shrink-0 text-xs text-muted-foreground">{formatDueDate(assignment.due_date)}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{formatDueDate(assignment.due_date, t.noDueDate)}</span>
                     </li>
                   ))}
                 </ul>
@@ -193,21 +322,21 @@ export function StudentDashboardView() {
         <Card key="schedule">
           <CardHeader className="flex flex-row items-start justify-between gap-3">
             <div>
-              <CardTitle className="text-base">Today&apos;s timetable</CardTitle>
-              <CardDescription>Class periods from your assigned section timetable</CardDescription>
+              <CardTitle className="text-base">{t.todaysTimetable}</CardTitle>
+              <CardDescription>{t.timetableDesc}</CardDescription>
             </div>
-            <Link href="/student/timetable" className="text-sm font-medium text-primary">Full timetable</Link>
+            <Link href="/student/timetable" className="text-sm font-medium text-primary">{t.fullTimetable}</Link>
           </CardHeader>
           <CardContent>
             {schedule.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No timetable entries are available for today.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{t.noTimetable}</p>
             ) : (
               <ul className="divide-y divide-border">
                 {schedule.map((entry, index) => (
                   <li key={`${entry.time}-${entry.subject}-${index}`} className="flex items-center justify-between gap-4 py-3">
                     <span className="w-16 shrink-0 font-mono text-sm font-medium tabular-nums">{entry.time || "—"}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{entry.subject || "Class"}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{entry.room || "Room not assigned"}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{entry.subject || t.classFallback}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{entry.room || t.roomNotAssigned}</span>
                   </li>
                 ))}
               </ul>
@@ -221,8 +350,8 @@ export function StudentDashboardView() {
       isLoading={isLoading}
       header={
         <PageHeader
-          title={`Welcome${data?.student_name ? `, ${data.student_name}` : ""}`}
-          description="Your school progress and upcoming work, in one place."
+          title={`${t.welcome}${data?.student_name ? `, ${data.student_name}` : ""}`}
+          description={t.welcomeDesc}
         />
       }
       widgets={widgets}
