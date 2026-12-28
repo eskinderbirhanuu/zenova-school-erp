@@ -108,3 +108,12 @@ U containers at check: zenova-u-license, cc-frontend, cc-backend, cc-db healthy;
   so CC validate-public is no longer called by S and CC's last_validated is not refreshed until a CC verify/validation happens.
   This is expected with the routing change; the licence server row's last_verified_at is the live check date.
 - CC DB: customer 7 is_active is still f; S server_identities.remote_suspend is still True (owner action pending).
+
+## 10. Rollback assets check (2026-12-28 ~06:45Z, read-only)
+- /home/john/zenova-deploy/caddy/Caddyfile.bak-fb-20261228 (1963 B) present; diff vs current = 62 lines; read-only validate of the backup
+  (piped to `caddy validate --config /dev/stdin --adapter caddyfile`, not applied) -> "Valid configuration"; backup routes all /api/* to cc-backend:8001.
+- /home/john/zenova-deploy/docker-compose.yml.bak-fb-20261228 (4647 B, 0600) present; only diff vs current = licence image tag old -> new.
+- /home/john/zenova-deploy/.env.fb-bak-20261228-pre-hbsecret (1055 B, 0600) present.
+- Old image zenova/license-server:deploy-20261227-b88db0c (c60061d65a08) still on U; new image ab2208805018.
+- SQLite backup /app/data/zenova_cloud.db.bak-fb-20261228 (106496 B) present beside zenova_cloud.db (106496 B) in the volume.
+- No rollback was executed; nothing was changed by this check.
