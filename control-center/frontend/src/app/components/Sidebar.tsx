@@ -21,6 +21,10 @@ const COPY = {
     management: "Management",
     signOut: "Sign Out",
     directorate: "Directorate",
+    mainNav: "Main navigation",
+    closeMenu: "Close menu",
+    expandSidebar: "Expand sidebar",
+    collapseSidebar: "Collapse sidebar",
   },
   am: {
     dashboard: "ዳሽቦርድ",
@@ -32,6 +36,10 @@ const COPY = {
     management: "አስተዳደር",
     signOut: "ውጣ",
     directorate: "ዳይሬክቶሬት",
+    mainNav: "ዋና ዳሰሳ",
+    closeMenu: "ምናሌ ዝጋ",
+    expandSidebar: "የጎን አሞሌ ማስፋት",
+    collapseSidebar: "የጎን አሞሌ መጨፍለቅ",
   },
   om: {
     dashboard: "Daashboordii",
@@ -43,6 +51,10 @@ const COPY = {
     management: "Bulchiinsa",
     signOut: "Ba'i",
     directorate: "Daayirektoreetii",
+    mainNav: "Deemuu ijoo",
+    closeMenu: "Menu cufi",
+    expandSidebar: "Sidoo-kilaa babal'isi",
+    collapseSidebar: "Sidoo-kilaa dhiphisi",
   },
 }
 
@@ -111,7 +123,7 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
           ${isMobile && collapsed ? "hidden" : ""}
           ${isMobile && !collapsed ? "fixed inset-y-0 left-0 z-50 shadow-2xl" : ""}
         `}
-        aria-label="Main navigation"
+        aria-label={t.mainNav}
       >
         {/* Logo */}
         <div className="flex items-center gap-3 px-4 py-5 border-b border-white/10 flex-shrink-0">
@@ -128,7 +140,7 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
             <button
               onClick={() => onToggleCollapse?.()}
               className="ml-auto p-2 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors"
-              aria-label="Close menu"
+              aria-label={t.closeMenu}
             >
               <X className="h-5 w-5" />
             </button>
@@ -136,7 +148,7 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4 flex flex-col" role="navigation" aria-label="Main navigation">
+        <nav className="flex-1 overflow-y-auto space-y-1 px-3 py-4 flex flex-col" role="navigation" aria-label={t.mainNav}>
           {!collapsed && (
             <p className="sidebar-label mb-2 px-3 text-xs font-semibold uppercase tracking-widest text-brand-300">
               {t.management}
@@ -181,8 +193,8 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
                 ${collapsed ? "justify-center px-2" : ""}
                 sidebar-signout text-brand-200 hover:text-red-300 hover:bg-red-900/20
               `}
-              title={collapsed ? "Sign Out" : undefined}
-              aria-label="Sign Out"
+              title={collapsed ? t.signOut : undefined}
+              aria-label={t.signOut}
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               {!collapsed && <span>{t.signOut}</span>}
@@ -202,7 +214,7 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
           <button
             onClick={onToggleCollapse}
             className="sidebar-collapse flex items-center justify-center mx-3 mb-4 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t.expandSidebar : t.collapseSidebar}
             aria-expanded={!collapsed}
           >
             {collapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
