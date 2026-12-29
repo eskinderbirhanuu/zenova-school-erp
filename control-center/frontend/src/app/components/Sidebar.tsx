@@ -56,6 +56,21 @@ const COPY = {
     expandSidebar: "Sidoo-kilaa babal'isi",
     collapseSidebar: "Sidoo-kilaa dhiphisi",
   },
+  ti: {
+    dashboard: "ዳሽቦርድ",
+    schools: "ትምህርት ቤታት",
+    licenses: "ፍቓዳት",
+    monitoring: "ክትትል",
+    updates: "ዝማኔታት",
+    settings: "ቅንብራት",
+    management: "ኣስተዳደር",
+    signOut: "ውጻእ",
+    directorate: "ዳይሬክቶሬት",
+    mainNav: "ቀንዲ መዳሰሲ",
+    closeMenu: "ምናሌ ዕጸው",
+    expandSidebar: "ጎናዊ ኣምዓለል ኣስፍሕ",
+    collapseSidebar: "ጎናዊ ኣምዓለል ኣጽብብ",
+  },
 }
 
 interface NavItem {

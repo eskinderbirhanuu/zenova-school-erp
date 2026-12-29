@@ -55,6 +55,23 @@ const COPY = {
     selectAll: "Tarreewwan hunda filadhu",
     selectRow: "Tarree filadhu",
   },
+  ti: {
+    sort: "ደርድር",
+    sortAsc: "ብዕርገት ቅደም ተከተል",
+    sortDesc: "ብዝቐለት ቅደም ተከተል",
+    first: "ቀዳመይቲ ገጽ",
+    previous: "ዝሓለፈ ገጽ",
+    next: "ዝቕጽል ገጽ",
+    last: "ናይ መወዳእታ ገጽ",
+    noData: "ሓበሬታ የለን",
+    noDataFound: "ሓበሬታ ኣይተረኽበን",
+    loading: "ሓበሬታ ይጽዕን ኣሎ…",
+    actions: "ተግባራት",
+    pageInfo: "ገጽ {current} ካብ {total}",
+    filter: "ኣጻርዩ...",
+    selectAll: "ኩሎም መስመራት ምረጽ",
+    selectRow: "መስመር ምረጽ",
+  },
 }
 import {
   ChevronUp, ChevronDown, ChevronLeft, ChevronRight,

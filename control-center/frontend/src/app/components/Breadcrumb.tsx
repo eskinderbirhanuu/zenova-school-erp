@@ -8,6 +8,7 @@ const COPY = {
   en: { breadcrumb: "Breadcrumb", dashboard: "Dashboard" },
   am: { breadcrumb: "የገጽ መንገድ", dashboard: "ዳሽቦርድ" },
   om: { breadcrumb: "Daandii fuulaa", dashboard: "Daashboordii" },
+  ti: { breadcrumb: "መንገዲ ገጽ", dashboard: "ዳሽቦርድ" },
 }
 
 interface BreadcrumbItem {
