@@ -23,6 +23,12 @@ const COPY = {
     install: "Fe'i",
     notNow: "Amma hin barbaadu",
   },
+  ti: {
+    title: "ZENOVA ጫን",
+    tagline: "በቲ ኣፕሊኬሽንና ዝበለጸ ተመክሮ ርኸብ",
+    install: "ጫን",
+    notNow: "ሕጂ ኣይኮንን",
+  },
 }
 
 export function PWAInstallPrompt() {

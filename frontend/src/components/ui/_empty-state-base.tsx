@@ -9,6 +9,7 @@ const COPY = {
   en: { loadingContent: "Loading content", errorState: "Error state" },
   am: { loadingContent: "ይዘት በመጫን ላይ", errorState: "የስህተት ሁኔታ" },
   om: { loadingContent: "Qabiyyee fe'aa jira", errorState: "Haala dogoggoraa" },
+  ti: { loadingContent: "ይዘት ይጽዕን ኣሎ", errorState: "ኩነታት ጌጋ" },
 }
 
 /**
