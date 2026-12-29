@@ -52,6 +52,20 @@ const COPY = {
     categoryCreated: "Ramaddiin uumameera",
     failed: "Hin milkoofne",
   },
+  ti: {
+    heading: "ምድባት ክምችት ንብረት",
+    cancel: "ሰርዝ",
+    newCategory: "ሓድሽ ምድብ",
+    namePlaceholder: "ስም ምድብ",
+    descriptionPlaceholder: "መግለጺ (ኣማራጺ)",
+    create: "ፍጠር",
+    name: "ስም",
+    description: "መግለጺ",
+    loading: "ይጽዕን ኣሎ...",
+    noCategories: "ምድባት የለዉን",
+    categoryCreated: "ምድብ ተፈጢሩ",
+    failed: "ኣይተዓወተን",
+  },
 }
 
 export default function InventoryCategoriesPage() {

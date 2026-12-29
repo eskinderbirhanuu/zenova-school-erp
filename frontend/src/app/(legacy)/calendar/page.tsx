@@ -49,6 +49,18 @@ const COPY = {
     general: "waliigalaa", academic: "barnootaa", holiday: "ayyaana", sports: "ispoortii",
     meeting: "walga'ii", exam: "qormaata", deadline: "xumura yeroo",
   },
+  ti: {
+    heading: "ካላንደር ቤት ትምህርቲ",
+    allTypes: "ኩሎም ዓይነታት",
+    cancel: "ሰርዝ", newEvent: "ሓድሽ ፍጻመ",
+    titlePlaceholder: "ኣርእስቲ", descriptionPlaceholder: "መግለጺ",
+    type: "ዓይነት", location: "ቦታ", startDate: "መዓልቲ መጀመሪያ *", endDate: "መዓልቲ መወዳእታ",
+    createEvent: "ፍጻመ ፍጠር", delete: "ኣጥፍእ", until: "ክሳዕ {date}",
+    noEvents: "ፍጻመታት የለዉን። ሓደ ፍጠር!",
+    eventCreated: "ፍጻመ ተፈጢሩ", failed: "ኣይተዓወተን", deleted: "ተሰሪዙ",
+    general: "ጠቕላላ", academic: "ኣካዳሚክ", holiday: "በዓል", sports: "ስፖርት",
+    meeting: "ራኸብ", exam: "ፈተና", deadline: "መወዳእታ ግዜ",
+  },
 }
 
 export default function CalendarPage() {

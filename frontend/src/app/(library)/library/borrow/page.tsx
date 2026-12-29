@@ -62,6 +62,23 @@ const COPY = {
     borrowed: "Kitaabni milkaa'inaan liqeeffameera",
     borrowFailed: "Kitaaba liqeeffachuu hin dandeenye",
   },
+  ti: {
+    heading: "መጽሓፍ ምልቃፍ",
+    selectStudent: "ተምሃራይ ምረጽ",
+    searchStudent: "ብስም ወይም ብመለለዪ ድለ...",
+    noStudents: "ተምሃሮ ኣይተረኽቡን",
+    selectBook: "መጽሓፍ ምረጽ",
+    searchBook: "ብኣርእስቲ ወይም ብደራሲ ድለ...",
+    out: "ኣይተረፈን",
+    noBooks: "መጻሕፍቲ ኣይተረኽቡን",
+    dueDate: "መዓልቲ መመላስ:",
+    borrowing: "ይልቃፍ ኣሎ...",
+    borrow: "መጽሓፍ ልቀፍ",
+    selectBoth: "በጃኹም ተምሃራይን መጽሓፍን ምረጹ",
+    noCopies: "ካበዚ መጽሓፍ ቅዳሓት ኣይተረፈን",
+    borrowed: "መጽሓፍ ብዓወት ተልቒፉ",
+    borrowFailed: "መጽሓፍ ምልቃፍ ኣይተዓወተን",
+  },
 }
 
 export default function LibraryBorrowPage() {
