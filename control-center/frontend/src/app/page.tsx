@@ -51,6 +51,11 @@ const COPY = {
     domain: "Domain",
     code: "Code",
     version: "Version",
+    loading: "Loading",
+    recentActivity: "Recent Administrative Activity",
+    noActivity: "No activity yet",
+    noActivityDesc: "Administrative actions (school changes, license state changes) appear here.",
+    demoActive: " (active)", demoInactive: " (inactive)",
   },
   am: {
     dashboard: "ዳሽቦርድ",
@@ -88,6 +93,11 @@ const COPY = {
     domain: "ዶሜይን",
     code: "ኮድ",
     version: "ስሪት",
+    loading: "በመጫን ላይ",
+    recentActivity: "የቅርብ ጊዜ የአስተዳደር እንቅስቃሴ",
+    noActivity: "እስካሁን እንቅስቃሴ የለም",
+    noActivityDesc: "የአስተዳደር እርምጃዎች (የትምህርት ቤት ለውጦች፣ የፍቃድ ሁኔታ ለውጦች) እዚህ ይታያሉ።",
+    demoActive: " (ንቁ)", demoInactive: " (ያልነቃ)",
   },
   om: {
     dashboard: "Daashboordii",
@@ -125,6 +135,11 @@ const COPY = {
     domain: "Domeenii",
     code: "Koodii",
     version: "Fooyya'insa",
+    loading: "Fe'aa jira",
+    recentActivity: "Sochii Bulchiinsaa Dhihoo",
+    noActivity: "Ammaaf sochiin hin jiru",
+    noActivityDesc: "Gochawwan bulchiinsaa (jijjiirama mana barnootaa, jijjiirama haala eeyyamaa) asitti mul'atu.",
+    demoActive: " (hojii irra)", demoInactive: " (hojii irra hin jiru)",
   },
 }
 
@@ -284,7 +299,7 @@ function DashboardContent() {
             <HealthRow
               label={t.demo}
               ok={health?.demo?.configured ?? false}
-              detail={health?.demo?.configured ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? " (active)" : " (inactive)"}` : t.notSeeded}
+              detail={health?.demo?.configured ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? t.demoActive : t.demoInactive}` : t.notSeeded}
             />
           </div>
         </div>
@@ -377,15 +392,15 @@ function DashboardContent() {
 
       {/* Recent audit activity */}
       <div>
-        <h2 className="text-h4 mb-3">Recent Administrative Activity</h2>
+        <h2 className="text-h4 mb-3">{t.recentActivity}</h2>
         <div className="card overflow-hidden">
           {loading ? (
             <div className="p-8"><div className="skeleton h-16" /></div>
           ) : audit.length === 0 ? (
             <div className="empty-state">
               <ShieldCheck className="empty-state-icon" />
-              <p className="empty-state-title">No activity yet</p>
-              <p className="empty-state-desc">Administrative actions (school changes, license state changes) appear here.</p>
+              <p className="empty-state-title">{t.noActivity}</p>
+              <p className="empty-state-desc">{t.noActivityDesc}</p>
             </div>
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -438,7 +453,7 @@ export default function Home() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

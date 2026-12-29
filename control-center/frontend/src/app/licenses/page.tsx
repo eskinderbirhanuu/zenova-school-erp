@@ -59,6 +59,8 @@ const COPY = {
     licensesCount: "{n} licenses",
     main: "Main", branch: "Branch", trial: "Trial", monthly: "Monthly", yearly: "Yearly", lifetime: "Lifetime",
     standard: "Standard", premium: "Premium", enterprise: "Enterprise",
+    type: "Type", activated: "License activated", activatedBody: "Validation is enabled again.",
+    schoolFallback: "School #{id}", loading: "Loading",
   },
   am: {
     title: "ፍቃዶች", subtitle: "የፍቃድ ክምችት፣ አሰጣጥና የሕይወት ዑደት አስተዳደር",
@@ -89,6 +91,8 @@ const COPY = {
     licensesCount: "{n} ፍቃዶች",
     main: "ዋና", branch: "ቅርንጫፍ", trial: "የሙከራ", monthly: "ወርሃዊ", yearly: "ዓመታዊ", lifetime: "የዕድሜ ልክ",
     standard: "መደበኛ", premium: "ፕሪሚየም", enterprise: "ኢንተርፕራይዝ",
+    type: "ዓይነት", activated: "ፍቃድ ተነቅቷል", activatedBody: "ማረጋገጫ እንደገና ተጀምሯል።",
+    schoolFallback: "ትምህርት ቤት #{id}", loading: "በመጫን ላይ",
   },
   om: {
     title: "Eeyyama", subtitle: "Kuusaa eeyyamaa, kennuu fi bulchiinsa jireenya isaa",
@@ -119,6 +123,8 @@ const COPY = {
     licensesCount: "Eeyyama {n}",
     main: "Murameessa", branch: "Damee", trial: "Yaalii", monthly: "Ji'oota", yearly: "Waggaa", lifetime: "Guyyaa jireenyaa",
     standard: "Idilee", premium: "Pireemiyemii", enterprise: "Intarpriizee",
+    type: "Gosa", activated: "Eeyyamni banameera", activatedBody: "Mirkaneessuun irra deebi'ee eegaleera.",
+    schoolFallback: "Mana barnootaa #{id}", loading: "Fe'aa jira",
   },
 }
 
@@ -214,7 +220,7 @@ function LicensesContent() {
     load()
   }
 
-  const getCustomerName = (id: number) => customers.find(c => c.id === id)?.name || `School #${id}`
+  const getCustomerName = (id: number) => customers.find(c => c.id === id)?.name || t.schoolFallback.replace("{id}", String(id))
 
   const statusBadge = (status: string) => {
     const allowed = ["active", "expired", "suspended", "revoked", "pending"]
@@ -232,8 +238,8 @@ function LicensesContent() {
       ),
     },
     { key: "customer_id", header: t.school, sortable: true, render: (row) => getCustomerName(row.customer_id) },
-    { key: "license_type", header: "Type", sortable: true, render: (row) => <span className="capitalize">{row.license_type}</span> },
-    { key: "plan", header: "Plan", sortable: true, render: (row) => <span className="capitalize">{row.plan}</span> },
+    { key: "license_type", header: t.type, sortable: true, render: (row) => <span className="capitalize">{row.license_type}</span> },
+    { key: "plan", header: t.plan, sortable: true, render: (row) => <span className="capitalize">{row.plan}</span> },
     { key: "seats", header: t.seats, align: "center" },
     { key: "status", header: t.status, sortable: true, render: (row) => statusBadge(row.effective_status || row.status) },
     {
@@ -266,8 +272,8 @@ function LicensesContent() {
             </>
           )}
           {(eff === "pending" || eff === "suspended") && (
-            <button className="btn btn-ghost btn-sm" onClick={() => post(row.id, "activate", "License activated", "Validation is enabled again.")}>
-              Activate
+            <button className="btn btn-ghost btn-sm" onClick={() => post(row.id, "activate", t.activated, t.activatedBody)}>
+              {t.activate}
             </button>
           )}
           {eff !== "active" && (
@@ -337,7 +343,7 @@ function LicensesContent() {
               <button className="btn btn-primary" onClick={generateKey} disabled={saving}>
                 {saving ? t.working : t.issueActive}
               </button>
-              <button className="btn btn-ghost" onClick={() => setShowForm(false)} disabled={saving}>Cancel</button>
+              <button className="btn btn-ghost" onClick={() => setShowForm(false)} disabled={saving}>{t.cancel}</button>
             </div>
           </div>
         </div>
@@ -412,7 +418,7 @@ export default function LicensesPage() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }
