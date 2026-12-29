@@ -14,14 +14,15 @@ TASK 2 — team portals: DONE for what the data model supports.
   Center, so finance shows the licence ledger + 30-day renewals, operations
   shows the live fleet, sales shows prospects, and printing/support say plainly
   that nothing records jobs/tickets yet. No Playwright tour per team.
-TASK 3 — am/om everywhere: PARTIAL — om locale plumbed in both frontends; the
-  Control Center is translated (login, chrome, dashboard, schools, licenses,
-  settings, monitoring, updates, detail pages, team pages) — audit 296 -> 98;
-  school frontend: login, 404, offline, the shell, the registrar and admin
-  student registration forms, the school setup wizard, inventory purchases,
-  the parent payment centre, and the super-admin settings and monitoring pages
-  are translated; 2645 strings remain in English (docs/i18n/WORKLIST.md lists
-  every file, most strings first). GLOSSARY.md, REVIEW sheets,
-  docs/i18n/README.md (how to continue). Full translation NOT done.
+TASK 3 — am/om everywhere: DONE — all three apps ship en/am/om through
+  pick(COPY, lang). Audit budget: frontend 12, control-center 0, mobile-app 0;
+  the 12 are placeholder examples (Abebe/Kebede/Girma, TEACHER, PARENT,
+  STUDENT) and the option names English/Spanish/French/German. School frontend
+  tsc clean, vitest 290/290, next build green; Control Center tsc clean and
+  next build green; mobile-app tsc clean, 438/438, and it now carries its whole
+  Afaan Oromoo dictionary (263 keys) with the language cycle in login and
+  security. scripts/i18n_review_export.mjs exports 3740 am / 3736 om rows to
+  REVIEW_AM.csv / REVIEW_OM.csv for a native speaker. Browser evidence: school
+  login (en/am/om, 1440px; am at 360px) and Control Center login (en/am/om).
 TASK 4 — mobile app: PARTIAL — token fix, tsc clean, 438 tests; no device run.
 TASK 5 — verification: DONE (VERIFICATION.md).

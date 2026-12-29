@@ -26,7 +26,9 @@ cd mobile-app && npm ci && npx expo export && npx expo start
   message, token expiry) are **not verified** — unit tests and typecheck are.
 - No running Control Center: the `/team/<team>` pages were never opened in a
   browser; the endpoints are covered by the FastAPI tests only.
-- Full Amharic and Afaan Oromoo translation is **not finished** (2875 frontend +
-  296 Control Center + 7 mobile strings).
+- The Amharic and Afaan Oromoo copy is **machine-written and not approved** by a
+  native speaker: read `docs/i18n/REVIEW_AM.csv` and `REVIEW_OM.csv` (3740 / 3736 rows).
+- Only the two login screens were driven in a browser in am/om; the other
+  translated screens were checked by typecheck, vitest and the audit script.
 - B1–B6 known product bugs, the first-login flow, `systemd-analyze`, the
   pg_dump SQL restore and gitleaks were not checked in this pass.

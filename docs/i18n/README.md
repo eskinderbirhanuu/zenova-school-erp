@@ -35,12 +35,30 @@ Rules:
 
 - `node scripts/i18n_audit.mjs` regenerates `AUDIT.md` (totals) and `WORKLIST.md`
   (every file, most strings first). The audit skips the locale dictionaries
-  themselves, so the number is the untranslated UI budget.
+  themselves, so the number is the untranslated UI budget. It also skips things
+  that are never copy: TypeScript type fragments, e-mail placeholders, serial
+  examples (`SCH-0001`, `ZNV-XXXX`), brand/tech tokens (`ZENOVA`, `MIFARE`,
+  `DESFire`, `Chapa`), timezone ids and endpoint hints.
+- `node scripts/i18n_review_export.mjs` regenerates `REVIEW_AM.csv` and
+  `REVIEW_OM.csv` from every `en/am/om` copy block: 3740 Amharic rows and 3736
+  Afaan Oromoo rows, each with the file and key so a reviewer can open the same
+  screen. A native speaker reads those rows before release; the wording is
+  machine-written and not yet approved.
 - `GLOSSARY.md` holds the agreed terms; use it so the same word is used in both
   apps.
-- `REVIEW_AM.csv` and `REVIEW_OM.csv` list the copy already translated. A native
-  speaker approves those rows before release; add new rows as copy is added.
-- Control Center: login, sidebar, header, dashboard, schools, licenses,
-  settings, monitoring, updates, the detail pages and the team pages are
-  translated. School frontend: login, 404 and offline are translated; the rest
-  is in `WORKLIST.md`.
+
+## Where the work stands
+
+Every screen in the three apps carries `en`, `am` and `om` copy. The budget
+after the last pass: school frontend **12**, Control Center **0**, mobile app
+**0**. The 12 left are placeholder examples (`Abebe`, `Kebede`, `Girma`,
+`TEACHER, PARENT, STUDENT`), the option names `English/Spanish/French/German`
+and one regex artefact — no sentence is left in English.
+
+- School frontend: every page and shared component (`registrar/students/new`
+  and `[id]/edit` are good examples of the pattern).
+- Control Center: every page and component, plus `/team/<team>` and
+  `/team/staff`.
+- Mobile app: `mobile-app/src/i18n/index.tsx` holds the three dictionaries
+  (263 keys each); the language cycles en → am → om on the login screen and can
+  be set on the security screen.

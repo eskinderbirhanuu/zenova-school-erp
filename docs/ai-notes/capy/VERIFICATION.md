@@ -42,3 +42,10 @@ Measured again on 2026-12-27 19:50 UTC (capy/portals-i18n-2026-12-27):
   including /team/[team], /team/[team]/login, /team/staff). Its login screen was
   driven in a browser: English -> አማርኛ -> reload (still Amharic) -> Afaan Oromoo.
   Evidence: `docs/ai-notes/capy/EVIDENCE/cc-login/`.
+
+- Final i18n pass (after every batch merged): `node scripts/i18n_audit.mjs` ->
+  frontend 12, control-center 0, mobile-app 0. School frontend `npx tsc --noEmit`
+  clean, `npx vitest run` 290/290 (39 files), `npx next build` green. Control
+  Center `npx tsc --noEmit` clean and `NEXT_PUBLIC_API_URL=/api/v1 npx next build`
+  green. Mobile app `npx tsc --noEmit` clean, `npm test` 438/438 (its Afaan Oromoo
+  dictionary and language cycle added in this pass).
