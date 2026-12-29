@@ -55,6 +55,22 @@ const COPY = {
     stInterviewing: "Gaaffii Afaanii Irra Jira",
     stClosed: "Cufame",
   },
+  ti: {
+    heading: "ምቅጻል",
+    openPositions: "ክፉታት ቦታታት ስራሕ",
+    totalApplicants: "ጠቕላላ ኣመልካችቲ",
+    interviews: "ዝተመደቡ ቃለ-መሕትትታት",
+    offers: "ዝቀረቡ ኣቕርቦታት",
+    position: "ቦታ ስራሕ",
+    department: "ክፍሊ",
+    applicants: "ኣመልካችቲ",
+    status: "ኩነታት",
+    postedDate: "ዝተላገበሉ ዕለት",
+    noRecords: "መዝገብ ኣይተረኽበን",
+    stOpen: "ክፉት",
+    stInterviewing: "ኣብ ቃለ-መሕትት",
+    stClosed: "ተዓጽዩ",
+  },
 }
 
 const statusColor: Record<string, string> = {

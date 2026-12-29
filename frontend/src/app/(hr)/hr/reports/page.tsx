@@ -21,6 +21,11 @@ const COPY = {
     report: "Gabaasa", type: "Gosa", period: "Yeroo", generated: "Kan uumame", status: "Haala",
     empty: "Gabaasni hin argamne",
   },
+  ti: {
+    title: "ጸብጻባት", description: "ናይ ሰብኣዊ ሃብቲ ጸብጻባትን ትንተናታትን ተመልከት",
+    report: "ጸብጻብ", type: "ዓይነት", period: "እዋን", generated: "ዝተፈጥረ", status: "ኩነታት",
+    empty: "ጸብጻባት ኣይተረኽቡን",
+  },
 }
 
 export default function HrReports() {
