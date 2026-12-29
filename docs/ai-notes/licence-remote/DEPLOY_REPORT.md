@@ -45,3 +45,25 @@ changes, and anything on S.
   `control.<domain>` hostname route exists yet. Add a domain to Cloudflare,
   then `cf tunnels route dns` / a dashboard hostname and the public licence
   URL is live.
+
+
+## 2026-12-29 — licence verification on Cloudflare Workers (D1) + auto-sync
+
+* Worker `zenova-licence-api` (Python/FastAPI) live at
+  `https://zenova-licence-api.zenova-licence.workers.dev` (free `workers.dev`
+  hostname, no domain needed).
+* `POST /api/v1/license/school-verify` mirrors the license-server contract:
+  HMAC-SHA256 over `timestamp|server_id|canonical body` with the shared
+  HEARTBEAT_SECRET, D1 lookup, school binding, status/expiry, pinned
+  fingerprint.
+* D1 `zenova-licence` (binding `DB`), table `licences`; 13 licences synced from
+  the licence server on U via `POST /api/v1/licence-sync` (`X-Sync-Secret`).
+* U runs `zenova-licence-sync.timer` every 5 minutes
+  (`/home/john/sync_licences_to_worker.py`) so licence changes reach D1 on
+  their own.
+* Verified end to end with a signed request: `valid:true`, plan/seats/expiry/
+  features returned for HS1-001. Unsigned requests get 401.
+* NOT done: the school servers still point at the LAN authority. Switching
+  them (`ZENOVA_AUTHORITY_URLS=https://zenova-licence-api.zenova-licence.workers.dev,…`)
+  needs a check that each school's pinned machine fingerprint matches the D1
+  row, otherwise the Worker would answer `valid:false` and lock features.
