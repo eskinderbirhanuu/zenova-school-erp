@@ -6,9 +6,48 @@ import { GenericListPage } from "@/components/ui/generic-list-page"
 import { Button } from "@/components/ui/button"
 import { Plus, QrCode } from "lucide-react"
 import { useAttendance } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Attendance",
+    description: "Mark and view student attendance",
+    date: "Date",
+    student: "Student",
+    time: "Time",
+    status: "Status",
+    emptyTitle: "No attendance records",
+    scanQr: "Scan QR",
+    markAttendance: "Mark Attendance",
+  },
+  am: {
+    title: "መገኘት",
+    description: "የተማሪዎችን መገኘት ይመዝግቡ እና ይመልከቱ",
+    date: "ቀን",
+    student: "ተማሪ",
+    time: "ሰዓት",
+    status: "ሁኔታ",
+    emptyTitle: "የመገኘት መዝገቦች የሉም",
+    scanQr: "QR ቃኝ",
+    markAttendance: "መገኘት መዝግብ",
+  },
+  om: {
+    title: "Argannaa",
+    description: "Arganna barattootaa galmeessii ilaalaa",
+    date: "Guyyaa",
+    student: "Barataa",
+    time: "Yeroo",
+    status: "Haala",
+    emptyTitle: "Galmeewwan argannaa hin jiran",
+    scanQr: "QR iskaanii",
+    markAttendance: "Argannaa Galmeessi",
+  },
+}
 
 export default function TeacherAttendancePage() {
   const router = useRouter()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: records, isLoading: loading } = useAttendance({ limit: 200 })
 
   const normalized = (records || []).map((r: any) => ({
@@ -21,18 +60,18 @@ export default function TeacherAttendancePage() {
 
   return (
     <GenericListPage
-      title="Attendance" description="Mark and view student attendance"
+      title={t.title} description={t.description}
       columns={[
-        { key: "date", header: "Date", render: (r) => <span>{r.date}</span> },
-        { key: "student", header: "Student", render: (r) => <span className="font-medium">{r.student}</span> },
-        { key: "time", header: "Time", render: (r) => <span className="text-muted-foreground">{r.time}</span> },
-        { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+        { key: "date", header: t.date, render: (r) => <span>{r.date}</span> },
+        { key: "student", header: t.student, render: (r) => <span className="font-medium">{r.student}</span> },
+        { key: "time", header: t.time, render: (r) => <span className="text-muted-foreground">{r.time}</span> },
+        { key: "status", header: t.status, render: (r) => <StatusBadge status={r.status} /> },
       ]}
       data={normalized} keyExtractor={(r) => r.id}
-      loading={loading} emptyTitle="No attendance records"
+      loading={loading} emptyTitle={t.emptyTitle}
       actions={<>
-        <Button variant="outline" onClick={() => router.push("/teacher/attendance/scanner")}><QrCode className="mr-2 h-4 w-4" /> Scan QR</Button>
-        <Button onClick={() => router.push("/teacher/attendance/mark")}><Plus className="mr-2 h-4 w-4" /> Mark Attendance</Button>
+        <Button variant="outline" onClick={() => router.push("/teacher/attendance/scanner")}><QrCode className="mr-2 h-4 w-4" /> {t.scanQr}</Button>
+        <Button onClick={() => router.push("/teacher/attendance/mark")}><Plus className="mr-2 h-4 w-4" /> {t.markAttendance}</Button>
       </>}
     />
   )
