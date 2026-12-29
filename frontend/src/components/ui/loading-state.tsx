@@ -21,6 +21,11 @@ const COPY = {
     loadingEllipsis: "Fe'aa jira…",
     loadingData: "Daataa fe'aa jira…",
   },
+  ti: {
+    loading: "ይጽዕን ኣሎ",
+    loadingEllipsis: "ይጽዕን ኣሎ…",
+    loadingData: "ዳታ ይጽዕን ኣሎ…",
+  },
 }
 
 /**

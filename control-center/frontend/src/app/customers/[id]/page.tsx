@@ -91,6 +91,19 @@ const COPY = {
     noHeartbeatsDesc: "ERP'n mana barnootaa erga dhaabbatee booda fi yeroo toora irra jiru rukkutaa ni erga.",
     time: "Yeroo", version: "Fooyya'insa",
   },
+  ti: {
+    title: "ዝርዝር ቤት ትምህርቲ", subtitle: "መንነት፣ ፍቓዳትን ንቅስቓስን",
+    notFound: "ቤት ትምህርቲ ኣይተረኽበን", notFoundBody: "ክተወግድ ይኽእል እዩ።",
+    notFoundDesc: "እዚ ቤት ትምህርቲ ክተወግድ ወይ እዚ ሊንክ ጌጋ ክኸውን ይኽእል እዩ።", loading: "ይጽዕን ኣሎ",
+    back: "ናብ ኣብያተ ትምህርቲ ተመለስ", active: "ንጡፍ", inactive: "ንጡፍ ዘይኮነ",
+    identity: "መንነትን ርክብን ቤት ትምህርቲ", domain: "ዶሜይን", email: "ኢመይል", phone: "ቴለፎን",
+    location: "ቦታ", address: "ኣድራሻ", reportedVersion: "ዝተገለጸ ስሪት",
+    registered: "ዝተመዝገበሉ", notes: "ማስታወሻ", licences: "ፍቓዳት",
+    noLicences: "ነዚ ቤት ትምህርቲ ዝተመደበ ፍቓድ የለን።", seats: "ቦታታት", expires: "ዝውዳእ",
+    heartbeats: "ናይ ቀረባ ግዜ ምትታት", noHeartbeats: "ምት የለን",
+    noHeartbeatsDesc: "ናይ ቤት ትምህርቲ ERP ድሕሪ ምትካልን ኣብ መስመር እናሃለወ ብየይዱ ምት ይልእኽ።",
+    time: "ሰዓት", version: "ስሪት",
+  },
 }
 
 function SchoolDetailContent() {

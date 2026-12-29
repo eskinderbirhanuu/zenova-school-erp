@@ -10,6 +10,7 @@ const COPY = {
   en: { searchPlaceholder: "Search…", clearSearch: "Clear search" },
   am: { searchPlaceholder: "ፈልግ…", clearSearch: "ፍለጋን አጽዳ" },
   om: { searchPlaceholder: "Barbaadi…", clearSearch: "Barbaacha haqi" },
+  ti: { searchPlaceholder: "ድለ…", clearSearch: "ድሌት ኣጽርይ" },
 }
 
 interface SearchInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> {

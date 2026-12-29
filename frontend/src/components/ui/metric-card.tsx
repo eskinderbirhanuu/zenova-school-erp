@@ -10,6 +10,7 @@ const COPY = {
   en: { viewDetails: "View details" },
   am: { viewDetails: "ዝርዝሮችን ይመልከቱ" },
   om: { viewDetails: "Bal'ina ilaali" },
+  ti: { viewDetails: "ዝርዝር ርአ" },
 }
 
 /**
