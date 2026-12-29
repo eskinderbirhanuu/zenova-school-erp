@@ -56,6 +56,20 @@ const COPY = {
     view: "Ilaali", idCard: "Kaardii Eenyummaa",
     searchFailed: "Barbaachisuu hin milkoofne",
   },
+  ti: {
+    title: "ወለዲ / ሓለውቲ",
+    description: "ናይ ወለዲን ሓለውቲን ሕሳባት ኣስተዳድር",
+    addParent: "ወላዲ ወስኽ",
+    searchPlaceholder: "ብስም፣ ብኢመይል ወይ ብስልኪ ድለ...",
+    search: "ድለ",
+    loading: "ኣብ ምጽዓን...",
+    foundOne: "{count} ወላዲ ተረኺቡ",
+    foundMany: "{count} ወለዲ ተረኺቦም",
+    noParents: "ወለዲ ኣይተረኽቡን",
+    name: "ስም", email: "ኢመይል", phone: "ስልኪ", linkedStudents: "ዝተሓሓዙ ተማሃሮ",
+    view: "ርአ", idCard: "ካርድ መንነት",
+    searchFailed: "ድሌት ኣይተኻእለን",
+  },
 }
 
 export default function ParentsPage() {

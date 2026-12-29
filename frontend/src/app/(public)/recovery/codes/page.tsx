@@ -49,6 +49,19 @@ const COPY = {
     noneHint: "Deebii jecha darbii interneetii alaaf koodiiwwan uumi.",
     used: "Fayyadame", active: "Hojii irra jira", copy: "Koppi",
   },
+  ti: {
+    title: "ናይ መመልሲ ኮዳት",
+    remainingOne: "{count} ዘይተጠቀምካዮ ኮድ ተሪፉ",
+    remainingMany: "{count} ዘይተጠቀምካዮም ኮዳት ተሪፎም",
+    generateNew: "ሓድሽ ፍጠር",
+    savedToast: "ናይ መመልሲ ኮዳት ተፈጢሮም — ብጥንቃቐ ዓቅቦም!",
+    generateFailed: "ኮዳት ምፍጣር ኣይተኻእለን",
+    saveSecure: "እዞም ኮዳት ብውሕስነት ዓቅቦም!",
+    eachSingleUse: "ነፍሲ ወከፍ ኮድ ሓደ ግዜ ጥራይ ይጥቀም። ከም ድግግሞሽ ኣይክርአዩን እዮም።",
+    noneTitle: "ክሳብ ሕጂ ዝተፈጠረ ናይ መመልሲ ኮድ የለን።",
+    noneHint: "ንኦፍላይን ፓስዎርድ መመልሲ ናይ መመልሲ ኮዳት ፍጠሩ።",
+    used: "ተጠቂሙ", active: "ንጡፍ", copy: "ቅዳሕ",
+  },
 }
 
 interface CodeItem {

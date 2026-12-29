@@ -22,6 +22,11 @@ const COPY = {
     body: "Naannoo kana seenuuf eeyyama hin qabdu. Maaloo bulchiinsa keessan quunnamaa.",
     backToLogin: "Gara Seenatti Deebi'i",
   },
+  ti: {
+    title: "መእተዊ ተኸልኪሉ",
+    body: "ነዚ ክፍሊ ንምእታው ፍቓድ የብልካን። በጃኻ ኣስተዳዳሪኻ ርኸብ።",
+    backToLogin: "ናብ መእተዊ ተመለስ",
+  },
 }
 
 export default function UnauthorizedPage() {

@@ -44,6 +44,17 @@ const COPY = {
     uploaded: "Dokumantiin olkaa'ameera", uploadFailed: "Olkaa'uun hin milkoofne",
     deleted: "Dokumantiin haqameera", deleteFailed: "Haqaan hin milkoofne",
   },
+  ti: {
+    heading: "ሰነዳት ተማሃሮ", selectStudent: "ተማሃራይ ምረጽ",
+    searchPlaceholder: "ተማሃሮ ድለ...", noStudents: "ተማሃሮ ኣይተረኽቡን",
+    docsFor: "ናይ {name} ሰነዳት",
+    upload: "ጻዕን", uploading: "ኣብ ምጽዓን...",
+    colName: "ስም", colType: "ዓይነት", colSize: "ዓቐን", colUploaded: "ዝተጻዕነ", colActions: "ተግባራት",
+    noDocs: "ክሳብ ሕጂ ዝተጻዕነ ሰነድ የለን",
+    selectPrompt: "ሰነዳቶም ንምሕደራ ካብ ዝርዝር ተማሃራይ ምረጽ",
+    uploaded: "ሰነድ ተጻዒኑ", uploadFailed: "ምጽዓን ኣይተኻእለን",
+    deleted: "ሰነድ ተሰሪዙ", deleteFailed: "ምስራዝ ኣይተኻእለን",
+  },
 }
 
 export default function DocumentsPage() {

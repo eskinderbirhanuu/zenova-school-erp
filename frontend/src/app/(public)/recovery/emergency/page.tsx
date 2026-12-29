@@ -71,6 +71,26 @@ const COPY = {
     resetSuccess: "Jecha darbii balaa milkaa'inaan jijjiirameera",
     recoveryFailed: "Deebisuun balaa hin milkoofne. Token ilaali.",
   },
+  ti: {
+    heading: "ናይ ህጹጽ ኩነታት ምምላስ",
+    subheading: "መእተዊ እንደገና ንምርካብ ናይ ህጹጽ ኩነታት ቶከንን ሓድሽ ፓስዎርድን ኣእትዉ።",
+    tokenLabel: "ቶከን ህጹጽ ኩነታት",
+    tokenPlaceholder: "ካብ ኣስተዳዳሪ ሰርቨርካ ዝተረኽበ ቶከን ህጹጽ ኩነታት ኣለጥፉ",
+    newPassword: "ሓድሽ ፓስዎርድ",
+    newPasswordPlaceholder: "እንተወሓደ 8 ፊደላት",
+    confirmPassword: "ፓስዎርድ ኣረጋግጽ",
+    confirmPasswordPlaceholder: "ሓድሽ ፓስዎርድ እንደገና ኣእቱ",
+    apply: "ናይ ህጹጽ ኩነታት ምምላስ ተግብር",
+    applying: "ኣብ ምትግባር...",
+    completeTitle: "ምምላስ ህጹጽ ኩነታት ተወዲኡ",
+    completeBody: "ፓስዎርድካ ተቐይሩ። በጃኻ ብሓድሽ ፓስዎርድካ እቶ።",
+    goToLogin: "ናብ መእተዊ ኪድ",
+    passwordMismatch: "ፓስዎርዳት ኣይሰማማዕን እዮም",
+    passwordMin: "ፓስዎርድ እንተወሓደ 8 ፊደላት ክኸውን ኣለዎ",
+    tokenRequired: "ቶከን ህጹጽ ኩነታት የድሊ",
+    resetSuccess: "ፓስዎርድ ህጹጽ ኩነታት ብዓወት ተቐይሩ",
+    recoveryFailed: "ምምላስ ህጹጽ ኩነታት ኣይተኻእለን። ቶከን ኣረጋግጽ።",
+  },
 }
 
 export default function EmergencyRecoveryPage() {

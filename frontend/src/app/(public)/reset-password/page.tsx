@@ -69,6 +69,25 @@ const COPY = {
     resetButton: "Jecha Darbii Sirreessi",
     backToLogin: "Gara Seensaa Deebi'i",
   },
+  ti: {
+    noToken: "ናይ ምሕዳስ ቶከን ወይ መለለዪ ሕቶ ኣይተዋህበን።",
+    mismatch: "ፓስዎርዳት ኣይሰማማዕን እዮም",
+    tooShort: "ፓስዎርድ እንተወሓደ 8 ፊደላት ክኸውን ኣለዎ",
+    resetSuccess: "ፓስዎርድ ብዓወት ተሓዲሱ",
+    resetFailed: "ምሕዳስ ኣይተኻእለን። ሊንኩ ግዜኡ ተወዲኡ ክኸውን ይኽእል።",
+    successTitle: "ምሕዳስ ፓስዎርድ ተዓዊቱ",
+    successBody: "ሕጂ ብሓድሽ ፓስዎርድካ ክትኣቱ ትኽእል ኢኻ።",
+    goLogin: "ናብ መእተዊ ኪድ",
+    title: "ፓስዎርድ ኣሕድስ",
+    subtitle: "ሓድሽ ፓስዎርድካ ኣብ ታሕቲ ኣእቱ",
+    newPassword: "ሓድሽ ፓስዎርድ",
+    newPlaceholder: "እንተወሓደ 8 ፊደላት",
+    confirmPassword: "ፓስዎርድ ኣረጋግጽ",
+    confirmPlaceholder: "ሓድሽ ፓስዎርድ ብድግግሞሽ ኣእቱ",
+    resetting: "ኣብ ምሕዳስ...",
+    resetButton: "ፓስዎርድ ኣሕድስ",
+    backToLogin: "ናብ መእተዊ ተመለስ",
+  },
 }
 
 function ResetPasswordForm() {
