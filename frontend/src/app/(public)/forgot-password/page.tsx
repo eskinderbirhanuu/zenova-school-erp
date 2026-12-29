@@ -43,6 +43,17 @@ const COPY = {
     resetSent: "Yoo imeelii jiraate linkiin sirreessaa ergameera",
     error: "Dogoggora",
   },
+  ti: {
+    heading: "ቃል ምስጢር ረሲኹ",
+    subtitle: "ሊንክ መቐይሪ ንምቕባል ኢመይልካ ኣእቱ",
+    sentTitle: "በዚ ኢመይል ሕዳሴ እንተሎ ናይ መቐይሪ ሊንክ ተላኺዩ።",
+    backToLogin: "ናብ መእተዊ ተመለስ",
+    email: "ኢመይል",
+    sending: "ኣብ ምልኣኽ...",
+    sendResetLink: "ሊንክ መቐይሪ ስደድ",
+    resetSent: "ኢመይል እንተሎ ሊንክ መቐይሪ ተላኺዩ",
+    error: "ጌጋ",
+  },
 }
 
 export default function ForgotPasswordPage() {

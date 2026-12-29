@@ -22,6 +22,12 @@ const COPY = {
     p2: "Sooftiweerii ZENOVA waraabbii, jijjiirraa, raabsuu yookaan injineeringii garagalchaa bilisa malee raawwachuun dhorkaadha. Mirgi hundi seeraan eegameera.",
     p3: "Gaaffii eeyyamaaf licensing@zenova.edu irratti nu quunnamaa.",
   },
+  ti: {
+    title: "ፈቕደት",
+    p1: "ZENOVA ናይ ባለቤትነት ሶፍትዌር እዩ። ኣጠቓቕማ መድረኽ ZENOVA በቲ ትካልካን ZENOVA Inc. መንጎኦም ዘሎ በበይኑ ውሕስነት ፈቕደት ይመሓደር።",
+    p2: "ብዘይፍቕዲ ኮፒ ምግባር፣ ምምሕያሽ፣ ምስራጽ ወይ ተገላቢጦሽ ምህንድስና ናይ ZENOVA ሶፍትዌር ክግበር ኣይፍቀድን። ኹሉ መሰላት ዝተሓለዉ እዮም።",
+    p3: "ሕቶታት ፈቕደት ንገብር ናብ licensing@zenova.edu ተወከስ።",
+  },
 }
 
 export default function LicensePage() {
