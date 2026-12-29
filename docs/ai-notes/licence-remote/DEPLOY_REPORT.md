@@ -79,6 +79,7 @@ changes, and anything on S.
   `License verified via license/school-verify at
   https://zenova-licence-api.zenova-licence.workers.dev (valid)` and
   `DB license check: License is valid (cloud verified)`.
-* School 2 (`zenova-app-1`) still points at the LAN licence server; its compose
-  does not pass `ZENOVA_AUTHORITY_URLS`, so switching it needs a compose edit
-  too.
+* School 2 (`zenova-app-1`): tried and reverted. Its requests to the Worker
+  got 401 "X-HMAC-Signature required" — its `SYNC_SECRET` differs from the
+  license server's `LS_HEARTBEAT_SECRET`, so it stays on the LAN authority
+  until the two secrets are aligned (then the same env change applies).
