@@ -1,0 +1,145 @@
+# NOT_TESTED — what was not executed, and why
+
+Honesty rules used here: a thing is only "Done" if this audit executed it. Everything below
+was **not** executed, so it is reported as *not tested* rather than assumed working.
+
+## 0. Global limits of this audit
+
+| Limit | Consequence |
+|---|---|
+| **No browser / no Playwright / no emulator** in the sandbox | **Every UI statement is code-level.** Pages were counted and read; not one screen was rendered, clicked or screenshotted. "Page exists" ≠ "page works". |
+| **No Docker, no nginx, no systemd** in the sandbox | Compose files, Dockerfiles, nginx configs and install scripts were **reviewed as text only**; the containerised stack was never started. |
+| **Shallow git clone (depth = 1 / branch)** | Branch ancestry, merge-base and "who broke what" attribution cannot be answered. `--stat` file counts are inflated and are not used. |
+| **Everything ran against generated test data** | One seeded school, 2 015 synthetic students, 10 users, 1 branch. No real customer data was used or contacted. |
+| **No network egress except the git remote** | No live SMS/Telegram/SMTP/payment-gateway/Fayda call was made; those integrations are unverified. |
+| **Secrets policy** | Test credentials were created inside the sandbox DB only. Nothing was printed, and no customer secret was read. |
+
+## 1. Phase 1 (branches)
+
+* **Ancestry / merge-base per branch** — impossible on a shallow clone. `git merge-base
+  --is-ancestor` returned "not an ancestor" for every pair, which is an artefact, so it is
+  **not** reported as a finding.
+* **Per-branch test runs** — only `licence-remote/particle1-2026-12-28` was installed and
+  tested. The 107 other branches were compared, not built.
+* **Attribution of lost fixes** ("branch X fixed Y and branch Z dropped it") — requires full
+  history; not attempted.
+* **`git merge-tree` conflict measurement** — the recommended command is in `BRANCHES.md` §5
+  but was not executed (it needs a full clone to be meaningful; a shallow merge-base gives
+  nonsense).
+
+## 2. Phase 2 (build & run)
+
+* **Docker compose stacks (school, license server, Control Center)** — no Docker daemon.
+  Substituted with direct `uvicorn` runs on `:9000`, `:9001`, `:9002`.
+* **Control Center backend and frontend** — **not started.** Port `9002` was already taken by
+  the second-school instance and the CC needs its own database; the CC test suite was run
+  (247/253) and its frontend `npm audit` (0 advisories), but the service never served a
+  request. Hence every CC-side behaviour in `LICENSING.md` is marked not tested.
+* **`next build` (production build) of the frontend** — not run; only `tsc --noEmit`,
+  `vitest run` (295/295) and `eslint` (12 errors). A green typecheck does not prove a green
+  production build.
+* **One-command install on clean Ubuntu** — no root, no Docker, no systemd in the sandbox.
+* **Upgrade-path migrations (43 → 54)** — only `alembic upgrade head` on an **empty** DB was
+  verified. Migrating a database created at `main`'s head with data was not exercised
+  (recorded as OPS-04, CODE-ONLY).
+* **Mobile app on a device/emulator** — `npm ci`, `tsc` (clean) and 438/438 unit tests only.
+
+## 3. Phase 3 (licensing / Control Center)
+
+Not tested, with reasons:
+
+| Case | Why |
+|---|---|
+| Container recreate / image upgrade keeps the licence | no Docker |
+| New PC, hardware change, WSL migration, fingerprint mismatch handling | needs a second physical fingerprint; simulating it would only test my own fixture |
+| `.lic` written to the real OS path (`/etc/zenova/license.lic`, `C:\ProgramData\Zenova`, `/Library/Application Support/Zenova`) | `/etc` is not writable as non-root; the loader path is `get_lic_file_path()` (`license_crypto.py:463-471`) |
+| Genuine `.lic` round-trip (issue → verify → bind) | the signing private key is **correctly absent** from the repo (`private_key.py` only loads it from env/keys file), so a genuine file cannot be produced here. The inverse (self-signed + tampered → rejected) **was** tested and passes |
+| Remote lock / unlock triggered from the Control Center UI | CC backend not running |
+| Multiple CC nodes + failover | same |
+| Heartbeat content end-to-end (which fields land in the CC, dedupe, purge job) | CC backend not running; only the path/HMAC behaviour was verified |
+| Licence server restart while the school is running (reconnect behaviour) | covered only implicitly: the authority was killed and restarted, and the school recovered (`LICENSING.md` #17) |
+| Brute-force on the licence key / HMAC replay outside the window | not attempted (rate-limit and replay-window logic read, not fuzzed) |
+| Code-patch bypass (patching `verify_license_file` at runtime) | out of scope for a black-box audit; the `coreval.so` absence test showed licensing still verifies without the native module, which is the closest proxy executed |
+
+## 4. Phase 4 (functional, every role)
+
+* **Parent and student portals** — no parent or student account exists in the seeded school
+  and no provisioning screen was executed, so all six parent features and five student
+  features are **not tested** (they are the two 0 % / n-a modules in `FEATURE_MATRIX.md`).
+* **Access from outside the LAN** — no public hostname, DNS or TLS terminator in the sandbox.
+* **ID card printing, NFC programming, QR scanning** — no printer, no NFC reader, no camera.
+  Only endpoint existence was verified (`/nfc/*` 24 operations, `/qr/*` 5).
+* **Report cards, marks entry, promotion, timetable, full school-year flow** — endpoints exist
+  and were listed, but the flows were not driven end-to-end; the school-year chain is
+  therefore **not** declared working.
+* **Attendance capture** — the write path was only observed returning 403 while the licence
+  was suspended; normal capture was not exercised.
+* **SMS / Telegram / push notifications** — no provider credentials, no device tokens.
+* **Ethiopian calendar correctness** (leap years, Pagume, Geez numerals) — `lib/ethiopian-date.ts`
+  exists but no page-by-page verification and no property tests were run.
+* **Amharic/Tigrinya text quality** (translation accuracy, truncation, RTL-like layout
+  issues) — requires a human reviewer and a browser.
+* **Destructive operations** (delete student, delete branch, delete invoice) — deliberately
+  not executed in an audit.
+
+## 5. Phase 5 (security)
+
+| Area | Status |
+|---|---|
+| Role × endpoint matrix | **Executed** (54 GETs × 11 roles) — see `role_probe.json` and `FINDINGS.md` SEC-04 |
+| Cross-school IDOR (students) | **Executed and PASSES**: a student inserted into a second school returned 0 hits in the list and `404` on direct GET and `/transcript` |
+| Cross-branch isolation | **Not tested** — every seeded user has `branch_id = NULL`, so no branch-scoped principal exists to test with |
+| Other IDOR surfaces (invoices, payments, library, inventory) | **Not tested** — only students were verified |
+| SQL injection | **Not tested** — no fuzzing was performed; the ORM is used consistently in the code read, which is evidence of design, not of behaviour |
+| XSS | **Not tested** — needs a browser |
+| CSRF | **Partially tested** — cookie+header pair required and mismatched values rejected; token rotation not tested |
+| SSRF | **Not tested** — the cloud-backup URL is validated for scheme (http/https policy exists), but no internal-host request was attempted |
+| File upload | **Not tested end to end** — the only upload paths are CSV/XLSX import (MIME rejection verified: 400 on `.pdf`) and there is no image upload at all |
+| Rate limits beyond login | **Not tested** — 429 observed on `/auth/login`; other endpoints not probed |
+| Password reset flow | **Not tested** — no mail transport |
+| Default credentials | **Not tested** — the installer forces a password; whether a shipped `.env.example` default is accepted in production was not verified |
+| Secrets in git **history** | **Only the working tree was scanned** (no real key material found; `license-server/zenova_cloud.db` ships with zero tables). Full-history scanning (`gitleaks`/`trufflehog`) was **not** run |
+| Vulnerable dependencies | **Executed** — `pip-audit` (6 advisories / 4 packages) and `npm audit` (19 advisories frontend, 0 CC) |
+| Docker / nginx hardening | **Not tested** — files reviewed as text only |
+| Exploit development against `PYSEC-2026-4298` (JWT key confusion) | **Not attempted** — out of scope and time-boxed |
+
+## 6. Phase 6 (operations)
+
+* **Power-cut / hard restart recovery**, SIGKILL during a payment, crash mid-migration — not
+  executed.
+* **Backup → disaster → restore → compare**, on a **second machine**: blocked twice — the
+  restore code path is broken (OPS-01) and there is no second Postgres host here. Creating the
+  backup itself **was** verified.
+* **Cloud backup upload** (S3-compatible) — no credentials.
+* **Staged rollout / canary** — no Docker, no fleet.
+* **Log aggregation / alerting / metrics stack** (Prometheus, Grafana, Sentry) — endpoints
+  exist (`/health/*`, `/metrics`); no stack was started, so no dashboards or alerts were
+  observed.
+* **Concurrent load** (100 users, 2 000 students, 2-core/8 GB) — only **single-user latency**
+  was measured (24 ms list, 29 ms dashboard at 2 015 students). No load generator was run, so
+  the "2 000 students" budget is a latency sample, not a capacity test.
+
+## 7. Phase 7 (UI/UX & code quality)
+
+* **Responsive/small-screen behaviour, dark mode, focus states, screen-reader output** — needs
+  a browser; not tested. Accessibility is therefore **not assessed**, only "has aria-label"
+  style grep, which was not deemed evidence.
+* **Loading / empty / error states** — component presence noted, behaviour not tested.
+* **Dead code / duplication / oversized files** — page counts and per-role coverage were
+  counted (251 pages; 14 role groups); a real dead-code analysis (`knip`, `vulture`) was not
+  run.
+* **Missing tests** — test *counts* were executed (backend 1397/1399, CC 247/253, mobile
+  438/438, frontend 295/295); coverage percentages were **not** measured (no `--cov` run).
+* **Docs accuracy** — spot-checked only; the repo contains `AUDIT_REPORT.md` and
+  `docs/SECURITY_FINDINGS.md` that read as previous self-assessments and were treated as
+  **claims**, not evidence.
+
+## 8. Things a follow-up audit should do first
+
+1. Run the same matrix with **Docker** and a real **Control Center** (unblocks 6 licensing
+   cases at once).
+2. Add a **browser** (Playwright) and render the 251 pages for a smoke pass — that is the only
+   way to convert the large "P" block in `FEATURE_MATRIX.md` into D or B.
+3. Provision **parent** and **student** accounts and drive their portals end-to-end.
+4. Run `trufflehog` over the **full history** and `knip`/`vulture` for dead code.
+5. Load test at 2 000 students × 100 concurrent users on a 2-core/8 GB box.
