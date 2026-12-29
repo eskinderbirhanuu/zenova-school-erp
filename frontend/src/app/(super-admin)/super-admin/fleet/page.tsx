@@ -72,6 +72,26 @@ const COPY = {
     noBackupTitle: "Teleemeetirii kuusaa dabalataa ammaaf hin argamne",
     healthy: "Fayyaa", staleFailed: "Dulloome/Hin Milkoofne",
   },
+  ti: {
+    online: "ኦንላይን", silentFor: "{hours}ሰ ዝም", neverReported: "ፈጺሙ ኣይተሓበረን", offline: "ካብ መስመር ወጻኢ",
+    title: "ጥዕና ፍሊት ኣብያተ ትምህርቲ",
+    description: "ቀጥታ ቴለሜትሪ ካብ ኩሉ ኣገልጋይ ቤት ትምህርቲ — ምትንፋስ ልቢ፣ ስሪታትን ምልክታት ድሕንነትን",
+    refresh: "ኣሓድስ",
+    totalSchools: "ጠቅላላ ኣብያተ ትምህርቲ", onlineNow: "ሕጂ ኦንላይን", silentOver24: "ልዕሊ 24ሰ ዝም",
+    securityEvents: "ፍጻመታት ድሕንነት (24ሰ)",
+    perSchool: "ቴለሜትሪ ንሓደ ሓደ ቤት ትምህርቲ",
+    filterPlaceholder: "ብስም ወይ ብኮድ ኣጻርይ…",
+    filterAria: "ኣብያተ ትምህርቲ ኣጻርይ",
+    telemetryDesc: "ኦንላይን = ምትንፋስ ልቢ ኣብ ውሽጢ 2 ናይ ሓበሬታ ክፍተታት። ፍጻመታት ድሕንነት = ኣብ ዝሓለፈ 24ሰ ዝፈሸሉ ኣታዊያት / ውድቐታት MFA። CPU ንቅዳሕን ካብ ቴለሜትሪ ምትንፋስ ልቢ ቤት ትምህርቲ ይመጹ — ሰረዝ ማለት እቲ ኣገልጋይ ክሳብ ሕጂ ኣይተሓበረን ማለት እዩ፣ ፈጺሙ ዝተመሰለ ኣይኮነን።",
+    noMatch: "ምስቲ መጻርዪ ዝሰማማዕ ቤት ትምህርቲ የለን።",
+    colSchool: "ቤት ትምህርቲ", colHeartbeat: "ምትንፋስ ልቢ", colLastSeen: "መወዳእታ ዝተራእየሉ",
+    colVersion: "ስሪት", colLicense: "ፈቃድ", colCpu: "CPU", colBackup: "ቅዳሕ",
+    colActiveUsers: "ንጡፋት ተጠቀምቲ", colSecurity24: "ድሕንነት 24ሰ",
+    noCpuTitle: "ኣገልጋይ እዛ ቤት ትምህርቲ እዚኣ ክሳብ ሕጂ ቴለሜትሪ CPU ኣይተሓበረን",
+    cpuSamplesTitle: "ናይ ቀረባ ኣብነታት CPU (ነዊሕ ዝጸንሐ → ሓድሽ)",
+    noBackupTitle: "ክሳብ ሕጂ ቴለሜትሪ ቅዳሕ ኣይተቐበልናን",
+    healthy: "ጥዑይ", staleFailed: "ዝኣረገ/ዝፈሸለ",
+  },
 }
 
 function CpuSparkline({ history, cpu }: { history: { cpu_percent: number | null }[]; cpu: number | null }) {
