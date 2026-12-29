@@ -132,3 +132,16 @@ changes, and anything on S.
 * Cloudflare OAuth token from `cf auth login` expired at 12:01Z; the next
   Worker deploy or D1 query needs a fresh `cf auth login --device`.
 
+### School backend image shipped (`zenova/backend:lr-20261229`)
+
+* `docker save | gzip -1` on U (120 MB) → `scp` U→workstation→S, `docker load`
+  on S; image id `d9cc240b48d2`.
+* Both school composes now pin `image: "zenova/backend:lr-20261229"`
+  (backups `docker-compose.yml.pre-lr`); `.env`'s `ZENOVA_VERSION` was left
+  alone so the school **frontend** tag does not change.
+* `docker compose up -d --force-recreate backend` on both stacks: containers
+  healthy on the new image.
+* S (192.168.1.6) went unreachable right after the switch (ARP entry still
+  present, no route) so the post-switch verify/heartbeat call was not repeated;
+  the same code path had been proved minutes earlier through the patched file.
+
