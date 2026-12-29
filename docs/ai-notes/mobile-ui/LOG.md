@@ -15,3 +15,5 @@
 - Oromo: added 50 more keys (all redesigned screens covered; 0 English fallback on those screens). 205 base keys still fall back to English.
 - Control Center: public `/public/partners` filtering + `show_to_students`, admin CRUD `/partners` (owner/admin + sales), audit, atomic write, `partners.json` document shape, `PERM_PARTNERS_MANAGE` + `can_manage_partners`; `tests/test_partners_admin.py` (12). CC full suite 212 passed.
 - Wrote FINAL_REPORT.md, TODO_NEXT.md, MUST_DO_BY_OWNER.md, STATE.md (rewritten), docs/ui/mobile-2026-12-29/REVIEW.md.
+
+- Second pass (2026-12-29): redesigned MFA, UpdateRequired, StaffLogin, StaffDashboard, PortalScreen, Announcements, Notifications, Security, QrScan, BackupCodesGrid; `om` 80 to 167 keys; Control Center `/partners` page + Sidebar; full mobile suite 482/482, tsc 0, audit 0; CC frontend tsc 0.

@@ -2,7 +2,7 @@
 
 Branch: `mobile-ui/freebuff-2026-12-29` · worktree `C:/Users/john/Pictures/ZENOVA.worktrees/freebuff-mobile-ui` · base `origin/capy/portals-i18n-2026-12-27` (`ba462ec`).
 Prompts: `ZENOVA_MOBILE_APP_FULL_WITH_SKILLS_PROMPT.md` (PHASE S + PART 2) and `ZENOVA_MOBILE_APP_PRO_UIUX_PARTNER_STRIP_PROMPT.md`.
-Status: **PARTIAL** — first screen, login, home, UI kit, partner strip, school QR scan, Oromo for these screens, Control Center partner API are done; other screens are not redesigned yet (see `TODO_NEXT.md`).
+Status: **PARTIAL** — first screen, login, home, UI kit, partner strip, school QR scan, MFA, update-required, staff login/dashboard, notifications, announcements, security, QR scanner, portal chrome, Oromo for all redesigned screens, Control Center partner API + partners page are done; the three portal bodies (parent/student/teacher) still use the base styles (see `TODO_NEXT.md`).
 
 ## Final numbers (measured in the worktree)
 | Check | Baseline (`ba462ec`) | Final |
@@ -12,7 +12,8 @@ Status: **PARTIAL** — first screen, login, home, UI kit, partner strip, school
 | Mobile unit tests | 438 pass / 0 fail | **482 pass / 0 fail** (+44 new) |
 | `node scripts/audit-design.mjs --strict` | 0 findings | **0 findings** (13/13 rules at 0) |
 | Control Center backend `pytest tests` | — | **212 passed / 0 failed** (incl. 12 new partner tests) |
-| Oromo keys | 0 (`om` did not exist) | 80 keys (all keys of redesigned screens); 0 English fallbacks on redesigned screens; 205 base keys still fall back to English |
+| Oromo keys | 0 (`om` did not exist) | 167 keys (all keys of redesigned screens); 0 English fallbacks on redesigned screens; 118 base keys still fall back to English |
+| Control Center frontend `tsc --noEmit` (worktree, node_modules linked from main) | — | exit 0 (new `/partners` page + Sidebar) |
 
 ## Done
 - **PHASE S**: `skills/SOURCES.md` (5 repos, pinned SHAs, 7 skills NOT FOUND), `DIGESTS.md`, `UI_RULES.md` (57 rules), `EXAM.md`; reference HTML in `docs/ui/mobile-2026-12-29/reference/`.
@@ -30,11 +31,18 @@ Status: **PARTIAL** — first screen, login, home, UI kit, partner strip, school
 - **Screenshots**: `docs/ui/mobile-2026-12-29/before/first-{360x740,390x844,768x1024}-{dark,light}-en.png` (6) and `after/first-…-{en,am,om}.png` (18); script `docs/ui/mobile-2026-12-29/screenshot.mjs`. Review in `docs/ui/mobile-2026-12-29/REVIEW.md`.
 
 ## Not done (see TODO_NEXT.md)
-- Redesign of MFAScreen, UpdateRequiredScreen, StaffLoginScreen, StaffDashboardScreen, ParentPortal, StudentPortal, TeacherPortal, NotificationsScreen, AnnouncementsScreen, SecurityScreen, QrScanScreen (still the base design; audit still 0, behaviour untouched).
-- Control Center web page for partners (backend API + tests exist; Next.js page not built).
-- Oromo translations for the 205 base keys outside the redesigned screens.
+- Body redesign of `ParentPortal.tsx`, `StudentPortal.tsx`, `TeacherPortal.tsx` (their shared chrome is the new `PortalScreen`; bodies still use base styles; tests pass, audit 0).
+- Oromo translations for the 118 base keys outside the redesigned screens.
 - On-device verification: **BLOCKED** (no Android emulator or iOS simulator on this Windows machine).
+- Screenshots for login/home/portals/staff screens not captured (need a reachable school backend).
 
 ## Notes
 - `npm ci` exceeded 5 min on this network; `node_modules` was copied from the main checkout.
 - Before screenshots came from a detached base worktree (`f1e70d8`); the first dev server kept serving a stale base bundle (DECISIONS D11).
+## Later passes on 2026-12-29 (commits `c622cdd`, `11ac70c`, `3a6a35e`)
+- `MFAScreen`, `UpdateRequiredScreen`, `StaffLoginScreen`, `StaffDashboardScreen` on the kit (`PrimaryButton`/`SecondaryButton` gained optional `accessibilityLabel` so the label stays stable while busy).
+- `PortalScreen` rewritten (48-pt Back, 480 frame, themed states, retry button, `Card` SectionCard) and used by portals, notifications, announcements, security, QR scanner.
+- `AnnouncementsScreen`, `NotificationsScreen`, `SecurityScreen`, `QrScanScreen`, `BackupCodesGrid` on the kit; security language card now offers am/en/om through `LanguageSwitch`.
+- `om`: 87 more keys (167 total); review rows appended to `docs/i18n/REVIEW_OM.csv`.
+- Control Center web: `control-center/frontend/src/app/partners/page.tsx` (list, add/edit, delete, active, schedule status, `show_to_students` switch via PUT) + Sidebar entry + en/am/om copy; typecheck clean; not run in a browser.
+- Full mobile suite after these changes: 482 pass / 0 fail; tsc (app + tests) exit 0; `audit-design.mjs --strict` 0 findings.
