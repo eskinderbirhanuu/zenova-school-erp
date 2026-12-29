@@ -39,6 +39,14 @@ const COPY = {
     loading: "Fe'aa jira…", noData: "Garee kanaaf ammaaf deetaan hin galmeeffamne.",
     manage: "Herrega gareewwan bulchi", allowed: "Herrega kana keessatti eeyyamame",
   },
+
+  ti: {
+    unknownTeam: "ዘይታወቀ ቡድን", portal: "ፖርታል {team}", loadingAccount: "ኣካውንትኩም ይጽዕን ኣሎ...",
+    signOut: "ውጻእ", noAccess: "ኣካውንትኩም ናዚ ቡድን ክወስድ ፍቓድ የብሉን።",
+    unreachable: "ናብ ኣገልጋሊ ማእከል ቁጥጥር ምብጻሕ ኣይከኣልን። ርክብኩም ኣረጋግጹ።",
+    loading: "ይጽዕን…", noData: "ንዚ ቡድን ክሳብ ሕጂ ዝተመዝገበ ዳታ የለን።",
+    manage: "ኣካውንትታት ቡድን ኣስተዳድሩ", allowed: "ኣብዚ ኣካውንት ዝተፈቕደ",
+  },
 }
 
 interface TeamMe {

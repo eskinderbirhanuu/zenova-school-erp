@@ -51,6 +51,22 @@ const COPY = {
     noSchoolsDesc: "Manneen barnootaa erga dhaabbatanii booda dhirsa fi fooyya'insa gabaasu.",
     demoActive: " (hojii irra)", demoInactive: " (hojii irra hin jiru)",
   },
+
+  ti: {
+    title: "ቁጥጥር", subtitle: "ጥዕና ኣገልግሎትን ርክብ ኣብያተ ትምህርትን",
+    healthFailed: "ምርመራ ጥዕና ፈሺሉ", noResponse: "ኣገልጋሊ ማእከል ቁጥጥር መልሲ ኣይሃበን።",
+    backend: "ባክኤንድ ማእከል ቁጥጥር", database: "ዳታቤዝ", licenseServer: "ኣገልጋሊ ፍቓድ",
+    demo: "ኣካባቢ ማሳያ", checking: "ይምርምር ኣሎ…", responding: "API ይምልሽ ኣሎ", unreachable: "ዘይብጻሕ",
+    notSeeded: "ኣይተዘርኤን — backend/scripts/seed_local_demo.py ኣጻውዕ", authenticated: "ተረጋጊጹ",
+    onlineWindow: "ኣብ መስመር (ኣብ ዝሓለፈ {h} ሰዓት)", reachable: "ይበጽሕ", down: "ወዲቑ",
+    serviceHealth: "ጥዕና ኣገልግሎት", schools: "ዝተመዝገቡ ኣብያተ ትምህርቲ", activeLicenses: "ንቑሓት ፍቓዳት",
+    school: "ቤት ትምህርቲ", code: "ኮድ", version: "ስሪት", lastSeen: "ናይ መወዳእታ ምልከታ", licence: "ፍቓድ", status: "ኩነታት",
+    active: "ንቑሕ", inactive: "ዘይንቑሕ", ok: "ጽቡቕ",
+    loading: "ይጽዕን", pageSubtitle: "ጥዕና ኣገልግሎት፣ ርክብን ልበ-ምት ኣብያተ ትምህርትን",
+    schoolsReported: "ኣብያተ ትምህርትን ዝተገለጹ ስሪታትን", noSchools: "ክሳብ ሕጂ ቤት ትምህርቲ የለን",
+    noSchoolsDesc: "ኣብያተ ትምህርቲ ድሕሪ ምትካል ልበ-ምትን ስሪታትን ይገልጹ።",
+    demoActive: " (ንቑሕ)", demoInactive: " (ዘይንቑሕ)",
+  },
 }
 import { LoginScreen } from "../components/LoginScreen"
 import { StatCard } from "../components/StatCard"
