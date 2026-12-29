@@ -22,6 +22,12 @@ const COPY = {
     p2: "ZENOVA meeshaalee bulchiinsa mana barumsaa adda addaa bakka buusuuf kan hundeeffame, argannaa, barnoota, faayinaansii, geejjiba, fayyaa fi qunnamtii keessatti galmee dhugaa walitti hame dhiyeessa.",
     p3: "Manneen barnootaa 1,200+ biyoottan 14 keessatti nu amanan; dhaabbilee barnootaa ba'ii bulchiinsaa hir'isuu fi xiyyeeffannoo isaanii waan guddaa irratti — bu'aa barattootaa — kaa'uu akka danda'aniif ni gargaarra.",
   },
+  ti: {
+    title: "ብዛዕባ ZENOVA",
+    p1: "ZENOVA ንዘመናዊ ቤታት ትምህርቲ ዝተፈጥረ ብAI ዝተሓገዘ ኦፐሬቲንግ ሲስተም እዩ — ንኣስተዳደር፣ ንመምህራን፣ ንተምሃሮን ንወላዲያትን ዝተኣሳሰረ ሓደ መድረኽ።",
+    p2: "ንዝተበተኑ መሳርሒታት ኣስተዳደር ቤት ትምህርቲ ንምትካእ ዝተመስረተ ZENOVA ኣብ ተሳትፎ፣ ትምህርቲ፣ ፋይናንስ፣ ትራንስፖርት፣ ጥዕናን ርክብን ሓደ ዝተወሃሃደ ሓቀኛ መዝገብ ይህብ።",
+    p3: "ብ1,200+ ቤታት ትምህርቲ ኣብ 14 ሃገራት ዝተኣመነ፣ ንትካላት ትምህርቲ ጾር ኣስተዳደር ንምንካይን ኣብቲ ወሳኒ ዝዀነ ነገር — ውጽኢት ተምሃሮ — ንምትኳርን ንሕግዞም ኢና።",
+  },
 }
 
 export default function AboutPage() {

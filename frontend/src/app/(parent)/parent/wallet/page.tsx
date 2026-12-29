@@ -51,6 +51,20 @@ const COPY = {
     emptyTitle: "Galmeewwan hin jiru",
     emptyDescription: "Mana barumsaan kaffaltii yookaan kaffaltii yeroo galmeessu sochii wallet asitti mul'ata.",
   },
+  ti: {
+    walletTitle: "ZENOVA ዋሌት ቤት ትምህርቲ",
+    balanceTitle: "ካብ ግብይታትካ እቲ ናይ መወዳእታ ቀሪ ሂሳብ",
+    availableBalance: "ዝርከብ ቀሪ ሂሳብ",
+    secured: "ውሑስ",
+    title: "ግብይታት",
+    description: "ኩሉ ኣታዊን ወጻኢን ኣብ ዋሌትካ",
+    date: "መዓልቲ",
+    descriptionCol: "መግለጺ",
+    amount: "መጠን",
+    balance: "ቀሪ ሂሳብ",
+    emptyTitle: "ግብይታት የለዉን",
+    emptyDescription: "ምስ ቤት ትምህርቲ ክፍሊት ወይ ክፍሊት ምስ ኣስፈረ ንጥፈት ዋሌት ኣብዚ ክትርአ እዩ።",
+  },
 }
 
 function amountVariant(type: string): "success" | "destructive" {

@@ -67,6 +67,25 @@ const COPY = {
     goToLogin: "Gara Seenaa Darbi",
     backToHome: "Gara Manaatti Deebi'i",
   },
+  ti: {
+    branchActivation: "ምንቅስቓስ ጨንፈር",
+    activationHint: "ንምንቅስቓስ ቁልፊ ፈቓድ ጨንፈርካ ኣእቱ",
+    branchLicenseKey: "ቁልፊ ፈቓድ ጨንፈር",
+    schoolId: "መለለዪ ቤት ትምህርቲ",
+    schoolIdHint: "ካብ ኣስተዳዳሪ መለለዪ ቤት ትምህርቲ ኣእቱ",
+    activateBranch: "ጨንፈር ኣንቕስቕ",
+    activationFailed: "ምንቅስቓስ ጨንፈር ኣይተዓወተን",
+    activationFailedHint: "ምንቅስቓስ ጨንፈር ኣይተዓወተን። ቁልፊ ፈቓድን መለለዪ ቤት ትምህርትን ኣረጋግጽ።",
+    branchActivated: "ጨንፈር ተንቀሳቒሱ!",
+    shareCredentials: "እዞም ምልክታት መእተዊ ምስ ዳይሬክተር ጨንፈር ኣካፍል",
+    branchCode: "ኮድ ጨንፈር",
+    directorEmployeeId: "መለለዪ ሰራሕተኛ ዳይሬክተር",
+    directorPassword: "ቃል መሕለፊ ዳይሬክተር",
+    copied: "ተቐዲሑ!",
+    directorLoginHint: "ዳይሬክተር ብመለለዪ ሰራሕተኛኡ ኣብ /login ክኣቱ ይኽእል",
+    goToLogin: "ናብ መእተዊ ኺድ",
+    backToHome: "ናብ መንበሪ ተመለስ",
+  },
 }
 
 export default function ActivateBranchPage() {
