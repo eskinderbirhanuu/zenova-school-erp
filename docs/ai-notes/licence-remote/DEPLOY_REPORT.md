@@ -28,3 +28,20 @@ Verified (see `EVIDENCE/kenya/public-tunnel-test.txt`):
 Not verified yet: a real school activating over a **named** public hostname
 (needs the owner's domain — MUST_DO_BY_OWNER.md), CC rebuild with the Phase 2
 changes, and anything on S.
+
+
+## 2026-12-29 — named Cloudflare Tunnel is live on U
+
+* `cf` CLI installed and authenticated; Cloudflare Tunnel **zenova-licence**
+  created (id `afb86a8d-5b10-403f-a4af-7dea301f9c34`, remotely managed).
+* Token stored on U at `/home/john/.cloudflared-zenova-token` (mode 600) and
+  the connector runs as the systemd unit `zenova-licence-tunnel` (active,
+  4 healthy connections to the Cloudflare edge).
+* Remote ingress for the tunnel is a catch-all -> `http://localhost:8088`,
+  which is the allow-listed licence front door (`Caddyfile.public`), so the
+  tunnel can never reach the Control Center UI, team portals or the licence
+  admin API.
+* **Still missing: a domain.** The Cloudflare account holds no zone, so no
+  `control.<domain>` hostname route exists yet. Add a domain to Cloudflare,
+  then `cf tunnels route dns` / a dashboard hostname and the public licence
+  URL is live.
