@@ -25,6 +25,12 @@ const COPY = {
     net: "Mindaa Qulqulluu", period: "Yeroo", status: "Haala",
     emptyTitle: "Galmeewwan kaffaltii mindaa hin jiran",
   },
+  ti: {
+    title: "ደሞዝ", description: "ናይ ሰራሕተኛታት ደሞዝን ክፍሊታትን ኣመሓድር",
+    employee: "ሰራሕተኛ", position: "ደረጃ ስራሕ", salary: "ደሞዝ", deductions: "ቅናሽታት",
+    net: "ናይ ኢድ ደሞዝ", period: "ግዜ", status: "ኩነታት",
+    emptyTitle: "ናይ ደሞዝ መዝገባት የለዉን",
+  },
 }
 
 export default function PayrollPage() {

@@ -21,6 +21,11 @@ const COPY = {
     date: "Guyyaa", account: "Herrega", debit: "Deebitii", credit: "Kireeditii", description_col: "Ibsa",
     emptyTitle: "Galmeewwan galmee herregaa hin jiran",
   },
+  ti: {
+    title: "ዋና መዝገብ ሒሳብ", description: "መዝገብ ሒሳብ ክልተ ጎኒ",
+    date: "ዕለት", account: "ሒሳብ", debit: "ዴቢት", credit: "ክሬዲት", description_col: "መግለጺ",
+    emptyTitle: "ኣታዊታት መዝገብ ሒሳብ የለዉን",
+  },
 }
 
 export default function LedgerPage() {

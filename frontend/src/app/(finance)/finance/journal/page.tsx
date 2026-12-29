@@ -21,6 +21,11 @@ const COPY = {
     date: "Guyyaa", account: "Herrega", debit: "Deebitii", credit: "Kirediitii", description: "Ibsa",
     empty: "Galmeewwan joornaalaa hin jiran",
   },
+  ti: {
+    title: "ኣታዊታት ጆርናል", subtitle: "ጆርናል ሒሳብ ክልተ ጎኒ",
+    date: "ዕለት", account: "ሒሳብ", debit: "ዴቢት", credit: "ክሬዲት", description: "መግለጺ",
+    empty: "ኣታዊታት ጆርናል የለዉን",
+  },
 }
 
 export default function JournalPage() {

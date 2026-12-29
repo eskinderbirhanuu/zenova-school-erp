@@ -30,6 +30,12 @@ const COPY = {
     export: "Baasi", newInvoice: "Nagahee Gaafannoo Haaraa", noInvoices: "Nagaheen gaafannoo hin jiru",
     exportFailed: "Baasuun hin milkoofne",
   },
+  ti: {
+    title: "ደረሰኝታት", description: "ናይ ተማሃሮም ደረሰኝታትን ክፍሊታትን ኣመሓድር",
+    student: "ተማሃራይ", amount: "መጠን", paid: "ተኸፊሉ", due: "ዕለት ክፍሊት", status: "ኩነታት",
+    export: "ኣውጽእ", newInvoice: "ሓድሽ ደረሰኝ", noInvoices: "ደረሰኝታት የለዉን",
+    exportFailed: "ምውጻእ ኣይተዓወተን",
+  },
 }
 
 export default function InvoicesPage() {

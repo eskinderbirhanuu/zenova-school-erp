@@ -33,6 +33,13 @@ const COPY = {
     empty: "Kaffaltiin hin argamne", exportFailed: "Alatti baasuun hin milkoofne",
     imported: "Kaffaltiiwwan galaniiru", importFailed: "Galchuun hin milkoofne",
   },
+  ti: {
+    title: "ክፍሊታት", description: "ኩሎም ናይ ክፍሊት ግብይታት ርአ",
+    reference: "መወከሲ", payer: "ከፋልይ", amount: "መጠን", method: "ዘዴ", status: "ኩነታት",
+    importing: "ይኣቱ ኣሎ...", importBtn: "ኣእቱ", exportBtn: "ኣውጽእ",
+    empty: "ክፍሊት ኣይተረኽበን", exportFailed: "ምውጻእ ኣይተዓወተን",
+    imported: "ክፍሊታት ኣትዮም ኣለዉ", importFailed: "ምእታው ኣይተዓወተን",
+  },
 }
 
 export default function PaymentsPage() {
