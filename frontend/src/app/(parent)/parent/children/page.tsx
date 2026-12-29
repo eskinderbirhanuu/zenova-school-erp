@@ -2,6 +2,31 @@
 
 import { useParentDashboard } from "@/hooks/queries"
 import { GenericListPage } from "@/components/ui/generic-list-page"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "My Children", description: "View your children's academic information",
+    id: "ID", name: "Name", class: "Class", relationship: "Relationship", attendance: "Attendance",
+    loadError: "Could not load your children. If this persists, contact the school office.",
+    emptyTitle: "No children linked to your account",
+    emptyDescription: "Your account is not yet linked to a student. Please contact the school registrar to be connected.",
+  },
+  am: {
+    title: "ልጆቼ", description: "የልጆችዎን የትምህርት መረጃ ይመልከቱ",
+    id: "መለያ", name: "ስም", class: "ክፍል", relationship: "ዝምድና", attendance: "መገኘት",
+    loadError: "ልጆችዎን መጫን አልተቻለም። ችግሩ ከቀጠለ የትምህርት ቤቱን ጽሕፈት ቤት ያግኙ።",
+    emptyTitle: "ከመለያዎ ጋር የተገናኘ ልጅ የለም",
+    emptyDescription: "መለያዎ እስካሁን ከተማሪ ጋር አልተገናኘም። እንዲገናኙ የትምህርት ቤቱን ሬጅስትራር ያግኙ።",
+  },
+  om: {
+    title: "Ijoollee Koo", description: "Odeeffannoo barnootaa ijoollee kee ilaali",
+    id: "ID", name: "Maqaa", class: "Kutaa", relationship: "Hariiroo", attendance: "Argannaa",
+    loadError: "Ijoollee kee fe'uu hin dandeenye. Yoo kun itti fufe, waajjira mana barumsaa quunnami.",
+    emptyTitle: "Ijoollee herrega keetti hidhaman hin jiru",
+    emptyDescription: "Herregni kee ammaaf barataa waliin hin hidhamne. Hidhamuuf galmeessaa mana barumsaa quunnami.",
+  },
+}
 
 interface PortalChild {
   id: string
@@ -15,31 +40,33 @@ interface PortalChild {
 }
 
 export default function ParentChildrenPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data, isLoading, error, refetch } = useParentDashboard()
 
   const children = ((data?.children ?? []) as PortalChild[])
 
   return (
     <GenericListPage
-      title="My Children"
-      description="View your children's academic information"
+      title={t.title}
+      description={t.description}
       columns={[
-        { key: "id", header: "ID", render: (c) => <span className="font-mono text-xs text-muted-foreground">{c.student_id}</span> },
-        { key: "name", header: "Name", render: (c) => <span className="font-medium">{c.full_name}</span> },
-        { key: "class", header: "Class", render: (c) => <span className="text-muted-foreground">{c.class_name || "—"}</span> },
-        { key: "relationship", header: "Relationship", render: (c) => <span className="text-muted-foreground">{c.relationship || "—"}</span> },
+        { key: "id", header: t.id, render: (c) => <span className="font-mono text-xs text-muted-foreground">{c.student_id}</span> },
+        { key: "name", header: t.name, render: (c) => <span className="font-medium">{c.full_name}</span> },
+        { key: "class", header: t.class, render: (c) => <span className="text-muted-foreground">{c.class_name || "—"}</span> },
+        { key: "relationship", header: t.relationship, render: (c) => <span className="text-muted-foreground">{c.relationship || "—"}</span> },
         {
-          key: "attendance", header: "Attendance",
+          key: "attendance", header: t.attendance,
           render: (c) => <span className="font-medium tabular-nums">{c.attendance_pct != null ? `${c.attendance_pct}%` : "—"}</span>,
         },
       ]}
       data={children}
       keyExtractor={(c) => c.id}
       loading={isLoading}
-      error={error ? "Could not load your children. If this persists, contact the school office." : undefined}
+      error={error ? t.loadError : undefined}
       onRetry={() => refetch()}
-      emptyTitle="No children linked to your account"
-      emptyDescription="Your account is not yet linked to a student. Please contact the school registrar to be connected."
+      emptyTitle={t.emptyTitle}
+      emptyDescription={t.emptyDescription}
     />
   )
 }
