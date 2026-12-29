@@ -22,6 +22,11 @@ const COPY = {
     employee: "Hojjetaa", date: "Guyyaa", checkIn: "Yeroo Seensaa", checkOut: "Yeroo Ba'umsaa", status: "Haala",
     searchPlaceholder: "Hojjetaa barbaadi...", emptyTitle: "Galmeewwan argannaa hin jiran",
   },
+  ti: {
+    title: "ምርካብ", description: "ምርካብ ሰራሕተኛታት ተኸታተል",
+    employee: "ሰራሕተኛ", date: "ዕለት", checkIn: "ናይ ምእታው ሰዓት", checkOut: "ናይ ምውጻእ ሰዓት", status: "ኩነታት",
+    searchPlaceholder: "ሰራሕተኛ ድለስ...", emptyTitle: "ናይ ምርካብ መዝገባት የለን",
+  },
 }
 
 export default function HrAttendancePage() {

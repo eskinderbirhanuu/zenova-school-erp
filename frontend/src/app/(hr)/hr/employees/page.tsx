@@ -24,6 +24,11 @@ const COPY = {
     employee: "Hojjetaa", department: "Waajjira", position: "Gita", status: "Haala",
     searchPlaceholder: "Maqaa yookaan ID barbaadi...", empty: "Hojjetaan hin argamne", allStatus: "Haala Hunda",
   },
+  ti: {
+    title: "ሰራሕተኛታት", description: "ሰራሕተኛታትን ውዕላትን ኣካይድ",
+    employee: "ሰራሕተኛ", department: "ክፍሊ", position: "ደረጃ ስራሕ", status: "ኩነታት",
+    searchPlaceholder: "ብስም ወይ ብመለለዪ ድለስ...", empty: "ሰራሕተኛታት ኣይተረኽቡን", allStatus: "ኩሉ ኩነታት",
+  },
 }
 
 export default function HrEmployeesPage() {

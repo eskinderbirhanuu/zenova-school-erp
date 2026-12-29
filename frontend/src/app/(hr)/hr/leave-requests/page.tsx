@@ -52,6 +52,20 @@ const COPY = {
     approve: "Hayyami",
     reject: "Diddi",
   },
+  ti: {
+    heading: "ሕቶታት ፈቃድ",
+    subheading: "ሕቶታት ፈቃድ ሰራሕተኛታት ኣካይድ።",
+    allStatus: "ኩሉ ኩነታት",
+    pending: "ኣብ ትጽቢት",
+    approved: "ተፈቒዱ",
+    rejected: "ተነጺጉ",
+    newRequest: "ሓድሽ ሕቶ",
+    noRequests: "ሕቶታት ፈቃድ ኣይተረኽቡን።",
+    dateTo: "ክሳብ",
+    daysCount: "{count} መዓልታት",
+    approve: "ፍቐድ",
+    reject: "ንጸግ",
+  },
 }
 
 export default function LeaveRequestsPage() {

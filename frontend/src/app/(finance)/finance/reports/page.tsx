@@ -21,6 +21,11 @@ const COPY = {
     report: "Gabaasa", type: "Gosa", period: "Yeroo", generated: "Kan Uumame", status: "Haala",
     emptyTitle: "Gabaasawwan hin argamne",
   },
+  ti: {
+    title: "ጸብጻባት", description: "ናይ ፋይናንስ ጸብጻባትን ጽማቕን ተመልከት",
+    report: "ጸብጻብ", type: "ዓይነት", period: "ግዜ", generated: "ዝተፈጥረ", status: "ኩነታት",
+    emptyTitle: "ጸብጻባት ኣይተረኽቡን",
+  },
 }
 
 export default function FinanceReports() {
