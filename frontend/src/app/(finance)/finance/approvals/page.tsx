@@ -71,6 +71,26 @@ const COPY = {
     confirmDescription: "Mirkaneessuun galmee joornaalii kanaaf ledjerii irratti mallattoo kenna. Mirkaneessuun dhaabbataa — booda irra deebi'anii mirkaneessuun yookaan haquun hin danda'amu.",
     confirmLabel: "Galmee mirkaneessi",
   },
+  ti: {
+    approvedTitle: "ኣቕሓ ጆርናል ተረጋጊጹ",
+    approvedDesc: "{entry} ተፈቒዱ።",
+    failedTitle: "ኣቕሓ ምርጋጋጽ ኣይተኻእለን",
+    failedDesc: "ቀድሚሁ ተረጋጊጹ ወይ ተመሊሱ ክኸውን ይኽእል።",
+    title: "ምርጋጋጻት ጆርናል",
+    description: "ኣቕሓታት ናይ ገምጋም ፋይናንስ ዝጽበዩ — ቅብሊታት ኣቛርብ ብኣውቶማቲክ Dr Inventory / Cr AP ኴኖም ንፊርማ ኣብዚ ይመጹ",
+    entry: "ኣቕሓ",
+    date: "ዕለት",
+    descriptionCol: "መግለጺ",
+    status: "ኩነታት",
+    pending: "ምርጋጋጽ ዝጽበይ",
+    approve: "ኣረጋግጽ",
+    financeOnly: "ንፋይናንስ ጥራይ",
+    emptyTitle: "ንምርጋጋጽ ዝተረፈ የለን",
+    emptyDescription: "ኩሎም ዝተመዝገቡ ኣቕሓታት ጆርናል ብፋይናንስ ተገምጊሞም ኣለዉ።",
+    confirmTitle: "{entry} ኣረጋግጽ",
+    confirmDescription: "ምርጋጋጽ ነዚ ኣቕሓ ጆርናል ንመዝገብ ሒሳብ ፊርማ ይወስን። ምርጋጋጽ ንዘለኣለም እዩ — ድሕሪኡ እንደገና ክረጋገጽ ወይ ክሰረዝ ኣይክእልን።",
+    confirmLabel: "ኣቕሓ ኣረጋግጽ",
+  },
 }
 
 /**

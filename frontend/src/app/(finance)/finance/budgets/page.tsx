@@ -22,6 +22,11 @@ const COPY = {
     budget: "Baajata", allocated: "Ramadame", spent: "Bahe", remaining: "Hafe", status: "Haala",
     empty: "Baajatawwan hin argamne",
   },
+  ti: {
+    title: "ባጀታት", description: "ባጀታት ክፍልታት ኣመሓድር",
+    budget: "ባጀት", allocated: "ዝተመደበ", spent: "ዝወጸ", remaining: "ቀሪ", status: "ኩነታት",
+    empty: "ባጀታት ኣይተረኽቡን",
+  },
 }
 
 export default function BudgetsPage() {

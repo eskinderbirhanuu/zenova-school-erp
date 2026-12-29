@@ -23,6 +23,11 @@ const COPY = {
     name: "Maqaa", email: "Imeelii", department: "Waajjira", status: "Haala", view: "Ilaali",
     searchPlaceholder: "Barsiisota barbaadi...", addTeacher: "Barsiisaa Dabali", empty: "Barsiisaan hin argamne",
   },
+  ti: {
+    title: "መማህራን", description: "ሰራሕተኛታት ምምሃርን ክፍሎም ምድላውን ኣመሓድር",
+    name: "ስም", email: "ኢመይል", department: "ክፍሊ", status: "ኩነታት", view: "ርአ",
+    searchPlaceholder: "መማህራን ድለ...", addTeacher: "መምህር ወስኽ", empty: "መምህራን ኣይተረኽቡን",
+  },
 }
 
 export default function DirectorTeachers() {

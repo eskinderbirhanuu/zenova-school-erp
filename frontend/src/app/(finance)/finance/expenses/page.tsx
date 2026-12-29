@@ -21,6 +21,11 @@ const COPY = {
     date: "Guyyaa", description: "Ibsa", category: "Ramaddii", amount: "Hamma",
     empty: "Baasiiwwan hin argamne",
   },
+  ti: {
+    title: "ወጻኢታት", subtitle: "ወጻኢታትን ወጻኢ ቤት ትምህርቲን ተኸታተል",
+    date: "ዕለት", description: "መግለጺ", category: "ምድብ", amount: "መጠን",
+    empty: "ወጻኢታት ኣይተረኽቡን",
+  },
 }
 
 export default function ExpensesPage() {

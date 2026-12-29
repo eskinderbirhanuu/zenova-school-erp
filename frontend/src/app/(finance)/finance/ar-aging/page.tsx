@@ -76,6 +76,24 @@ const COPY = {
     payablesNote: "Umuriin kaffaltii kaffalamuu qabu qaama bittaa waliin, ragaa dhiyeessitoota waliin argama.",
     openApAging: "Umurii Kaffaltii Kaffalamuu Bani",
   },
+  ti: {
+    title: "ዕድሚ ሒሳብ ተቐባሊ",
+    description: "ዘይተኸፍሉ ደረሰኝታት ብዕድሚ ምድቦም፣ መዝገብ ሒሳብ ከም ዝገለጾ።",
+    totalOverdue: "ጠቕላላ ዝሓለፎ ግዜ", overdueInvoices: "ዝሓለፎም ደረሰኝታት", openInvoices: "ክፉታት ደረሰኝታት", oldestBucket: "ዝዓበየ ዕድሚ ምድብ",
+    ageingProfile: "መግለጺ ዕድሚ", asOf: "ክሳብ {date}",
+    invoiceAgeBuckets: "ምድባት ዕድሚ ደረሰኝ",
+    bucketsDescription: "ዓቀን ምድባት ቍጽሪ ደረሰኝታት እዩ — API ነቲ ዝሓለፈ መጠን ብምድብ ኣይከፋፍሎን።",
+    noInvoices: "ዘይተኸፍሉ ደረሰኝታት የለዉን — ንዕድሚ ዝቐርብ የለን።",
+    notYetDue: "ግዜኡ ኣይበጽሐን",
+    days1_30: "1–30 መዓልቲ ዝሓለፈ",
+    days31_60: "31–60 መዓልቲ ዝሓለፈ",
+    days61_90: "61–90 መዓልቲ ዝሓለፈ",
+    days90Plus: "90+ መዓልቲ ዝሓለፈ",
+    bucketAria: "{label}: {count} ደረሰኝ",
+    totalOverdueAmount: "ጠቕላላ ዝሓለፈ መጠን",
+    payablesNote: "ዕድሚ ተኸፋሊ ምስ ክፍሊ ዕድጊ፣ ምስ ሓሳብ ኣቕረብቲ ኣብ ሓደ ኣለዉ።",
+    openApAging: "ዕድሚ ሒሳብ ተኸፋሊ ክፈት",
+  },
 }
 
 /**

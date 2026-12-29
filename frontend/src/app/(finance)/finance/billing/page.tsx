@@ -22,6 +22,11 @@ const COPY = {
     student: "Barataa", feeType: "Gosa Kaffaltii", amount: "Hamma", dueDate: "Guyyaa Kaffaltii", status: "Haala",
     empty: "Galmeewwan kaffaltii hin jiran",
   },
+  ti: {
+    title: "ኽፍሊታት", description: "ክፍያ ተማሃሮን ኣቃውማ ክፍሊን ኣመሓድር",
+    student: "ተማሃራይ", feeType: "ዓይነት ክፍሊ", amount: "መጠን", dueDate: "ዕለት ክፍሊ", status: "ኩነታት",
+    empty: "ናይ ክፍሊ መዝገባት የለዉን",
+  },
 }
 
 export default function BillingPage() {

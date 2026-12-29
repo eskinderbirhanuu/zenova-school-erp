@@ -78,6 +78,28 @@ const COPY = {
     successTitle: "Herregni Barsiisaa Uumameera",
     redirecting: "Gara tarreeffama barsiisotaatti jijjiiramaa jira...",
   },
+  ti: {
+    title: "ሓድሽ መምህር ወስኽ",
+    subtitle: "ንቤት ትምህርቲ ሓድሽ ናይ መምህር ሒሳብ ፍጠር",
+    details: "ዝርዝር መምህር",
+    fullName: "ምሉእ ስም",
+    fullNameHint: "ንኣብነት ኤሚሊ ዴቪስ",
+    email: "ኢመይል",
+    phone: "ተሌፎን",
+    subject: "ዓይነት ትምህርቲ",
+    subjectHint: "ንኣብነት ሒሳብ",
+    classes: "ዝተመደባ ክፍልታት",
+    classesHint: "ንኣብነት 10A, 10B",
+    password: "መሕለፊ ቓል",
+    passwordHint: "መጀመርታ መሕለፊ ቓል ኣዘጋጅ",
+    cancel: "ሰርዝ",
+    creating: "ይፈጥር ኣሎ...",
+    create: "ሒሳብ መምህር ፍጠር",
+    createdToast: "ሒሳብ መምህር ብዓወት ተፈጢሩ",
+    failed: "ሒሳብ መምህር ምፍጣር ኣይተኻእለን",
+    successTitle: "ሒሳብ መምህር ተፈጢሩ",
+    redirecting: "ናብ ዝርዝር መማህራን ይመሓላለፍ ኣሎ...",
+  },
 }
 
 export default function NewTeacherPage() {
