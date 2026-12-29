@@ -18,6 +18,10 @@ const COPY = {
     passkeyFailed: "Passkey'n seenuun hin milkoofne",
     providerRequired: "useAuth AuthProvider keessatti fayyadamuu qaba",
   },
+  ti: {
+    passkeyFailed: "ብPasskey ምእታው ኣይተሳኸየን",
+    providerRequired: "useAuth ኣብ ውሽጢ AuthProvider ክጥቀመሉ ኣለዎ",
+  },
 }
 
 export interface User {

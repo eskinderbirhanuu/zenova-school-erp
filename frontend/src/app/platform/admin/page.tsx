@@ -86,6 +86,29 @@ const COPY = {
     noSchoolData: "Daataa Mana Barumsaa Hin Jiru",
     noDataDesc: "Ji'a kanaaf daataan daldalaa hin jiru.",
   },
+  ti: {
+    heading: "ገቢ መድረኽ",
+    months: [
+      "ጃንዩወሪ", "ፌብሩወሪ", "ማርች", "ኤፕሪል", "ሜይ", "ጁን",
+      "ጁላይ", "ኦገስት", "ሴፕተምበር", "ኦክቶበር", "ኖቬምበር", "ዲሴምበር",
+    ],
+    totalTransactions: "ጠቕላላ ግብይታት",
+    currentMonth: "ህሉው ወር",
+    pendingFees: "ኣብ ትጽቢት ዘለዉ ክፍሊታት",
+    awaitingInvoicing: "ንደረሰኝ ዝጽበ",
+    invoicedFees: "ዝተደረሰኑ ክፍሊታት",
+    awaitingPayment: "ንክፍሊት ዝጽበ",
+    paidFees: "ዝተኸፍሉ ክፍሊታት",
+    collected: "ተኣኪቡ",
+    totalRevenue: "ጠቕላላ ገቢ",
+    allTimeThisMonth: "ኵሉ እዋን ኣብዚ ወርሒ",
+    schoolRankings: "ደረጃ ኣብያተ ትምህርቲ",
+    colSchool: "ቤት ትምህርቲ",
+    colTransactions: "ግብይታት",
+    colRevenue: "ገቢ",
+    noSchoolData: "ሓበሬታ ቤት ትምህርቲ የለን",
+    noDataDesc: "ንህሉው ወር ሓበሬታ ግብይት የለን።",
+  },
 };
 
 export default function PlatformAdminPage() {

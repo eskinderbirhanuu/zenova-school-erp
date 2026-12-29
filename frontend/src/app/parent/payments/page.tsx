@@ -60,6 +60,22 @@ const COPY = {
     comingSoonMethod: "Dhihoo dhufa: kaffaltii {method}. Booda deebi'ii ilaalaa.",
     due: "Guyyaa dhumaa {date}", receipt: "Nagahee", payNowMobile: "Amma Kaffali",
   },
+  ti: {
+    title: "ማእከል ክፍሊት", totalOutstanding: "ጠቕላላ ቀሪ", across: "ኣብ ኩሎም ቆልዑ",
+    totalPaid: "ጠቕላላ ዝተኸፍለ", thisYear: "ኣብዚ ዓመት ትምህርቲ", children: "ቆልዑ", enrolled: "ዝተመዝገቡ ተማሃሮ",
+    invoices: "ደረሰናት", history: "ታሪኽ ክፍሊት", kids: "ቆልዑ",
+    outstandingInvoices: "ዘይተኸፍሉ ደረሰናት", payNow: "ሕጂ ክፈል", makePayment: "ክፍሊት ፈጽም",
+    amount: "መጠን (ETB)", method: "ኣገባብ ክፍሊት", proceed: "ናብ ክፍሊት ቀጽል",
+    comingSoon: "Chapa — ቀልጢፉ ይመጽእ", telebirr: "ቴለብር", cbe: "CBE ብር", cash: "ጥረ ገንዘብ", bank: "ዝውውር ባንክ",
+    totalFees: "ጠቕላላ ክፍሊታት", paid: "ተኸፊሉ", outstanding: "ቀሪ", viewDetails: "ዝርዝር ተዕለቕ",
+    amountDue: "ዝክፈል መጠን", receiptDownloaded: "ደረሰኝ ተወሪዱ።",
+    receiptFailed: "ደረሰኝ ንምውራድ ኣይተሳኸየን",
+    chapaSoon: "Chapa ቀልጢፉ ይመጽእ — በጃኹም ካልእ ኣገባብ ተጠቐሙ።",
+    amountInvalid: "ቅድሚ ምቕጻል ቅኑዕ መጠን ክፍሊት ኣእትዉ።",
+    sessionFailed: "ክፍለ ግዜ ክፍሊት ምፍጣር ኣይተሳኸየን",
+    comingSoonMethod: "ቀልጢፉ ይመጽእ: ክፍሊታት {method}። ዳሕራይ ተመሊስኩም ርአዩ።",
+    due: "መዓልቲ ክፍሊት {date}", receipt: "ደረሰኝ", payNowMobile: "ሕጂ ክፈል",
+  },
 }
 
 
