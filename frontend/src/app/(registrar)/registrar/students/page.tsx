@@ -41,6 +41,16 @@ const COPY = {
     emptyTitle: "Barataan hin argamne",
     export: "Eksiportii", import: "Impoortii",
   },
+  ti: {
+    title: "ተማሪዎች",
+    description: "ምዝገባታት ተማሪን ትምህርታዊ መዝገባትን ኣመሓድር",
+    colId: "መለያ", colName: "ስም", colClass: "ክፍሊ", colStatus: "ኩነታት",
+    view: "ተመልከት",
+    searchPlaceholder: "ብስም ወይ ብመለያ ድለ...",
+    register: "ተማሪ መዝግብ",
+    emptyTitle: "ተማሪዎች ኣይተረኽቡን",
+    export: "ኣውጽእ", import: "ኣእቱ",
+  },
 }
 
 export default function RegistrarStudentsPage() {

@@ -59,6 +59,22 @@ const COPY = {
     updated: "Barataan haaromfameera", failed: "Hin milkoofne", checkFields: "Dirreewwan ilaalaatii irra deebi'ii yaalaa",
     select: "{label} filadhu",
   },
+  ti: {
+    heading: "ተማሪ ኣስተካክል", loading: "ይጽዓን ኣሎ…", notFound: "ተማሪ ኣይተረኽበን።",
+    personal: "ውልቃዊ ሓበሬታ", academic: "ትምህርታዊ ሓበሬታ", health: "ጥዕናዊ ሓበሬታ",
+    firstName: "ቀዳማይ ስም", middleName: "ኣቦ ስም", lastName: "ኣቦ ኣቦ ስም", gender: "ጾታ",
+    male: "ተባዕታይ", female: "ኣንስታይ", dob: "ዕለት ልደት", nationality: "ዜግነት",
+    bloodGroup: "ዓይነት ደም", emergency: "ናይ ህጹጽ ኩነታት መራኸቢ", address: "ኣድራሻ",
+    grade: "ደረጃ / ክፍሊ", section: "ምድብ", stream: "ዓይነት ትምህርቲ",
+    natural: "ተፈጥሮ ሳይንስ", social: "ማሕበራዊ ሳይንስ", language: "ቋንቋ", vocational: "ሞያዊ",
+    medical: "ሕክምናዊ መዝገብ", medicalHint: "ኣለርጂ፡ ሕዱና ሕማማት፡ መድሃኒታት እወቕ.",
+    addressHint: "ምሉእ ኣድራሻ", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "ኢትዮጵያዊ",
+    cancel: "ሰርዝ", saving: "ይዓቕብ ኣሎ…", save: "ለውጥታት ዓቅብ",
+    missingRequired: "ኣድለይቲ መስኮች ጎዲሎም",
+    missingRequiredBody: "ቀዳማይ ስም፡ ኣቦ ኣቦ ስምን ጾታን ኣድለዩ",
+    updated: "ተማሪ ተሓዲሱ", failed: "ኣይተዓወተን", checkFields: "መስኮች ተመልከት እሞ ደግምካ ፈትን",
+    select: "{label} ምረጽ",
+  },
 }
 import Link from "next/link"
 
