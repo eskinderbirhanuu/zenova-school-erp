@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 388 strings in 146 files
+## frontend — 336 strings in 133 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -11,23 +11,10 @@
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
 | `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
 | `frontend/src/components/ui/toast.tsx` | 5 | no |
-| `frontend/src/services/auth-context.tsx` | 5 | no |
-| `frontend/src/app/(admin)/admin/dashboard/page.tsx` | 4 | no |
-| `frontend/src/app/(admin)/admin/exports/page.tsx` | 4 | no |
-| `frontend/src/app/(admin)/admin/students/page.tsx` | 4 | no |
+| `frontend/src/services/auth-context.tsx` | 5 | yes |
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 4 | yes |
-| `frontend/src/app/(finance)/finance/invoices/page.tsx` | 4 | no |
-| `frontend/src/app/(public)/about/page.tsx` | 4 | no |
-| `frontend/src/app/(public)/careers/page.tsx` | 4 | no |
-| `frontend/src/app/(public)/documentation/page.tsx` | 4 | no |
-| `frontend/src/app/(public)/license/page.tsx` | 4 | no |
-| `frontend/src/app/(public)/press/page.tsx` | 4 | no |
 | `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 4 | yes |
-| `frontend/src/app/(teacher)/teacher/attendance/page.tsx` | 4 | no |
-| `frontend/src/components/auth/passkey-manager.tsx` | 4 | no |
-| `frontend/src/components/dashboard/class-attendance-card.tsx` | 4 | no |
 | `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
-| `frontend/src/components/pwa/install-prompt.tsx` | 4 | no |
 | `frontend/src/components/ui/dialog.tsx` | 4 | yes |
 | `frontend/src/components/ui/dropdown-menu.tsx` | 4 | no |
 | `frontend/src/app/(admin)/admin/audit/page.tsx` | 3 | no |
