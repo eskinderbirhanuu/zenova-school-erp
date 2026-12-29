@@ -44,6 +44,17 @@ const COPY = {
     unreachable: "Seervara giddu-gala to'annoo hin dhaqqabamu. Walitti hidhamiinsa keessan ilaalaa.",
     createFailed: "Herrega uumuu hin dandeenye.", updateFailed: "Herrega haaromsuu hin dandeenye.",
   },
+  ti: {
+    title: "ናይ ጉጅለ ሕሳባት",
+    intro: "ናይ ኣቅራቢ ጉጅለ ሕሳብ ፍጠር፣ ኣብ መንጎ ጉጅለታት ኣቕውዖ ወይ ኣሰናኽሎ። ኩሉ ለውጢ ብኦዲት ይመዝገብ።",
+    email: "ኢመይል", team: "ጉጅለ", create: "ሕሳብ ፍጠር",
+    oneTime: "ናይ ሓደ ግዜ መሕለፊ ቃል ን{email}: {password} — ሓንሳብ ጥራይ ይረኣይ፤ ኣብ መጀመርታ መእተዊ ክቕየር ኣለዎ።",
+    loading: "ይጽዕን ኣሎ…", mfa: "MFA", active: "ንጡፍ",
+    enabled: "ኣንቂሑ", notEnrolled: "ኣይተመዝገበን", disable: "ኣሰናኽሎ", enable: "ኣንቅሕ",
+    ownerOnly: "ባለቤት ጉጅለ ጥራይ እዩ ናይ ሰራሕተኛታት ሕሳባት ክመሓድር ዝኽእል።",
+    unreachable: "ናብ ኣገልጋሊ ቤት ቁጽጽር ክትበጽሕ ኣይከኣለን። ገጠምካ ኣረጋግጽ።",
+    createFailed: "ሕሳብ ክፍጠር ኣይከኣለን።", updateFailed: "ሕሳብ ክሕደስ ኣይከኣለን።",
+  },
 }
 
 interface StaffRow {
