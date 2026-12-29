@@ -21,6 +21,8 @@ interface ButtonProps {
   icon?: ReactNode
   style?: StyleProp<ViewStyle>
   testID?: string
+  /** Stable accessible name when the visible label changes while busy (e.g. "Signing in..."). */
+  accessibilityLabel?: string
 }
 
 /**
@@ -28,7 +30,16 @@ interface ButtonProps {
  * button — muted surface, hairline border, readable text — never a dimmed
  * accent fill whose label falls under 4.5:1.
  */
-export function PrimaryButton({ label, onPress, disabled = false, loading = false, icon, style, testID }: ButtonProps) {
+export function PrimaryButton({
+  label,
+  onPress,
+  disabled = false,
+  loading = false,
+  icon,
+  style,
+  testID,
+  accessibilityLabel,
+}: ButtonProps) {
   const theme = useTheme()
   const inactive = disabled || loading
   const background = disabled ? theme.sunken : theme.accent
@@ -38,7 +49,7 @@ export function PrimaryButton({ label, onPress, disabled = false, loading = fals
   return (
     <TapPressable
       testID={testID}
-      label={label}
+      label={accessibilityLabel ?? label}
       onPress={onPress}
       disabled={inactive}
       style={({ pressed }) => [
@@ -62,7 +73,16 @@ export function PrimaryButton({ label, onPress, disabled = false, loading = fals
  * Secondary action: outlined, text-coloured label, same 52-pt height and
  * readable disabled state as the primary button.
  */
-export function SecondaryButton({ label, onPress, disabled = false, loading = false, icon, style, testID }: ButtonProps) {
+export function SecondaryButton({
+  label,
+  onPress,
+  disabled = false,
+  loading = false,
+  icon,
+  style,
+  testID,
+  accessibilityLabel,
+}: ButtonProps) {
   const theme = useTheme()
   const inactive = disabled || loading
   const background = disabled ? theme.sunken : "transparent"
@@ -72,7 +92,7 @@ export function SecondaryButton({ label, onPress, disabled = false, loading = fa
   return (
     <TapPressable
       testID={testID}
-      label={label}
+      label={accessibilityLabel ?? label}
       onPress={onPress}
       disabled={inactive}
       style={({ pressed }) => [

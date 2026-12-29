@@ -1,13 +1,16 @@
 import { useState } from "react"
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native"
 import QRCode from "react-native-qrcode-svg"
 import { mfaLogin, mfaBootstrapSetup, mfaBootstrapVerify } from "../services/auth"
 import { TapPressable } from "../components/ui/pressable"
 import { BackupCodesGrid } from "../components/BackupCodesGrid"
+import { Card } from "../components/ui/card"
+import { TextField } from "../components/ui/text-field"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { useI18n } from "../i18n"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { type as typeScale, space, radius, elevation } from "../theme/tokens"
-import { createThemedStyles } from "../theme/theme"
+import type { SchoolTheme } from "../theme/colors"
+import { control, space, type as typeScale } from "../theme/tokens"
+import { useTheme } from "../theme/theme"
 
 interface MFAScreenProps {
   schoolUrl: string
@@ -21,16 +24,22 @@ interface MFAScreenProps {
 
 type Phase = "setup" | "confirm" | "codes"
 
+/**
+ * Two-factor screen (verify an existing code, or bootstrap MFA for a fresh
+ * privileged account: setup, confirm, backup codes). One card, a 56-pt code
+ * field, one primary action and a quiet "Back to sign in". The partner strip is
+ * never shown here.
+ */
 export default function MFAScreen({
   schoolUrl,
   schoolName,
   mfaToken,
   setupRequired,
-  theme,
   onVerified,
   onBack,
 }: MFAScreenProps) {
   const { t } = useI18n()
+  const ui = useTheme()
   const [code, setCode] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -98,201 +107,178 @@ export default function MFAScreen({
     }
   }
 
+  const codeField = (
+    <TextField
+      label={t("mfaCode")}
+      value={code}
+      onChangeText={(v) => {
+        setCode(v.replace(/[^0-9]/g, "").slice(0, 6))
+        if (error) setError("")
+      }}
+      placeholder={t("mfaCodePlaceholder")}
+      keyboardType="number-pad"
+      autoFocus={phase !== "confirm"}
+      maxLength={6}
+      autoComplete="one-time-code"
+      textContentType="oneTimeCode"
+      returnKeyType="go"
+      onSubmitEditing={setupRequired ? (phase === "confirm" ? handleConfirmSetup : handleVerify) : handleVerify}
+      error={error || undefined}
+    />
+  )
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: ui.canvas }]}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <Text style={styles.brand}>{t("appName")}</Text>
-            <Text style={styles.schoolName} numberOfLines={1}>
-              {schoolName}
-            </Text>
+        <View style={styles.frame}>
+          <View style={styles.topBar}>
+            <View style={[styles.mark, { backgroundColor: ui.accent }]}>
+              <Text style={[styles.markText, { color: ui.accentText }]}>{t("appName").slice(0, 1)}</Text>
+            </View>
+            <View style={styles.brandText}>
+              <Text style={[styles.wordmark, { color: ui.text }]}>{t("appName")}</Text>
+              <Text style={[styles.schoolName, { color: ui.textMuted }]} numberOfLines={1}>
+                {schoolName}
+              </Text>
+            </View>
           </View>
-          <View style={styles.card}>
-            {!setupRequired ? (
-              <>
-                <Text style={styles.heading}>{t("mfaCode")}</Text>
-                <Text style={styles.hint}>{t("mfaHint")}</Text>
-                <TextInput
-                  value={code}
-                  onChangeText={(v) => setCode(v.replace(/[^0-9]/g, "").slice(0, 6))}
-                  placeholder={t("mfaCodePlaceholder")}
-                  placeholderTextColor={colors.textSecondary}
-                  style={[styles.input, styles.codeInput]}
-                  keyboardType="number-pad"
-                  autoFocus
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  textContentType="oneTimeCode"
-                  returnKeyType="go"
-                  onSubmitEditing={handleVerify}
-                  accessibilityLabel={t("mfaCode")}
-                />
-                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-                <TapPressable
-                  label={t("verify")}
-                  onPress={handleVerify}
-                  disabled={loading || code.length !== 6}
-                  style={({ pressed }) => [
-                    styles.button,
-                    { backgroundColor: theme.primary },
-                    (loading || code.length !== 6 || pressed) && styles.buttonDim,
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
-                    {loading ? t("verifying") : t("verify")}
+
+          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <Card style={styles.card}>
+              {!setupRequired ? (
+                <>
+                  <Text accessibilityRole="header" style={[styles.heading, { color: ui.text }]}>
+                    {t("mfaCode")}
                   </Text>
-                </TapPressable>
-              </>
-            ) : phase === "setup" ? (
-              <>
-                <Text style={styles.heading}>{t("mfaSetupTitle")}</Text>
-                <Text style={styles.hint}>{t("mfaSetupHint")}</Text>
-                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-                <TapPressable
-                  label={t("mfaScanCode")}
-                  onPress={handleBeginSetup}
-                  disabled={loading}
-                  style={({ pressed }) => [
-                    styles.button,
-                    { backgroundColor: theme.primary },
-                    (loading || pressed) && styles.buttonDim,
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
-                    {loading ? t("verifying") : t("mfaScanCode")}
+                  <Text style={[styles.hint, { color: ui.textMuted }]}>{t("mfaHint")}</Text>
+                  {codeField}
+                  <PrimaryButton
+                    label={loading ? t("verifying") : t("verify")}
+                    onPress={handleVerify}
+                    disabled={code.length !== 6}
+                    loading={loading}
+                    style={styles.submit}
+                  />
+                </>
+              ) : phase === "setup" ? (
+                <>
+                  <Text accessibilityRole="header" style={[styles.heading, { color: ui.text }]}>
+                    {t("mfaSetupTitle")}
                   </Text>
-                </TapPressable>
-              </>
-            ) : phase === "confirm" ? (
-              <>
-                <Text style={styles.heading}>{t("mfaSetupTitle")}</Text>
-                <Text style={styles.hint}>{t("mfaSetupHint")}</Text>
-                <View style={styles.qrWrap}>
-                  {qrCodeUrl ? (
-                    <QRCode value={qrCodeUrl} size={176} backgroundColor={colors.surface} />
+                  <Text style={[styles.hint, { color: ui.textMuted }]}>{t("mfaSetupHint")}</Text>
+                  {error ? (
+                    <Text role="alert" style={[styles.error, { color: ui.danger }]}>
+                      {error}
+                    </Text>
                   ) : null}
-                </View>
-                <Text style={styles.orText}>{t("mfaOrEnterSecret")}</Text>
-                <Text selectable style={styles.secret}>
-                  {secret}
-                </Text>
-                <TextInput
-                  value={code}
-                  onChangeText={(v) => setCode(v.replace(/[^0-9]/g, "").slice(0, 6))}
-                  placeholder={t("mfaCodePlaceholder")}
-                  placeholderTextColor={colors.textSecondary}
-                  style={[styles.input, styles.codeInput]}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  autoFocus
-                  autoComplete="one-time-code"
-                  textContentType="oneTimeCode"
-                  returnKeyType="go"
-                  onSubmitEditing={handleConfirmSetup}
-                  accessibilityLabel={t("mfaCode")}
-                />
-                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-                <TapPressable
-                  label={t("mfaFinishSetup")}
-                  onPress={handleConfirmSetup}
-                  disabled={loading || code.length !== 6}
-                  style={({ pressed }) => [
-                    styles.button,
-                    { backgroundColor: theme.primary },
-                    (loading || code.length !== 6 || pressed) && styles.buttonDim,
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
-                    {loading ? t("verifying") : t("mfaFinishSetup")}
+                  <PrimaryButton
+                    label={loading ? t("verifying") : t("mfaScanCode")}
+                    onPress={handleBeginSetup}
+                    loading={loading}
+                    style={styles.submit}
+                  />
+                </>
+              ) : phase === "confirm" ? (
+                <>
+                  <Text accessibilityRole="header" style={[styles.heading, { color: ui.text }]}>
+                    {t("mfaSetupTitle")}
                   </Text>
-                </TapPressable>
-              </>
-            ) : (
-              <>
-                <Text style={styles.heading}>{t("mfaBackupCodesTitle")}</Text>
-                <Text style={styles.hint}>{t("mfaBackupCodesHint")}</Text>
-                <BackupCodesGrid codes={backupCodes} />
-                {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-                <TapPressable
-                  label={t("mfaDone")}
-                  onPress={handleFinishSetup}
-                  disabled={loading}
-                  style={({ pressed }) => [
-                    styles.button,
-                    { backgroundColor: theme.primary },
-                    (loading || pressed) && styles.buttonDim,
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
-                    {loading ? t("verifying") : t("mfaDone")}
+                  <Text style={[styles.hint, { color: ui.textMuted }]}>{t("mfaSetupHint")}</Text>
+                  <View style={[styles.qrWrap, { backgroundColor: ui.surface, borderColor: ui.border }]}>
+                    {qrCodeUrl ? <QRCode value={qrCodeUrl} size={176} backgroundColor={ui.surface} /> : null}
+                  </View>
+                  <Text style={[styles.orText, { color: ui.textMuted }]}>{t("mfaOrEnterSecret")}</Text>
+                  <Text
+                    selectable
+                    style={[styles.secret, { color: ui.text, backgroundColor: ui.sunken, borderColor: ui.border }]}
+                  >
+                    {secret}
                   </Text>
-                </TapPressable>
-              </>
-            )}
-            <TapPressable label={t("backToLogin")} onPress={onBack} style={styles.back}>
-              <Text style={styles.backText}>{t("backToLogin")}</Text>
-            </TapPressable>
-          </View>
-        </ScrollView>
+                  {codeField}
+                  <PrimaryButton
+                    label={loading ? t("verifying") : t("mfaFinishSetup")}
+                    onPress={handleConfirmSetup}
+                    disabled={code.length !== 6}
+                    loading={loading}
+                    style={styles.submit}
+                  />
+                </>
+              ) : (
+                <>
+                  <Text accessibilityRole="header" style={[styles.heading, { color: ui.text }]}>
+                    {t("mfaBackupCodesTitle")}
+                  </Text>
+                  <Text style={[styles.hint, { color: ui.textMuted }]}>{t("mfaBackupCodesHint")}</Text>
+                  <BackupCodesGrid codes={backupCodes} />
+                  {error ? (
+                    <Text role="alert" style={[styles.error, { color: ui.danger }]}>
+                      {error}
+                    </Text>
+                  ) : null}
+                  <PrimaryButton
+                    label={loading ? t("verifying") : t("mfaDone")}
+                    onPress={handleFinishSetup}
+                    loading={loading}
+                    style={styles.submit}
+                  />
+                </>
+              )}
+
+              <SecondaryButton label={t("backToLogin")} onPress={onBack} style={styles.back} />
+            </Card>
+          </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </View>
   )
 }
 
-const styles = createThemedStyles({
-  container: { flex: 1, backgroundColor: colors.background },
+const styles = StyleSheet.create({
+  container: { flex: 1 },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl, paddingBottom: space.lg },
-  header: { alignItems: "center", marginBottom: space.xxl },
-  brand: { ...typeScale.display, fontWeight: "800", color: colors.textPrimary, letterSpacing: 1 },
-  schoolName: { ...typeScale.label, color: colors.textSecondary, marginTop: space.sm },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: space.xl,
-    ...elevation.overlay,
-  },
-  heading: { ...typeScale.bodyStrong, color: colors.textPrimary },
-  hint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs, marginBottom: space.md + 2 },
-  qrWrap: { alignItems: "center", marginVertical: space.md },
-  orText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textAlign: "center", marginTop: space.xs },
-  secret: {
-    ...typeScale.caption,
-    fontWeight: "700",
-    color: colors.textPrimary,
-    textAlign: "center",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 10,
-    paddingVertical: space.md,
-    paddingHorizontal: space.md + 2,
-    marginTop: space.xs,
-    marginBottom: space.md + 2,
-    letterSpacing: 1,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md + 2,
-    paddingVertical: space.md,
-    ...typeScale.body,
-    fontWeight: "400",
-    color: colors.textPrimary,
-  },
-  codeInput: { ...typeScale.title, letterSpacing: 8, textAlign: "center" },
-  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginTop: space.md },
-  button: {
-    borderRadius: radius.md,
-    paddingVertical: space.md + 2,
+  frame: { flex: 1, width: "100%", maxWidth: control.maxContentWidth, alignSelf: "center" },
+  topBar: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: space.lg,
+    gap: space.sm,
+    paddingHorizontal: space.xl,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
   },
-  buttonDim: { opacity: 0.55 },
-  buttonText: { ...typeScale.bodyStrong },
-  back: { alignItems: "center", marginTop: space.md + 2 },
-  backText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
+  mark: {
+    width: control.brandMark,
+    height: control.brandMark,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  markText: { ...typeScale.heading, fontWeight: "800" },
+  brandText: { flex: 1, gap: space.hair },
+  wordmark: { ...typeScale.heading, fontWeight: "800", letterSpacing: 1 },
+  schoolName: { ...typeScale.caption },
+  scrollContent: { flexGrow: 1, justifyContent: "center", padding: space.xl, paddingBottom: space.xxxl },
+  card: { gap: space.md },
+  heading: { ...typeScale.title },
+  hint: { ...typeScale.body },
+  qrWrap: {
+    alignItems: "center",
+    alignSelf: "center",
+    padding: space.lg,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  orText: { ...typeScale.caption, textAlign: "center" },
+  secret: {
+    ...typeScale.label,
+    fontWeight: "700",
+    textAlign: "center",
+    letterSpacing: 1,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+  },
+  error: { ...typeScale.caption },
+  submit: { marginTop: space.xs },
+  back: { marginTop: space.xs },
 })
