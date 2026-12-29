@@ -72,6 +72,25 @@ const COPY = {
     linkStartFailed: "Walitti hidhuu Telegram jalqabuu hin dandeenye",
     saved: "Filannoon hubachiisaa olkaa'ameera", saveFailed: "Filannoo olkaa'uu hin dandeenye",
   },
+  ti: {
+    title: "ምርጫታት ምልክታታት", description: "ምልክታታት ብኸመይ ክትቕበሎም ከም ትደልይ ምረጽ",
+    saving: "ይዕቀብ ኣሎ...", savePreferences: "ምርጫታት ዕቀብ",
+    channelsTitle: "መንገድታት ምልክታታት", channelsDesc: "ንነፍሲ ወከፍ መንገዲ ዓይነታት ምልክታታት ኣንቅሕ ወይ ኣጥፍእ",
+    resetDefault: "ናብ ንቡር ተመልስ", event: "ፍጻመ",
+    channels: { email: "ኢመይል", telegram: "ቴለግራም", sms: "SMS" },
+    events: { absence: "ምልክታት ቀረባ", payment: "ቅብሊታት ክፍሊት", result: "ውጽኢታት ፈተና", message: "ሓደሽቲ መልእኽትታት" },
+    channelsNote: "ኣብ ውሽጢ ኣፕ ዝርከቡ ምልክታታት ኩሉ ግዜ ንጡፋት እዮም። ቴለግራም ሕሳብካ ምስ ቦት ቤት ትምህርቲ ምስ ኣራኸብካዮ ይሰርሕ (ኣብ ታሕቲ ዘሎ ስጉማት)። ኢመይል ምስ ኣበርታዕካዮ ይሰርሕ። SMS ቀልጢፉ ይመጽእ እሞ ክሳብ ሕጂ መልእኽቲ ኣይልእኽን።",
+    connectTitle: "ቴለግራም ኣራኽብ", connectDesc: "ሓንሳእ ኣራኽብ፡ ናይ ውሉዳትካ ምልክታት ተሓዝኦ ኣብ ቴለግራም ይበጽሓካ",
+    connected: "ተራኺቡ",
+    botNotReady: "ቤት ትምህርትካ ቦት ቴለግራም ክሳብ ሕጂ ኣይተዳለወን። በጃኻ ድሕሪ ግዜ ተመልከት ወይ ናይ ቤት ትምህርቲ ጽሕፈት ቤት ሕተት።",
+    step1Before: "ኣብ ታሕቲ ዘሎ", step1After: "ጠውቕ",
+    step2Before: "ቴለግራም ምስ ቦት ቤት ትምህርትካ ይኽፈት። ጠውቕ", step2Strong: "ጀምር",
+    step3: "ተወዲኡ። ሕሳብካ ብዓስተይቲ ተራኺቡ። ቃል ምስጢር ኣየድልን",
+    reconnect: "ቴለግራም እንደገና ኣራኽብ", connect: "ቴለግራም ኣራኽብ",
+    linkNote: "እቲ ሊንክ ንውሉዳትካ ጥራይ እዩ ዝሰርሕ፡ ድሕሪ 15 ደቒቕ ይውዳእ። ነቲ ሊንክ ቴለግራም ንሓደ እኳ ኣይትኣካፍሎ።",
+    linkStartFailed: "ምራኽባ ቴለግራም ክጅመር ኣይተኻእለን",
+    saved: "ምርጫታት ምልክታታት ተዓቂቡ", saveFailed: "ምርጫታት ምዕቃብ ኣይተኻእለን",
+  },
 }
 
 interface NotificationPrefs {
