@@ -248,20 +248,22 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | Frontend test suite | — | — | — | — | — | — | — | — | — | — | — | — | — | D | 295/295 vitest |
 | Frontend lint | — | — | — | — | — | — | — | — | — | — | — | — | — | B | 12 ESLint errors (BUILD-01) |
 | Type checks | — | — | — | — | — | — | — | — | — | — | — | — | — | D | tsc clean (frontend + mobile) |
+| School frontend production build | — | — | — | — | — | — | — | — | — | — | — | — | — | D | next build --webpack: 244 static pages, 72 s, 0 warnings |
+| Control Center frontend build | — | — | — | — | — | — | — | — | — | — | — | — | — | D | next build: 9 routes, 6.5 s |
 | Dependency security | — | — | — | — | — | — | — | — | — | — | — | — | — | B | pip-audit + npm audit findings (SEC-01/02) |
 | Docs match reality | — | — | — | — | — | — | — | — | — | — | — | — | — | P | docs claim features/installs not present in this base |
 
-**Code quality — 7 features:** D=2 P=3 B=2 M=0 · untested=0 → score = (2 + 0.5×3) / 7 = **50%**
+**Code quality — 9 features:** D=4 P=3 B=2 M=0 · untested=0 → score = (4 + 0.5×3) / 9 = **61%**
 
 ---
 
 ## Overall completion
 
-* **Features listed:** 127
-* **D=31 · P=44 · B=12 · M=7 · T=33**
-* **Assessed features:** 94 (untested excluded)
-* **Completion = (D + 0.5×P) / assessed = (31 + 0.5×44) / 94 = 56.4%**
-* **Untested:** 33 of 127 features (26%) — each one appears in `NOT_TESTED.md`
+* **Features listed:** 129
+* **D=33 · P=44 · B=12 · M=7 · T=33**
+* **Assessed features:** 96 (untested excluded)
+* **Completion = (D + 0.5×P) / assessed = (33 + 0.5×44) / 96 = 57.3%**
+* **Untested:** 33 of 129 features (26%) — each one appears in `NOT_TESTED.md`
 
 ### Module ranking (lowest completion first)
 
@@ -274,10 +276,10 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | Cafeteria | 50% | 0 | 3 | 0 | 0 | 1 |
 | Communications | 50% | 0 | 3 | 0 | 0 | 1 |
 | Mobile app | 50% | 1 | 1 | 0 | 1 | 2 |
-| Code quality | 50% | 2 | 3 | 2 | 0 | 0 |
 | Students | 55% | 3 | 6 | 0 | 2 | 2 |
 | Localisation | 58% | 2 | 3 | 0 | 1 | 0 |
 | Licensing & Control Center | 59% | 9 | 1 | 6 | 0 | 1 |
+| Code quality | 61% | 4 | 3 | 2 | 0 | 0 |
 | HR | 62% | 1 | 3 | 0 | 0 | 2 |
 | Authentication & access | 64% | 3 | 3 | 1 | 0 | 2 |
 | Finance | 68% | 5 | 5 | 0 | 1 | 2 |
@@ -305,4 +307,4 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | PAR | 16 | 2 | 2 | 0 | 3 | 9 |
 | STU | 15 | 2 | 2 | 0 | 2 | 9 |
 | CLN | 3 | 1 | 0 | 0 | 2 | 0 |
-| ZNV | 39 | 18 | 9 | 9 | 1 | 2 |
+| ZNV | 41 | 20 | 9 | 9 | 1 | 2 |

@@ -31,14 +31,14 @@ was **not** executed, so it is reported as *not tested* rather than assumed work
 
 * **Docker compose stacks (school, license server, Control Center)** — no Docker daemon.
   Substituted with direct `uvicorn` runs on `:9000`, `:9001`, `:9002`.
-* **Control Center frontend** — not built or served; only its `npm audit` (0 advisories) was
-  run. The CC **backend was** started on `:9003` against its own database (`zenova_cc`) and
+* **Control Center frontend** — built (`next build`, 9 routes) but never served or clicked;
+  only its `npm audit` (0 advisories) and build were run. The CC **backend was** started on `:9003` against its own database (`zenova_cc`) and
   was driven over HTTP: customer creation, licence create/suspend/reactivate, monitoring and
   the public heartbeat endpoint (see `LICENSING.md` cases 28, 34–37). CC *screens* remain
   untested (no browser).
-* **`next build` (production build) of the frontend** — not run; only `tsc --noEmit`,
-  `vitest run` (295/295) and `eslint` (12 errors). A green typecheck does not prove a green
-  production build.
+* **`next build` of both frontends** — **run and green** (school: 244 static pages, 72 s, 0
+  warnings; CC: 9 routes, 6.5 s). What remains untested is *serving* the built output behind
+  the real reverse proxy and clicking through the rendered pages (no browser).
 * **One-command install on clean Ubuntu** — no root, no Docker, no systemd in the sandbox.
 * **Upgrade-path migrations (43 → 54)** — only `alembic upgrade head` on an **empty** DB was
   verified. Migrating a database created at `main`'s head with data was not exercised

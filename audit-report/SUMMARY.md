@@ -51,14 +51,14 @@ separately** — nothing is guessed into a score.
 
 | Item | Count | Note |
 |---|---|---|
-| Features listed | **127** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
-| Done (D) | 31 | executed end-to-end |
+| Features listed | **129** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
+| Done (D) | 33 | executed end-to-end |
 | Partial (P) | 44 | works but incomplete / UI unverified |
 | Broken (B) | 12 | executed and failed |
 | Missing (M) | 7 | capability absent |
 | **Not tested (T)** | **33** | listed in `NOT_TESTED.md`, excluded from the score |
-| Assessed | 94 | 127 − 33 |
-| **Overall completion** | **56.4 %** | (31 + 0.5×44) / 94 = 53 / 94 |
+| Assessed | 96 | 129 − 33 |
+| **Overall completion** | **57.3 %** | (33 + 0.5×44) / 96 = 55 / 96 |
 
 | Module | Completion | D | P | B | M | untested |
 |---|---|---|---|---|---|---|
@@ -74,14 +74,14 @@ separately** — nothing is guessed into a score.
 | Cafeteria | **50 %** | 0 | 3 | 0 | 0 | 1 |
 | Inventory | **50 %** | 0 | 4 | 0 | 0 | 1 |
 | Library | **50 %** | 0 | 3 | 0 | 0 | 2 |
-| Code quality | **50 %** | 2 | 3 | 2 | 0 | 0 |
+| Code quality | **56 %** | 4 | 3 | 2 | 0 | 0 |
 | Operations | **42 %** | 2 | 1 | 3 | 0 | 3 |
 | Clinic | **17 %** | 0 | 1 | 0 | 2 | 0 |
 | Parent portal | **n/a** | 0 | 0 | 0 | 0 | 6 |
 | Student portal | **n/a** | 0 | 0 | 0 | 0 | 5 |
 
-በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 127 ባህሪያት ውስጥ 31 ሙሉ በሙሉ ተሠርተዋል፣ 44 በከፊል፣ 12
-ተሰብረዋል፣ 7 አልተሠሩም፤ **33 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **56.4%** ነው።
+በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 129 ባህሪያት ውስጥ 33 ሙሉ በሙሉ ተሠርተዋል፣ 44 በከፊል፣ 12
+ተሰብረዋል፣ 7 አልተሠሩም፤ **33 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **57.3%** ነው።
 በዚህ ውስጥ "በከፊል" የተባሉት የጀርባ አገልግሎት መስራታቸው የተረጋገጠ ግን በውስጥ ገጽ (UI) ያልተፈተነ
 ነው፤ "አልተመረመሩም" የተባሉት በዚህ አካባቢ ስለማይቻሉ እንጂ የማይሠሩ ማለት አይደለም።
 
@@ -149,6 +149,11 @@ anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data)
 * **Performance is good:** 2 015 students → list 24 ms, dashboard 29 ms, reports 27 ms.
 * **Migrations are clean** on an empty database (54 migrations), and all 10 seeded roles can
   log in; the Control Center frontend has 0 dependency advisories.
+* **Both frontends build in production mode**: school `next build --webpack` → 244 static
+  pages in 72 s with **0 warnings** (standalone output created); Control Center
+  `next build` → 9 routes in 6.5 s.
+* **Remote lock from the Control Center works**: CC suspend → school read-only (403);
+  release → writes 201; **CC offline → school keeps working** (fail-open).
 
 ---
 

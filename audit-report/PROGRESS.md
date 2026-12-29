@@ -24,7 +24,7 @@ Last update: 2026-12-29.
 - [x] Migrations on an EMPTY Postgres: `alembic upgrade head` → 54 migrations, clean
 - [ ] Migrations on an UPGRADE path (main@43 → head@54) → OPS-04
 - [ ] Docker/compose stacks (no Docker in the sandbox)
-- [ ] `next build` production build of the frontend
+- [x] `next build` production build: school 244 pages / 72 s / 0 warnings; CC 9 routes / 6.5 s
 - [ ] One-command install on clean Ubuntu
 
 ## Phase 3 — Licensing / Control Center (highest priority)
