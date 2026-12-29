@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 119 | 294 |
+| frontend | 420 | 109 | 264 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -30,11 +30,11 @@
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
-| `frontend/src/components/dashboard/upcoming-exams-card.tsx` | 3 | no |
-| `frontend/src/components/dashboard/widgets/enrollment-chart-widget.tsx` | 3 | no |
-| `frontend/src/components/dashboard/widgets/revenue-chart-widget.tsx` | 3 | no |
 | `frontend/src/components/ui/avatar.tsx` | 3 | no |
-| `frontend/src/components/ui/confirm-dialog.tsx` | 3 | no |
+| `frontend/src/components/ui/select.tsx` | 3 | no |
+| `frontend/src/components/ui/tabs.tsx` | 3 | no |
+| `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
+| `frontend/src/app/(auditor)/audit/security/page.tsx` | 2 | no |
 
 ## control-center — top 25 files
 

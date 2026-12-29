@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 294 strings in 119 files
+## frontend — 264 strings in 109 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -24,22 +24,10 @@
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
-| `frontend/src/components/dashboard/upcoming-exams-card.tsx` | 3 | no |
-| `frontend/src/components/dashboard/widgets/enrollment-chart-widget.tsx` | 3 | no |
-| `frontend/src/components/dashboard/widgets/revenue-chart-widget.tsx` | 3 | no |
 | `frontend/src/components/ui/avatar.tsx` | 3 | no |
-| `frontend/src/components/ui/confirm-dialog.tsx` | 3 | no |
-| `frontend/src/components/ui/digital-card.tsx` | 3 | no |
-| `frontend/src/components/ui/generic-list-page.tsx` | 3 | no |
-| `frontend/src/components/ui/loading-state.tsx` | 3 | no |
 | `frontend/src/components/ui/select.tsx` | 3 | no |
 | `frontend/src/components/ui/tabs.tsx` | 3 | no |
-| `frontend/src/components/ui/toolbar.tsx` | 3 | no |
-| `frontend/src/app/(admin)/admin/branches/page.tsx` | 2 | no |
-| `frontend/src/app/(admin)/admin/reports/page.tsx` | 2 | no |
 | `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
-| `frontend/src/app/(auditor)/audit/logs/page.tsx` | 2 | no |
-| `frontend/src/app/(auditor)/audit/reports/page.tsx` | 2 | no |
 | `frontend/src/app/(auditor)/audit/security/page.tsx` | 2 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/reports/page.tsx` | 2 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/sales/page.tsx` | 2 | no |
@@ -119,8 +107,10 @@
 | `frontend/src/components/ui/badge.tsx` | 1 | no |
 | `frontend/src/components/ui/button.tsx` | 1 | no |
 | `frontend/src/components/ui/card.tsx` | 1 | no |
+| `frontend/src/components/ui/confirm-dialog.tsx` | 1 | yes |
 | `frontend/src/components/ui/data-table.tsx` | 1 | yes |
 | `frontend/src/components/ui/error-state.tsx` | 1 | no |
+| `frontend/src/components/ui/generic-list-page.tsx` | 1 | yes |
 | `frontend/src/components/ui/metric-card.tsx` | 1 | no |
 | `frontend/src/components/ui/separator.tsx` | 1 | no |
 
