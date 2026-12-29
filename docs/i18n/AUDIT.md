@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 109 | 264 |
+| frontend | 420 | 98 | 235 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -16,13 +16,10 @@
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
 | `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
-| `frontend/src/components/ui/toast.tsx` | 5 | no |
 | `frontend/src/services/auth-context.tsx` | 5 | yes |
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 4 | yes |
 | `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 4 | yes |
 | `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
-| `frontend/src/components/ui/dialog.tsx` | 4 | yes |
-| `frontend/src/components/ui/dropdown-menu.tsx` | 4 | no |
 | `frontend/src/app/(director)/director/staff/new/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
@@ -30,11 +27,14 @@
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
-| `frontend/src/components/ui/avatar.tsx` | 3 | no |
-| `frontend/src/components/ui/select.tsx` | 3 | no |
-| `frontend/src/components/ui/tabs.tsx` | 3 | no |
 | `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
 | `frontend/src/app/(auditor)/audit/security/page.tsx` | 2 | no |
+| `frontend/src/app/(cafeteria)/cafeteria/reports/page.tsx` | 2 | no |
+| `frontend/src/app/(cafeteria)/cafeteria/sales/page.tsx` | 2 | no |
+| `frontend/src/app/(cafeteria)/cafeteria/wallet/page.tsx` | 2 | no |
+| `frontend/src/app/(corporate)/corporate/audit/page.tsx` | 2 | no |
+| `frontend/src/app/(director)/director/reports/page.tsx` | 2 | no |
+| `frontend/src/app/(finance)/finance/billing/page.tsx` | 2 | no |
 
 ## control-center — top 25 files
 

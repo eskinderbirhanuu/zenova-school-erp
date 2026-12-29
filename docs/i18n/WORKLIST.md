@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 264 strings in 109 files
+## frontend — 235 strings in 98 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -10,13 +10,10 @@
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
 | `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
-| `frontend/src/components/ui/toast.tsx` | 5 | no |
 | `frontend/src/services/auth-context.tsx` | 5 | yes |
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 4 | yes |
 | `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 4 | yes |
 | `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
-| `frontend/src/components/ui/dialog.tsx` | 4 | yes |
-| `frontend/src/components/ui/dropdown-menu.tsx` | 4 | no |
 | `frontend/src/app/(director)/director/staff/new/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
@@ -24,9 +21,6 @@
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
-| `frontend/src/components/ui/avatar.tsx` | 3 | no |
-| `frontend/src/components/ui/select.tsx` | 3 | no |
-| `frontend/src/components/ui/tabs.tsx` | 3 | no |
 | `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
 | `frontend/src/app/(auditor)/audit/security/page.tsx` | 2 | no |
 | `frontend/src/app/(cafeteria)/cafeteria/reports/page.tsx` | 2 | no |
@@ -70,9 +64,7 @@
 | `frontend/src/components/ui/form.tsx` | 2 | no |
 | `frontend/src/components/ui/generic-detail-card.tsx` | 2 | no |
 | `frontend/src/components/ui/generic-form-card.tsx` | 2 | no |
-| `frontend/src/components/ui/label.tsx` | 2 | no |
 | `frontend/src/components/ui/page-header.tsx` | 2 | no |
-| `frontend/src/components/ui/sheet.tsx` | 2 | no |
 | `frontend/src/components/ui/_empty-state-base.tsx` | 2 | no |
 | `frontend/src/app/(admin)/admin/announcements/page.tsx` | 1 | yes |
 | `frontend/src/app/(admin)/admin/branches/new/page.tsx` | 1 | yes |
@@ -104,15 +96,12 @@
 | `frontend/src/components/parent/parent-dashboard-view.tsx` | 1 | yes |
 | `frontend/src/components/payments/payment-result.tsx` | 1 | yes |
 | `frontend/src/components/public/static-page-layout.tsx` | 1 | no |
-| `frontend/src/components/ui/badge.tsx` | 1 | no |
-| `frontend/src/components/ui/button.tsx` | 1 | no |
-| `frontend/src/components/ui/card.tsx` | 1 | no |
 | `frontend/src/components/ui/confirm-dialog.tsx` | 1 | yes |
 | `frontend/src/components/ui/data-table.tsx` | 1 | yes |
 | `frontend/src/components/ui/error-state.tsx` | 1 | no |
 | `frontend/src/components/ui/generic-list-page.tsx` | 1 | yes |
 | `frontend/src/components/ui/metric-card.tsx` | 1 | no |
-| `frontend/src/components/ui/separator.tsx` | 1 | no |
+| `frontend/src/components/ui/sheet.tsx` | 1 | no |
 
 ## control-center — 98 strings in 17 files
 

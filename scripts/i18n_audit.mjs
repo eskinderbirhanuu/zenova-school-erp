@@ -88,6 +88,9 @@ function stripLocaleBlocks(text) {
 
 const LETTERS = /[A-Za-z]{3,}/
 const CODE_LIKE = /[{}()=;<>]|=>|\b(const|let|var|function|return|import|export)\b/
+// TypeScript generics (React.ComponentPropsWithoutRef<typeof X>, VariantProps<...>)
+// look like a JSX text node to the >text< scan; they are types, not copy.
+const TYPE_LIKE = /PropsWithoutRef|ComponentProps|VariantProps|typeof\s/
 
 function findStrings(src) {
   const text = stripLocaleBlocks(stripComments(src))
@@ -99,7 +102,7 @@ function findStrings(src) {
   while ((m = jsxText.exec(text))) {
     const value = m[1].trim()
     if (!value || value.length < 3) continue
-    if (!LETTERS.test(value) || CODE_LIKE.test(value)) continue
+    if (!LETTERS.test(value) || CODE_LIKE.test(value) || TYPE_LIKE.test(value)) continue
     if (/^[\d\s.,:%+\-/]+$/.test(value)) continue
     found.push(value)
   }
