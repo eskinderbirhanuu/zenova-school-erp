@@ -1,7 +1,16 @@
+"use client"
+
 import Link from "next/link"
 import { ArrowDownRight, ArrowRight, ArrowUpRight, type LucideIcon } from "lucide-react"
 import { Card } from "./card"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { viewDetails: "View details" },
+  am: { viewDetails: "ዝርዝሮችን ይመልከቱ" },
+  om: { viewDetails: "Bal'ina ilaali" },
+}
 
 /**
  * MetricCard — the single KPI presentation used by every dashboard.
@@ -90,6 +99,8 @@ export function MetricCard({
   href,
   className,
 }: MetricCardProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const rail = RAIL_BY_ICON[iconColor] || "border-l-primary"
 
   const body = (
@@ -141,7 +152,7 @@ export function MetricCard({
 
       {href && (
         <span className="mt-2 inline-flex items-center gap-1 text-caption font-medium text-primary opacity-0 transition-opacity duration-[var(--dur-fast)] group-hover:opacity-100 group-focus-visible:opacity-100">
-          View details
+          {t.viewDetails}
           <ArrowRight className="h-3 w-3" aria-hidden />
         </span>
       )}

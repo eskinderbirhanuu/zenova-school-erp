@@ -1,13 +1,20 @@
 "use client"
 
-import { LANGS as OPTIONS, useLang } from "@/lib/i18n"
+import { LANGS as OPTIONS, pick, useLang } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+
+const COPY = {
+  en: { languageGroup: "Language / ቋንቋ" },
+  am: { languageGroup: "ቋንቋ" },
+  om: { languageGroup: "Afaan" },
+}
 
 /** Two-button language picker. Presentation only; stored on the device. */
 export function LanguageSwitch({ className }: { className?: string }) {
   const [lang, setLang] = useLang()
+  const t = pick(COPY, lang)
   return (
-    <div role="group" aria-label="Language / ቋንቋ" className={cn("inline-flex rounded-full border border-border p-0.5", className)}>
+    <div role="group" aria-label={t.languageGroup} className={cn("inline-flex rounded-full border border-border p-0.5", className)}>
       {OPTIONS.map((o) => {
         const active = lang === o.id
         return (

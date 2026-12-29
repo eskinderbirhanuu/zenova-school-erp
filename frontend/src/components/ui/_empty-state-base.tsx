@@ -1,6 +1,15 @@
+"use client"
+
 import type { ReactNode } from "react"
 import { AlertCircle, Inbox, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { loadingContent: "Loading content", errorState: "Error state" },
+  am: { loadingContent: "ይዘት በመጫን ላይ", errorState: "የስህተት ሁኔታ" },
+  om: { loadingContent: "Qabiyyee fe'aa jira", errorState: "Haala dogoggoraa" },
+}
 
 /**
  * EmptyStateBase — the shared skeleton behind EmptyState / ErrorState /
@@ -27,6 +36,8 @@ export function EmptyStateBase({
   compact?: boolean
   className?: string
 }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const fallbackIcon = loading ? (
     <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
   ) : error ? (
@@ -57,8 +68,8 @@ export function EmptyStateBase({
       <h3 className="text-body font-semibold text-foreground">{title}</h3>
       {description && <p className="mt-1 max-w-md text-caption text-muted-foreground">{description}</p>}
       {footer}
-      {loading && <span className="sr-only">Loading content</span>}
-      {error && tone === "text-destructive" && <span className="sr-only">Error state</span>}
+      {loading && <span className="sr-only">{t.loadingContent}</span>}
+      {error && tone === "text-destructive" && <span className="sr-only">{t.errorState}</span>}
     </div>
   )
 }
