@@ -29,6 +29,12 @@ export const ERROR_FALLBACK_COPY = {
     digest: "Eenyummeessa dogoggoraa",
     retry: "Irra deebi'ii yaali",
   },
+  ti: {
+    title: "ገለ ጸገም ተፈጥሩ",
+    body: "እዚ ገጽ ክጸዕን ከሎ ዘይተጠበቐ ጸጋም ተፈጢሩ። እንደገና ክትፍትን ወይ ጸገሙ ዝቕጽል እንተኾይኑ ድጋፍ ክትረኽብ ትኽእል።",
+    digest: "መለለዪ ጸጋም",
+    retry: "እንደገና ፍተን",
+  },
 } as const
 
 export function ErrorFallback({ error, reset }: ErrorFallbackProps) {

@@ -48,6 +48,19 @@ const COPY = {
     selectedSummary: "{selected} keessaa {total} filatame",
     clearSelection: "Filannoo haqi",
   },
+  ti: {
+    noRecords: "ዝተረኽበ መዝገብ የለን",
+    deselectAll: "ኩሎም ረድፍታት ኣይትምረጽ",
+    selectAll: "ኩሎም ረድፍታት ምረጽ",
+    sortedAsc: "ብውሕደት ተደርዲሩ፣ ንምቅይር ኣንቃዕ",
+    sortedDesc: "ብወረድ ተደርዲሩ፣ ንምቅይር ኣንቃዕ",
+    activateToSort: "ንምድርዳር ኣንቃዕ",
+    actions: "እርምጃታት",
+    selectRow: "ረድፍ {key} ምረጽ",
+    viewDetails: "ዝርዝር ተመልከት",
+    selectedSummary: "{selected} ካብ {total} ተመሪጹ",
+    clearSelection: "ምርጫ ኣጽርይ",
+  },
 }
 
 type SortDirection = "asc" | "desc"
