@@ -36,6 +36,14 @@ const COPY = {
     loggedNotice: "Yaaliin seenaa hundi galmeeffama. Seensi eeyyamamne dhorkaa dha.",
     rights: "Mirgi hundi seeraan eegameera.", invalidCredentials: "Odeeffannoo seenaa dogoggora", loginFailed: "Seenuun hin milkoofne",
   },
+  ti: {
+    controlCenter: "ZENOVA ማእከል ቁጽጽር", twoFactor: "ክልተ-ደረጃ መረጋገጺ",
+    enterPlatform: "ኣተዓባብያ መድረኽ ድርጅት", authorizedOnly: "ንፍቑዳት ሰባት ጥራይ",
+    email: "ኢመይል", password: "ቃል መእተዊ", enterPassword: "ቃል መእተዊኻ ኣእቱ",
+    signIn: "ኣእቱ", verifySignIn: "ኣረጋግጽን ኣእቱን",
+    loggedNotice: "ኩሎም ፍተናት ምእታው ይምዝገቡ። ዘይፍቑድ ምእታው ክልኩል እዩ።",
+    rights: "ኩሉ መሰል ዝተሓለወ እዩ።", invalidCredentials: "ዘይቅኑዕ መረዳእታ ምእታው", loginFailed: "ምእታው ኣይተዓወተን",
+  },
 }
 
 export default function SuperAdminLogin() {

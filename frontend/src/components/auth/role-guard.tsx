@@ -22,6 +22,11 @@ const COPY = {
     sessionBody: "Tajaajilaan provaayilaa yeroo keessanii deebisuun hin danda'amne. Seensiin keessan amma illee ni jira — itti fufuuf irra deebi'ii yaalaa.",
     retry: "Irra deebi'i yaali",
   },
+  ti: {
+    sessionTitle: "ክፍለ ግዜኻ ምርጋገጽ ኣይተኻእለን",
+    sessionBody: "እቲ ሰርቨር መረጋገጺ ክፍለ ግዜ ኣይመለሰን። ምእታውካ ክሳብ ሕጂ ንጡፍ እዩ — ንምቕጻል እንደገና ፈትን።",
+    retry: "እንደገና ፈትን",
+  },
 }
 
 export function RoleGuard({ allowedRoles, children }: { allowedRoles: string[]; children: React.ReactNode }) {

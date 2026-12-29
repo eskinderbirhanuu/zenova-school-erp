@@ -60,6 +60,23 @@ const COPY = {
     deletedTitle: "Passkey haqameera",
     deleteFailed: "Passkey haquu hin dandeenye",
   },
+  ti: {
+    title: "ፓስኪታት",
+    description: "ብኣጻብኦት፣ ብገጽ ወይ ብPIN መሳርሒ ኣእቱ — ቀልጣፍን ካብ ቃል መእተዊ ቕኑዕን።",
+    addPasskey: "ፓስኪ ወስኽ",
+    registering: "ኣብ ምምዝጋብ ኣለ...",
+    noPasskeys: "ክሳብ ሕጂ ሓደ እኳ ፓስኪ ኣይተመዝገበን።",
+    noPasskeysHint: "ብዘይ ቃል መእተዊ ንምእታው ፓስኪ ወስኽ።",
+    unknownDevice: "ዘይተፈልጠ መሳርሒ",
+    added: "ተወሲኹ {date}",
+    unknown: "ዘይተፈልጠ",
+    lastUsed: " · መወዳእታ ተጠቒሙ {date}",
+    registeredTitle: "ፓስኪ ተመዝጊቡ",
+    registeredBody: "ሕጂ ብፓስክኻ ክትኣቱ ትኽእል።",
+    registerFailed: "ፓስኪ ምምዝጋብ ኣይተዓወተን",
+    deletedTitle: "ፓስኪ ተሰሪዙ",
+    deleteFailed: "ፓስኪ ምስራዝ ኣይተዓወተን",
+  },
 }
 
 export function PasskeyManager() {

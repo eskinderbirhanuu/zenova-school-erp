@@ -7,6 +7,7 @@ const COPY = {
   en: { languageGroup: "Language / ቋንቋ" },
   am: { languageGroup: "ቋንቋ" },
   om: { languageGroup: "Afaan" },
+  ti: { languageGroup: "ቋንቋ" },
 }
 
 /** Two-button language picker. Presentation only; stored on the device. */

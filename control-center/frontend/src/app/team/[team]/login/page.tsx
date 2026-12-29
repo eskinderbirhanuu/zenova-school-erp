@@ -10,12 +10,12 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 const TOKEN_KEY = "cc_token"
 
 const TEAM_TITLES: Record<string, Record<string, string>> = {
-  finance: { en: "Finance", am: "ፋይናንስ", om: "Faayinaansii" },
-  printing: { en: "Printing", am: "ህትመት", om: "Maxxansaa" },
-  support: { en: "Support", am: "ድጋፍ", om: "Deeggarsa" },
-  operations: { en: "Operations", am: "ክንውን", om: "Hojii" },
-  sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa" },
-  developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa" },
+  finance: { en: "Finance", am: "ፋይናንስ", om: "Faayinaansii", ti: "ፋይናንስ" },
+  printing: { en: "Printing", am: "ህትመት", om: "Maxxansaa", ti: "ሕትመት" },
+  support: { en: "Support", am: "ድጋፍ", om: "Deeggarsa", ti: "ደገፍ" },
+  operations: { en: "Operations", am: "ክንውን", om: "Hojii", ti: "ስራሕ" },
+  sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa", ti: "ሽያጥ" },
+  developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa", ti: "ኣማራጺ" },
 }
 
 const COPY = {
@@ -51,6 +51,17 @@ const COPY = {
     unreachable: "Seervara giddu-gala to'annoo hin dhaqqabamu. Walitti hidhamiinsa keessan ilaalaa.",
     signingIn: "Seenaa jira...", signIn: "Gara {team} seeni",
     ownerHint: "Abbaa yookaan bulchaa?", useConsole: "Giddu-gala murameessa fayyadami",
+  },
+  ti: {
+    unknownTeam: "ዘይተፈልጠ ጋንታ", unknownTeamBody: "እቲ ገጽ ናይቲ ጋንታ ኣይፈልጥን እዩ።",
+    goConsole: "ናብ ማእከል ኪድ", portal: "ZENOVA ማእከል ቁጽጽር — ፖርታል {team}",
+    teamTitle: "ጋንታ {team}", email: "ኢመይል", password: "ቃል መእተዊ",
+    totp: "ኮድ መረጋገጺ (6 ኣሃዝ)", totpFirst: " — ኣብ ቀዳማይ ኣተዓባብያ ባዶ ግበሮ",
+    invalid: "ዘይቅኑዕ መረዳእታ", totpRequired: "ካብ ኣፕሊከሽን መረጋገጺኻ ናይ 6 ኣሃዝ ኮድ ኣእቱ።",
+    finishSetup: "ናይ ቀዳማይ ኣተዓባብያ ምድላውካ ኣብቲ ቀንዲ ማእከል ወድኣዮ፣ ደሓር ኣብዚ ኣእቱ።",
+    unreachable: "ናብ ሰርቨር ማእከል ቁጽጽር ምብጻሕ ኣይተኻእለን። ትስሕርትካ ኣረጋግጽ።",
+    signingIn: "ኣብ ምእታው ኣሎ...", signIn: "ናብ {team} ኣእቱ",
+    ownerHint: "ባለቤት ወይ ኣዳማይስትራተር?", useConsole: "ቀንዲ ማእከል ተጠቐም",
   },
 }
 

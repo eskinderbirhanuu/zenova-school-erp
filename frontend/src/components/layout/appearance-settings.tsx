@@ -30,6 +30,13 @@ const COPY = {
     reduceEffects: "Dhiibbaa hir'isi",
     reduceEffectsHint: "— fuula cimaa, blur kan hin qabne (kompiitara moofaa irratti ni gorfama)",
   },
+  ti: {
+    all: "ኩሎም",
+    light: "ብሩህ",
+    dark: "ጸልማት",
+    reduceEffects: "ተጽእኖታት ኣቕልል",
+    reduceEffectsHint: "— ጽኑዕ ገጽታት፣ ብዘይ ደብዘዝ (ኣብ ኣረጊት ኮምፒውተራት ይምከር)",
+  },
 }
 
 /** Miniature preview of the app layout rendered with the theme's real tokens. */

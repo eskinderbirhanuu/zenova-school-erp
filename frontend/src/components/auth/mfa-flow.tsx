@@ -70,6 +70,26 @@ const COPY = {
     enterCode: "Koodii lakkoofsa 6 galchi",
     authCode: "Koodii mirkaneessaa",
   },
+  ti: {
+    verify: "ኣረጋግጽ",
+    startFailed: "ምድላው MFA ክጅምር ኣይተኻእለን። በጃኻ እንደገና ፈትን።",
+    invalidCode: "ዘይቅኑዕ ኮድ መረጋገጺ። በጃኻ እንደገና ፈትን።",
+    signInFailed: "MFA ተኸፊቱ እዩ፣ ግን ምእታው ኣይተዓወተን። በጃኻ እንደገና ኣእቱ።",
+    copySecretFailed: "እቲ ምስጢር ክቕዳሕ ኣይተኻእለን",
+    tryAgain: "እንደገና ፈትን",
+    preparing: "ክልተ-ደረጃ መረጋገጺ ይዳለወል...",
+    backToLogin: "ናብ ምእታው ተመለስ",
+    enabledTitle: "ክልተ-ደረጃ መረጋገጺ ሕጂ ተኸፊቱ ኣሎ።",
+    codesHint: "እዞም ኮዳት መባእታ ኣብ ውሑስ ቦታ ዓቅቦም። ነፍሲ ወከፍ ኮድ ሓደ ግዜ ጥራይ ይሰርሕ።",
+    backupCodes: "ኮዳት መባእታ",
+    continue: "ቀጽል",
+    setupTitle: "ክልተ-ደረጃ መረጋገጺ ኣዳሉ",
+    setupHint: "እቲ ኮድ QR ብኣፕሊከሽን መረጋገጺኻ ስካን ግበሮ፣ ወይ እቲ ምስጢር ብኢድ ኣእቱ።",
+    copied: "ተቐዲሑ",
+    copy: "ቕዳሕ",
+    enterCode: "እቲ ናይ 6 ኣሃዝ ኮድ ኣእቱ",
+    authCode: "ኮድ መረጋገጺ",
+  },
 }
 
 interface MfaFlowProps {
