@@ -22,6 +22,12 @@ const COPY = {
     featured: "ZENOVA bulchiinsa manaa barnootaa AI fi xiinxala yeroo dhugaatiin amaloota haaraa isaatiin maxxansiwwan teeknoolojii barnootaatti mul'ateera.",
     kit: "Press kit keenya kan loogoo, fakkii screenii fi qajeelfama brand qabate buufadhaa.",
   },
+  ti: {
+    title: "ፕረስ",
+    inquiry: "ሕቶታት መድረኽ ዜና፣ ናይ ፕረስ ኪት ምድራሽን ሕቶታት ቃለ መሕትትን ንዝምልከቱ ናብ press@zenova.edu ተወከስ።",
+    featured: "ZENOVA ብዘይተረኽበ ኣቀራርባ ኣብ ኣመሓዳሪ ቤት ትምህርቲ ብAI ዝምራሕን ብናይ ሰዓቱ ትንተናን ኣብ ሕታማት ቴክኖሎጂ ትምህርቲ ተጠቒሱ እዩ።",
+    kit: "ናይ ፕረስ ኪትና ሎጎታት፣ ስክሪንሾትን መምርሒታት ብራንድን ዝሓዘ ኣውርድ።",
+  },
 }
 
 export default function PressPage() {

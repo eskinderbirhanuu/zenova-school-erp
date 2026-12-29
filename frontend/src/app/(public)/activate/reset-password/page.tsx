@@ -70,6 +70,26 @@ const COPY = {
     resetting: "Jijjiiraa jira...",
     backToHome: "Gara Fuulduraatti Deebi'i",
   },
+  ti: {
+    mismatch: "ቃላት ምስጢር ኣይሰማምዑን",
+    tooShort: "ቃል ምስጢር እንተወሓደ 8 ቁምፊታት ክህሉ ኣለዎ",
+    resetFailed: "ምቅያር ቃል ምስጢር ኣይተዓወተን",
+    resetFailedDetail: "ምቅያር ቃል ምስጢር ኣይተዓወተን። መለያ ሰራሕተኛን ኮድ መልሲን ኣረጋግጹ።",
+    successTitle: "ምቅያር ቃል ምስጢር ብዓወት ተፈጸመ!",
+    successBody: "ብመለያ ሰራሕተኛን ብሓድሽ ቃል ምስጢርን እተው።",
+    goToLogin: "ናብ መእተዊ ኪድ",
+    title: "ቃል ምስጢር ቀይር",
+    subtitle: "ሓድሽ ቃል ምስጢር ንምውሳን መለያ ሰራሕተኛኻን ካብ ኣስተዳዳሪኻ ዝተረኸበ ኮድ መልሲን ኣእትዉ",
+    employeeId: "መለያ ሰራሕተኛ",
+    employeePlaceholder: "ኣብነት ADM001",
+    recoveryCode: "ኮድ መልሲ",
+    newPassword: "ሓድሽ ቃል ምስጢር",
+    newPasswordPlaceholder: "እንተወሓደ 8 ቁምፊታት",
+    confirmPassword: "ቃል ምስጢር ኣረጋግጽ",
+    confirmPlaceholder: "ሓድሽ ቃል ምስጢር እንደገና ኣእቱ",
+    resetting: "ኣብ ምቅያር...",
+    backToHome: "ናብ ቤት ተመለስ",
+  },
 }
 
 export default function ResetPasswordPage() {

@@ -22,6 +22,12 @@ const COPY = {
     p2: "Mata-dureewwan: kaa'insaa fi qindaa'ina, qindaa'ina mojuulii, mirkaneessa API, walitti makinsa webhook fi gabaasa addaa.",
     p3: "Gargaarsa hatattamaaf Giddu-gala Gargaarsaa daawadhaa yookaan deeggarsa qunnamaa.",
   },
+  ti: {
+    title: "ሰነዳት",
+    p1: "ንመድረኽ ZENOVA ግምባር መምርሒታት፣ መጠቃለሊ APIን ኣስተምህሮ ውህደትን ኣብዚ ክርከቡ እዮም።",
+    p2: "ኣርእስቲታቱ፦ ተኺሉ ምድላውን ምትካልን፣ ቅንብር ሞዱል፣ ምርግጋጽ API፣ ውህደት webhookን ብጁ ሪፖርትን።",
+    p3: "ንቅልጡፍ ሓገዝ ማእከል ሓገዝ ተቐበል ወይ ምስ ደገፍ ተወከስ።",
+  },
 }
 
 export default function DocumentationPage() {

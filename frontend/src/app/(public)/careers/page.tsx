@@ -22,6 +22,12 @@ const COPY = {
     p2: "Nuti garee mana irraa hojjetu, naannoo sa'aatii adda addaa keessa jiru, teeknooloojii barnoota keessatti jijjiirama dhugaa fidu uumuuf of kenne.",
     p3: "Carraawwan hojii banaa yeroo argaman asitti tarreeffamu. Dhiyootti irra deebi'ii ilaalaa yookaan careers@zenova.edu irratti nu quunnamaa.",
   },
+  ti: {
+    title: "ዕድላት ስራሕ",
+    p1: "ኣብ ምህናጽ መጻኢ ኣመሓዳሪ ቤት ትምህርቲ ምሳና ተሳተፉ። ZENOVA ኹሉ ግዜ ተዋህድቲ መሃንዲሳት፣ ዲዛይነራትን ባለሙያት ትምህርትን ትደሊ ኣላ።",
+    p2: "ንሕና ብዙሓት ዞባታት ሰዓት ዝሽፍን ቅድሚ ኹሉ ካብ ርሒቕ ዝሰርሕ ጋንታ ኢና። ኣብ ትምህርቲ ናይ ሓቂ ለውጢ ዝምጥዕ ቴክኖሎጂ ንምፍጣር ተቀዲምና ኢና።",
+    p3: "ክፉታት ዕድላት ስራሕ ምስ ተረኸቡ ኣብዚ ይዝርዝሩ። ቀልጢፍካ ተመለስ ወይ ናብ careers@zenova.edu ተወከስ።",
+  },
 }
 
 export default function CareersPage() {
