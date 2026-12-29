@@ -59,6 +59,22 @@ const COPY = {
     action: "Gocha", table: "Gabatee", user: "Fayyadamaa", time: "Yeroo", noAudit: "Taatteen odiitii hin jiru",
     local: "Naannoo", syncEnabled: "Wal-simsiisuun banameera", syncDisabled: "Wal-simsiisuun cufameera",
   },
+  ti: {
+    title: "ጥዕና ስርዓን", description: "ብዘሎ መድረኽ ዝሽፍን ክትትልን መለክዒታት ኣፈጻጽማን",
+    serverStatus: "ኩነታት ኣገልጋይ", database: "ዳታቤዝ", serverIdentity: "መንነት ኣገልጋይ",
+    revenue30: "ኣታዊ (30 መዓልቲ)", expiring30: "ተወዲኡ ዝኸይድ ፍቓዳት (30 መዓልቲ)",
+    healthy: "ጥዑይ", degraded: "ዝተጎድአ", connected: "ተኣሳሲሉ", unhealthy: "ዘይጥዑይ",
+    registered: "ተመዝጊቡ", missing: "የለን",
+    serversTitle: "ተመዝጊቦም ዘለዉ ኣገልጋያት", serversDesc: "ኣብ ብዘሎ መድረኽ ዘለዉ ኩሎም መንነታት ኣገልጋያት",
+    serverId: "መለለዪ ኣገልጋይ", role: "ግደ", vps: "VPS", sync: "ምስምማዕ", noServers: "ተመዝጊቦም ዘለዉ ኣገልጋያት የለዉን",
+    summaryTitle: "ጥሪት መድረኽ", summaryDesc: "ኣጠቃልላይ መለክዒታት መድረኽ",
+    totalSchools: "ጠቕላላ ኣብያተ ትምህርቲ", activeLicenses: "ንጡፋት ፍቓዳት", expiring: "ዝውድኡ (30 መዓልቲ)",
+    totalRevenue: "ጠቕላላ ኣታዊ", students: "ተማሃሮ", teachers: "መማህራን", staff: "ሰራሕተኛታት",
+    parents: "ወለዲ", branches: "ጨናፍር",
+    auditTitle: "ናይ ቀረባ ኦዲት ንጥፈት", auditDesc: "ኣብ ብዘሎ መድረኽ እቶም ናይ መወዳእታ 20 ኦዲት ፍጻመታት",
+    action: "ተግባር", table: "ሰደቓ", user: "ተጠቃሚ", time: "ግዜ", noAudit: "ኦዲት ፍጻመታት የለዉን",
+    local: "ኣካቢያዊ", syncEnabled: "ምስምማዕ ተኸፊቱ", syncDisabled: "ምስምማዕ ተዓጽዩ",
+  },
 }
 
 export default function SuperAdminMonitoring() {

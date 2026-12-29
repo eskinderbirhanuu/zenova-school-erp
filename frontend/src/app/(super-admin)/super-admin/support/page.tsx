@@ -65,6 +65,23 @@ const COPY = {
     priorityHigh: "Ol'aanaa", priorityMedium: "Giddugaleessa", priorityLow: "Gadi aanaa",
     statusOpen: "Banaa", statusInProgress: "Adeemsa Irratti", statusResolved: "Furmaata Argate",
   },
+  ti: {
+    pageTitle: "ማእከል ደገፍ", pageDesc: "ኣብ ኩሎም ኣብያተ ትምህርቲ ዘለዉ ቲኬታት ደገፍ ኣስተዳድር",
+    openTickets: "ክፍቲ ቲኬታት", inProgress: "ኣብ ሂደት", resolved: "ተፈቲሑ", totalTickets: "ጠቕላላ ቲኬታት",
+    search: "ድለ", searchPlaceholder: "ቲኬታት ድለ...",
+    filterAll: "ኩሉ", filterOpen: "ክፍቲ", filterInProgress: "ኣብ ሂደት", filterResolved: "ተፈቲሑ",
+    filterHigh: "ልዑል", filterMedium: "ማእከላይ", filterLow: "ትሑት",
+    loading: "ይጽዕን ኣሎ…", ticket: "ቲኬት", tickets: "ቲኬታት",
+    listDesc: "ብኣብያተ ትምህርቲ ዝተላዕሉ ቲኬታት ደገፍ፣ ሓደስቲ ቀድሞ",
+    noTickets: "ቲኬታት ኣይተረኽቡን", noTicketsDesc: "ኣብያተ ትምህርቲ ዝመስሉ ቲኬታት ኣይተላዕሉን።",
+    colId: "መለለዪ", colSubject: "ርእሲ", colSchool: "ቤት ትምህርቲ", colPriority: "ቀዳምነት",
+    colStatus: "ኩነታት", colCreated: "ዝተፈጥረ", colAssigned: "ዝተመደበሉ",
+    unassigned: "ዘይተመደበ", details: "ዝርዝር",
+    school: "ቤት ትምህርቲ", priorityStatus: "ቀዳምነት / ኩነታት", raised: "ዝተላዕለ",
+    assignedTo: "ዝተመደበሉ", description: "መግለጺ",
+    priorityHigh: "ልዑል", priorityMedium: "ማእከላይ", priorityLow: "ትሑት",
+    statusOpen: "ክፍቲ", statusInProgress: "ኣብ ሂደት", statusResolved: "ተፈቲሑ",
+  },
 }
 
 function priorityVariant(p: string): "destructive" | "warning" | "success" | "neutral" {
