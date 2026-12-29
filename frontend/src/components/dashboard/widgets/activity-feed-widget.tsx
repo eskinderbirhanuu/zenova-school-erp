@@ -33,6 +33,14 @@ const COPY = {
     actionOn: "{action} {table} irratti",
     info: "Odeeffannoo", success: "Milkaa'e", pending: "Eegaa jira", update: "Haaromsa", done: "Xumurame",
   },
+  ti: {
+    title: "ፊድ ንጥፈታት", description: "ኣብ ምሉእ ቤት ትምህርቲ ዝተኻየዱ ናይ መወዳእታ ተግባራት",
+    colAction: "ተግባር", colTime: "ሰዓት", colStatus: "ኩነት",
+    empty: "ናይ ቀረባ እዋን ንጥፈት የለን",
+    justNow: "ሕጂ", minAgo: "ቅድሚ {n} ደቒቕ", hourAgo: "ቅድሚ {n} ሰዓት", daysAgo: "ቅድሚ {n} መዓልታት",
+    actionOn: "{action} ኣብ {table}",
+    info: "ሓበሬታ", success: "ተዓዊቱ", pending: "ኣብ ትጽቢት", update: "ምሕዳስ", done: "ተወዲኡ",
+  },
 }
 
 function timeAgo(dateStr: string, t: typeof COPY["en"]): string {

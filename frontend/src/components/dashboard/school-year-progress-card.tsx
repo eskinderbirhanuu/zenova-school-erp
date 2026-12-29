@@ -54,6 +54,21 @@ const COPY = {
     statusCompleted: "Xumurameera",
     statusInProgress: "Adeemsa irra jira",
   },
+  ti: {
+    academicCalendar: "ኣካዳሚክ ካላንደር",
+    noYearConfigured: "ዓመት ትምህርቲ ኣይተዋቀረን",
+    noYearBody: "ነዚ ቤት ትምህርቲ ክሳብ ሕጂ ዓመት ትምህርቲ ኣይተዘጋጀን።",
+    termElapsed: "ካብ እዋን ትምህርቲ ዝሓለፈ",
+    daysRemaining: "ዝተረፉ መዓልታት",
+    semesterProgress: "ምዕባለ ሴምስተር",
+    termStarts: "እዋን ትምህርቲ ይጅምር",
+    termEnds: "እዋን ትምህርቲ ይውዳእ",
+    notSet: "ኣይተቐመጠን",
+    statusDatesNotSet: "መዓልታት ኣይተቐመጣን",
+    statusUpcoming: "ዝመጽእ",
+    statusCompleted: "ተወዲኡ",
+    statusInProgress: "ኣብ ሂደት",
+  },
 }
 
 const DAY_MS = 86_400_000

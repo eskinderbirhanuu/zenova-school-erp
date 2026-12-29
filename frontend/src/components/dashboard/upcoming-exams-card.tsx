@@ -41,6 +41,16 @@ const COPY = {
     tomorrow: "Boru",
     inDays: "guyyaa {days} keessatti",
   },
+  ti: {
+    title: "ዝመጽኡ ፈተናታት",
+    description: "ቀጻሊ {limit} ዝተመደቡ ፈተናታት",
+    empty: "ዝመጽእ ፈተና ኣይተመደበን።",
+    exam: "ፈተና",
+    enterResults: "ውጽኢት ፈተና ኣእቱ",
+    today: "ሎሚ",
+    tomorrow: "ጽባሕ",
+    inDays: "ኣብ {days} መዓልታት",
+  },
 }
 
 const DAY_MS = 86_400_000
