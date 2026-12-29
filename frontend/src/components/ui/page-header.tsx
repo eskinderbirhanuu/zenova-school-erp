@@ -1,7 +1,16 @@
+"use client"
+
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { ChevronRight, Home } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { breadcrumb: "Breadcrumb" },
+  am: { breadcrumb: "የገጽ መንገድ" },
+  om: { breadcrumb: "Karaa fuulaa" },
+}
 
 export interface Crumb {
   label: string
@@ -49,10 +58,12 @@ export function PageHeader({
   meta,
   className,
 }: PageHeaderProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <header className={cn("space-y-3", className)}>
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumb">
+        <nav aria-label={t.breadcrumb}>
           <ol className="flex flex-wrap items-center gap-1 text-caption text-muted-foreground">
             {breadcrumbs.map((crumb, i) => {
               const isLast = i === breadcrumbs.length - 1
