@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
-  LayoutDashboard, Building2, Key, Activity, Package, Settings,
+  LayoutDashboard, Building2, Key, Activity, Package, Handshake, Settings,
   ChevronLeft, ChevronRight, Shield, X, LogOut
 } from "lucide-react"
 import { usePathname } from "next/navigation"
@@ -17,6 +17,7 @@ const COPY = {
     licenses: "Licenses",
     monitoring: "Monitoring",
     updates: "Updates",
+    partners: "Partners",
     settings: "Settings",
     management: "Management",
     signOut: "Sign Out",
@@ -28,6 +29,7 @@ const COPY = {
     licenses: "ፍቃዶች",
     monitoring: "ክትትል",
     updates: "ዝማኔዎች",
+    partners: "አጋሮች",
     settings: "ቅንብሮች",
     management: "አስተዳደር",
     signOut: "ውጣ",
@@ -39,6 +41,7 @@ const COPY = {
     licenses: "Eeyyama",
     monitoring: "Hordoffii",
     updates: "Haaromsa",
+    partners: "Agaarroota",
     settings: "Qindaa'ina",
     management: "Bulchiinsa",
     signOut: "Ba'i",
@@ -58,6 +61,7 @@ const navigationItems: NavItem[] = [
   { labelKey: "licenses", href: "/licenses", icon: Key },
   { labelKey: "monitoring", href: "/monitoring", icon: Activity },
   { labelKey: "updates", href: "/updates", icon: Package },
+  { labelKey: "partners", href: "/partners", icon: Handshake },
   { labelKey: "settings", href: "/settings", icon: Settings },
 ]
 
