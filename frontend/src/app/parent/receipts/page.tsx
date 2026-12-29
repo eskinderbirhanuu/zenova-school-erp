@@ -8,8 +8,41 @@ import { toast } from "@/hooks/use-toast";
 import api from "@/services/api";
 import { useReceipts } from "@/hooks/queries";
 import { Receipt, Download, ArrowLeft, FileText } from "lucide-react";
+import { pick, useLang } from "@/lib/i18n";
+
+const COPY = {
+  en: {
+    heading: "Receipts",
+    downloaded: "Receipt downloaded.",
+    downloadFailed: "Failed to download receipt",
+    noReceipts: "No Receipts Yet",
+    noReceiptsDesc: "You have no payment receipts yet. Make a payment to receive one.",
+    makePayment: "Make a Payment",
+    download: "Download",
+  },
+  am: {
+    heading: "ደረሰኞች",
+    downloaded: "ደረሰኝ ተወስዷል።",
+    downloadFailed: "ደረሰኝ ማውረድ አልተሳካም",
+    noReceipts: "እስካሁን ምንም ደረሰኝ የለም",
+    noReceiptsDesc: "እስካሁን የክፍያ ደረሰኞች የለዎትም። ደረሰኝ ለማግኘት ክፍያ ይፈጽሙ።",
+    makePayment: "ክፍያ ፈጽም",
+    download: "አውርድ",
+  },
+  om: {
+    heading: "Nagaheewwan",
+    downloaded: "Nagaheen buufatameera.",
+    downloadFailed: "Nagahee buufachuu hin dandeenye",
+    noReceipts: "Ammaaf Nagaheen Hin Jiru",
+    noReceiptsDesc: "Ammaaf nagahee kaffaltii hin qabdan. Nagahee argachuuf kaffaltii raawwadhaa.",
+    makePayment: "Kaffaltii Raawwadhu",
+    download: "Buufadhu",
+  },
+};
 
 export default function ReceiptsPage() {
+  const [lang] = useLang();
+  const t = pick(COPY, lang);
   const { data: receipts, isLoading: loading } = useReceipts();
 
   const handleDownload = async (receiptId: string) => {
@@ -27,9 +60,9 @@ export default function ReceiptsPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast({ title: "Receipt downloaded." });
+      toast({ title: t.downloaded });
     } catch {
-      toast({ title: "Failed to download receipt", variant: "destructive" });
+      toast({ title: t.downloadFailed, variant: "destructive" });
     }
   };
 
@@ -60,7 +93,7 @@ export default function ReceiptsPage() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
           </Link>
-          <h1 className="text-3xl font-bold">Receipts</h1>
+          <h1 className="text-3xl font-bold">{t.heading}</h1>
         </div>
         <Receipt className="h-8 w-8 text-muted-foreground" />
       </div>
@@ -69,12 +102,12 @@ export default function ReceiptsPage() {
         <Card>
           <CardContent className="py-12 text-center">
             <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">No Receipts Yet</h2>
+            <h2 className="text-xl font-semibold mb-2">{t.noReceipts}</h2>
             <p className="text-muted-foreground mb-6">
-              You have no payment receipts yet. Make a payment to receive one.
+              {t.noReceiptsDesc}
             </p>
             <Link href="/parent/payments">
-              <Button>Make a Payment</Button>
+              <Button>{t.makePayment}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -110,7 +143,7 @@ export default function ReceiptsPage() {
                       onClick={() => handleDownload(receipt.id)}
                     >
                       <Download className="h-4 w-4 mr-1" />
-                      Download
+                      {t.download}
                     </Button>
                   </div>
                 </div>

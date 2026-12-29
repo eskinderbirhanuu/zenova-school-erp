@@ -6,6 +6,49 @@ import { cn } from "@/lib/utils"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
 import { TableSkeleton } from "./loading-state"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    noRecords: "No records found",
+    deselectAll: "Deselect all rows",
+    selectAll: "Select all rows",
+    sortedAsc: "sorted ascending, activate to change",
+    sortedDesc: "sorted descending, activate to change",
+    activateToSort: "activate to sort",
+    actions: "Actions",
+    selectRow: "Select row {key}",
+    viewDetails: "View details",
+    selectedSummary: "{selected} of {total} selected",
+    clearSelection: "Clear selection",
+  },
+  am: {
+    noRecords: "ምንም መዝገብ አልተገኘም",
+    deselectAll: "ሁሉንም ረድፎች አትምረጥ",
+    selectAll: "ሁሉንም ረድፎች ምረጥ",
+    sortedAsc: "በንስለት ተደራጅቷል፣ ለመቀየር አንቃ",
+    sortedDesc: "በወርድ ተደራጅቷል፣ ለመቀየር አንቃ",
+    activateToSort: "ለመደራደር አንቃ",
+    actions: "እርምጃዎች",
+    selectRow: "ረድፍ {key} ምረጥ",
+    viewDetails: "ዝርዝሮችን ተመልከት",
+    selectedSummary: "{selected} ከ{total} ተመርጧል",
+    clearSelection: "ምርጫን አጽዳ",
+  },
+  om: {
+    noRecords: "Galmeewwan hin argamne",
+    deselectAll: "Tarreewwan hunda filannoo irraa baasi",
+    selectAll: "Tarreewwan hunda filadhu",
+    sortedAsc: "Irra deebi'ii olkaa'ameera, jijjiiruuf kakaasi",
+    sortedDesc: "Irra deebi'ii gadi bu'ee jira, jijjiiruuf kakaasi",
+    activateToSort: "Tarteeffachuuf kakaasi",
+    actions: "Gochaawwan",
+    selectRow: "Tarree {key} filadhu",
+    viewDetails: "Bal'ina ilaali",
+    selectedSummary: "{selected} keessaa {total} filatame",
+    clearSelection: "Filannoo haqi",
+  },
+}
 
 type SortDirection = "asc" | "desc"
 type Align = "left" | "right" | "center"
@@ -89,7 +132,7 @@ export function DataTable<T>({
   bulkActions,
   mobileCardRender,
   caption,
-  emptyTitle = "No records found",
+  emptyTitle,
   emptyDescription,
   emptyAction,
   loading,
@@ -98,6 +141,9 @@ export function DataTable<T>({
   dense,
   className,
 }: DataTableProps<T>) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+  const resolvedEmptyTitle = emptyTitle ?? t.noRecords
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<SortDirection | null>(null)
 
@@ -162,7 +208,7 @@ export function DataTable<T>({
   if (data.length === 0) {
     return (
       <EmptyState
-        title={emptyTitle}
+        title={resolvedEmptyTitle}
         description={emptyDescription}
         action={emptyAction}
         icon={
@@ -181,7 +227,7 @@ export function DataTable<T>({
       {/* Desktop / tablet — real table, sticky header, contained scroll */}
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-body">
-          <caption className="sr-only">{caption || emptyTitle}</caption>
+          <caption className="sr-only">{caption || resolvedEmptyTitle}</caption>
           <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
             <tr className="border-b border-border">
               {selectable && (
@@ -193,7 +239,7 @@ export function DataTable<T>({
                       if (el) el.indeterminate = someSelected
                     }}
                     onChange={toggleSelectAll}
-                    aria-label={allSelected ? "Deselect all rows" : "Select all rows"}
+                    aria-label={allSelected ? t.deselectAll : t.selectAll}
                     className="h-3.5 w-3.5 cursor-pointer rounded-sm border-border-strong accent-primary"
                   />
                 </th>
@@ -235,7 +281,7 @@ export function DataTable<T>({
                           <ChevronsUpDown className="h-3 w-3 opacity-50" aria-hidden />
                         )}
                         <span className="sr-only">
-                          {isSorted ? `sorted ${sortDir}ending, activate to change` : "activate to sort"}
+                          {isSorted ? (sortDir === "asc" ? t.sortedAsc : t.sortedDesc) : t.activateToSort}
                         </span>
                       </button>
                     ) : (
@@ -246,7 +292,7 @@ export function DataTable<T>({
               })}
               {rowActions && (
                 <th scope="col" className="w-12 px-3 py-2.5">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t.actions}</span>
                 </th>
               )}
             </tr>
@@ -272,7 +318,7 @@ export function DataTable<T>({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleSelect(key)}
-                        aria-label={`Select row ${key}`}
+                        aria-label={t.selectRow.replace("{key}", key)}
                         className="h-3.5 w-3.5 cursor-pointer rounded-sm border-border-strong accent-primary"
                       />
                     </td>
@@ -330,7 +376,7 @@ export function DataTable<T>({
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => toggleSelect(key)}
-                    aria-label={`Select row ${key}`}
+                    aria-label={t.selectRow.replace("{key}", key)}
                     className="mt-0.5 h-4 w-4 rounded-sm border-border-strong accent-primary"
                   />
                 )}
@@ -360,7 +406,7 @@ export function DataTable<T>({
                       onClick={() => onRowClick(item)}
                       className="mt-2 text-caption font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      View details
+                      {t.viewDetails}
                     </button>
                   )}
                 </div>
@@ -375,8 +421,9 @@ export function DataTable<T>({
       {selectable && selectedCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-accent/40 px-3 py-2.5 sm:px-4">
           <p className="text-caption text-muted-foreground">
-            <span className="tnum font-medium text-foreground">{selectedCount}</span> of{" "}
-            <span className="tnum font-medium text-foreground">{data.length}</span> selected
+            {t.selectedSummary
+              .replace("{selected}", String(selectedCount))
+              .replace("{total}", String(data.length))}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {bulkActions}
@@ -385,7 +432,7 @@ export function DataTable<T>({
               onClick={() => onSelectionChange?.(new Set())}
               className="rounded-sm text-caption font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Clear selection
+              {t.clearSelection}
             </button>
           </div>
         </div>
