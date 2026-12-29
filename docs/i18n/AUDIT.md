@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 159 | 462 |
+| frontend | 420 | 146 | 388 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -15,26 +15,26 @@
 | `frontend/src/components/branding/Logo.tsx` | 10 | yes |
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
-| `frontend/src/app/(super-admin)/super-admin/branches/page.tsx` | 6 | no |
-| `frontend/src/components/dashboard/widgets/activity-feed-widget.tsx` | 6 | no |
-| `frontend/src/components/dashboard/widgets/kpi-grid-widget.tsx` | 6 | no |
-| `frontend/src/components/layout/notification-bell.tsx` | 6 | no |
 | `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
-| `frontend/src/app/(director)/director/cafeteria/page.tsx` | 5 | no |
-| `frontend/src/app/(director)/director/hr/page.tsx` | 5 | no |
-| `frontend/src/app/(public)/recovery/codes/page.tsx` | 5 | no |
-| `frontend/src/app/(registrar)/registrar/students/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/admins/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/audit/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/licenses/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/users/page.tsx` | 5 | no |
-| `frontend/src/app/parent/receipts/page.tsx` | 5 | no |
-| `frontend/src/components/ui/data-table.tsx` | 5 | no |
-| `frontend/src/components/ui/dialog.tsx` | 5 | no |
 | `frontend/src/components/ui/toast.tsx` | 5 | no |
 | `frontend/src/services/auth-context.tsx` | 5 | no |
 | `frontend/src/app/(admin)/admin/dashboard/page.tsx` | 4 | no |
 | `frontend/src/app/(admin)/admin/exports/page.tsx` | 4 | no |
+| `frontend/src/app/(admin)/admin/students/page.tsx` | 4 | no |
+| `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 4 | yes |
+| `frontend/src/app/(finance)/finance/invoices/page.tsx` | 4 | no |
+| `frontend/src/app/(public)/about/page.tsx` | 4 | no |
+| `frontend/src/app/(public)/careers/page.tsx` | 4 | no |
+| `frontend/src/app/(public)/documentation/page.tsx` | 4 | no |
+| `frontend/src/app/(public)/license/page.tsx` | 4 | no |
+| `frontend/src/app/(public)/press/page.tsx` | 4 | no |
+| `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 4 | yes |
+| `frontend/src/app/(teacher)/teacher/attendance/page.tsx` | 4 | no |
+| `frontend/src/components/auth/passkey-manager.tsx` | 4 | no |
+| `frontend/src/components/dashboard/class-attendance-card.tsx` | 4 | no |
+| `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
+| `frontend/src/components/pwa/install-prompt.tsx` | 4 | no |
+| `frontend/src/components/ui/dialog.tsx` | 4 | yes |
 
 ## control-center — top 25 files
 

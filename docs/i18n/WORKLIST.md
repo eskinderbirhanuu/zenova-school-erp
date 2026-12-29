@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 462 strings in 159 files
+## frontend — 388 strings in 146 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -9,22 +9,7 @@
 | `frontend/src/components/branding/Logo.tsx` | 10 | yes |
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
 | `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
-| `frontend/src/app/(super-admin)/super-admin/branches/page.tsx` | 6 | no |
-| `frontend/src/components/dashboard/widgets/activity-feed-widget.tsx` | 6 | no |
-| `frontend/src/components/dashboard/widgets/kpi-grid-widget.tsx` | 6 | no |
-| `frontend/src/components/layout/notification-bell.tsx` | 6 | no |
 | `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
-| `frontend/src/app/(director)/director/cafeteria/page.tsx` | 5 | no |
-| `frontend/src/app/(director)/director/hr/page.tsx` | 5 | no |
-| `frontend/src/app/(public)/recovery/codes/page.tsx` | 5 | no |
-| `frontend/src/app/(registrar)/registrar/students/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/admins/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/audit/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/licenses/page.tsx` | 5 | no |
-| `frontend/src/app/(super-admin)/super-admin/users/page.tsx` | 5 | no |
-| `frontend/src/app/parent/receipts/page.tsx` | 5 | no |
-| `frontend/src/components/ui/data-table.tsx` | 5 | no |
-| `frontend/src/components/ui/dialog.tsx` | 5 | no |
 | `frontend/src/components/ui/toast.tsx` | 5 | no |
 | `frontend/src/services/auth-context.tsx` | 5 | no |
 | `frontend/src/app/(admin)/admin/dashboard/page.tsx` | 4 | no |
@@ -43,6 +28,7 @@
 | `frontend/src/components/dashboard/class-attendance-card.tsx` | 4 | no |
 | `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
 | `frontend/src/components/pwa/install-prompt.tsx` | 4 | no |
+| `frontend/src/components/ui/dialog.tsx` | 4 | yes |
 | `frontend/src/components/ui/dropdown-menu.tsx` | 4 | no |
 | `frontend/src/app/(admin)/admin/audit/page.tsx` | 3 | no |
 | `frontend/src/app/(admin)/admin/directors/page.tsx` | 3 | no |
@@ -160,6 +146,7 @@
 | `frontend/src/components/ui/badge.tsx` | 1 | no |
 | `frontend/src/components/ui/button.tsx` | 1 | no |
 | `frontend/src/components/ui/card.tsx` | 1 | no |
+| `frontend/src/components/ui/data-table.tsx` | 1 | yes |
 | `frontend/src/components/ui/error-state.tsx` | 1 | no |
 | `frontend/src/components/ui/metric-card.tsx` | 1 | no |
 | `frontend/src/components/ui/separator.tsx` | 1 | no |
