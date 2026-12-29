@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 83 | 205 |
+| frontend | 420 | 68 | 175 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -28,13 +28,13 @@
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
 | `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
-| `frontend/src/app/(hr)/hr/contracts/page.tsx` | 2 | no |
-| `frontend/src/app/(hr)/hr/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(inventory)/inventory/assets/page.tsx` | 2 | no |
-| `frontend/src/app/(inventory)/inventory/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(inventory)/inventory/transfers/page.tsx` | 2 | no |
-| `frontend/src/app/(library)/library/fines/page.tsx` | 2 | no |
-| `frontend/src/app/(library)/library/members/page.tsx` | 2 | no |
+| `frontend/src/app/(registrar)/registrar/qr/page.tsx` | 2 | yes |
+| `frontend/src/app/(teacher)/teacher/messages/page.tsx` | 2 | yes |
+| `frontend/src/app/(teacher)/teacher/students/page.tsx` | 2 | no |
+| `frontend/src/components/admin/backup-card.tsx` | 2 | yes |
+| `frontend/src/components/dashboard/alert-center-card.tsx` | 2 | no |
+| `frontend/src/components/dashboard/widgets/quick-actions-widget.tsx` | 2 | no |
+| `frontend/src/components/dashboard/widgets/setup-wizard-banner-widget.tsx` | 2 | no |
 
 ## control-center — top 25 files
 

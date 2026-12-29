@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 205 strings in 83 files
+## frontend — 175 strings in 68 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -22,22 +22,7 @@
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
 | `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
-| `frontend/src/app/(hr)/hr/contracts/page.tsx` | 2 | no |
-| `frontend/src/app/(hr)/hr/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(inventory)/inventory/assets/page.tsx` | 2 | no |
-| `frontend/src/app/(inventory)/inventory/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(inventory)/inventory/transfers/page.tsx` | 2 | no |
-| `frontend/src/app/(library)/library/fines/page.tsx` | 2 | no |
-| `frontend/src/app/(library)/library/members/page.tsx` | 2 | no |
-| `frontend/src/app/(library)/library/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(parent)/parent/attendance/page.tsx` | 2 | no |
-| `frontend/src/app/(parent)/parent/children/page.tsx` | 2 | no |
-| `frontend/src/app/(parent)/parent/results/page.tsx` | 2 | no |
 | `frontend/src/app/(registrar)/registrar/qr/page.tsx` | 2 | yes |
-| `frontend/src/app/(student)/student/assignments/page.tsx` | 2 | no |
-| `frontend/src/app/(student)/student/attendance/page.tsx` | 2 | no |
-| `frontend/src/app/(student)/student/results/page.tsx` | 2 | no |
-| `frontend/src/app/(student)/student/wallet/page.tsx` | 2 | no |
 | `frontend/src/app/(teacher)/teacher/messages/page.tsx` | 2 | yes |
 | `frontend/src/app/(teacher)/teacher/students/page.tsx` | 2 | no |
 | `frontend/src/components/admin/backup-card.tsx` | 2 | yes |
