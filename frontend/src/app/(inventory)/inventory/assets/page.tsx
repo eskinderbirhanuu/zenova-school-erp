@@ -23,6 +23,11 @@ const COPY = {
     asset: "Qabeenya", category: "Ramaddii", value: "Gatii", location: "Bakka", status: "Haala",
     searchPlaceholder: "Qabeenya barbaadi...", empty: "Qabeenyi hin argamne",
   },
+  ti: {
+    title: "ንብረታት", description: "ንብረታትን መሳርሒታት ቤት ትምህርቲ ተኸታተል",
+    asset: "ንብረት", category: "ምድብ", value: "ዋጋ", location: "ቦታ", status: "ኩነታት",
+    searchPlaceholder: "ንብረታት ድለ...", empty: "ንብረታት ኣይተረኽቡን",
+  },
 }
 
 export default function InventoryAssetsPage() {
