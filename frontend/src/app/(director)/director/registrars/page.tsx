@@ -23,6 +23,11 @@ const COPY = {
     name: "Maqaa", email: "Imeelii", phone: "Bilbila", students: "Barattoota", status: "Haala", view: "Ilaali",
     searchPlaceholder: "Galmeessitoota barbaadi...", addRegistrar: "Galmeessaa Dabali", emptyTitle: "Galmeessitoonni hin argamne",
   },
+  ti: {
+    title: "ሬጅስትራራት", description: "ሬጅስትራራት ቤት ትምህርቲ ኣስተዳድር",
+    name: "ስም", email: "ኢመይል", phone: "ስልኪ", students: "ተማሃሮ", status: "ኩነታት", view: "ርአ",
+    searchPlaceholder: "ሬጅስትራራት ድለ...", addRegistrar: "ሬጅስትራር ወስኽ", emptyTitle: "ሬጅስትራራት ኣይተረኽቡን",
+  },
 }
 
 export default function DirectorRegistrars() {

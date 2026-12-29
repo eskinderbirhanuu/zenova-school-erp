@@ -52,6 +52,20 @@ const COPY = {
     events: "ta'aawwan {count}", auditDetail: "Hordoffii oditii sirnaa",
     view: "Ilaali",
   },
+  ti: {
+    heading: "ጸብጻባት ዳይሬክተር",
+    academicTitle: "ኣፈጻጽማ ትምህርቲ", academicDesc: "ማጠቃለያ ነጥብታት ተማሃሮን ውጽኢት ፈተናን",
+    studentsValue: "{count} ተማሃሮ", acrossClasses: "ኣብ {count} ክፍልታት",
+    staffTitle: "ኣጠቓቕማ ሰራሕተኛታት", staffDesc: "ኣጠቃላይ ትዕይንቲ ክፍፍል መምህራንን ሰራሕተኛታትን",
+    totalStaff: "ጠቕላላ {count} ሰራሕተኛታት", staffDetail: "{teachers} መምህራን፣ {staff} ደገፍ ሰራሕተኛታት",
+    enrollmentTitle: "ኣነሳስ ምዝገባ", enrollmentDesc: "ቁጽሪ ምዝገባ ተማሃሮ ብግዜ",
+    enrolled: "{count} ተመዝገቡ", activeClasses: "{count} ንጡፋት ክፍልታት",
+    financeTitle: "ማጠቃለያ ፋይናንስ", financeDesc: "ኣታዊ፣ ክፍሊትን ኩነታት ክፍሊትን",
+    transactions: "{count} ፋይናንሳዊ ግብይታት",
+    auditTitle: "መዝገብ ኦዲት", auditDesc: "ናይ ቀረባ እዋን እንቅስቓስን ለውጥታት ስርዓትን",
+    events: "{count} ክንውንታት", auditDetail: "መከታተያ ኦዲት ስርዓት",
+    view: "ርአ",
+  },
 }
 
 interface ReportItem {

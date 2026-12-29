@@ -49,6 +49,18 @@ const COPY = {
     failed: "Herrega hojjetaa uumuu hin dandeenye",
     accountCreated: "Herrega Hojjetaa Uumameera", redirecting: "Gara tarree hojjettootaatti deebi'aa jira...",
   },
+  ti: {
+    title: "ሓድሽ ሰራሕተኛ ወስኽ", description: "ንቤት ትምህርቲ ሓድሽ መእተዊ ሰራሕተኛ ፍጠር",
+    details: "ዝርዝር ሰራሕተኛ", fullName: "ምሉእ ስም", nameHint: "ንኣብነት ጄይን ዶ",
+    email: "ኢመይል", phone: "ስልኪ", department: "ክፍሊ", role: "ተራ", password: "መሕለፊ ቃል",
+    selectDepartment: "ክፍሊ ምረጽ", selectRole: "ተራ ምረጽ",
+    administration: "ኣስተዳደር", facilities: "ኣገልግሎታት", it: "ኣይቲ", finance: "ፋይናንስ", hr: "ሰብኣዊ ሃብቲ",
+    registrar: "ሬጅስትራር", inventory: "ክምችት", library: "ቤተ መጻሕፍቲ", cafeteria: "ካፊቴርያ", auditor: "ኦዲተር",
+    passwordHint: "መጀመርታዊ መሕለፊ ቃል ምዕርግ", cancel: "ሰርዝ", create: "መእተዊ ሰራሕተኛ ፍጠር",
+    creating: "ይፈጥር ኣሎ...", created: "መእተዊ ሰራሕተኛ ብዓወት ተፈጢሩ",
+    failed: "መእተዊ ሰራሕተኛ ምፍጣር ኣይተዓወቐን",
+    accountCreated: "መእተዊ ሰራሕተኛ ተፈጢሩ", redirecting: "ናብ ዝርዝር ሰራሕተኛታት ተሓላሊፉ ኣሎ...",
+  },
 }
 
 export default function NewStaffPage() {

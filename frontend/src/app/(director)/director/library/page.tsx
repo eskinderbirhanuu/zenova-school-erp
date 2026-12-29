@@ -57,6 +57,23 @@ const COPY = {
     stOverdue: "yeroon darbe",
     stReturned: "deebi'eera",
   },
+  ti: {
+    heading: "ኣጠቃላይ ትዕይንቲ ቤተ መጻሕፍቲ",
+    totalBooks: "ጠቕላላ መጻሕፍቲ",
+    borrowed: "ዝተለገሱ",
+    available: "ዝርከቡ",
+    recent: "ናይ ቀረባ እዋን ውሰታት",
+    book: "መጽሓፍ",
+    borrower: "ተለጋሲ",
+    borrowDate: "ዕለት ውሰት",
+    dueDate: "ዕለት መምለሲ",
+    status: "ኩነታት",
+    noBorrowings: "ክሳብ ሕጂ ውሰት የለን",
+    unknown: "ዘይፍለጥ",
+    stBorrowed: "ተለጊሱ",
+    stOverdue: "ጊዜኡ ሓሊፉ",
+    stReturned: "ተመሊሱ",
+  },
 }
 
 export default function DirectorLibrary() {
