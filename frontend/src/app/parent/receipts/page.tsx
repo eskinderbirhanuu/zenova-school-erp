@@ -38,6 +38,15 @@ const COPY = {
     makePayment: "Kaffaltii Raawwadhu",
     download: "Buufadhu",
   },
+  ti: {
+    heading: "ደረሰናት",
+    downloaded: "ደረሰኝ ተወሪዱ።",
+    downloadFailed: "ደረሰኝ ንምውራድ ኣይተሳኸየን",
+    noReceipts: "ክሳብ ሕጂ ደረሰናት የለዉን",
+    noReceiptsDesc: "ክሳብ ሕጂ ደረሰናት ክፍሊት የለዉን። ደረሰኝ ንምርካብ ክፍሊት ፈጽሙ።",
+    makePayment: "ክፍሊት ፈጽም",
+    download: "ኣውርድ",
+  },
 };
 
 export default function ReceiptsPage() {
