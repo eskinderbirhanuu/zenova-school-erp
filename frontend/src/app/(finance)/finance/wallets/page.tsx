@@ -24,6 +24,11 @@ const COPY = {
     user: "Fayyadamaa", type: "Gosa", balance: "Baqii", lastActivity: "Sochii Dhumaa",
     searchPlaceholder: "Fayyadamaa barbaadi...", emptyTitle: "Boorsaawwan hin argamne",
   },
+  ti: {
+    title: "ቦርሳታት", description: "ናይ ዲጂታል ቦርሳታት ኣብ መንጎ ተጠቃሚታት ኣካይድ",
+    user: "ተጠቃሚ", type: "ዓይነት", balance: "ቀሪ ሒሳብ", lastActivity: "መወዳእታ ንግደት",
+    searchPlaceholder: "ተጠቃሚ ድለስ...", emptyTitle: "ቦርሳታት ኣይተረኽቡን",
+  },
 }
 
 export default function FinanceWalletsPage() {

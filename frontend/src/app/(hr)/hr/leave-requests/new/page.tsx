@@ -59,6 +59,23 @@ const COPY = {
     requiredFields: "Maaloo dirreewwan barbaachisoo hunda guutaa",
     createFailed: "Gaaffii boqonnaa uumuu hin dandeenye",
   },
+  ti: {
+    heading: "ሓድሽ ሕቶ ፈቃድ",
+    staffMember: "ሰራሕተኛ",
+    selectStaff: "ሰራሕተኛ ምረጽ",
+    leaveType: "ዓይነት ፈቃድ",
+    selectLeaveType: "ዓይነት ፈቃድ ምረጽ",
+    days: "መዓልታት",
+    paid: "ዝተኸፍለ",
+    unpaid: "ዘይተኸፍለ",
+    startDate: "መጀመርታ ዕለት",
+    endDate: "መወዳእታ ዕለት",
+    reason: "ምኽንያት",
+    cancel: "ሰርዝ",
+    submit: "ኣቕርብ",
+    requiredFields: "በጃኹም ኩሎም ኣድለይቲ መስኮታት ምልኡ",
+    createFailed: "ሕቶ ፈቃድ ምፍጣር ኣይተዓወተን",
+  },
 }
 
 export default function NewLeaveRequestPage() {

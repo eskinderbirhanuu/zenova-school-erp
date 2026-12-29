@@ -22,6 +22,11 @@ const COPY = {
     employee: "Hojjetaa", type: "Gosa", startDate: "Guyyaa Jalqabaa", endDate: "Guyyaa Xumuraa", status: "Haala",
     searchPlaceholder: "Hojjetaa barbaadi...", empty: "Waliigalteen hin argamne",
   },
+  ti: {
+    title: "ውዕላት", description: "ውዕላት ሰራሕተኛታት ኣካይድ",
+    employee: "ሰራሕተኛ", type: "ዓይነት", startDate: "መጀመርታ ዕለት", endDate: "መወዳእታ ዕለት", status: "ኩነታት",
+    searchPlaceholder: "ሰራሕተኛ ድለስ...", empty: "ውዕላት ኣይተረኽቡን",
+  },
 }
 
 export default function HrContractsPage() {
