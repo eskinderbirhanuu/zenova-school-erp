@@ -65,8 +65,11 @@ Last update: 2026-12-29.
 - [x] National ID + photo requirement assessed `[!]` DATA-01 (missing)
 - [x] Frontend↔backend contract diff (269 frontend paths vs 358 backend paths) → API-01
 - [x] i18n coverage counted per role and per language (en/am/om/ti) → UI-01
-- [ ] Parent portal end-to-end (no parent account provisioned)
-- [ ] Student portal end-to-end (no student account provisioned)
+- [x] Parent portal (parent + student users provisioned in the test DB): login, dashboard,
+      invoices, profile, scoped attendance, cross-child isolation (decoy invoice + absence)
+- [x] Student portal: login, dashboard, finance summary, `/students/me`
+- [ ] Portal account-provisioning UI (accounts were inserted directly for the test)
+- [ ] Parent/student results, report cards, messages, receipts
 - [ ] Attendance / marks / report cards / promotion / full school-year flow
 - [ ] ID card preview/reprint, NFC, QR, printing (no devices)
 - [ ] SMS / Telegram / push notifications (no providers)

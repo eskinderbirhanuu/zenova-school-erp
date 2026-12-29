@@ -38,7 +38,7 @@ operations, UI/UX & code quality). Evidence labels: CONFIRMED / CODE-ONLY / SUSP
 > አገልጋይ፣ በፍቃድ ቁጥጥር ላይ ሳይመረኮድ — ከ`ROADMAP.md` እቃ 1–4 በኋላ ተቀባይነት አለው።
 > **የንግድ ልቀት ግን አይደለም።**
 
-**Findings:** 29 total — **5 Critical · 11 High · 11 Medium · 2 Low** (27 CONFIRMED, 2 CODE-ONLY).
+**Findings:** 30 total — **5 Critical · 11 High · 12 Medium · 2 Low** (28 CONFIRMED, 2 CODE-ONLY).
 **Licence/Control-Center cases:** 38 executed → 22 PASS · 9 FAIL · 2 PARTIAL · 5 NOT TESTED.
 
 ---
@@ -51,14 +51,14 @@ separately** — nothing is guessed into a score.
 
 | Item | Count | Note |
 |---|---|---|
-| Features listed | **129** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
-| Done (D) | 33 | executed end-to-end |
-| Partial (P) | 44 | works but incomplete / UI unverified |
+| Features listed | **130** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
+| Done (D) | 36 | executed end-to-end |
+| Partial (P) | 47 | works but incomplete / UI unverified |
 | Broken (B) | 12 | executed and failed |
 | Missing (M) | 7 | capability absent |
-| **Not tested (T)** | **33** | listed in `NOT_TESTED.md`, excluded from the score |
-| Assessed | 96 | 129 − 33 |
-| **Overall completion** | **57.3 %** | (33 + 0.5×44) / 96 = 55 / 96 |
+| **Not tested (T)** | **28** | listed in `NOT_TESTED.md`, excluded from the score |
+| Assessed | 102 | 130 − 28 |
+| **Overall completion** | **58.3 %** | (36 + 0.5×47) / 102 = 59.5 / 102 |
 
 | Module | Completion | D | P | B | M | untested |
 |---|---|---|---|---|---|---|
@@ -68,20 +68,20 @@ separately** — nothing is guessed into a score.
 | HR | **62 %** | 1 | 3 | 0 | 0 | 2 |
 | Licensing & Control Center | **59 %** | 9 | 1 | 6 | 0 | 1 |
 | Localisation | **58 %** | 2 | 3 | 0 | 1 | 0 |
-| Students | **55 %** | 3 | 6 | 0 | 2 | 2 |
+| Students | **58 %** | 4 | 6 | 0 | 2 | 2 |
 | Mobile app | **50 %** | 1 | 1 | 0 | 1 | 2 |
 | Communications | **50 %** | 0 | 3 | 0 | 0 | 1 |
 | Cafeteria | **50 %** | 0 | 3 | 0 | 0 | 1 |
 | Inventory | **50 %** | 0 | 4 | 0 | 0 | 1 |
 | Library | **50 %** | 0 | 3 | 0 | 0 | 2 |
-| Code quality | **56 %** | 4 | 3 | 2 | 0 | 0 |
+| Code quality | **61 %** | 4 | 3 | 2 | 0 | 0 |
 | Operations | **42 %** | 2 | 1 | 3 | 0 | 3 |
 | Clinic | **17 %** | 0 | 1 | 0 | 2 | 0 |
-| Parent portal | **n/a** | 0 | 0 | 0 | 0 | 6 |
-| Student portal | **n/a** | 0 | 0 | 0 | 0 | 5 |
+| Parent portal | **83 %** | 2 | 1 | 0 | 0 | 3 |
+| Student portal | **50 %** | 0 | 2 | 0 | 0 | 3 |
 
-በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 129 ባህሪያት ውስጥ 33 ሙሉ በሙሉ ተሠርተዋል፣ 44 በከፊል፣ 12
-ተሰብረዋል፣ 7 አልተሠሩም፤ **33 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **57.3%** ነው።
+በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 130 ባህሪያት ውስጥ 36 ሙሉ በሙሉ ተሠርተዋል፣ 47 በከፊል፣ 12
+ተሰብረዋል፣ 7 አልተሠሩም፤ **28 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **58.3%** ነው።
 በዚህ ውስጥ "በከፊል" የተባሉት የጀርባ አገልግሎት መስራታቸው የተረጋገጠ ግን በውስጥ ገጽ (UI) ያልተፈተነ
 ነው፤ "አልተመረመሩም" የተባሉት በዚህ አካባቢ ስለማይቻሉ እንጂ የማይሠሩ ማለት አይደለም።
 
@@ -154,6 +154,10 @@ anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data)
   `next build` → 9 routes in 6.5 s.
 * **Remote lock from the Control Center works**: CC suspend → school read-only (403);
   release → writes 201; **CC offline → school keeps working** (fail-open).
+* **Parent and student portals work and are correctly scoped**: parent sees its own child's
+  invoices/attendance and **not** another student's (verified with a decoy invoice and a decoy
+  absence); a parent calling a student-only endpoint gets 404; the student portal shows its own
+  finance summary and `/students/me`.
 
 ---
 

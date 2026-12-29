@@ -39,9 +39,10 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | ID card preview | P | — | P | — | — | — | — | — | — | — | — | — | — | — | card-design + print-request endpoints; UI not exercised |
 | ID card reprint | — | — | T | — | — | — | — | — | — | — | — | — | — | — | not executed |
 | NFC card assign | — | — | P | — | — | — | — | — | — | — | — | — | — | — | 24 nfc endpoints incl. /nfc/assign; no UI caller (API-01) |
+| Parent/student data scoping (own children only) | D | — | — | — | — | — | — | — | — | — | D | D | — | — | foreign absence + invoice invisible to parent/student |
 | QR generation / scanning | — | — | P | P | — | — | — | — | — | — | — | — | — | — | /qr/* present; end-to-end not exercised |
 
-**Students — 13 features:** D=3 P=6 B=0 M=2 · untested=2 → score = (3 + 0.5×6) / 11 = **55%**
+**Students — 14 features:** D=4 P=6 B=0 M=2 · untested=2 → score = (4 + 0.5×6) / 12 = **58%**
 
 ## Academic
 
@@ -132,26 +133,26 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 
 | Feature | ADM | DIR | REG | TCH | FIN | HR | INV | LIB | CAF | AUD | PAR | STU | CLN | ZNV | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Parent login / account provisioning | — | — | — | — | — | — | — | — | — | — | T | — | — | — | no parent account in sandbox |
+| Parent login / account provisioning | — | — | — | — | — | — | — | — | — | — | P | — | — | — | login works; provisioning needed a direct DB user row (no UI path exercised) |
 | Child results | — | — | — | — | — | — | — | — | — | — | T | — | — | — |  |
-| Child attendance | — | — | — | — | — | — | — | — | — | — | T | — | — | — |  |
-| Fees & payment history | — | — | — | — | — | — | — | — | — | — | T | — | — | — |  |
+| Child attendance | — | — | — | — | — | — | — | — | — | — | D | — | — | — | sees own child's absence, not another student's |
+| Fees & payment history | — | — | — | — | — | — | — | — | — | — | D | — | — | — | /parent-portal/invoices scoped: 1 child invoice, other child's invoice absent |
 | Messages / notifications | — | — | — | — | — | — | — | — | — | — | T | — | — | — |  |
 | Access from outside the LAN | — | — | — | — | — | — | — | — | — | — | T | — | — | — | no public host/DNS in the sandbox (NOT_TESTED) |
 
-**Parent portal — 6 features:** D=0 P=0 B=0 M=0 · untested=6 → **n/a — every feature untested**
+**Parent portal — 6 features:** D=2 P=1 B=0 M=0 · untested=3 → score = (2 + 0.5×1) / 3 = **83%**
 
 ## Student portal
 
 | Feature | ADM | DIR | REG | TCH | FIN | HR | INV | LIB | CAF | AUD | PAR | STU | CLN | ZNV | Note |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Student login | — | — | — | — | — | — | — | — | — | — | — | T | — | — | no student account provisioned |
+| Student login | — | — | — | — | — | — | — | — | — | — | — | P | — | — | login works; provisioning needed a direct DB user row |
 | Timetable | — | — | — | — | — | — | — | — | — | — | — | T | — | — |  |
 | Results | — | — | — | — | — | — | — | — | — | — | — | T | — | — |  |
 | Assignments | — | — | — | — | — | — | — | — | — | — | — | T | — | — |  |
-| Wallet | — | — | — | — | — | — | — | — | — | — | — | T | — | — |  |
+| Wallet / finance summary | — | — | — | — | — | — | — | — | — | — | — | P | — | — | /student-portal/finance 200 (billed/paid totals); wallet balance null |
 
-**Student portal — 5 features:** D=0 P=0 B=0 M=0 · untested=5 → **n/a — every feature untested**
+**Student portal — 5 features:** D=0 P=2 B=0 M=0 · untested=3 → score = (0 + 0.5×2) / 2 = **50%**
 
 ## Clinic
 
@@ -259,11 +260,11 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 
 ## Overall completion
 
-* **Features listed:** 129
-* **D=33 · P=44 · B=12 · M=7 · T=33**
-* **Assessed features:** 96 (untested excluded)
-* **Completion = (D + 0.5×P) / assessed = (33 + 0.5×44) / 96 = 57.3%**
-* **Untested:** 33 of 129 features (26%) — each one appears in `NOT_TESTED.md`
+* **Features listed:** 130
+* **D=36 · P=47 · B=12 · M=7 · T=28**
+* **Assessed features:** 102 (untested excluded)
+* **Completion = (D + 0.5×P) / assessed = (36 + 0.5×47) / 102 = 58.3%**
+* **Untested:** 28 of 130 features (22%) — each one appears in `NOT_TESTED.md`
 
 ### Module ranking (lowest completion first)
 
@@ -274,9 +275,10 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | Library | 50% | 0 | 3 | 0 | 0 | 2 |
 | Inventory | 50% | 0 | 4 | 0 | 0 | 1 |
 | Cafeteria | 50% | 0 | 3 | 0 | 0 | 1 |
+| Student portal | 50% | 0 | 2 | 0 | 0 | 3 |
 | Communications | 50% | 0 | 3 | 0 | 0 | 1 |
 | Mobile app | 50% | 1 | 1 | 0 | 1 | 2 |
-| Students | 55% | 3 | 6 | 0 | 2 | 2 |
+| Students | 58% | 4 | 6 | 0 | 2 | 2 |
 | Localisation | 58% | 2 | 3 | 0 | 1 | 0 |
 | Licensing & Control Center | 59% | 9 | 1 | 6 | 0 | 1 |
 | Code quality | 61% | 4 | 3 | 2 | 0 | 0 |
@@ -284,8 +286,7 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | Authentication & access | 64% | 3 | 3 | 1 | 0 | 2 |
 | Finance | 68% | 5 | 5 | 0 | 1 | 2 |
 | Academic | 71% | 3 | 4 | 0 | 0 | 3 |
-| Parent portal | n/a | 0 | 0 | 0 | 0 | 6 |
-| Student portal | n/a | 0 | 0 | 0 | 0 | 5 |
+| Parent portal | 83% | 2 | 1 | 0 | 0 | 3 |
 
 ### How to read the two percentages in SUMMARY.md
 
@@ -294,7 +295,7 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 
 | Role | Reachable features | D | P | B | M | T |
 |---|---|---|---|---|---|---|
-| ADM | 50 | 15 | 18 | 3 | 5 | 9 |
+| ADM | 51 | 16 | 18 | 3 | 5 | 9 |
 | DIR | 30 | 11 | 16 | 0 | 1 | 2 |
 | REG | 27 | 6 | 13 | 0 | 3 | 5 |
 | TCH | 15 | 4 | 7 | 0 | 1 | 3 |
@@ -304,7 +305,7 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | LIB | 10 | 3 | 5 | 0 | 0 | 2 |
 | CAF | 9 | 3 | 5 | 0 | 0 | 1 |
 | AUD | 7 | 4 | 3 | 0 | 0 | 0 |
-| PAR | 16 | 2 | 2 | 0 | 3 | 9 |
-| STU | 15 | 2 | 2 | 0 | 2 | 9 |
+| PAR | 17 | 5 | 3 | 0 | 3 | 6 |
+| STU | 16 | 3 | 4 | 0 | 2 | 7 |
 | CLN | 3 | 1 | 0 | 0 | 2 | 0 |
 | ZNV | 41 | 20 | 9 | 9 | 1 | 2 |

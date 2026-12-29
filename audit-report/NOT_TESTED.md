@@ -65,9 +65,12 @@ Not tested, with reasons:
 
 ## 4. Phase 4 (functional, every role)
 
-* **Parent and student portals** — no parent or student account exists in the seeded school
-  and no provisioning screen was executed, so all six parent features and five student
-  features are **not tested** (they are the two 0 % / n-a modules in `FEATURE_MATRIX.md`).
+* **Parent and student portals** — **executed** with accounts created directly in the test DB
+  (`users` row with role PARENT/STUDENT + `parents.user_id` / `students.user_id`): login,
+  dashboard, invoices, profile, attendance scoping and the student portal finance summary all
+  respond correctly (see `FINDINGS.md` §2). Still **not tested**: the *account-provisioning UI*
+  (no screen was clicked — the matrix marks provisioning `P`), messages/notifications, results
+  and report cards for these roles, and production of PDFs/receipts.
 * **Access from outside the LAN** — no public hostname, DNS or TLS terminator in the sandbox.
 * **ID card printing, NFC programming, QR scanning** — no printer, no NFC reader, no camera.
   Only endpoint existence was verified (`/nfc/*` 24 operations, `/qr/*` 5).
@@ -142,6 +145,7 @@ Not tested, with reasons:
    cases at once).
 2. Add a **browser** (Playwright) and render the 251 pages for a smoke pass — that is the only
    way to convert the large "P" block in `FEATURE_MATRIX.md` into D or B.
-3. Provision **parent** and **student** accounts and drive their portals end-to-end.
+3. Drive the parent/student **provisioning UI** (accounts were created via DB here) and finish
+   their results/report-card/messaging screens.
 4. Run `trufflehog` over the **full history** and `knip`/`vulture` for dead code.
 5. Load test at 2 000 students × 100 concurrent users on a 2-core/8 GB box.

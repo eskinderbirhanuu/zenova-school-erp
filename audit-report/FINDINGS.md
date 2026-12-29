@@ -36,6 +36,7 @@ No customer data, secrets or personal data appear in this file — only file/lin
 | BUILD-02 | Medium | 2 backend + 6 Control-Center test failures | CONFIRMED (env-only: SUSPECTED) |
 | UI-03 | Low | Excel import preview is a placeholder string, not a preview | CONFIRMED |
 | UI-04 | Low | Dead-end UX on `/students/count` (404 used by UI code) | CONFIRMED |
+| API-02 | Low | `is_view_only` is nullable with no default → `/auth/me` 500 (bare HTML) | CONFIRMED |
 
 Positive results that must not be lost in the noise are in §3.
 
@@ -430,6 +431,23 @@ dependencies explicitly. **Effort:** S.
 the CSV branch has a real parser, the Excel branch does not. **Fix:** parse `.xlsx` in the
 browser (or call `POST /students/import-preview-file`, which already exists). **Effort:** S.
 
+### API-02 — NULL `is_view_only` crashes `/auth/me`  · **Low** · CONFIRMED
+
+* **Where:** `backend/app/api/v1/endpoints/auth.py:670` (`UserResponse(...)`), DB column
+  `users.is_view_only` is `is_nullable = YES` **and has no default** (`mfa_enabled` by
+  contrast defaults to `false`).
+* **Repro:** any user row created without `is_view_only` (portal accounts imported by SQL, an
+  old row, a partially-applied migration) → `GET /api/v1/auth/me` returns
+  **500 Internal Server Error** as a bare HTML page (not the JSON error envelope), because
+  pydantic rejects `is_view_only=None` for a `bool` field.
+* **Impact:** the profile endpoint — the first call every SPA makes after login — breaks for
+  that user with no actionable message. Verified on parent and student portal accounts before
+  the column was set.
+* **Fix:** `is_view_only = Column(Boolean, nullable=False, default=False, server_default="false")`
+  and coerce `None → False` in the response model; add a regression test that inserts a user
+  without the field.
+* **Effort:** S.
+
 ### UI-04 — `/students/count` returns 404  · **Low** · CONFIRMED
 
 `GET /api/v1/students/count` → 404 while the UI computes counts client-side.
@@ -474,6 +492,13 @@ Recorded so the fix list stays honest and nobody "fixes" working code:
   from `LICENSE_PRIVATE_KEY` or `backend/keys/license_private.pem` (absent); the files that
   merely *mention* `PRIVATE KEY` are docs/scripts (`AUDIT_REPORT.md`,
   `docs/SECURITY_FINDINGS.md`, `docs/qa-final/10_SECURITY.md`, `release/verify-package.sh`).
+* **Parent and student portals, and their scoping** — parent login works, `/parent-portal/dashboard`
+  200 with the linked child, `/parent-portal/invoices` returns **only** the child's invoice
+  (a decoy invoice for another student, `INV-2026-00003`, was invisible), `/parent-portal/profile`
+  200, and a parent calling `/student-portal/finance` gets **404** (correct). Attendance is
+  scoped too: a decoy absence inserted for another student was invisible to both the parent and
+  the student, while the child's own absence was visible. Student portal: `/student-portal/dashboard`,
+  `/student-portal/finance`, `/students/me` all 200.
 * **Remote suspend / release via the Control Center** — CC `POST /licenses/1/suspend` →
   school start-up heartbeat applies the directive (`Remote control applied: license
   suspended`), status `suspended`, writes **403**; setting the licence back to `active` →
@@ -487,5 +512,5 @@ Recorded so the fix list stays honest and nobody "fixes" working code:
 
 ## 3. Severity spread
 
-Critical 5 · High 11 · Medium 11 · Low 2 = **29 findings**
-(within these, 27 CONFIRMED, 2 CODE-ONLY, 2 marked SUSPECTED sub-causes).
+Critical 5 · High 11 · Medium 12 · Low 2 = **30 findings**
+(within these, 28 CONFIRMED, 2 CODE-ONLY, 2 marked SUSPECTED sub-causes).
