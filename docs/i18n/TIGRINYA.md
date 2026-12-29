@@ -1,53 +1,13 @@
 # Tigrinya (ti) coverage
 
-Files with a ti block: **160** of 285 (125 still English).
+Files with a ti block: **200** of 285 (85 still English).
 
-- frontend: 140/265
+- frontend: 180/265
 - control-center: 20/20
 - mobile-app: 0/0
 
 | file | ti |
 |------|----|
-| `frontend/src/app/(finance)/finance/reports/page.tsx` | no |
-| `frontend/src/app/(finance)/finance/trial-balance/page.tsx` | no |
-| `frontend/src/app/(finance)/finance/wallets/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/attendance/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/contracts/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/employees/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/leave-requests/new/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/leave-requests/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/payroll/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/performance/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/recruitment/page.tsx` | no |
-| `frontend/src/app/(hr)/hr/reports/page.tsx` | no |
-| `frontend/src/app/(installer)/installer/branch/page.tsx` | no |
-| `frontend/src/app/(installer)/installer/main/page.tsx` | no |
-| `frontend/src/app/(installer)/installer/page.tsx` | no |
-| `frontend/src/app/(installer)/installer/school/page.tsx` | no |
-| `frontend/src/app/(installer)/installer/super-admin/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/assets/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/items/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/procurement/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/purchases/[poId]/grn/[grnId]/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/reports/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/suppliers/[supplierId]/statement/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/suppliers/page.tsx` | no |
-| `frontend/src/app/(inventory)/inventory/transfers/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/classes/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/exams/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/gradebook/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/promotion/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/sections/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/subjects/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/timetable-editor/page.tsx` | no |
-| `frontend/src/app/(legacy)/academic/timetable/page.tsx` | no |
-| `frontend/src/app/(legacy)/calendar/page.tsx` | no |
-| `frontend/src/app/(legacy)/inventory/categories/page.tsx` | no |
-| `frontend/src/app/(legacy)/procurement/page.tsx` | no |
-| `frontend/src/app/(library)/library/books/page.tsx` | no |
-| `frontend/src/app/(library)/library/borrow/page.tsx` | no |
 | `frontend/src/app/(library)/library/fines/page.tsx` | no |
 | `frontend/src/app/(library)/library/members/page.tsx` | no |
 | `frontend/src/app/(library)/library/reports/page.tsx` | no |
@@ -237,8 +197,48 @@ Files with a ti block: **160** of 285 (125 still English).
 | `frontend/src/app/(finance)/finance/payments/page.tsx` | yes |
 | `frontend/src/app/(finance)/finance/payroll/page.tsx` | yes |
 | `frontend/src/app/(finance)/finance/reconciliation/page.tsx` | yes |
+| `frontend/src/app/(finance)/finance/reports/page.tsx` | yes |
+| `frontend/src/app/(finance)/finance/trial-balance/page.tsx` | yes |
+| `frontend/src/app/(finance)/finance/wallets/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/attendance/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/contracts/page.tsx` | yes |
 | `frontend/src/app/(hr)/hr/dashboard/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/employees/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/leave-requests/new/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/leave-requests/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/payroll/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/performance/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/recruitment/page.tsx` | yes |
+| `frontend/src/app/(hr)/hr/reports/page.tsx` | yes |
+| `frontend/src/app/(installer)/installer/branch/page.tsx` | yes |
+| `frontend/src/app/(installer)/installer/main/page.tsx` | yes |
+| `frontend/src/app/(installer)/installer/page.tsx` | yes |
+| `frontend/src/app/(installer)/installer/school/page.tsx` | yes |
+| `frontend/src/app/(installer)/installer/super-admin/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/assets/page.tsx` | yes |
 | `frontend/src/app/(inventory)/inventory/dashboard/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/items/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/procurement/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/purchases/[poId]/grn/[grnId]/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/reports/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/suppliers/[supplierId]/statement/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/suppliers/page.tsx` | yes |
+| `frontend/src/app/(inventory)/inventory/transfers/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/classes/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/exams/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/gradebook/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/promotion/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/sections/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/subjects/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/timetable-editor/page.tsx` | yes |
+| `frontend/src/app/(legacy)/academic/timetable/page.tsx` | yes |
+| `frontend/src/app/(legacy)/calendar/page.tsx` | yes |
+| `frontend/src/app/(legacy)/inventory/categories/page.tsx` | yes |
+| `frontend/src/app/(legacy)/procurement/page.tsx` | yes |
+| `frontend/src/app/(library)/library/books/page.tsx` | yes |
+| `frontend/src/app/(library)/library/borrow/page.tsx` | yes |
 | `frontend/src/app/(library)/library/dashboard/page.tsx` | yes |
 | `frontend/src/app/(public)/login/page.tsx` | yes |
 | `frontend/src/app/(registrar)/registrar/dashboard/page.tsx` | yes |
