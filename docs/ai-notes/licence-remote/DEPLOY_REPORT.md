@@ -83,3 +83,39 @@ changes, and anything on S.
   got 401 "X-HMAC-Signature required" — its `SYNC_SECRET` differs from the
   license server's `LS_HEARTBEAT_SECRET`, so it stays on the LAN authority
   until the two secrets are aligned (then the same env change applies).
+
+
+## 2026-12-29 — heartbeat on the Worker, Control Center images live, school 2 aligned
+
+* Worker `zenova-licence-api` gained `POST /api/v1/heartbeat` (v3 school
+  signature: HMAC over `school_code.server_id.license_key.timestamp.nonce.
+  sha256(body)`), D1 table `school_heartbeats` (one row per `server_id`), and
+  answers with the control directive derived from the licence row in D1 — never
+  from the request. Proved from outside: signed request
+  `{"status":"ok","control":{"suspend":false,...}}`, wrong secret
+  `{"status":"rejected",...}`; the row `SRV-WORKER-HB-TEST` landed in D1.
+* School side: `heartbeat_service` now posts over `ZENOVA_AUTHORITY_URLS`
+  (first URL that answers 200 wins; transport/HTTP failures walk the list).
+  Regression test `test_heartbeat_fails_over_to_the_next_authority_url`.
+* Control Center images rebuilt on U from the `licence-remote` branch and
+  deployed: `control-center-backend:lr-20261229`,
+  `control-center-frontend:lr-20261229` (`zenova-u-cc-backend` /
+  `zenova-u-cc-frontend` healthy; previous compose kept as
+  `docker-compose.yml.bak-lr-20261229`). The live CC database now carries
+  `invoices`, `payments`, `support_tickets`, `support_ticket_notes`,
+  `sales_leads`, `sales_licence_requests`, `print_jobs`,
+  `operations_incidents`; all 13 licences have `license_key_encrypted` filled.
+  `/api/v1/team/*` routes answer 401 without a token (present, not 404) and
+  the six `/team/<name>` pages return 200.
+* School 2 (`zenova-app-1`) aligned: its `SYNC_SECRET` was set to the
+  authority's `LS_HEARTBEAT_SECRET` (backup `.env.pre-align`), the authority
+  list re-added to `.env` + compose, backend recreated. `verify -> https://
+  zenova-licence-api.zenova-licence.workers.dev valid: True`.
+* Heartbeat proved through the Worker from both schools:
+  `send_heartbeat(...)["authority_url"] ==
+  https://zenova-licence-api.zenova-licence.workers.dev`. The running school
+  images predate the failover, so the file was `docker cp`-ed into
+  `zenova-school1-backend-1` and `zenova-app-1-backend-1` (a rebuilt
+  `zenova/backend:lr-20261229` image on U carries it properly; shipping that
+  image to S is still pending).
+
