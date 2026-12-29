@@ -51,6 +51,18 @@ const COPY = {
     deleteDescriptionPost: "akkasumas herrega seenuu isaatti hidhame ni dhaabsisa. Kun deebi'ee hin qaalamu.",
     delete: "Haqi",
   },
+  ti: {
+    title: "ሰራሕተኛታት", description: "ሰራሕተኛታት ድርጅት ZENOVA ኣመሓድር",
+    newEmployee: "ሓድሽ ሰራሕተኛ", searchPlaceholder: "ሰራሕተኛታት ድለ...",
+    employeeId: "መለያ ሰራሕተኛ", fullName: "ምሉእ ስም", email: "ኢመይል",
+    department: "ክፍሊ", position: "ማዕረግ ስራሕ", status: "ኩነታት", actions: "ተግባራት",
+    noEmployees: "ሰራሕተኛታት ኣይተረኽቡን", active: "ንቁዕ", inactive: "ዘይንቁዕ",
+    employeeDeleted: "ሰራሕተኛ ተሰሪዙ", deleteFailed: "ምስራዝ ኣይተዓወተን",
+    deleteTitle: "ሰራሕተኛ ክስረዝ?",
+    deleteDescriptionPre: "እዚ ንዘለኣለም ይስዕር",
+    deleteDescriptionPost: "ከምኡውን ተያያዚ ሕዝቢ መእተዎም የሰናኽል። እዚ ክምለስ ኣይክእልን።",
+    delete: "ስረዝ",
+  },
 }
 
 export default function EmployeesPage() {

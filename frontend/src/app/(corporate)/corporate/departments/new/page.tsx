@@ -42,6 +42,15 @@ const COPY = {
     desc: "Ibsa", descPlaceholder: "Dameen kun maal hojjata?",
     create: "Damee Uumi", cancel: "Haqi",
   },
+  ti: {
+    nameRequired: "ስምን ኮድን የድለ", created: "ክፍሊ ተፈጢሩ",
+    createFailed: "ምፍጣር ኣይተዓወተን", duplicate: "ስም ወይ ኮድ ክፍሊ ቀዲሙ ክህሉ ይኽእል",
+    title: "ሓድሽ ክፍሊ", description: "ክፍሊ ድርጅት ፍጠር", back: "ናብ ክፍልታት ተመለስ",
+    name: "ስም *", namePlaceholder: "ኣብነት፡ ሰብኣዊ ሃብቲ",
+    code: "ኮድ *", codePlaceholder: "ኣብነት፡ HR",
+    desc: "መግለጺ", descPlaceholder: "እዚ ክፍሊ እንታይ ይሰርሕ?",
+    create: "ክፍሊ ፍጠር", cancel: "ሰርዝ",
+  },
 }
 
 export default function NewDepartmentPage() {
