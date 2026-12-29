@@ -178,19 +178,19 @@ def _post_heartbeat(content: bytes, headers: dict) -> dict:
                 base, type(exc).__name__,
             )
             continue
-        if r.status_code == 200:
-            data = r.json()
-            if isinstance(data, dict):
-                data.setdefault("authority_url", base)
-            return data
         try:
             r.raise_for_status()
         except Exception as exc:
             last_error = exc
-        logger.warning(
-            "Heartbeat rejected by %s with HTTP %s — trying the next authority URL",
-            base, r.status_code,
-        )
+            logger.warning(
+                "Heartbeat rejected by %s with HTTP %s — trying the next authority URL",
+                base, getattr(r, "status_code", "?"),
+            )
+            continue
+        data = r.json()
+        if isinstance(data, dict):
+            data.setdefault("authority_url", base)
+        return data
 
     if last_error is not None:
         raise last_error
