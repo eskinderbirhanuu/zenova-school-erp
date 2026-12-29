@@ -71,6 +71,25 @@ const COPY = {
     deactivate: "Dhaabi",
     activate: "Banii",
   },
+  ti: {
+    title: "ክፍልታት",
+    description: "ክፍልታት ድርጅት ኣመሓድር",
+    newDepartment: "ሓድሽ ክፍሊ",
+    deactivated: "ክፍሊ ተሰናኺሉ",
+    activated: "ክፍሊ ተኣንቂሑ",
+    updateFailed: "ምምሕያሽ ኣይተዓወተን",
+    searchPlaceholder: "ክፍልታት ድለ...",
+    code: "ኮድ",
+    name: "ስም",
+    descriptionCol: "መግለጺ",
+    status: "ኩነታት",
+    actions: "ተግባራት",
+    noDepartments: "ክፍልታት ኣይተረኽቡን",
+    active: "ንቁዕ",
+    inactive: "ዘይንቁዕ",
+    deactivate: "ኣሰናኽል",
+    activate: "ኣንቅሕ",
+  },
 }
 
 export default function DepartmentsPage() {

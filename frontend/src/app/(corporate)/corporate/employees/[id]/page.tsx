@@ -45,6 +45,16 @@ const COPY = {
     statusLabel: "Haala", active: "Sochii jira", inactive: "Sochii hin jiru", suspended: "Tarsiifameera",
     saveChanges: "Jijjiirama Olkaa'i", cancel: "Haqi",
   },
+  ti: {
+    updated: "ሰራሕተኛ ተሓዲሱ", updateFailed: "ምምሕያሽ ኣይተዓወተን",
+    checkForm: "በጃኻ ቅጥዒ ኣረጋግጽን ደጊምካ ፈትን",
+    notFoundTitle: "ሰራሕተኛ ኣይተረኽበን", notFoundDescription: "እዚ ሰራሕተኛ የለን ወይ ተሰሪዙ",
+    backToEmployees: "ናብ ሰራሕተኛታት ተመለስ", editTitle: "ኣስተካኽል — {name}", employeeIdText: "መለያ ሰራሕተኛ {id}",
+    back: "ተመለስ", fullNameLabel: "ምሉእ ስም *", emailLabel: "ኢመይል *", phoneLabel: "ስልኪ",
+    departmentLabel: "ክፍሊ", noDepartment: "— ክፍሊ የለን —", positionLabel: "ማዕረግ ስራሕ",
+    statusLabel: "ኩነታት", active: "ንቁዕ", inactive: "ዘይንቁዕ", suspended: "ተኣጊዱ",
+    saveChanges: "ለውጢታት ዓቅብ", cancel: "ሰርዝ",
+  },
 }
 
 export default function EditEmployeePage() {
