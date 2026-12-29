@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ZENOVA mobile — school select (reference, not final)</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#e9edf3;font-family:system-ui,"Noto Sans Ethiopic","Segoe UI",sans-serif;display:flex;gap:40px;justify-content:center;padding:32px}
+.phone{width:390px;height:844px;border-radius:40px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(15,23,42,.25)}
+.dark{--bg:#0B1220;--surface:#121B2E;--elev:#17223A;--text:#F1F5F9;--muted:#9AA8BF;--border:#26344F;--accent:#3B82F6;--accentT:#fff;--input:#0F1830}
+.light{--bg:#F5F7FB;--surface:#fff;--elev:#fff;--text:#0F172A;--muted:#5B6B84;--border:#DCE3EE;--accent:#1D5FD1;--accentT:#fff;--input:#fff}
+.phone{background:var(--bg);color:var(--text)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:52px 24px 0}
+.brand{display:flex;gap:10px;align-items:center;font-weight:800;letter-spacing:.5px;font-size:20px}
+.mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#1D5FD1,#3B82F6);display:grid;place-items:center;color:#fff;font-weight:800}
+.lang{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px}
+.lang span{padding:7px 12px;font-size:13px;border-radius:999px;color:var(--muted);min-height:32px;display:grid;place-items:center}
+.lang .on{background:var(--accent);color:var(--accentT);font-weight:600}
+main{flex:1;padding:36px 24px 0;display:flex;flex-direction:column}
+h1{font-size:30px;line-height:1.2;font-weight:800}
+.sub{color:var(--muted);margin-top:10px;font-size:16px;line-height:1.45}
+.card{margin-top:28px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px}
+label{font-size:14px;font-weight:600}
+.input{margin-top:8px;height:56px;border-radius:14px;border:1.5px solid var(--border);background:var(--input);display:flex;align-items:center;padding:0 16px;color:var(--muted);font-size:17px}
+.input.focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.btn{margin-top:16px;height:54px;border-radius:14px;background:var(--accent);color:var(--accentT);display:grid;place-items:center;font-weight:700;font-size:17px}
+.btn.ghost{background:transparent;border:1.5px solid var(--border);color:var(--text);display:flex;gap:10px;align-items:center;justify-content:center;margin-top:12px}
+.row{margin-top:18px;display:flex;align-items:center;justify-content:space-between;min-height:48px;color:var(--text);font-size:15px;border-top:1px solid var(--border);padding-top:6px}
+.row small{color:var(--muted)}
+.links{margin-top:auto;display:flex;justify-content:center;gap:8px;padding-bottom:10px}
+.links span{min-height:48px;display:grid;place-items:center;padding:0 14px;color:var(--muted);font-size:14px}
+.sponsor{margin:0 16px 22px;height:56px;border-radius:16px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 14px}
+.sponsor .tag{font-size:10px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;writing-mode:horizontal-tb;border-right:1px solid var(--border);padding-right:12px;line-height:1.3}
+.sponsor .logo{width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--accent) 16%,transparent);display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:14px}
+.sponsor .t{flex:1;line-height:1.2}.sponsor .t b{font-size:14px;display:block}.sponsor .t i{font-size:12px;color:var(--muted);font-style:normal}
+.dots{display:flex;gap:4px}.dots u{width:5px;height:5px;border-radius:50%;background:var(--border);display:block}.dots u.a{background:var(--accent)}
+.note{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+</style></head><body>
+<script>
+function screen(cls){return `
+<div class="phone ${cls}">
+ <div class="top"><div class="brand"><div class="mark">Z</div>ZENOVA</div>
+  <div class="lang"><span class="on">አማ</span><span>EN</span><span>OM</span></div></div>
+ <main>
+  <h1>ትምህርት ቤትዎን ያግኙ</h1>
+  <div class="sub">ከትምህርት ቤትዎ የተሰጠዎትን ኮድ ያስገቡ፣ ወይም QR ኮዱን ይቃኙ።</div>
+  <div class="card">
+   <label>የትምህርት ቤት ኮድ</label>
+   <div class="input focus">ለምሳሌ፦ OMEGA</div>
+   <div class="btn">ቀጥል</div>
+   <div class="btn ghost"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg>QR ኮድ ቃኝ</div>
+   <div class="row"><span>በትምህርት ቤት ስም ፈልግ</span><small>›</small></div>
+  </div>
+  <div class="links"><span>የላቁ ቅንብሮች</span><span>ለZENOVA ሠራተኞች</span></div>
+ </main>
+ <div class="sponsor"><div class="tag">አጋሮቻችን<br>Partners</div><div class="logo">C</div><div class="t"><b>Chapa</b><i>የክፍያ አጋር</i></div><div class="dots"><u class="a"></u><u></u><u></u><u></u></div></div>
+</div>`}
+document.body.innerHTML=screen('dark')+screen('light')
+</script></body></html>
