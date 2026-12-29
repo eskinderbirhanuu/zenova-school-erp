@@ -13,6 +13,7 @@ const COPY = {
   en: { back: "Back", cancel: "Cancel", save: "Save", saving: "Saving…" },
   am: { back: "ተመለስ", cancel: "ሰርዝ", save: "አስቀምጥ", saving: "በማስቀመጥ ላይ…" },
   om: { back: "Deebi'i", cancel: "Haqi", save: "Olkaa'i", saving: "Olkaa'aa jira…" },
+  ti: { back: "ተመለስ", cancel: "ሰርዝ", save: "ኣቐምጥ", saving: "ይቐምጽ ኣሎ…" },
 }
 
 interface GenericFormCardProps {

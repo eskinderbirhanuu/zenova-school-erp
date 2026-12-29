@@ -14,6 +14,7 @@ const COPY = {
   en: { edit: "Edit", back: "Back" },
   am: { edit: "አስተካክል", back: "ተመለስ" },
   om: { edit: "Gulaali", back: "Deebi'i" },
+  ti: { edit: "ኣስተኻክል", back: "ተመለስ" },
 }
 
 export interface DetailField {

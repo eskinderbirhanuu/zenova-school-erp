@@ -50,6 +50,14 @@ const COPY = {
     qrLabel: "Koodii kaardii kan {name}",
     ariaLabel: "{card}, {name}",
   },
+  ti: {
+    cardName: "ካርድ ቤት ትምህርቲ",
+    notGov: "ካርድ ቤት ትምህርቲ ጥራይ። እዚ ሰነድ መንነት መንግስቲ ኣይኮነን።",
+    photoMissing: "ፎቶ የለን",
+    validUntil: "ክሳብ {date} ይጸንቕ",
+    qrLabel: "ኮድ ካርድ ን{name}",
+    ariaLabel: "{card}፣ {name}",
+  },
 }
 
 function initials(name: string): string {

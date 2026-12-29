@@ -11,6 +11,7 @@ const COPY = {
   en: { close: "Close" },
   am: { close: "ዝጋ" },
   om: { close: "Cufi" },
+  ti: { close: "ዕጾ" },
 }
 
 const Dialog = DialogPrimitive.Root

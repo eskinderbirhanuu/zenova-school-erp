@@ -44,6 +44,16 @@ const COPY = {
     reference: "Wabii: {reference}",
     retry: "Irra deebi'ii yaali",
   },
+  ti: {
+    genericTitle: "ገለ ጸገም ተፈጥሩ",
+    genericDescription: "እዚ ዳታ ክንጸዕን ኣይከኣለንን። እንደገና ፍተን፣ ጸገሙ ዝቕጽል እንተኾይኑ ኣማሓዳሪኻ ተወከስ።",
+    networkTitle: "ጸገም ምትእስሳር",
+    networkDescription: "ኣገልጋሊ መልሲ ኣይሃበን። ምትእስሳር ኔትወርክኻ ኣረጋግጽ እሞ እንደገና ፍተን።",
+    permissionTitle: "ኣእተዋ የብልካን",
+    permissionDescription: "ሚናኻ ንዚ ክፍሊ ፍቓድ ኣይሓዘን። ኣማሓዳሪ ኣእተዋ ክህበካ ሕተቶ።",
+    reference: "መወከሲ: {reference}",
+    retry: "እንደገና ፍተን",
+  },
 }
 
 interface ErrorStateProps {

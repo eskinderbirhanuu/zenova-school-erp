@@ -32,6 +32,11 @@ const COPY = {
     cancel: "Haqi",
     typeToConfirm: "Mirkaneessuuf {phrase} barreessi",
   },
+  ti: {
+    confirm: "ኣረጋግጽ",
+    cancel: "ሰርዝ",
+    typeToConfirm: "ንምርግጋጽ {phrase} ጻሕፍ",
+  },
 }
 
 interface ConfirmDialogProps {
