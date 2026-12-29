@@ -50,6 +50,19 @@ const COPY = {
     generateEmergencyToken: "Toonkii Deebisuu Balaa Uumi", emergencyTokenGenerated: "Toonkiin balaa uumameera",
     emergencyRecoveryToken: "Toonkii Deebisuu Balaa", serverCommand: "Ajaja searvarii:", generateToken: "Toonkii Uumi",
   },
+  ti: {
+    heading: "ኣስተዳደር ምምላስ ቃል መሕለፊ",
+    tempPasswordTab: "ጊዜያዊ ቃል መሕለፊ", recoveryCodesTab: "ኮዳት ምምላስ", emergencyTokenTab: "ቶከን ህጹጽ",
+    generateTempPassword: "ጊዜያዊ ቃል መሕለፊ ፍጠር", targetUserId: "መታወቂያ ተጠቃሚ ዕላማ", userUuid: "UUID ተጠቃሚ",
+    reason: "ምኽንያት", defaultReason: "ብኣማሓዳሪ ዝተጀመረ ምቕያር ቃል መሕለፊ",
+    tempPasswordGenerated: "ጊዜያዊ ቃል መሕለፊ ተፈጢሩ", failedToGenerate: "ምፍጣር ኣይተኻእለን",
+    tempPasswordOneTime: "ጊዜያዊ ቃል መሕለፊ (ሓደ ግዜ ጥራይ)", copy: "ቕዳሕ",
+    expires: "ዝውዳእ:", changeOnFirstLogin: "ተጠቃሚ ኣብ ቀዳማይ እቶት ክቕይሮ ኣለዎ",
+    generate10Codes: "10 ኮዳት ፍጠር", tenCodesGenerated: "10 ኮዳት ምምላስ ተፈጢሮም",
+    noRecoveryCodes: "ክሳብ ሕጂ ኮዳት ምምላስ ኣይተፈጥሩን። ንእዋናዊ ተጠቃሚ ሓድሽ ኮዳት ምምላስ ንምፍጣር «10 ኮዳት ፍጠር» ጠውቕ።",
+    generateEmergencyToken: "ቶከን ምምላስ ህጹጽ ፍጠር", emergencyTokenGenerated: "ቶከን ህጹጽ ተፈጢሩ",
+    emergencyRecoveryToken: "ቶከን ምምላስ ህጹጽ", serverCommand: "ትእዛዝ ኣገልጋሊ:", generateToken: "ቶከን ፍጠር",
+  },
 }
 
 export default function AdminPasswordRecoveryPage() {

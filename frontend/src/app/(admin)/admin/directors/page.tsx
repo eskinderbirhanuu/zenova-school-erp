@@ -27,6 +27,12 @@ const COPY = {
     name: "Maqaa", email: "Imeelii", phone: "Bilbila", department: "Gulantaa", status: "Haala", edit: "Gulaali",
     searchPlaceholder: "Daayrektaroota barbaadi...", addDirector: "Daayrektara Dabali", emptyTitle: "Daayrektarootni hin argamne",
   },
+  ti: {
+    title: "ዳይሬክተራት", description: "ዳይሬክተራት ቤት ትምህርትን ክፍልታቶምን ኣስተዳድር",
+    loadFailed: "ዳይሬክተራት ምጽዓን ኣይተኻእለን", unknownError: "ዘይፍለጥ ጌጋ",
+    name: "ስም", email: "ኢመይል", phone: "ስልኪ", department: "ክፍሊ", status: "ኩነታት", edit: "ኣስተካክል",
+    searchPlaceholder: "ዳይሬክተራት ድለ...", addDirector: "ዳይሬክተር ወስኽ", emptyTitle: "ዳይሬክተራት ኣይተረኽቡን",
+  },
 }
 
 export default function AdminDirectors() {

@@ -30,6 +30,13 @@ const COPY = {
     subject: "Barnoota", average: "Giddu-galeessa", max: "Ol'aanaa", grade: "Qabxii",
     subjectExams: "{subject} — Qormaataawwan", overall: "Raawwii Waliigalaa", gradeValue: "Qabxii: {grade}",
   },
+  ti: {
+    notFound: "ካርድ ውጽኢት ኣይተረኽበን", back: "ተመለስ", print: "ሕተም",
+    reportCard: "ካርድ ውጽኢት ተማሃራይ", idClass: "መታወቂያ: {id} | ክፍሊ: {class}",
+    semester: "ሰሜስተር: {semester}", generated: "ዝተፈጥረበት: {date}",
+    subject: "ኣግራድ", average: "ማእከላይ", max: "ዝለዓለ", grade: "ደረጃ",
+    subjectExams: "{subject} — ፈተናታት", overall: "ጠቕላላ ኣፈጻጽማ", gradeValue: "ደረጃ: {grade}",
+  },
 }
 
 interface SubjectGrade {
