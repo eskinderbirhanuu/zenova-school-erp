@@ -1,6 +1,9 @@
+"use client"
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
 import { QRBlock } from "./qr-block"
 
 export interface DigitalCardProps {
@@ -22,8 +25,32 @@ export interface DigitalCardProps {
   className?: string
 }
 
-const CARD_NAME = "School card"
-const NOT_A_GOVERNMENT_ID = "School card only. This is not a government identity document."
+const COPY = {
+  en: {
+    cardName: "School card",
+    notGov: "School card only. This is not a government identity document.",
+    photoMissing: "Photo missing",
+    validUntil: "Valid until {date}",
+    qrLabel: "Card code for {name}",
+    ariaLabel: "{card}, {name}",
+  },
+  am: {
+    cardName: "የትምህርት ቤት ካርድ",
+    notGov: "የትምህርት ቤት ካርድ ብቻ። ይህ የመንግስት መታወቂያ ሰነድ አይደለም።",
+    photoMissing: "ፎቶ አልተገኘም",
+    validUntil: "እስከ {date} ድረስ ይሠራል",
+    qrLabel: "የካርድ ኮድ ለ{name}",
+    ariaLabel: "{card}፣ {name}",
+  },
+  om: {
+    cardName: "Kaardii Mana Barumsaa",
+    notGov: "Kaardii mana barumsaa qofa. Kun galmee eenyummaa mootummaa miti.",
+    photoMissing: "Suuraan hin jiru",
+    validUntil: "Hanga {date}tti dhimmama",
+    qrLabel: "Koodii kaardii kan {name}",
+    ariaLabel: "{card}, {name}",
+  },
+}
 
 function initials(name: string): string {
   return name
@@ -52,9 +79,11 @@ export function DigitalCard({
   qrValue,
   className,
 }: DigitalCardProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <article
-      aria-label={`${CARD_NAME}, ${holderName}`}
+      aria-label={t.ariaLabel.replace("{card}", t.cardName).replace("{name}", holderName)}
       data-side={side}
       className={cn(
         "relative flex aspect-[85.6/53.98] w-full max-w-[340px] flex-col justify-between overflow-hidden rounded-[var(--r-md)] border border-line bg-surface p-4 text-ink-900 shadow-[var(--shadow-float)] print:border-black print:bg-white print:text-black print:shadow-none",
@@ -67,7 +96,7 @@ export function DigitalCard({
             <p className="min-w-0 truncate text-[length:var(--fs-13)] font-semibold text-brand-700 print:text-black">
               {schoolName}
             </p>
-            <span className="shrink-0 text-[length:var(--fs-12)] text-ink-500">{CARD_NAME}</span>
+            <span className="shrink-0 text-[length:var(--fs-12)] text-ink-500">{t.cardName}</span>
           </header>
           <div className="flex items-end gap-3">
             {photoUrl ? (
@@ -80,7 +109,7 @@ export function DigitalCard({
             ) : (
               <span
                 role="img"
-                aria-label="Photo missing"
+                aria-label={t.photoMissing}
                 className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-[var(--r-sm)] border border-dashed border-line bg-hover text-center text-[length:var(--fs-12)] font-semibold text-ink-500"
               >
                 {initials(holderName) || "—"}
@@ -89,21 +118,21 @@ export function DigitalCard({
             <div className="min-w-0">
               <p className="truncate text-[length:var(--fs-16)] font-semibold">{holderName}</p>
               <p className="truncate text-[length:var(--fs-12)] text-ink-700">{holderRole}</p>
-              {!photoUrl ? <p className="text-[length:var(--fs-12)] text-ink-500">Photo missing</p> : null}
+              {!photoUrl ? <p className="text-[length:var(--fs-12)] text-ink-500">{t.photoMissing}</p> : null}
             </div>
           </div>
           <footer className="flex items-end justify-between gap-2 text-[length:var(--fs-12)] text-ink-700">
             <span className="font-mono tabular-nums">{cardNumber}</span>
-            <span className="tabular-nums">Valid until {validUntil}</span>
+            <span className="tabular-nums">{t.validUntil.replace("{date}", validUntil)}</span>
           </footer>
         </>
       ) : (
         <div className="flex h-full flex-col justify-between gap-2">
-          <p className="text-[length:var(--fs-12)] text-ink-700">{NOT_A_GOVERNMENT_ID}</p>
+          <p className="text-[length:var(--fs-12)] text-ink-700">{t.notGov}</p>
           {backNote ? <p className="text-[length:var(--fs-13)]">{backNote}</p> : null}
           {qrValue ? (
             <div className="self-end">
-              <QRBlock value={qrValue} label={`Card code for ${holderName}`} size={96} />
+              <QRBlock value={qrValue} label={t.qrLabel.replace("{name}", holderName)} size={96} />
             </div>
           ) : null}
         </div>
