@@ -23,6 +23,7 @@ const COPY = {
     passwordHint: "Set initial password", cancel: "Cancel", create: "Create Staff Account",
     creating: "Creating...", created: "Staff account created successfully",
     failed: "Failed to create staff account",
+    accountCreated: "Staff Account Created", redirecting: "Redirecting to staff list...",
   },
   am: {
     title: "አዲስ ሰራተኛ ጨምር", description: "ለትምህርት ቤቱ አዲስ የሰራተኛ መለያ ይፍጠሩ",
@@ -34,6 +35,7 @@ const COPY = {
     passwordHint: "የመጀመሪያ የይለፍ ቃል ያስገቡ", cancel: "ተወው", create: "የሰራተኛ መለያ ፍጠር",
     creating: "በመፍጠር ላይ...", created: "የሰራተኛ መለያ በተሳካ ሁኔታ ተፈጥሯል",
     failed: "የሰራተኛ መለያ መፍጠር አልተሳካም",
+    accountCreated: "የሰራተኛ መለያ ተፈጥሯል", redirecting: "ወደ ሰራተኞች ዝርዝር በመቀየር ላይ...",
   },
   om: {
     title: "Hojjetaa Haaraa Dabali", description: "Mana barnootaatiif herrega hojjetaa haaraa uumi",
@@ -45,6 +47,7 @@ const COPY = {
     passwordHint: "Jecha darbii jalqabaa galchi", cancel: "Dhiisi", create: "Herrega Hojjetaa Uumi",
     creating: "Uumaa jira...", created: "Herregni hojjetaa milkaa'inaan uumameera",
     failed: "Herrega hojjetaa uumuu hin dandeenye",
+    accountCreated: "Herrega Hojjetaa Uumameera", redirecting: "Gara tarree hojjettootaatti deebi'aa jira...",
   },
 }
 
@@ -77,8 +80,8 @@ export default function NewStaffPage() {
         <Card className="w-full max-w-md text-center">
           <CardContent className="pt-8 pb-8">
             <CheckCircle2 className="mx-auto h-12 w-12 text-green-600 mb-4" />
-            <h2 className="text-xl font-semibold">Staff Account Created</h2>
-            <p className="text-sm text-muted-foreground mt-2">Redirecting to staff list...</p>
+            <h2 className="text-xl font-semibold">{t.accountCreated}</h2>
+            <p className="text-sm text-muted-foreground mt-2">{t.redirecting}</p>
           </CardContent>
         </Card>
       </div>
