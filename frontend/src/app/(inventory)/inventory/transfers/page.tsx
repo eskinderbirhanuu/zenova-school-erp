@@ -21,6 +21,11 @@ const COPY = {
     item: "Meeshaa", type: "Gosa", qty: "Lakkoofsa", reference: "Wabii", date: "Guyyaa",
     empty: "Sochiin kuusaa hin galmeeffamne",
   },
+  ti: {
+    title: "እንቅስቃሴታት ክምችት", description: "ታሪኽ እታው/ምውጻእን ምትዕርራይን ክምችት",
+    item: "ኣቕሓ", type: "ዓይነት", qty: "ብዝሒ", reference: "መወከሲ", date: "ዕለት",
+    empty: "እንቅስቃሴ ክምችት ኣይተመዝገበን",
+  },
 }
 
 const TYPE_VARIANT: Record<string, string> = {

@@ -60,6 +60,22 @@ const COPY = {
     newSupplier: "Dhiyeessaa Haaraa", supplierName: "Maqaa Dhiyeessaa", contactPerson: "Nama Quunnamtii",
     phone: "Bilbila", email: "Imeeylii", create: "Uumi", cancel: "Dhiisi",
   },
+  ti: {
+    nameRequired: "ስም ኣቕራቢ የድሊ", created: "ኣቕራቢ ተፈጢሩ",
+    createFailed: "ኣቕራቢ ምፍጣር ኣይተኻእለን",
+    title: "ኣቕረብቲ", description: "ሻጫውቲ፣ ርክባትን ብቕዓት ግዢን",
+    colName: "ስም", colContact: "ሰብ ርክብ", colPhone: "ስልኪ", colEmail: "ኢመይል",
+    colPos: "ትእዛዛት ግዢ", posCount: "{total} ({open} ክፉት)", colOnTime: "ኣብ ግዜኡ",
+    searchPlaceholder: "ኣቕረብቲ ድለ...", addSupplier: "ኣቕራቢ ወስኽ",
+    emptyTitle: "ኣቕረብቲ ኣይተረኽቡን", overview: "ሓፈሻዊ ትዕይንቲ ግዢ",
+    thSupplier: "ኣቕራቢ", thTotalPos: "ጠቕላላ ትእዛዛት ግዢ", thOpen: "ክፉት", thReceived: "ዝተቐበለ",
+    thOutstandingUnits: "ቀሪ ኣሃዛት", thReceivedValue: "ዝተቐበለ ዋጋ", thOnTime: "ኣብ ግዜኡ",
+    notLinked: "(ዘይተሓሓዘ)", purchaseOrders: "ትእዛዛት ግዢ · {name}", close: "ዕጾ",
+    loadingPos: "ትእዛዛት ግዢ ይጽዓን ኣሎ…", noPos: "ንዚኣቕራቢ እዚ ክሳብ ሕጂ ትእዛዝ ግዢ የለን።",
+    thPo: "ቁጽሪ ትእዛዝ", thExpected: "ዝተጽበየ", thLines: "መስመራት", thTotal: "ጠቕላላ", thStatus: "ኩነታት",
+    newSupplier: "ሓድሽ ኣቕራቢ", supplierName: "ስም ኣቕራቢ", contactPerson: "ሰብ ርክብ",
+    phone: "ስልኪ", email: "ኢመይል", create: "ፍጠር", cancel: "ሰርዝ",
+  },
 }
 
 const EMPTY_FORM = { name: "", contact_person: "", phone: "", email: "" }
