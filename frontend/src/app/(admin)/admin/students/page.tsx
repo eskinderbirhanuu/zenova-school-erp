@@ -42,6 +42,17 @@ const COPY = {
     importAction: "Galchi",
     registerNew: "Haaraa Galmeessi",
   },
+  ti: {
+    title: "ተማሃሮ",
+    description: "ኩሎም ዝተመዝገቡ ተማሃሮ ርአን ኣማሓድሩን።",
+    name: "ስም",
+    studentId: "መለለዪ ተማሃራይ",
+    className: "ክፍሊ",
+    status: "ኩነታት",
+    emptyTitle: "ዝተመዝገበ ተማሃራይ የለን",
+    importAction: "ኣስዕብ",
+    registerNew: "ሓድሽ ኣምዝግብ",
+  },
 }
 
 export default function AdminStudentsPage() {

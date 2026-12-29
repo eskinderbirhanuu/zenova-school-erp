@@ -51,6 +51,19 @@ const COPY = {
     generatedFor: "Kaardiin bu'aa {name} uumameera",
     failedToGenerate: "Uumuun hin milkoofne",
   },
+  ti: {
+    title: "ካርዳት ውጤት", description: "ካርዳት ውጤት ተማሃሮ ፍጠርን ርአን",
+    generateReportCard: "ካርድ ውጤት ፍጠር",
+    academicYear: "ዓመት ትምህርቲ", selectYear: "ዓመት ምረጽ...",
+    student: "ተማሃራይ", selectStudent: "ተማሃራይ ምረጽ...",
+    semester: "ሴሜስተር", selectSemester: "ሴሜስተር ምረጽ...",
+    generate: "ፍጠር", generatedReportCards: "ዝተፈጠሩ ካርዳት ውጤት",
+    noReportCards: "ክሳብ ሕጂ ዝተፈጠረ ካርድ ውጤት የለን።",
+    studentCol: "ተማሃራይ", semesterCol: "ሴሜስተር", generatedCol: "ዝተፈጠረ", view: "ርአ",
+    selectStudentSemester: "ተማሃራይን ሴሜስተርን ምረጽ",
+    generatedFor: "ካርድ ውጤት ን{name} ተፈጢሩ",
+    failedToGenerate: "ምፍጣር ኣይተኻእለን",
+  },
 }
 
 export default function ReportCardsPage() {

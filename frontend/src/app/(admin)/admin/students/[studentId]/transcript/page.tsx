@@ -63,6 +63,24 @@ const COPY = {
     averageLabel: "Giddu-galeessa:",
     percentage: "Dhibbeentaa",
   },
+  ti: {
+    noData: "ንዚ ተማሃራይ ዝርዝር ውጤት የለን።",
+    title: "ዝርዝር ውጤት ትምህርቲ",
+    print: "ሕተም",
+    semester: "ሴሜስተር",
+    subject: "ትምህርቲ",
+    average: "ማእከላይ",
+    grade: "ውጤት",
+    studentName: "ስም ተማሃራይ",
+    studentId: "መለለዪ ተማሃራይ",
+    currentClass: "ክፍሊ ሕጂ",
+    gradeHistory: "ታሪኽ ውጤት",
+    cumulativeAverage: "ማእከላይ ጠቕላላ",
+    cumulativeGrade: "ውጤት ጠቕላላ",
+    noSemesters: "ኣብ መዝገብ ውጤት ዘለዎ ሴሜስተር የለን።",
+    averageLabel: "ማእከላይ:",
+    percentage: "መቶኛ",
+  },
 }
 
 export default function StudentTranscriptPage() {
