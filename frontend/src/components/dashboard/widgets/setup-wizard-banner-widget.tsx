@@ -23,6 +23,11 @@ const COPY = {
     missing: "Hir'ate: {steps}.",
     completeSetup: "Qindaa'ina Xumuri",
   },
+  ti: {
+    setupIncomplete: "ምውቃር ኣይተጠናቀቐን",
+    missing: "ዝጎደለ: {steps}.",
+    completeSetup: "ምውቃር ዛዝም",
+  },
 }
 
 export default function SetupWizardBannerWidget({ widgetId }: WidgetProps) {

@@ -23,6 +23,11 @@ const COPY = {
     description: "Galmaa'insi barataa waggaa barnootaa keessatti",
     empty: "Daataan galmaa'insaa hin jiru",
   },
+  ti: {
+    title: "ኣዝማሚያ ምዝገባ",
+    description: "ምዝገባ ተማሃሮ ኣብ ውሽጢ ዓመት ትምህርቲ",
+    empty: "ክሳብ ሕጂ ናይ ምዝገባ ዳታ የለን",
+  },
 }
 
 interface EnrollmentChartWidgetProps extends WidgetProps {

@@ -11,6 +11,7 @@ const COPY = {
   en: { loading: "Loading" },
   am: { loading: "በመጫን ላይ" },
   om: { loading: "Fe'aa jira" },
+  ti: { loading: "ይጽዓን ኣሎ" },
 }
 
 /**

@@ -29,6 +29,13 @@ const COPY = {
     revenue: "Galii",
     expenses: "Baasii",
   },
+  ti: {
+    title: "ኣታዊ ምስ ወጻኢታት",
+    description: "ወርሃዊ ኣፈጻጽማ ፋይናንስ",
+    empty: "ክሳብ ሕጂ ናይ ኣታዊ ዳታ የለን",
+    revenue: "ኣታዊ",
+    expenses: "ወጻኢታት",
+  },
 }
 
 interface RevenueChartWidgetProps extends WidgetProps {
