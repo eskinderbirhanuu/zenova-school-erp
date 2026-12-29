@@ -13,6 +13,10 @@ const COPY = {
     next: "Next page",
     last: "Last page",
     noData: "No data available",
+    noDataFound: "No data found",
+    loading: "Loading data…",
+    actions: "Actions",
+    pageInfo: "Page {current} of {total}",
     filter: "Filter...",
     selectAll: "Select all rows",
     selectRow: "Select row",
@@ -26,6 +30,10 @@ const COPY = {
     next: "የሚቀጥለው ገጽ",
     last: "የመጨረሻ ገጽ",
     noData: "ምንም ውሂብ የለም",
+    noDataFound: "ምንም ውሂብ አልተገኘም",
+    loading: "ውሂብ በመጫን ላይ…",
+    actions: "ተግባራት",
+    pageInfo: "ገጽ {current} ከ{total}",
     filter: "አጣራ...",
     selectAll: "ሁሉንም ረድፎች ምረጥ",
     selectRow: "ረድፉን ምረጥ",
@@ -39,6 +47,10 @@ const COPY = {
     next: "Fuula itti aanu",
     last: "Fuula dhumaa",
     noData: "Deetaan hin jiru",
+    noDataFound: "Deetaa hin argamne",
+    loading: "Deetaa fe'aa jira…",
+    actions: "Gochaawwan",
+    pageInfo: "Fuula {current} keessaa {total}",
     filter: "Calbii...",
     selectAll: "Tarreewwan hunda filadhu",
     selectRow: "Tarree filadhu",
@@ -128,7 +140,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: { currentPage: nu
   return (
     <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-700">
       <div className="text-sm text-slate-500 dark:text-slate-400">
-        Page {currentPage} of {totalPages}
+        {copy.pageInfo.replace("{current}", String(currentPage)).replace("{total}", String(totalPages))}
       </div>
       <div className="flex items-center gap-1">
         <button
@@ -255,7 +267,7 @@ export function DataTable<T extends { id: string | number }>({
       <div className="card overflow-hidden">
         <div className="p-8 text-center">
           <div className="animate-spin mx-auto h-6 w-6 border-2 border-brand-600 border-t-transparent rounded-full mb-2" />
-          <p className="text-caption text-slate-400">Loading data…</p>
+          <p className="text-caption text-slate-400">{copy.loading}</p>
         </div>
       </div>
     )
@@ -266,7 +278,7 @@ export function DataTable<T extends { id: string | number }>({
       <div className="card overflow-hidden">
         <div className="p-8 text-center empty-state">
           {emptyIcon || <div className="empty-state-icon" />}
-          <p className="empty-state-title">No data found</p>
+          <p className="empty-state-title">{copy.noDataFound}</p>
           <p className="empty-state-desc">{emptyText}</p>
         </div>
       </div>
@@ -320,7 +332,7 @@ export function DataTable<T extends { id: string | number }>({
                 </th>
               ))}
               {actions && (
-                <th className="table-header px-4 py-3 text-center w-24">Actions</th>
+                <th className="table-header px-4 py-3 text-center w-24">{copy.actions}</th>
               )}
             </tr>
           </thead>
