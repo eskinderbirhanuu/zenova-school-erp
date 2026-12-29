@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { FadeInUp } from "@/components/3d/micro-animations"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
 import type { LucideIcon } from "lucide-react"
 import { Bell, AlertTriangle, CheckCircle2, XCircle, Info } from "lucide-react"
 
@@ -20,6 +21,21 @@ interface AlertCenterCardProps {
   icon?: LucideIcon
   delay?: number
   emptyMessage?: string
+}
+
+const COPY = {
+  en: {
+    emptyMessage: "No alerts",
+    activeAlerts: "Active alerts",
+  },
+  am: {
+    emptyMessage: "ማንቂያ የለም",
+    activeAlerts: "ንቁ ማንቂያዎች",
+  },
+  om: {
+    emptyMessage: "Akeekkachiisni hin jiru",
+    activeAlerts: "Akeekkachiisaawwan socho'on",
+  },
 }
 
 const alertIcons: Record<string, LucideIcon> = {
@@ -49,8 +65,10 @@ export default function AlertCenterCard({
   alerts,
   icon: Icon = Bell,
   delay = 0.3,
-  emptyMessage = "No alerts",
+  emptyMessage,
 }: AlertCenterCardProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <FadeInUp delay={delay}>
       <Card shadow="colored">
@@ -62,7 +80,7 @@ export default function AlertCenterCard({
         </CardHeader>
         <CardContent>
           {alerts.length > 0 ? (
-            <div className="space-y-2" aria-live="polite" role="region" aria-label="Active alerts">
+            <div className="space-y-2" aria-live="polite" role="region" aria-label={t.activeAlerts}>
               {alerts.map((alert, i) => {
                 const SeverityIcon = alertIcons[alert.severity] || Info
                 return (
@@ -76,7 +94,7 @@ export default function AlertCenterCard({
               })}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">{emptyMessage}</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{emptyMessage ?? t.emptyMessage}</p>
           )}
         </CardContent>
       </Card>

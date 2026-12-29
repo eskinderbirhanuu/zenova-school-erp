@@ -7,6 +7,7 @@ import { useBorrowings, useReturnBook } from "@/hooks/queries"
 import { formatCurrency, toNumber } from "@/lib/currency"
 import { toast } from "@/hooks/use-toast"
 import { BookDown, Undo2 } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
 import type { Borrowing } from "@/types/api"
 
 // §10.33 rewrite: reads the BorrowingResponse contract (book_title/borrower_name/
@@ -15,7 +16,90 @@ import type { Borrowing } from "@/types/api"
 // and passed the badge *variant* as the status text, so every badge said "warning".
 type Tab = "active" | "returned"
 
+const COPY = {
+  en: {
+    activeLoans: "Active Loans",
+    returnHistory: "Return History",
+    activeDesc: "Books currently checked out — return them to restore availability",
+    historyDesc: "Processed returns, with any overdue fines applied",
+    activePeriod: "Active ({n})",
+    returnedPeriod: "Returned ({n})",
+    member: "Member",
+    book: "Book",
+    borrowed: "Borrowed",
+    due: "Due",
+    returned: "Returned",
+    fine: "Fine",
+    status: "Status",
+    returning: "Returning…",
+    return: "Return",
+    searchPlaceholder: "Search member or book...",
+    noActive: "No active loans",
+    noReturns: "No returns yet",
+    noActiveDesc: "Books checked out from the Borrow page will appear here.",
+    noReturnsDesc: "Returned books will be listed here with any fines applied.",
+    fineCaption: "Returns past the due date automatically accrue a Br 2.00/day fine.",
+    overdueNote: "Returning a book past its due date records a fine automatically.",
+    returnedToast: "Book returned",
+    returnFailedToast: "Failed to return book",
+  },
+  am: {
+    activeLoans: "ንቁ ብድሮች",
+    returnHistory: "የመመለሻ ታሪክ",
+    activeDesc: "አሁን የተወሰዱ መጻሕፍት — ተገኝነትን ለመመለስ ይመልሷቸው",
+    historyDesc: "የተሰሩ መመለሻዎች፣ የዘገዩ ቅጣቶች ካሉ ተተግብረዋል",
+    activePeriod: "ንቁ ({n})",
+    returnedPeriod: "ተመላሽ ({n})",
+    member: "አባል",
+    book: "መጽሐፍ",
+    borrowed: "የተወሰደ",
+    due: "የመመለሻ ቀን",
+    returned: "ተመላሽ",
+    fine: "ቅጣት",
+    status: "ሁኔታ",
+    returning: "በመመለስ ላይ…",
+    return: "መልስ",
+    searchPlaceholder: "አባል ወይም መጽሐፍ ፈልግ...",
+    noActive: "ንቁ ብድሮች የለም",
+    noReturns: "እስካሁን መመለሻ የለም",
+    noActiveDesc: "ከመዋስ ገጹ የተወሰዱ መጻሕፍት እዚህ ይታያሉ።",
+    noReturnsDesc: "የተመለሱ መጻሕፍት ከተጣሉ ቅጣቶች ጋር እዚህ ይዘረዘራሉ።",
+    fineCaption: "ከመመለሻ ቀኑ በኋላ የሚመለሱ መጻሕፍት በቀን ብር 2.00 ቅጣት ያጠራቅማሉ።",
+    overdueNote: "መጽሐፍ ከመመለሻ ቀኑ በኋላ መመለስ ቅጣትን በራስ-ሰር ይመዘግባል።",
+    returnedToast: "መጽሐፍ ተመልሷል",
+    returnFailedToast: "መጽሐፍ መመለስ አልተሳካም",
+  },
+  om: {
+    activeLoans: "Liqeewwan Socho'on",
+    returnHistory: "Seenaa Deebii",
+    activeDesc: "Kitaabota amma liqeefaman — deebisuu keessanii argamuu deebisuuf",
+    historyDesc: "Deebiiwwan raawwataman, adabbii yeroo dabree wajjin",
+    activePeriod: "Socho'on ({n})",
+    returnedPeriod: "Deebi'an ({n})",
+    member: "Miseensa",
+    book: "Kitaaba",
+    borrowed: "Liqeefame",
+    due: "Guyyaa Deebii",
+    returned: "Deebi'e",
+    fine: "Adabbii",
+    status: "Haala",
+    returning: "Deebisaa jira…",
+    return: "Deebisi",
+    searchPlaceholder: "Miseensa yookaan kitaaba barbaadi...",
+    noActive: "Liqeewwan socho'on hin jiru",
+    noReturns: "Ammaaf deebiin hin jiru",
+    noActiveDesc: "Kitaabonni fuula Liqeessi irraa liqeefaman asitti mul'atu.",
+    noReturnsDesc: "Kitaabonni deebi'an adabbii wajjin asitti ni tarreeffamu.",
+    fineCaption: "Deebiin guyyaa deebii darbe adabbii Br 2.00/guyyaa ofumaan argatu.",
+    overdueNote: "Kitaaba guyyaa deebii isaa darbe deebisuu adabbii ofumaan galmeessa.",
+    returnedToast: "Kitaabni deebi'eera",
+    returnFailedToast: "Kitaaba deebisuu hin dandeenye",
+  },
+}
+
 export default function LibraryReturnsPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [search, setSearch] = useState("")
   const [tab, setTab] = useState<Tab>("active")
   const [returningId, setReturningId] = useState<string | null>(null)
@@ -46,9 +130,9 @@ export default function LibraryReturnsPage() {
     setReturningId(id)
     try {
       await returnMutation.mutateAsync(id)
-      toast({ title: "Book returned" })
+      toast({ title: t.returnedToast })
     } catch (e: any) {
-      toast({ title: "Failed to return book", description: e?.response?.data?.detail || undefined, variant: "destructive" })
+      toast({ title: t.returnFailedToast, description: e?.response?.data?.detail || undefined, variant: "destructive" })
     } finally {
       setReturningId(null)
     }
@@ -57,24 +141,24 @@ export default function LibraryReturnsPage() {
   return (
     <div className="space-y-5">
       <GenericListPage
-        title={tab === "active" ? "Active Loans" : "Return History"}
+        title={tab === "active" ? t.activeLoans : t.returnHistory}
         description={
           tab === "active"
-            ? "Books currently checked out — return them to restore availability"
-            : "Processed returns, with any overdue fines applied"
+            ? t.activeDesc
+            : t.historyDesc
         }
         periods={[
-          { label: `Active (${active.length})`, value: "active" },
-          { label: `Returned (${returned.length})`, value: "returned" },
+          { label: t.activePeriod.replace("{n}", String(active.length)), value: "active" },
+          { label: t.returnedPeriod.replace("{n}", String(returned.length)), value: "returned" },
         ]}
         selectedPeriod={tab}
         onPeriodChange={(p) => setTab(p as Tab)}
         columns={[
-          { key: "member", header: "Member", render: (b: Borrowing) => <span className="font-medium">{b.borrower_name || "—"}</span> },
-          { key: "book", header: "Book", render: (b: Borrowing) => <span className="text-muted-foreground">{b.book_title || "—"}</span> },
-          { key: "borrowed", header: "Borrowed", render: (b: Borrowing) => <span className="text-muted-foreground">{new Date(b.borrow_date).toLocaleDateString()}</span> },          {
+          { key: "member", header: t.member, render: (b: Borrowing) => <span className="font-medium">{b.borrower_name || "—"}</span> },
+          { key: "book", header: t.book, render: (b: Borrowing) => <span className="text-muted-foreground">{b.book_title || "—"}</span> },
+          { key: "borrowed", header: t.borrowed, render: (b: Borrowing) => <span className="text-muted-foreground">{new Date(b.borrow_date).toLocaleDateString()}</span> },          {
             key: "due",
-            header: "Due",
+            header: t.due,
             render: (b: Borrowing) => (
               <span className={overdue(b) ? "font-medium text-red-600" : "text-muted-foreground"}>
                 {new Date(b.due_date).toLocaleDateString()}
@@ -82,11 +166,11 @@ export default function LibraryReturnsPage() {
             ),
           },
           ...(tab === "returned"
-            ? [{ key: "returned", header: "Returned", render: (b: Borrowing) => <span className="text-muted-foreground">{b.return_date ? new Date(b.return_date).toLocaleDateString() : "—"}</span> } as const]
+            ? [{ key: "returned", header: t.returned, render: (b: Borrowing) => <span className="text-muted-foreground">{b.return_date ? new Date(b.return_date).toLocaleDateString() : "—"}</span> } as const]
             : []),
           {
             key: "fine",
-            header: "Fine",
+            header: t.fine,
             render: (b: Borrowing) =>
               toNumber(b.fine_amount) > 0 ? (
                 <span className="font-mono text-red-600">{formatCurrency(toNumber(b.fine_amount))}</span>
@@ -96,7 +180,7 @@ export default function LibraryReturnsPage() {
           },
           {
             key: "status",
-            header: "Status",
+            header: t.status,
             render: (b: Borrowing) =>
               tab === "active" ? (
                 <StatusBadge status={overdue(b) ? "overdue" : "borrowed"} />
@@ -115,7 +199,7 @@ export default function LibraryReturnsPage() {
                     className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50"
                   >
                     <Undo2 className="h-3 w-3" />
-                    {returningId === b.id ? "Returning…" : "Return"}
+                    {returningId === b.id ? t.returning : t.return}
                   </button>
                 ),
               } as const]
@@ -124,24 +208,24 @@ export default function LibraryReturnsPage() {
         data={filtered}
         keyExtractor={(b: Borrowing) => b.id}
         loading={isLoading}
-        searchPlaceholder="Search member or book..."
+        searchPlaceholder={t.searchPlaceholder}
         onSearch={setSearch}
-        emptyTitle={tab === "active" ? "No active loans" : "No returns yet"}
+        emptyTitle={tab === "active" ? t.noActive : t.noReturns}
         emptyDescription={
           tab === "active"
-            ? "Books checked out from the Borrow page will appear here."
-            : "Returned books will be listed here with any fines applied."
+            ? t.noActiveDesc
+            : t.noReturnsDesc
         }
         caption={
           tab === "active"
             ? undefined
-            : "Returns past the due date automatically accrue a Br 2.00/day fine."
+            : t.fineCaption
         }
       />
       {tab === "active" && active.length > 0 && (
         <p className="flex items-center gap-2 text-caption text-muted-foreground">
           <BookDown className="h-3.5 w-3.5" />
-          Returning a book past its due date records a fine automatically.
+          {t.overdueNote}
         </p>
       )}    </div>
   )

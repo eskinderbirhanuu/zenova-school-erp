@@ -4,8 +4,29 @@ import { useAuth } from "@/services/auth-context"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { getBestDashboard } from "@/config/roles"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    sessionTitle: "Couldn't verify your session",
+    sessionBody: "The server didn't answer the session check. Your sign-in is still active — retry to continue.",
+    retry: "Retry",
+  },
+  am: {
+    sessionTitle: "ክፍለ ጊዜዎን ማረጋገጥ አልተቻለም",
+    sessionBody: "አገልጋዩ የክፍለ ጊዜ ማረጋገጫውን አልመለሰም። መግቢያዎ አሁንም ንቁ ነው — ለመቀጠል እንደገና ይሞክሩ።",
+    retry: "እንደገና ሞክር",
+  },
+  om: {
+    sessionTitle: "Yeroo keessan mirkaneessuu hin dandeenye",
+    sessionBody: "Tajaajilaan provaayilaa yeroo keessanii deebisuun hin danda'amne. Seensiin keessan amma illee ni jira — itti fufuuf irra deebi'ii yaalaa.",
+    retry: "Irra deebi'i yaali",
+  },
+}
 
 export function RoleGuard({ allowedRoles, children }: { allowedRoles: string[]; children: React.ReactNode }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { user, loading, hasRole, authError, refreshAuth } = useAuth()
   const router = useRouter()
 
@@ -34,15 +55,15 @@ export function RoleGuard({ allowedRoles, children }: { allowedRoles: string[]; 
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-xl">
             Z
           </div>
-          <h2 className="text-base font-semibold">Couldn&apos;t verify your session</h2>
+          <h2 className="text-base font-semibold">{t.sessionTitle}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            The server didn&apos;t answer the session check. Your sign-in is still active — retry to continue.
+            {t.sessionBody}
           </p>
           <button
             onClick={refreshAuth}
             className="mt-4 w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
-            Retry
+            {t.retry}
           </button>
         </div>
       </div>
