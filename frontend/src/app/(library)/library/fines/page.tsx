@@ -22,6 +22,11 @@ const COPY = {
     member: "Miseensa", book: "Kitaaba", days: "Guyyaawwan Ture", amount: "Gatii", status: "Haala",
     emptyTitle: "Adabbii hin jiru",
   },
+  ti: {
+    title: "መቕጻዕቲ", description: "ናይ ቤተ መጻሕፍቲ ናይ መደናጊይ ክፍሊት ኣስተዳድር",
+    member: "ኣባል", book: "መጽሓፍ", days: "ዝደናገዩ መዓልታት", amount: "መጠን", status: "ኩነታት",
+    emptyTitle: "መቕጻዕቲ የለን",
+  },
 }
 
 export default function LibraryFinesPage() {

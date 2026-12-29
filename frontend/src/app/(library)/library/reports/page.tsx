@@ -21,6 +21,11 @@ const COPY = {
     report: "Gabaasa", type: "Gosa", period: "Yeroo", generated: "Uumame", status: "Haala",
     emptyTitle: "Gabaasonni hin argamne",
   },
+  ti: {
+    title: "ጸብጻባት", description: "ናይ ቤተ መጻሕፍቲ ጸብጻባት ርአ",
+    report: "ጸብጻብ", type: "ዓይነት", period: "ግዜ", generated: "ዝተፈጥረ", status: "ኩነታት",
+    emptyTitle: "ጸብጻባት ኣይተረኽቡን",
+  },
 }
 
 export default function LibraryReports() {

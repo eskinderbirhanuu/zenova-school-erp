@@ -26,6 +26,13 @@ const COPY = {
     emptyTitle: "Ijoollee herrega keetti hidhaman hin jiru",
     emptyDescription: "Herregni kee ammaaf barataa waliin hin hidhamne. Hidhamuuf galmeessaa mana barumsaa quunnami.",
   },
+  ti: {
+    title: "ውሉደይ", description: "ናይ ውሉዳትካ ትምህርታዊ ሓበሬታ ርአ",
+    id: "መለለዪ", name: "ስም", class: "ክፍሊ", relationship: "ዝምድና", attendance: "ተሓዝኦ",
+    loadError: "ውሉዳትካ ክጽዕኑ ኣይተኻእለን። እዚ እንተቀጸለ ናይ ቤት ትምህርቲ ጽሕፈት ቤት ተወከስ።",
+    emptyTitle: "ናብ ሕሳብካ ዝተኸልከሉ ውሉዳት የለዉን",
+    emptyDescription: "ሕሳብካ ክሳብ ሕጂ ምስ ተምሃራይ ኣይተኸልከለን። ንኽትኸልከል ናይ ቤት ትምህርቲ ሬጅስትራር ተወከስ።",
+  },
 }
 
 interface PortalChild {

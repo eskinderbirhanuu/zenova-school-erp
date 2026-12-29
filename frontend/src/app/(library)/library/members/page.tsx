@@ -21,6 +21,11 @@ const COPY = {
     name: "Maqaa", email: "Imeelii", since: "Miseensa Eegale", borrowed: "Liqeeffatan", status: "Haala",
     searchPlaceholder: "Maqaa yookaan imeeliin barbaadi...", emptyTitle: "Miseensonni hin argamne",
   },
+  ti: {
+    title: "ኣባላት", description: "ናይ ቤተ መጻሕፍቲ ኣባላት ኣስተዳድር",
+    name: "ስም", email: "ኢመይል", since: "ኣባል ዝኾነሉ", borrowed: "ዝተወስዱ", status: "ኩነታት",
+    searchPlaceholder: "ብስም ወይ ብኢመይል ደልይ...", emptyTitle: "ኣባላት ኣይተረኽቡን",
+  },
 }
 
 const statusColor: Record<string, string> = {

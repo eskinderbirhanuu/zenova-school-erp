@@ -21,6 +21,11 @@ const COPY = {
     child: "Ijoollu", date: "Guyyaa", subject: "Barnoota", status: "Haala",
     emptyTitle: "Galmeewwan argannaa hin jiru",
   },
+  ti: {
+    title: "ተሓዝኦ", description: "ናይ ውሉዳትካ ተሓዝኦ መዛግብቲ ርአ",
+    child: "ውሉድ", date: "ዕለት", subject: "ዓይነት ትምህርቲ", status: "ኩነታት",
+    emptyTitle: "ተሓዝኦ መዛግብቲ የለን",
+  },
 }
 
 export default function ParentAttendance() {
