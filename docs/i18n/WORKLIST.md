@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 336 strings in 133 files
+## frontend — 294 strings in 119 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -17,27 +17,13 @@
 | `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
 | `frontend/src/components/ui/dialog.tsx` | 4 | yes |
 | `frontend/src/components/ui/dropdown-menu.tsx` | 4 | no |
-| `frontend/src/app/(admin)/admin/audit/page.tsx` | 3 | no |
-| `frontend/src/app/(admin)/admin/directors/page.tsx` | 3 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/orders/page.tsx` | 3 | no |
-| `frontend/src/app/(director)/director/registrars/page.tsx` | 3 | no |
 | `frontend/src/app/(director)/director/staff/new/page.tsx` | 3 | yes |
-| `frontend/src/app/(director)/director/staff/page.tsx` | 3 | no |
-| `frontend/src/app/(director)/director/teachers/page.tsx` | 3 | no |
-| `frontend/src/app/(finance)/finance/payments/page.tsx` | 3 | no |
-| `frontend/src/app/(hr)/hr/employees/page.tsx` | 3 | no |
 | `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 3 | yes |
-| `frontend/src/app/(legacy)/academic/timetable/page.tsx` | 3 | no |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
-| `frontend/src/app/(public)/unauthorized/page.tsx` | 3 | no |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
-| `frontend/src/app/(super-admin)/super-admin/reports/page.tsx` | 3 | no |
-| `frontend/src/app/(teacher)/teacher/grades/page.tsx` | 3 | no |
-| `frontend/src/app/(teacher)/teacher/results/page.tsx` | 3 | no |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
-| `frontend/src/components/dashboard/my-roster-card.tsx` | 3 | no |
 | `frontend/src/components/dashboard/upcoming-exams-card.tsx` | 3 | no |
 | `frontend/src/components/dashboard/widgets/enrollment-chart-widget.tsx` | 3 | no |
 | `frontend/src/components/dashboard/widgets/revenue-chart-widget.tsx` | 3 | no |

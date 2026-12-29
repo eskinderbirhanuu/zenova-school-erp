@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 133 | 336 |
+| frontend | 420 | 119 | 294 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -23,18 +23,18 @@
 | `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
 | `frontend/src/components/ui/dialog.tsx` | 4 | yes |
 | `frontend/src/components/ui/dropdown-menu.tsx` | 4 | no |
-| `frontend/src/app/(admin)/admin/audit/page.tsx` | 3 | no |
-| `frontend/src/app/(admin)/admin/directors/page.tsx` | 3 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/orders/page.tsx` | 3 | no |
-| `frontend/src/app/(director)/director/registrars/page.tsx` | 3 | no |
 | `frontend/src/app/(director)/director/staff/new/page.tsx` | 3 | yes |
-| `frontend/src/app/(director)/director/staff/page.tsx` | 3 | no |
-| `frontend/src/app/(director)/director/teachers/page.tsx` | 3 | no |
-| `frontend/src/app/(finance)/finance/payments/page.tsx` | 3 | no |
-| `frontend/src/app/(hr)/hr/employees/page.tsx` | 3 | no |
 | `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 3 | yes |
+| `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
+| `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
+| `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
+| `frontend/src/components/dashboard/upcoming-exams-card.tsx` | 3 | no |
+| `frontend/src/components/dashboard/widgets/enrollment-chart-widget.tsx` | 3 | no |
+| `frontend/src/components/dashboard/widgets/revenue-chart-widget.tsx` | 3 | no |
+| `frontend/src/components/ui/avatar.tsx` | 3 | no |
+| `frontend/src/components/ui/confirm-dialog.tsx` | 3 | no |
 
 ## control-center — top 25 files
 
