@@ -30,6 +30,14 @@ const COPY = {
     light: "ifaa",
     dark: "dunkanaa",
   },
+  ti: {
+    appearance: "ርኢት",
+    description: "ZENOVA ከመይ ከም ዝርአ ምረጽ። ቀለም ገጽታት ነቲ ቀለም ይውስን፤ ዘይቤ ንጣፍ ድማ ጥልቀትን ሸካራነትን ይውስኑ።",
+    colorTheme: "ቀለም ገጽታ",
+    surfaceStyle: "ዘይቤ ንጣፍ",
+    light: "ብሩህ",
+    dark: "ጸልማት",
+  },
 }
 
 /**

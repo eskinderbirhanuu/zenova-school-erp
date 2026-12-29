@@ -7,6 +7,7 @@ const COPY = {
   en: { tagline: "Smart School • Limitless Possibilities" },
   am: { tagline: "ብልህ ትምህርት ቤት • ያልተገደቡ አማራጮች" },
   om: { tagline: "Mana Barumsaa Ijoo • Carraa Daangaa Hin Qabne" },
+  ti: { tagline: "ብልሂ ቤት ትምህርቲ • ወሰን ዘይብሉ ኣጋጣሚታት" },
 }
 
 export type LogoVariant = "full" | "mark" | "wordmark" | "compact"

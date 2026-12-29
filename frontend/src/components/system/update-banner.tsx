@@ -33,6 +33,15 @@ const COPY = {
     runsSuffix: "tiin hojjeta. Haaromsi IT ooperaator keessaniin ni kaa'ama: kuusaa deetaa duubatti deebisaa, migrations fiigsiisaa, maxxansaa, sana booda qorannoo fayyaa mirkaneessaa — waan tokko yoo badde deebii duubaa godhaa.",
     packageSize: "Guddina paakejii: {size} MB",
   },
+  ti: {
+    unreachablePrefix: "ንምሕዳስ ምፍታሽ ኣይከኣለን፦ {message}። ቤት ትምህርትካ ኣብ",
+    unreachableSuffix: " ይቕጽል።",
+    latestAvailable: "ZENOVA {version} ይርከብ",
+    requiredSuffix: " — ኣድላዪ",
+    runsPrefix: "እዚ ሰርቨር",
+    runsSuffix: " ይሰርሕ። ምሕዳሳት ብኦፕሬተር IT ይጽዓኑ፦ ዳታቤዝ ኣቐምጥ፣ ማይግሬሽን ኣስኪድ፣ ኣቀማምጥ፣ ደሓር መርመራታት ጥዕና ኣረጋግጽ — ዝኾነ ነገር እንተ ኣልቀወ ንድሕሪት ተመለስ።",
+    packageSize: "ዓቐን ፓኬጅ፦ {size} MB",
+  },
 }
 
 /**
