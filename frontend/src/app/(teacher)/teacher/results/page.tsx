@@ -42,6 +42,18 @@ const COPY = {
     emptyTitle: "Bu'aan hin argamne",
     allExams: "Qormaata Hunda",
   },
+  ti: {
+    title: "ውጤታት ፈተና",
+    description: "ውጤታት ፈተና ተምሃሮ ርእዩን ኣስተዳድሩን",
+    student: "ተምሃሪ",
+    subject: "መደብ",
+    exam: "ፈተና",
+    score: "ነጥቢ",
+    grade: "ደረጃ",
+    searchPlaceholder: "ተምሃሪ ድለዩ...",
+    emptyTitle: "ውጤታት ኣይተረኽቡን",
+    allExams: "ኩሎም ፈተናታት",
+  },
 }
 
 export default function TeacherResultsPage() {

@@ -37,6 +37,16 @@ const COPY = {
     privacy: "Iccitii",
     terms: "Haalawwan",
   },
+  ti: {
+    eyebrow: "ናይ ትካል ኣስተዳደር ቤት ትምህርቲ",
+    heading: "ናብ ZENOVA እንቋዕ ብደሓን መጻእኩም",
+    subheading: "መድረኽ ኣስተዳደር ቤት ትምህርትኹም ድሉው እዩ።",
+    goToLogin: "ናብ መእተዊ ኪዱ",
+    about: "ብዛዕባ",
+    docs: "ሰነዳት",
+    privacy: "ብሕትውና",
+    terms: "ውዝፍታት",
+  },
 }
 
 export default function ZenovaLanding() {

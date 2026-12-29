@@ -40,6 +40,13 @@ const COPY = {
     retry: "Irra deebi'ii yaali",
     digest: "Eenyummeessa dogoggoraa",
   },
+  ti: {
+    code: "500",
+    title: "የሆነ ገድሊ ተፈጥሩ",
+    body: "ዘይተጸበይናዮ ጌጋ ተፈጥሩ። በጃኹም እንደገና ፈትኑ። እቲ ጸገም እንተቀጸለ ንድግፍ ተራኸቡ።",
+    retry: "እንደገና ፈትኑ",
+    digest: "መለለዪ ጌጋ",
+  },
 } as const
 
 export default function GlobalError({
