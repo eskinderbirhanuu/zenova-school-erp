@@ -18,6 +18,10 @@ const COPY = {
     title: "Waaleettii Barattootaa", description: "Baqii waaleettii kaffaltii kafiteeriyaaf (dubbisaa qofa)",
     student: "Barataa", balance: "Baqii", emptyTitle: "Waaleettiin hin argamne",
   },
+  ti: {
+    title: "ዋሌታት ተማሃሮ", description: "ናይ ዋሌት ሚዛናት ንክፍሊታት ካፊቴርያ (ንምንባብ ጥራይ)",
+    student: "ተማሃሪ", balance: "ሚዛን", emptyTitle: "ዋሌታት ኣይተረኽቡን",
+  },
 }
 
 export default function CafeteriaWalletPage() {

@@ -53,6 +53,20 @@ const COPY = {
     orderPlaced: "Ajajni milkaa'inaan kennamteera",
     orderFailed: "Ajaja kennuu hin dandeenye",
   },
+  ti: {
+    title: "ናይ መሸጢ ነጥቢ",
+    searchPlaceholder: "ምርታት ድለ...",
+    loading: "ይጽዓን ኣሎ...",
+    noProducts: "ምርታት ኣይተረኽቡን",
+    cart: "ዓረብያ",
+    emptyCart: "ዓረብያ ባዶ እያ",
+    each: "${price} ንነፍሲ ወከፍ",
+    total: "ጠቕላላ",
+    processing: "ኣብ ምስራሕ ኣሎ...",
+    checkout: "ክፈል ${total}",
+    orderPlaced: "ትእዛዝ ብዕውት ተቐቢሉ",
+    orderFailed: "ትእዛዝ ምቕባል ኣይሰለጠን",
+  },
 }
 
 export default function CafeteriaPosPage() {

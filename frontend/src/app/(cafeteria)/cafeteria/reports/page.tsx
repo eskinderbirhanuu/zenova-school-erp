@@ -21,6 +21,11 @@ const COPY = {
     report: "Gabaasa", type: "Gosa", period: "Yeroo", results: "Bu'aa", generated: "Kan uumame",
     emptyTitle: "Gabaasoonni hin argamne",
   },
+  ti: {
+    title: "ሪፖርታት", description: "ናይ ካፊቴርያ መሸጣ ሪፖርታት ርአ",
+    report: "ሪፖርት", type: "ዓይነት", period: "ግዜ", results: "ውጽኢታት", generated: "ዝተፈጥረ",
+    emptyTitle: "ሪፖርታት ኣይተረኽቡን",
+  },
 }
 
 function summarizeData(data: Record<string, unknown> | undefined): string {

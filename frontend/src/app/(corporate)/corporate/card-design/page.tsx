@@ -74,6 +74,26 @@ const COPY = {
     schoolName: "Maqaa Mana Barumsaa", emergencyPhone: "Bilbila Balaa", address: "Teessoo", website: "Marsariitii",
     schoolIdForSave: "Eenyummaa Mana Barumsaa (olkaa'uuf)", schoolIdPlaceholder: "UUID mana barumsaa galchaa",
   },
+  ti: {
+    title: "ንድፊ ካርድ",
+    description: "ቅድሚትን ድሕሪትን ናይ ካርድ መለለዪ NFC ብኣርማ ZENOVA ኣዘጋጅ",
+    saveDesign: "ንድፊ ኣቐምጥ", downloadPdf: "PDF ኣውርድ",
+    cardPreview: "ቅድመ ርእይቶ ካርድ", frontSide: "ጎን ቅድሚት", backSide: "ጎን ድሕሪት", chip: "ቺፕ",
+    front: "ቅድሚት", back: "ድሕሪት",
+    noSchoolId: "መለለዪ ቤት ትምህርቲ የለን", noSchoolIdDesc: "መለለዪ ቤት ትምህርቲ ኣብ localStorage ኣቐምጥ፦ zenova_school_id",
+    saved: "ንድፊ ካርድ ተቐሚጡ!", saveFailed: "ንድፊ ምቕማጥ ኣይሰለጠን",
+    pdfDownloaded: "PDF ተወሪዱ", pdfFailed: "PDF ምፍጣር ኣይሰለጠን",
+    pdfFailedDesc: "መለለዪ ID ኣብ ስርዓት ከም ዘሎ ኣረጋግጽ",
+    section: "ክፍሊ", poweredBy: "ብZENOVA ዝተደገፈ", qrCode: "ኮድ QR", nfcTech: "ቴክኖሎጂ NFC",
+    properties: "ባህርያት", cardType: "ዓይነት ካርድ",
+    student: "ተማሃሪ", staff: "ሰራሕተኛ", parent: "ወላዲ", employee: "ሰራሕተኛ ድርጅት",
+    chipTier: "ደረጃ ቺፕ NFC",
+    standard: "መደበኛ (MIFARE Classic 1K) — $0.50", premium: "ፕሪሚየም (MIFARE DESFire EV2) — $2.50",
+    schoolLogo: "ኣርማ ቤት ትምህርቲ", uploadLogo: "ኣርማ ስቀል", altSchool: "ቤት ትምህርቲ",
+    fullName: "ምሉእ ስም", idLabel: "መለለዪ / መለለዪ ተማሃሪ", grade: "ደረጃ",
+    schoolName: "ስም ቤት ትምህርቲ", emergencyPhone: "ተልፎን ህጹጽ", address: "ኣድራሻ", website: "መርበብ",
+    schoolIdForSave: "መለለዪ ቤት ትምህርቲ (ንምቕማጥ)", schoolIdPlaceholder: "UUID ቤት ትምህርቲ ኣእቱ",
+  },
 }
 
 export default function CardDesignPage() {
