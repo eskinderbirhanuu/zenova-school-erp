@@ -5,12 +5,33 @@ import { FadeInUp } from "@/components/3d/micro-animations"
 import { TrendingUp } from "lucide-react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import type { WidgetProps } from "../types"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Enrollment Trend",
+    description: "Student enrollment over the academic year",
+    empty: "No enrollment data yet",
+  },
+  am: {
+    title: "የምዝገባ አዝማሚያ",
+    description: "በትምህርት ዓመቱ ውስጥ የተማሪዎች ምዝገባ",
+    empty: "እስካሁን የምዝገባ መረጃ የለም",
+  },
+  om: {
+    title: "Adeemsa Galmaa'insaa",
+    description: "Galmaa'insi barataa waggaa barnootaa keessatti",
+    empty: "Daataan galmaa'insaa hin jiru",
+  },
+}
 
 interface EnrollmentChartWidgetProps extends WidgetProps {
   data?: { month: string; students: number }[]
 }
 
 export default function EnrollmentChartWidget({ data }: EnrollmentChartWidgetProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   // No mock fallback: an empty series renders an explicit empty state rather
   // than a fabricated trend (all rows must be real API data).
   const chartData = data ?? []
@@ -20,9 +41,9 @@ export default function EnrollmentChartWidget({ data }: EnrollmentChartWidgetPro
       <Card shadow="colored">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <TrendingUp className="h-4 w-4 text-primary" /> Enrollment Trend
+            <TrendingUp className="h-4 w-4 text-primary" /> {t.title}
           </CardTitle>
-          <CardDescription>Student enrollment over the academic year</CardDescription>
+          <CardDescription>{t.description}</CardDescription>
         </CardHeader>
         <CardContent>
           {chartData.length > 0 ? (
@@ -39,7 +60,7 @@ export default function EnrollmentChartWidget({ data }: EnrollmentChartWidgetPro
             </div>
           ) : (
             <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
-              No enrollment data yet
+              {t.empty}
             </div>
           )}
         </CardContent>
