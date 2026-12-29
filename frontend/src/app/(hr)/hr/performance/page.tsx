@@ -34,6 +34,15 @@ const COPY = {
     reviewed: "Gamaagalameera", pending: "Eegaa Jira",
     noRecords: "Galmeen hin argamne",
   },
+  ti: {
+    title: "ኣፈጻጽማ",
+    avgScore: "ማእኸላይ ነጥቢ ኣፈጻጽማ", reviewedKpi: "ዝተገምገሙ ሰራሕተኛታት", pendingKpi: "ዝጽበዩ ዘለዉ ገምጋማት", achievers: "ብሉጻት ውጽኢት ዘለዎም",
+    employeePerformance: "ኣፈጻጽማ ሰራሕተኛ",
+    staffId: "መለለዪ ሰራሕተኛ", period: "እዋን", score: "ነጥቢ", rating: "ደረጃ", lastReview: "ናይ መወዳእታ ገምጋም", status: "ኩነታት",
+    excellent: "ኣዝዩ ጽቡቕ", good: "ጽቡቕ", average: "ማእኸላይ", poor: "ትሑት",
+    reviewed: "ተገምጊሙ", pending: "ይጽበ ኣሎ",
+    noRecords: "መዝገብ ኣይተረኽበን",
+  },
 }
 
 const ratingColor: Record<string, string> = {

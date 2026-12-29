@@ -24,6 +24,11 @@ const COPY = {
     orgSetup: "ZENOVA Giddu-gala To'annoo qindaa'aa jira...",
     schoolSetup: "Seerfara mana barumsaa keessan qindaa'aa jira...",
   },
+  ti: {
+    title: "ምትካል ZENOVA",
+    orgSetup: "ZENOVA ማእከል ቁጽጽር ኣብ ምድላው እዩ...",
+    schoolSetup: "ናይ ቤት ትምህርትኹም ሰርቨር ኣብ ምድላው እዩ...",
+  },
 }
 
 export default function InstallerSelectPage() {

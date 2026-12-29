@@ -39,6 +39,17 @@ const COPY = {
     branchDesc: "Seerfara naannoo dhaabbataa/kaampasii",
     branchNote: "Eenyummaa Mana Barumsaa + Eenyummaa Dhaabbataa + Eeyyama Dhaabbataa barbaachisa",
   },
+  ti: {
+    back: "ተመለስ",
+    heading: "ምድላው ናይ ቤት ትምህርቲ ሰርቨር",
+    question: "እዚ ናይ ኣየናይ ዓይነት ቤት ትምህርቲ ሰርቨር እዩ?",
+    mainTitle: "ዋና ናይ ቤት ትምህርቲ ሰርቨር",
+    mainDesc: "VPS ወይ ኣካቢ — ዋና ስርዓት ቤት ትምህርቲ",
+    mainNote: "መለለዪ ቤት ትምህርቲ + ዋና ፍቓድ የድሊ",
+    branchTitle: "ናይ ጨንፈር ሰርቨር",
+    branchDesc: "ንጨንፈር/ንካምፓስ ኣካቢ ሰርቨር",
+    branchNote: "መለለዪ ቤት ትምህርቲ + መለለዪ ጨንፈር + ፍቓድ ጨንፈር የድሊ",
+  },
 }
 
 export default function SchoolTypeSelectPage() {

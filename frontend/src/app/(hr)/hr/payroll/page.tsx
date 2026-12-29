@@ -43,6 +43,18 @@ const COPY = {
     active: "Socho'aa",
     noRecords: "Galmeen hin argamne",
   },
+  ti: {
+    title: "ክፍሊት ደሞዝ",
+    activeEmployees: "ንጡፋት ሰራሕተኛታት",
+    monthlyPayroll: "ወርሃዊ ክፍሊት ደሞዝ",
+    averageSalary: "ማእኸላይ ደሞዝ",
+    totalContracts: "ጠቕላላ ውልታት",
+    summary: "ጥማር ክፍሊት ደሞዝ",
+    employee: "ሰራሕተኛ", position: "ደረጃ", salary: "ደሞዝ", status: "ኩነታት",
+    loading: "ይጽዕን ኣሎ...",
+    active: "ንጡፍ",
+    noRecords: "መዝገብ ኣይተረኽበን",
+  },
 }
 
 export default function HrPayrollPage() {
