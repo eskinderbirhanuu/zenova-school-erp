@@ -31,6 +31,13 @@ const COPY = {
     searchPlaceholder: "Dameewwan barbaadi...", createLabel: "Damee Haaraa",
     emptyTitle: "Dameen hin argamne",
   },
+  ti: {
+    title: "ጨናፍር", description: "ናይ ቤት ትምህርቲ ጨናፍርን ካምፓሳትን ኣስተዳድር",
+    name: "ስም", code: "ኮድ", location: "ቦታ", phone: "ስልኪ",
+    principal: "ርእሰ መምህር", students: "ተማሃሮ", status: "ኩነታት",
+    searchPlaceholder: "ጨናፍር ድለ...", createLabel: "ሓድሽ ጨንፈር",
+    emptyTitle: "ጨናፍር ኣይተረኽቡን",
+  },
 }
 
 export default function AdminBranches() {

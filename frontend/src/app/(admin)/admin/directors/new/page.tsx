@@ -74,6 +74,26 @@ const COPY = {
     creating: "Uumaa jira...",
     create: "Daayrektara Uumi",
   },
+  ti: {
+    created: "ዳይሬክተር ብዓወት ተፈጢሩ",
+    createFailed: "ዳይሬክተር ምፍጣር ኣይተኻእለን",
+    successTitle: "ዳይሬክተር ተፈጢሩ",
+    redirecting: "ናብ ዝርዝር ዳይሬክተራት ትቐይድ ኣለኻ...",
+    pageTitle: "ሓድሽ ዳይሬክተር ወስኽ",
+    pageDescription: "ንቤት ትምህርቲ ሓድሽ ሕሳብ ዳይሬክተር ፍጠር",
+    details: "ዝርዝር ዳይሬክተር",
+    fullName: "ምሉእ ስም",
+    fullNamePlaceholder: "ንኣብነት፡ ዶ/ር ጆን ስሚዝ",
+    email: "ኢመይል",
+    phone: "ስልኪ",
+    department: "ክፍሊ",
+    departmentPlaceholder: "ንኣብነት፡ ኣካዳሚክ",
+    password: "ቃል መሕለፊ",
+    passwordPlaceholder: "ቀዳማይ ቃል መሕለፊ ኣቐምጥ",
+    cancel: "ሰርዝ",
+    creating: "ኣብ ምፍጣር...",
+    create: "ዳይሬክተር ፍጠር",
+  },
 }
 
 export default function NewDirectorPage() {

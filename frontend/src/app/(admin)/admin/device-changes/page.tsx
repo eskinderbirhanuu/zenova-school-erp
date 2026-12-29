@@ -28,6 +28,13 @@ const COPY = {
     noPending: "Gaaffiiwwan eeggachaa jiran hin jiran", allReviewed: "Jijjiiramni meeshaa hundi gamaggamameera",
     matchRate: "Reetii Walsimannaa", componentCount: "{match}/{total} qaamolee", requested: "Gaafatame",
   },
+  ti: {
+    title: "ለውጥታት መሳርሒ", subtitle: "ንቤት ትምህርትኹም ብዝምልከት ኣብ ትግባር ዘለዉ ሕቶታት ለውጥታት ሃርድዌር",
+    refresh: "ኣሕድስ", forbiddenTitle: "ምግምጋም ለውጥታት መሳርሒ ናይ መድረኽ ደረጃ ተረኽቦ ይሓትት",
+    forbiddenBody: "ንምግምጋም ሕቶታት ለውጥታት መሳርሒ ናብ ኣማሓዳሪ ZENOVAኹም ተወከሱ።",
+    noPending: "ኣብ ትግባር ዘለዉ ሕቶታት የለዉን", allReviewed: "ኩሎም ለውጥታት መሳርሒ ተገምጊሞም",
+    matchRate: "መጠን ምስሳስ", componentCount: "{match}/{total} ኣካላት", requested: "ዝተሓተሰ",
+  },
 }
 
 export default function AdminDeviceChanges() {
