@@ -23,6 +23,7 @@ import { getStoredLocalUrl, getStoredControlCenterUrl } from "./src/services/sto
 import { setControlCenterUrlOverride } from "./src/config/app"
 import { validateSession, clearCsrfCache, logoutSession, SessionExpiredError } from "./src/services/api"
 import { registerDeviceForPush, unregisterDeviceForPush } from "./src/services/push"
+import { subscribeNotificationResponses } from "./src/services/notificationResponses"
 import SchoolSelectScreen from "./src/screens/SchoolSelectScreen"
 import LoginScreen from "./src/screens/LoginScreen"
 import MFAScreen from "./src/screens/MFAScreen"
@@ -256,23 +257,13 @@ function Root() {
 
   useEffect(() => {
     if (stage !== "home" || !schoolUrl) return
-    let unsub: (() => void) | null = null
-    try {
-      const Notifications = require("expo-notifications")
-      unsub = Notifications.addNotificationResponseReceivedListener((response: { notification: { request: { content: { data?: Record<string, string | number | boolean | null> } } } }) => {
-        const type = response.notification.request.content.data?.type
-        const target = resolveNotificationTarget(roleName, { notification_type: String(type ?? ""), reference_type: "" })
-        if (!target || !canOpenPortal(roleName, target.portal)) return
-        setPortal(target.portal)
-        setDeepLink(target)
-        setStage("portal")
-      })
-    } catch {
-      // Push listener is best-effort; ignore when expo-notifications is absent.
-    }
-    return () => {
-      if (unsub) unsub()
-    }
+    return subscribeNotificationResponses((notificationType) => {
+      const target = resolveNotificationTarget(roleName, { notification_type: notificationType, reference_type: "" })
+      if (!target || !canOpenPortal(roleName, target.portal)) return
+      setPortal(target.portal)
+      setDeepLink(target)
+      setStage("portal")
+    })
   }, [stage, schoolUrl, roleName])
 
   return (
