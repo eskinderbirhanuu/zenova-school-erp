@@ -12,8 +12,32 @@ import EnrollmentChartWidget from "@/components/dashboard/widgets/enrollment-cha
 import RevenueChartWidget from "@/components/dashboard/widgets/revenue-chart-widget"
 import ActivityFeedWidget from "@/components/dashboard/widgets/activity-feed-widget"
 import QuickActionsWidget from "@/components/dashboard/widgets/quick-actions-widget"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Control Center",
+    description: "School overview and key metrics at a glance.",
+    addDirector: "Add Director",
+    newBranch: "New Branch",
+  },
+  am: {
+    title: "መቆጣጠሪያ ማዕከል",
+    description: "የትምህርት ቤቱ አጠቃላይ እይታ እና ዋና መለኪያዎች በአንድ እይታ።",
+    addDirector: "ዳይሬክተር ጨምር",
+    newBranch: "አዲስ ቅርንጫፍ",
+  },
+  om: {
+    title: "Giddu-gala To'annoo",
+    description: "Ilaalcha waliigalaa mana barumsaa fi safartuulee ijoo yeroo tokkoon.",
+    addDirector: "Daayrektara Dabalii",
+    newBranch: "Damee Haaraa",
+  },
+}
 
 export default function AdminDashboard() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: overview, isLoading } = useDashboardOverview()
   const { data: trends } = useDashboardTrends()
 
@@ -22,15 +46,15 @@ export default function AdminDashboard() {
       isLoading={isLoading}
       header={
         <PageHeader
-          title="Control Center"
-          description="School overview and key metrics at a glance."
+          title={t.title}
+          description={t.description}
           actions={
             <>
               <Link href="/admin/directors/new">
-                <Button variant="outline"><Plus className="h-4 w-4 mr-2" /> Add Director</Button>
+                <Button variant="outline"><Plus className="h-4 w-4 mr-2" /> {t.addDirector}</Button>
               </Link>
               <Link href="/admin/branches/new">
-                <Button><GitBranch className="h-4 w-4 mr-2" /> New Branch</Button>
+                <Button><GitBranch className="h-4 w-4 mr-2" /> {t.newBranch}</Button>
               </Link>
             </>
           }
