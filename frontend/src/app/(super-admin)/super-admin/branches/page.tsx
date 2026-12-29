@@ -33,6 +33,13 @@ const COPY = {
     searchPlaceholder: "Damee barbaadi...", emptyTitle: "Dameen hin argamne",
     emptyDescription: "Dameewwan iddoo xiqqaa mana barumsaa ti. Kan jalqabaa uumi.",
   },
+  ti: {
+    branches: "ጨንፈራት", active: "ንጡፍ", schoolsWithBranches: "ጨንፈራት ዘለዎም ኣብያተ ትምህርቲ",
+    allBranches: "ኩሎም ጨንፈራት", allBranchesDesc: "ኣብ ኩሎም ዝተመዝገቡ ኣብያተ ትምህርቲ ዘለዉ ጨንፈራት",
+    newBranch: "ሓድሽ ጨንፈር", colBranch: "ጨንፈር", colCode: "ኮድ", colStatus: "ኩነታት",
+    searchPlaceholder: "ጨንፈራት ድለ...", emptyTitle: "ጨንፈራት ኣይተረኽቡን",
+    emptyDescription: "ጨንፈራት ትሕቲ ቦታታት ቤት ትምህርቲ እዮም። ነቲ ቀዳማይ ፍጠር።",
+  },
 }
 
 export default function SuperAdminBranches() {

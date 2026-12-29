@@ -57,6 +57,20 @@ const COPY = {
     confirmBefore: "Kun server irraa", confirmAfter: "balleessa. Deebi'ee fidachuu hin danda'amu — yoo barbaachisu dura koppii buufadhu.",
     confirmLabel: "Kuusaa dabalataa balleessi",
   },
+  ti: {
+    title: "ኣማሓዳሪ ቅዳሕ", description: "ናይ ዳታቤዝ ቅዳሓት ፍጠር፣ ኣውርድ እና ኣማሓድር",
+    creating: "ይፈጥር ኣሎ...", createBackup: "ቅዳሕ ፍጠር",
+    created: "ቅዳሕ ተፈጢሩ", createFailed: "ቅዳሕ ምፍጣር ኣይተኻእለን",
+    deleted: "ቅዳሕ ተሰሪዙ", deleteFailed: "ምስራዝ ኣይተኻእለን",
+    totalBackups: "ጠቅላላ ቅዳሓት", latestBackup: "ናይ መወዳእታ ቅዳሕ", latestSize: "ናይ መወዳእታ ዓቐን",
+    history: "ታሪኽ ቅዳሓት", historyDesc: "ኩሎም ናይ ዳታቤዝ ቅዳሓት ብዕለት ምፍጣር ተደሪዞም",
+    empty: 'ክሳብ ሕጂ ቅዳሕ የለን። ንምጅማር "{action}" ጠውቕ።',
+    filename: "ስም ፋይል", size: "ዓቐን", created_at: "ተፈጢሩ", actions: "ተግባራት",
+    download: "ኣውርድ", delete: "ስረዝ", deleteAria: "{name} ስረዝ",
+    confirmTitle: "ቅዳሕ ይስረዝ?",
+    confirmBefore: "እዚ ንዘለኣለም ይስርዝ", confirmAfter: "ካብ ኣገልጋይ። ክመልስ ኣይክኣልን — እንተደሊኻዮ ቅድሚያ ቅዳሕ ኣውርድ።",
+    confirmLabel: "ቅዳሕ ስረዝ",
+  },
 }
 
 export default function SuperAdminBackups() {

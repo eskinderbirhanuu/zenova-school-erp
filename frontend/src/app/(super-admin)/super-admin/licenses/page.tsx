@@ -81,6 +81,28 @@ const COPY = {
     emptyDesc: "Mana barumsaa galchuuf furtuu eeyyamaa duraa uumi.",
     filteredBy: "Mana barumsaatiin calaqqifame: {school}",
   },
+  ti: {
+    totalLicenses: "ጠቅላላ ፈቃዳት",
+    active: "ንጡፍ",
+    expiring: "ዝውዳእ (≤{days} መዓልቲ)",
+    licenseKeys: "ቁልፍታት ፈቃድ",
+    licenseKeysDesc: "ኣብ ኩሎም ኣብያተ ትምህርቲ ዘለዉ ቁልፍታት ፈቃድ ኣማሓድር",
+    key: "ቁልፊ",
+    school: "ቤት ትምህርቲ",
+    type: "ዓይነት",
+    validUntil: "ክሳብ ዝቕንየሉ",
+    status: "ኩነታት",
+    expired: "ወይሉ",
+    daysLeft: "{days} መዓልቲ ተሪፉ",
+    copied: "ቁልፊ ፈቃድ ተቐዲሑ",
+    clickToCopy: "ንምቅዳሕ ጠውቕ",
+    searchPlaceholder: "ብቁልፊ፣ ብቤት ትምህርቲ ወይ ብዓይነት ድለ...",
+    createLicense: "ፈቃድ ፍጠር",
+    noLicenses: "ፈቃዳት ኣይተረኽቡን",
+    noMatch: 'ምስ "{search}" ዝሰማማዕ ፈቃድ የለን።',
+    emptyDesc: "ንቤት ትምህርቲ ንምስጋር ነቲ ቀዳማይ ቁልፊ ፈቃድ ፍጠር።",
+    filteredBy: "ብቤት ትምህርቲ ተጻሪዩ: {school}",
+  },
 }
 
 function LicensesInner() {
