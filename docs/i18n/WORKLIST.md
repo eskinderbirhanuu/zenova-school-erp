@@ -1,6 +1,6 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 235 strings in 98 files
+## frontend — 205 strings in 83 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
@@ -22,21 +22,6 @@
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
 | `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
 | `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
-| `frontend/src/app/(auditor)/audit/security/page.tsx` | 2 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/sales/page.tsx` | 2 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/wallet/page.tsx` | 2 | no |
-| `frontend/src/app/(corporate)/corporate/audit/page.tsx` | 2 | no |
-| `frontend/src/app/(director)/director/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/billing/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/budgets/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/expenses/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/journal/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/ledger/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/payroll/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/reports/page.tsx` | 2 | no |
-| `frontend/src/app/(finance)/finance/wallets/page.tsx` | 2 | no |
-| `frontend/src/app/(hr)/hr/attendance/page.tsx` | 2 | no |
 | `frontend/src/app/(hr)/hr/contracts/page.tsx` | 2 | no |
 | `frontend/src/app/(hr)/hr/reports/page.tsx` | 2 | no |
 | `frontend/src/app/(inventory)/inventory/assets/page.tsx` | 2 | no |
