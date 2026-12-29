@@ -21,6 +21,10 @@ const COPY = {
     totalStudents: "Barattoota Waliigalaa", staff: "Hojjettoota", directors: "Daayrektaroota",
     revenueMtd: "Galii (Ji'a Kana)", branches: "Damee", academicYear: "Waggaa Barnootaa",
   },
+  ti: {
+    totalStudents: "ጠቕላላ ተማሃሮ", staff: "ሰራሕተኛታት", directors: "ዳይሬክተራት",
+    revenueMtd: "ኣታዊ (ናይዚ ወርሒ)", branches: "ጨናፍር", academicYear: "ዓመት ትምህርቲ",
+  },
 }
 
 export default function KpiGridWidget({ widgetId }: WidgetProps) {

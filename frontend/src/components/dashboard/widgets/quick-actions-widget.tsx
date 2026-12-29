@@ -47,6 +47,14 @@ const COPY = {
     manageYears: "Waggaa Barnootaa Bulchuu",
     viewReports: "Gabaasawwan Ilaaluu",
   },
+  ti: {
+    title: "ቅልጡፍ ተግባራት",
+    description: "ብዙሕ ግዜ ዝውዕሉ ናይ ኣስተዳደር ተግባራት",
+    addDirector: "ዳይሬክተር ወስኽ",
+    newBranch: "ሓድሽ ጨንፈር",
+    manageYears: "ዓመታት ትምህርቲ ኣስተዳድር",
+    viewReports: "ሪፖርታት ተዕዘብ",
+  },
 }
 
 export default function QuickActionsWidget({ links, title, description, icon: TitleIcon = School }: QuickActionsWidgetProps) {
