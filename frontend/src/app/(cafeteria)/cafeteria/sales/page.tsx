@@ -21,6 +21,11 @@ const COPY = {
     date: "Guyyaa", product: "Oomisha", qty: "Baay'ina", total: "Waliigala", payment: "Kaffaltii",
     emptyTitle: "Galmeewwan gurgurtaa hin jiran",
   },
+  ti: {
+    title: "መሸጣታት", description: "ናይ ካፊቴርያ መሸጣ ግብይታት ተኸታተል",
+    date: "ዕለት", product: "ምርቲ", qty: "ብዝሒ", total: "ጠቕላላ", payment: "ክፍሊት",
+    emptyTitle: "መዝገብ መሸጣ የለን",
+  },
 }
 
 export default function CafeteriaSalesPage() {

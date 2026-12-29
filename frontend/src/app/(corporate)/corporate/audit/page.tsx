@@ -24,6 +24,12 @@ const COPY = {
     action: "Gocha", user: "Fayyadamaa", resource: "Qabeenya", details: "Bal'ina", timestamp: "Mallattoo Yeroo",
     searchPlaceholder: "Galmeewwan daldalaa barbaadi...", emptyTitle: "Ammaaf sochiin oditii hin jiru",
   },
+  ti: {
+    title: "መዝገባት ኦዲት",
+    description: "ናይ ድርጅት ሕሳብ ንጥፈት ሰንጠረዥ — ተግባራት ሰራሕተኛ፣ ክፍልን ካርድን",
+    action: "ተግባር", user: "ተጠቃሚ", resource: "ሀብቲ", details: "ዝርዝር", timestamp: "ናይ ግዜ ማህተም",
+    searchPlaceholder: "መዝገባት ድርጅት ድለ...", emptyTitle: "ክሳብ ሕጂ ንጥፈት ኦዲት የለን",
+  },
 }
 
 const actionColors: Record<string, string> = {

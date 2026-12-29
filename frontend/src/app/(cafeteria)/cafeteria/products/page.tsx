@@ -72,6 +72,26 @@ const COPY = {
     created: "Oomishni uumameera",
     createFailed: "Oomisha uumuu hin milkoofne",
   },
+  ti: {
+    title: "ምርታት",
+    description: "ናይ ካፊቴርያ ምርታትን ዋጋታትን ኣመሓድር",
+    name: "ስም",
+    category: "ምድብ",
+    price: "ዋጋ",
+    descriptionCol: "መግለጺ",
+    noProducts: "ምርታት ኣይተረኽቡን",
+    addProduct: "ምርቲ ወስኽ",
+    newProduct: "ሓድሽ ምርቲ",
+    productName: "ስም ምርቲ",
+    pricePlaceholder: "ዋጋ",
+    categoryPlaceholder: "ምድብ",
+    descriptionPlaceholder: "መግለጺ",
+    create: "ፍጠር",
+    cancel: "ሰርዝ",
+    requiredError: "ስምን ዋጋን ክህሉ ኣለዎም",
+    created: "ምርቲ ተፈጢሩ",
+    createFailed: "ምርቲ ምፍጣር ኣይሰለጠን",
+  },
 }
 
 export default function CafeteriaProductsPage() {
