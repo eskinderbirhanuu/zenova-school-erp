@@ -67,3 +67,18 @@ changes, and anything on S.
   them (`ZENOVA_AUTHORITY_URLS=https://zenova-licence-api.zenova-licence.workers.dev,…`)
   needs a check that each school's pinned machine fingerprint matches the D1
   row, otherwise the Worker would answer `valid:false` and lock features.
+
+
+## 2026-12-29 — school 1 switched to the public Worker
+
+* On S, `~/zenova-1.1.0/.env` now starts `ZENOVA_AUTHORITY_URLS` with
+  `https://zenova-licence-api.zenova-licence.workers.dev`, LAN names kept as
+  fallback; the previous .env is saved as `.env.pre-worker-*`.
+* `docker compose up -d --force-recreate backend` recreated
+  `zenova-school1-backend-1`; its licence check log then read:
+  `License verified via license/school-verify at
+  https://zenova-licence-api.zenova-licence.workers.dev (valid)` and
+  `DB license check: License is valid (cloud verified)`.
+* School 2 (`zenova-app-1`) still points at the LAN licence server; its compose
+  does not pass `ZENOVA_AUTHORITY_URLS`, so switching it needs a compose edit
+  too.
