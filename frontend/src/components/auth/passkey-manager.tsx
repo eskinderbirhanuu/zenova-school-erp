@@ -6,8 +6,65 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { toast } from "@/hooks/use-toast"
 import { listPasskeys, registerPasskey, deletePasskey, type WebAuthnCredential } from "@/lib/webauthn"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Passkeys",
+    description: "Sign in with your fingerprint, face, or device PIN — faster and more secure than a password.",
+    addPasskey: "Add Passkey",
+    registering: "Registering...",
+    noPasskeys: "No passkeys registered yet.",
+    noPasskeysHint: "Add a passkey to sign in without a password.",
+    unknownDevice: "Unknown device",
+    added: "Added {date}",
+    unknown: "Unknown",
+    lastUsed: " · Last used {date}",
+    registeredTitle: "Passkey registered",
+    registeredBody: "You can now use your passkey to sign in.",
+    registerFailed: "Failed to register passkey",
+    deletedTitle: "Passkey deleted",
+    deleteFailed: "Failed to delete passkey",
+  },
+  am: {
+    title: "ፓስኪዎች",
+    description: "በጣት አሻራ፣ በፊት ወይም በመሣሪያ ፒን ይግቡ — ከይለፍ ቃል ፈጣንና የበለጠ አስተማማኝ።",
+    addPasskey: "ፓስኪ ጨምር",
+    registering: "በመመዝገብ ላይ...",
+    noPasskeys: "እስካሁን ምንም ፓስኪ አልተመዘገበም።",
+    noPasskeysHint: "ያለ ይለፍ ቃል ለመግባት ፓስኪ ይጨምሩ።",
+    unknownDevice: "ያልታወቀ መሣሪያ",
+    added: "የተጨመረበት {date}",
+    unknown: "ያልታወቀ",
+    lastUsed: " · መጨረሻ ጥቅም ላይ የዋለው {date}",
+    registeredTitle: "ፓስኪ ተመዝግቧል",
+    registeredBody: "አሁን በፓስኪዎ መግባት ይችላሉ።",
+    registerFailed: "ፓስኪ መመዝገብ አልተሳካም",
+    deletedTitle: "ፓስኪ ተሰርዟል",
+    deleteFailed: "ፓስኪ መሰረዝ አልተሳካም",
+  },
+  om: {
+    title: "Passkey",
+    description: "Lakkoofsa qulaa, fuula yookaan PIN meeshaadhaan seeni — jecha darbii caalaa saffisaa fi nageenya qabeessa.",
+    addPasskey: "Passkey Dabalii",
+    registering: "Galmeessaa jira...",
+    noPasskeys: "Ammaaf passkey hin galmeeffamne.",
+    noPasskeysHint: "Bilbila darbii malee seenuuf passkey dabalaa.",
+    unknownDevice: "Meeshaa hin beekamne",
+    added: "Dabalame {date}",
+    unknown: "Hin beekamne",
+    lastUsed: " · Yeroo dhumaa fayyadame {date}",
+    registeredTitle: "Passkey galmaa'eera",
+    registeredBody: "Amma passkey keessaniin seenuu dandeessu.",
+    registerFailed: "Passkey galmeessuu hin dandeenye",
+    deletedTitle: "Passkey haqameera",
+    deleteFailed: "Passkey haquu hin dandeenye",
+  },
+}
 
 export function PasskeyManager() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [credentials, setCredentials] = useState<WebAuthnCredential[]>([])
   const [loading, setLoading] = useState(true)
   const [registering, setRegistering] = useState(false)
@@ -31,11 +88,11 @@ export function PasskeyManager() {
     try {
       const deviceName = `Browser on ${navigator.platform || "Unknown"}`
       await registerPasskey(deviceName)
-      toast({ title: "Passkey registered", description: "You can now use your passkey to sign in." })
+      toast({ title: t.registeredTitle, description: t.registeredBody })
       await fetchCredentials()
     } catch (err: any) {
       if (err.message === "User cancelled") return
-      toast({ title: "Failed to register passkey", description: err.message, variant: "destructive" })
+      toast({ title: t.registerFailed, description: err.message, variant: "destructive" })
     } finally {
       setRegistering(false)
     }
@@ -45,9 +102,9 @@ export function PasskeyManager() {
     try {
       await deletePasskey(id)
       setCredentials((prev) => prev.filter((c) => c.id !== id))
-      toast({ title: "Passkey deleted" })
+      toast({ title: t.deletedTitle })
     } catch (err: any) {
-      toast({ title: "Failed to delete passkey", description: err.message, variant: "destructive" })
+      toast({ title: t.deleteFailed, description: err.message, variant: "destructive" })
     }
   }
 
@@ -61,15 +118,15 @@ export function PasskeyManager() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <Fingerprint className="h-5 w-5" />
-            Passkeys
+            {t.title}
           </CardTitle>
           <CardDescription>
-            Sign in with your fingerprint, face, or device PIN — faster and more secure than a password.
+            {t.description}
           </CardDescription>
         </div>
         <Button onClick={handleRegister} disabled={registering} size="sm" variant="outline">
           {registering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-          {registering ? "Registering..." : "Add Passkey"}
+          {registering ? t.registering : t.addPasskey}
         </Button>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -80,8 +137,8 @@ export function PasskeyManager() {
         ) : credentials.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
             <AlertCircle className="h-8 w-8" />
-            <p>No passkeys registered yet.</p>
-            <p className="text-xs">Add a passkey to sign in without a password.</p>
+            <p>{t.noPasskeys}</p>
+            <p className="text-xs">{t.noPasskeysHint}</p>
           </div>
         ) : (
           credentials.map((cred) => (
@@ -94,10 +151,10 @@ export function PasskeyManager() {
                   <Smartphone className="h-4 w-4 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{cred.device_name || "Unknown device"}</p>
+                  <p className="text-sm font-medium">{cred.device_name || t.unknownDevice}</p>
                   <p className="text-xs text-muted-foreground">
-                    Added {cred.created_at ? new Date(cred.created_at).toLocaleDateString() : "Unknown"}
-                    {cred.last_used_at ? ` · Last used ${new Date(cred.last_used_at).toLocaleDateString()}` : ""}
+                    {t.added.replace("{date}", cred.created_at ? new Date(cred.created_at).toLocaleDateString() : t.unknown)}
+                    {cred.last_used_at ? t.lastUsed.replace("{date}", new Date(cred.last_used_at).toLocaleDateString()) : ""}
                   </p>
                 </div>
               </div>
