@@ -220,13 +220,13 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | Backup restore | B | — | — | — | — | — | — | — | — | — | — | — | — | — | psql --no-owner (OPS-01) |
 | Backup permission model | B | — | — | — | — | — | — | — | — | — | — | — | — | — | school admin 403 on restore (OPS-03) |
 | Migrations on empty DB | D | — | — | — | — | — | — | — | — | — | — | — | — | — | 54 migrations -> b7c9d1e5a2f4 |
-| Migrations on upgrade path | T | — | — | — | — | — | — | — | — | — | — | — | — | — | main 43 -> 54 not exercised (OPS-04) |
+| Migrations on upgrade path | D | — | — | — | — | — | — | — | — | — | — | — | — | — | 43 -> 54 applied on a seeded DB; data intact, app boots, /health 200 |
 | Monitoring / health | P | — | — | — | — | — | — | — | — | — | — | — | — | P | /health/*, /metrics present |
 | One-command install (clean Ubuntu) | T | — | — | — | — | — | — | — | — | — | — | — | — | — | no Docker; scripts reviewed only |
 | Update / rollback | T | — | — | — | — | — | — | — | — | — | — | — | — | — |  |
 | Performance with 2 000 students | D | — | — | — | — | — | — | — | — | — | — | — | — | — | 24 ms list, 29 ms dashboard |
 
-**Operations — 9 features:** D=2 P=1 B=3 M=0 · untested=3 → score = (2 + 0.5×1) / 6 = **42%**
+**Operations — 9 features:** D=3 P=1 B=3 M=0 · untested=2 → score = (3 + 0.5×1) / 7 = **50%**
 
 ## Mobile app
 
@@ -261,22 +261,22 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 ## Overall completion
 
 * **Features listed:** 130
-* **D=36 · P=47 · B=12 · M=7 · T=28**
-* **Assessed features:** 102 (untested excluded)
-* **Completion = (D + 0.5×P) / assessed = (36 + 0.5×47) / 102 = 58.3%**
-* **Untested:** 28 of 130 features (22%) — each one appears in `NOT_TESTED.md`
+* **D=37 · P=47 · B=12 · M=7 · T=27**
+* **Assessed features:** 103 (untested excluded)
+* **Completion = (D + 0.5×P) / assessed = (37 + 0.5×47) / 103 = 58.7%**
+* **Untested:** 27 of 130 features (21%) — each one appears in `NOT_TESTED.md`
 
 ### Module ranking (lowest completion first)
 
 | Module | Score | D | P | B | M | untested |
 |---|---|---|---|---|---|---|
 | Clinic | 17% | 0 | 1 | 0 | 2 | 0 |
-| Operations | 42% | 2 | 1 | 3 | 0 | 3 |
 | Library | 50% | 0 | 3 | 0 | 0 | 2 |
 | Inventory | 50% | 0 | 4 | 0 | 0 | 1 |
 | Cafeteria | 50% | 0 | 3 | 0 | 0 | 1 |
 | Student portal | 50% | 0 | 2 | 0 | 0 | 3 |
 | Communications | 50% | 0 | 3 | 0 | 0 | 1 |
+| Operations | 50% | 3 | 1 | 3 | 0 | 2 |
 | Mobile app | 50% | 1 | 1 | 0 | 1 | 2 |
 | Students | 58% | 4 | 6 | 0 | 2 | 2 |
 | Localisation | 58% | 2 | 3 | 0 | 1 | 0 |
@@ -295,7 +295,7 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 
 | Role | Reachable features | D | P | B | M | T |
 |---|---|---|---|---|---|---|
-| ADM | 51 | 16 | 18 | 3 | 5 | 9 |
+| ADM | 51 | 17 | 18 | 3 | 5 | 8 |
 | DIR | 30 | 11 | 16 | 0 | 1 | 2 |
 | REG | 27 | 6 | 13 | 0 | 3 | 5 |
 | TCH | 15 | 4 | 7 | 0 | 1 | 3 |

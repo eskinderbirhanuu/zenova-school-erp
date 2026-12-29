@@ -30,7 +30,6 @@ No customer data, secrets or personal data appear in this file — only file/lin
 | API-01 | Medium | 55 backend endpoints have no frontend caller | CONFIRMED |
 | UI-02 | Medium | Director dashboard shows a fabricated enrolment trend | CONFIRMED |
 | DATA-02 | Medium | No CLINIC role or clinic pages despite clinic requirement | CONFIRMED |
-| OPS-04 | Medium | No upgrade-path verification for 43 → 54 migrations | CODE-ONLY |
 | SEC-05 | Medium | `localhost`/`127.0.0.1` licence URL silently disables remote verification | CODE-ONLY |
 | BUILD-01 | Medium | 12 frontend ESLint errors committed | CONFIRMED |
 | BUILD-02 | Medium | 2 backend + 6 Control-Center test failures | CONFIRMED (env-only: SUSPECTED) |
@@ -394,14 +393,6 @@ installer 5, auditor 4 — **no clinic group**, and no `CLINIC*` role in
 **Fix:** define the role, its permissions and the 3-5 clinic screens (visit, medication,
 referral); or formally drop the requirement. **Effort:** M.
 
-### OPS-04 — No verified upgrade path for 43 → 54 migrations  · **CODE-ONLY**
-
-`main` = 43 migrations, release base = 54. `alembic upgrade head` was verified on an **empty**
-database only; upgrading a database created at `main`'s head was not exercised
-(`NOT_TESTED.md`). Risk: the 11 unmerged migrations touch licence/server tables, exactly the
-ones a live school already has. **Fix:** add a CI job that builds at `main`-head, seeds, then
-upgrades to `head` and runs the suite. **Effort:** S.
-
 ### SEC-05 — `localhost`/`127.0.0.1` licence URL silently disables remote verification  · **CODE-ONLY**
 
 The licence client treats a loopback authority URL as "no authority", so a
@@ -486,8 +477,19 @@ Recorded so the fix list stays honest and nobody "fixes" working code:
   `GET /students?page=1&page_size=50` **24 ms**, `search=Perf` 18 ms,
   `/dashboard/overview` 29 ms, `/reports/admin` 27 ms, `/invoices` 11 ms — well inside a
   2-core/8 GB budget for 2 000 students.
-* **Migrations** — `alembic upgrade head` on an empty Postgres 16 reached `b7c9d1e5a2f4`
-  with no errors; 54 migrations applied.
+* **Migrations, empty DB** — `alembic upgrade head` on an empty Postgres 16 reached
+  `b7c9d1e5a2f4` with no errors; 54 migrations applied.
+* **Migrations, UPGRADE path (was OPS-04, now verified PASS)** — a database created at
+  `main`'s head (`ab1c2d3e4f50`, 43 migrations, 118 tables) with a seeded school + student was
+  upgraded to the release head with the release tree's `alembic upgrade head`: **11 migrations
+  applied** (`ffb62ad6668e` → `b7c9d1e5a2f4`) touching telegram-webhook secret, PO lines, GRNs,
+  supplier payments/allocations, user preferences, remote-suspend persistence, created_at
+  backfill, payment-idempotency constraint drop, `licenses.hardware_id` widening and heartbeat
+  metrics. Result: head `b7c9d1e5a2f4`, 123 tables, **seed rows preserved**, new columns present
+  (`users.preferences`, `server_identities.remote_suspend*`, `licenses.hardware_id = text`) and
+  the release backend **boots against the upgraded DB** (`/health` 200, DB + Redis operational,
+  protected route 401 without a token). Remaining recommendation: put this exact sequence in CI
+  so a future migration cannot break it silently.
 * **No private key in the repository** — `app/licensing/private_key.py` only *loads* the key
   from `LICENSE_PRIVATE_KEY` or `backend/keys/license_private.pem` (absent); the files that
   merely *mention* `PRIVATE KEY` are docs/scripts (`AUDIT_REPORT.md`,
@@ -512,5 +514,7 @@ Recorded so the fix list stays honest and nobody "fixes" working code:
 
 ## 3. Severity spread
 
-Critical 5 · High 11 · Medium 12 · Low 2 = **30 findings**
-(within these, 28 CONFIRMED, 2 CODE-ONLY, 2 marked SUSPECTED sub-causes).
+Critical 5 · High 11 · Medium 11 · Low 2 = **29 findings**
+(within these, 28 CONFIRMED, 1 CODE-ONLY, 2 marked SUSPECTED sub-causes).
+One earlier candidate (upgrade-path migrations) was **verified PASS** during the audit and moved
+into §2 rather than being reported as a defect.

@@ -38,7 +38,7 @@ operations, UI/UX & code quality). Evidence labels: CONFIRMED / CODE-ONLY / SUSP
 > አገልጋይ፣ በፍቃድ ቁጥጥር ላይ ሳይመረኮድ — ከ`ROADMAP.md` እቃ 1–4 በኋላ ተቀባይነት አለው።
 > **የንግድ ልቀት ግን አይደለም።**
 
-**Findings:** 30 total — **5 Critical · 11 High · 12 Medium · 2 Low** (28 CONFIRMED, 2 CODE-ONLY).
+**Findings:** 29 total — **5 Critical · 11 High · 11 Medium · 2 Low** (28 CONFIRMED, 1 CODE-ONLY).
 **Licence/Control-Center cases:** 38 executed → 22 PASS · 9 FAIL · 2 PARTIAL · 5 NOT TESTED.
 
 ---
@@ -52,13 +52,13 @@ separately** — nothing is guessed into a score.
 | Item | Count | Note |
 |---|---|---|
 | Features listed | **130** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
-| Done (D) | 36 | executed end-to-end |
+| Done (D) | 37 | executed end-to-end |
 | Partial (P) | 47 | works but incomplete / UI unverified |
 | Broken (B) | 12 | executed and failed |
 | Missing (M) | 7 | capability absent |
-| **Not tested (T)** | **28** | listed in `NOT_TESTED.md`, excluded from the score |
-| Assessed | 102 | 130 − 28 |
-| **Overall completion** | **58.3 %** | (36 + 0.5×47) / 102 = 59.5 / 102 |
+| **Not tested (T)** | **27** | listed in `NOT_TESTED.md`, excluded from the score |
+| Assessed | 103 | 130 − 27 |
+| **Overall completion** | **58.7 %** | (37 + 0.5×47) / 103 = 60.5 / 103 |
 
 | Module | Completion | D | P | B | M | untested |
 |---|---|---|---|---|---|---|
@@ -75,13 +75,13 @@ separately** — nothing is guessed into a score.
 | Inventory | **50 %** | 0 | 4 | 0 | 0 | 1 |
 | Library | **50 %** | 0 | 3 | 0 | 0 | 2 |
 | Code quality | **61 %** | 4 | 3 | 2 | 0 | 0 |
-| Operations | **42 %** | 2 | 1 | 3 | 0 | 3 |
+| Operations | **50 %** | 3 | 1 | 3 | 0 | 2 |
 | Clinic | **17 %** | 0 | 1 | 0 | 2 | 0 |
 | Parent portal | **83 %** | 2 | 1 | 0 | 0 | 3 |
 | Student portal | **50 %** | 0 | 2 | 0 | 0 | 3 |
 
-በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 130 ባህሪያት ውስጥ 36 ሙሉ በሙሉ ተሠርተዋል፣ 47 በከፊል፣ 12
-ተሰብረዋል፣ 7 አልተሠሩም፤ **28 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **58.3%** ነው።
+በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 130 ባህሪያት ውስጥ 37 ሙሉ በሙሉ ተሠርተዋል፣ 47 በከፊል፣ 12
+ተሰብረዋል፣ 7 አልተሠሩም፤ **27 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **58.7%** ነው።
 በዚህ ውስጥ "በከፊል" የተባሉት የጀርባ አገልግሎት መስራታቸው የተረጋገጠ ግን በውስጥ ገጽ (UI) ያልተፈተነ
 ነው፤ "አልተመረመሩም" የተባሉት በዚህ አካባቢ ስለማይቻሉ እንጂ የማይሠሩ ማለት አይደለም።
 
@@ -147,8 +147,10 @@ anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data)
 * **Bulk student import works** (CSV): dry-run preview, per-row duplicate/invalid reporting,
   MIME and empty-file rejection.
 * **Performance is good:** 2 015 students → list 24 ms, dashboard 29 ms, reports 27 ms.
-* **Migrations are clean** on an empty database (54 migrations), and all 10 seeded roles can
-  log in; the Control Center frontend has 0 dependency advisories.
+* **Migrations are clean** on an empty database (54) **and on a real upgrade path**: a database
+  seeded at `main`'s head (43 migrations) upgraded straight to `b7c9d1e5a2f4` with the data
+  intact and the release backend booting against it (`/health` 200). All 10 seeded roles can log
+  in; the Control Center frontend has 0 dependency advisories.
 * **Both frontends build in production mode**: school `next build --webpack` → 244 static
   pages in 72 s with **0 warnings** (standalone output created); Control Center
   `next build` → 9 routes in 6.5 s.

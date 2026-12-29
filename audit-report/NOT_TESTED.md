@@ -40,9 +40,9 @@ was **not** executed, so it is reported as *not tested* rather than assumed work
   warnings; CC: 9 routes, 6.5 s). What remains untested is *serving* the built output behind
   the real reverse proxy and clicking through the rendered pages (no browser).
 * **One-command install on clean Ubuntu** — no root, no Docker, no systemd in the sandbox.
-* **Upgrade-path migrations (43 → 54)** — only `alembic upgrade head` on an **empty** DB was
-  verified. Migrating a database created at `main`'s head with data was not exercised
-  (recorded as OPS-04, CODE-ONLY).
+* **Upgrade-path migrations (43 → 54)** — **now executed and PASS**: `main`-head DB
+  (`ab1c2d3e4f50`, seeded) upgraded to `b7c9d1e5a2f4`, data preserved, backend boots
+  (`/health` 200). Still not tested: upgrade *under load* and a rollback (`downgrade`) run.
 * **Mobile app on a device/emulator** — `npm ci`, `tsc` (clean) and 438/438 unit tests only.
 
 ## 3. Phase 3 (licensing / Control Center)

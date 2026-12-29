@@ -295,7 +295,10 @@ have a screen or be deleted.
 ### 17. Operations: install, upgrade, restore drills (OPS-04, High)
 ```
 1. Add a CI job that migrates a database built at main@3fb6063 up to head (43 -> 54
-   migrations) with seed data, then runs the backend suite.
+   migrations) with seed data, then runs the backend suite. (This sequence was executed
+   manually during the audit and PASSED — `main` head `ab1c2d3e4f50` with a seeded school and
+   student upgraded to `b7c9d1e5a2f4`, data intact, backend `/health` 200. Encode it, and add a
+   `downgrade` run, which is still untested.)
 2. Provide a one-command install script for clean Ubuntu 22.04/24.04 (compose or systemd)
    that generates SECRET_KEY, SYNC_SECRET, BACKUP_ENCRYPTION_KEY, MFA keys and prints them
    once.

@@ -22,7 +22,7 @@ Last update: 2026-12-29.
 - [x] Frontend: `tsc --noEmit` clean, `vitest` 295/295, `eslint` 12 errors `[!]` BUILD-01
 - [x] Mobile app: `npm ci`, `tsc` clean, 438/438 tests
 - [x] Migrations on an EMPTY Postgres: `alembic upgrade head` → 54 migrations, clean
-- [ ] Migrations on an UPGRADE path (main@43 → head@54) → OPS-04
+- [x] Migrations on an UPGRADE path: main@43 (`ab1c2d3e4f50`, seeded) → head@54, data kept, app boots
 - [ ] Docker/compose stacks (no Docker in the sandbox)
 - [x] `next build` production build: school 244 pages / 72 s / 0 warnings; CC 9 routes / 6.5 s
 - [ ] One-command install on clean Ubuntu
@@ -136,6 +136,8 @@ pgserver, redislite, httpx, pyotp, bcrypt, pip-audit)
 2. The highest-value unfinished work, in order: (a) provision parent + student
    accounts and drive both portals; (c) run a browser smoke pass over the 251 pages to
    convert the Partial block into Done/Broken; (d) Docker stack + upgrade-path migration.
-3. State of the test environment when this file was written: licences active until
+3. Upgrade DB `zenova_up` (head `b7c9d1e5a2f4`) and backend `:9004` were used for the
+   migration test; they can be dropped (`dropdb zenova_up`) once the evidence is recorded.
+4. State of the test environment when this file was written: licences active until
    2028-12-31, `admin@auditschool.com` MFA-enrolled (SUPER_ADMIN), finance MFA-enrolled,
    2 015 synthetic students, one branch `MAIN`, one foreign school row used for the IDOR test.
