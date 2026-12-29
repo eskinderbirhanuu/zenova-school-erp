@@ -5,9 +5,30 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { GenericListPage } from "@/components/ui/generic-list-page"
 import { Button } from "@/components/ui/button"
 import { useUsers } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Registrars", description: "Manage school registrars",
+    name: "Name", email: "Email", phone: "Phone", students: "Students", status: "Status", view: "View",
+    searchPlaceholder: "Search registrars...", addRegistrar: "Add Registrar", emptyTitle: "No registrars found",
+  },
+  am: {
+    title: "ሬጅስትራሮች", description: "የትምህርት ቤቱን ሬጅስትራሮች ያስተዳድሩ",
+    name: "ስም", email: "ኢሜይል", phone: "ስልክ", students: "ተማሪዎች", status: "ሁኔታ", view: "ተመልከት",
+    searchPlaceholder: "ሬጅስትራሮችን ፈልግ...", addRegistrar: "ሬጅስትራር ጨምር", emptyTitle: "ሬጅስትራሮች አልተገኙም",
+  },
+  om: {
+    title: "Galmeessitoota", description: "Galmeessitoota mana barumsaa bulchi",
+    name: "Maqaa", email: "Imeelii", phone: "Bilbila", students: "Barattoota", status: "Haala", view: "Ilaali",
+    searchPlaceholder: "Galmeessitoota barbaadi...", addRegistrar: "Galmeessaa Dabali", emptyTitle: "Galmeessitoonni hin argamne",
+  },
+}
 
 export default function DirectorRegistrars() {
   const [search, setSearch] = useState("")
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: registrars = [], isLoading: loading } = useUsers({ role: "REGISTRAR", search: search || undefined, limit: 200 } as any)
 
   const normalized = (registrars as any[]).map((r: any) => ({
@@ -20,19 +41,19 @@ export default function DirectorRegistrars() {
 
   return (
     <GenericListPage
-      title="Registrars" description="Manage school registrars"
+      title={t.title} description={t.description}
       columns={[
-        { key: "name", header: "Name", render: (r) => <span className="font-medium">{r.full_name}</span> },
-        { key: "email", header: "Email", render: (r) => <span className="text-muted-foreground">{r.email}</span> },
-        { key: "phone", header: "Phone", render: (r) => <span className="text-muted-foreground">{r.phone || "—"}</span> },
-        { key: "students", header: "Students", render: () => <span className="text-muted-foreground">—</span> },
-        { key: "status", header: "Status", render: (r) => <StatusBadge status={r.is_active ? "active" : "inactive"} /> },
-        { key: "actions", header: "", render: () => <Button variant="ghost" size="sm">View</Button> },
+        { key: "name", header: t.name, render: (r) => <span className="font-medium">{r.full_name}</span> },
+        { key: "email", header: t.email, render: (r) => <span className="text-muted-foreground">{r.email}</span> },
+        { key: "phone", header: t.phone, render: (r) => <span className="text-muted-foreground">{r.phone || "—"}</span> },
+        { key: "students", header: t.students, render: () => <span className="text-muted-foreground">—</span> },
+        { key: "status", header: t.status, render: (r) => <StatusBadge status={r.is_active ? "active" : "inactive"} /> },
+        { key: "actions", header: "", render: () => <Button variant="ghost" size="sm">{t.view}</Button> },
       ]}
       data={normalized} keyExtractor={(r) => r.id}
-      loading={loading} searchPlaceholder="Search registrars..." onSearch={setSearch}
-      onCreateLabel="Add Registrar" onCreateClick={() => window.location.href = "/director/registrars/new"}
-      emptyTitle="No registrars found"
+      loading={loading} searchPlaceholder={t.searchPlaceholder} onSearch={setSearch}
+      onCreateLabel={t.addRegistrar} onCreateClick={() => window.location.href = "/director/registrars/new"}
+      emptyTitle={t.emptyTitle}
     />
   )
 }
