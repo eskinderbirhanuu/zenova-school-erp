@@ -53,10 +53,11 @@ async function main() {
       for (const lang of LANGS) {
         await page.setViewportSize({ width: vp.width, height: vp.height })
         await page.emulateMedia({ colorScheme: scheme })
-        await page.goto(URL, { waitUntil: "domcontentloaded" })
+        // The first Expo web bundle can take a couple of minutes on a cold cache.
+        await page.goto(URL, { waitUntil: "domcontentloaded", timeout: 300000 })
         // wait for the app shell / first screen to render
-        await page.waitForSelector("text=ZENOVA", { timeout: 60000 }).catch(() => {})
-        await page.waitForTimeout(1200)
+        await page.waitForSelector("text=ZENOVA", { timeout: 300000 }).catch(() => {})
+        await page.waitForTimeout(1500)
 
         if (SCENARIO !== "first" && lang !== "en") {
           // Language switch in the top bar (short labels አማ | EN | OM)

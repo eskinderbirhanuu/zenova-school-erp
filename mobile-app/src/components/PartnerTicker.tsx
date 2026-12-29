@@ -1,236 +1,346 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react"
-import {
-  Animated,
-  Easing,
-  Image,
-  LayoutChangeEvent,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Animated, AppState, Image, Keyboard, Linking, StyleSheet, Text, View } from "react-native"
 import { useI18n } from "../i18n"
 import type { Partner } from "../config/partners"
-import { colors } from "../theme/colors"
-import { type as typeScale, space, radius } from "../theme/tokens"
 import { useReducedMotion } from "../theme/useReducedMotion"
-import { createThemedStyles } from "../theme/theme"
+import { useTheme } from "../theme/theme"
+import { control, motion, radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
+import { hidePartnerStripForToday, isHttpsUrl, readPartnerStripHiddenUntil } from "../services/partners"
+import { BottomSheet } from "./ui/bottom-sheet"
+import { PrimaryButton, SecondaryButton } from "./ui/button"
+import { Icon } from "./ui/icon"
 import { TapPressable } from "./ui/pressable"
 
-interface PartnerTickerProps {
+/**
+ * The discreet partner strip.
+ *
+ * Replaces the old continuously scrolling marquee. One partner at a time
+ * (monogram/logo + name + short tagline), a calm cross-fade every ~8 s, paused
+ * while touched, stopped in the background and off entirely under reduced
+ * motion (the dots then step the list). Always labelled "Partners" — never
+ * disguised as app content. "Hide for today" stores a 24 h local preference.
+ * Tapping the strip opens a bottom sheet; opening a partner site needs an
+ * explicit https-only confirmation and never happens automatically.
+ *
+ * Placement contract (the screen decides): school-select, login and the home
+ * dashboard for parents/teachers/staff; never on MFA, update-required, staff
+ * login, portals, payment/receipt, QR scanner, or on the student portal unless
+ * the Control Center flag `show_to_students` is on (see `canShowPartnerStrip`).
+ */
+
+export const PARTNER_ROTATE_MS = 8000
+export const PARTNER_FADE_MS = motion.fade
+
+interface PartnerStripProps {
   items: Partner[]
   label?: string
-  durationMs?: number
+  /** Screen/role gate (from `canShowPartnerStrip`). Defaults to true. */
+  visible?: boolean
+  /** Test seam: shorten the cadence in unit tests. */
+  rotateMs?: number
+  fadeMs?: number
 }
 
-const ITEM_SPACING = space.xxxl
+function monogramFor(name: string): string {
+  return name.trim().charAt(0).toUpperCase() || "Z"
+}
 
-function PartnerLogo({ partner }: { partner: Partner }) {
+function PartnerLogo({ partner, size = 30 }: { partner: Partner; size?: number }) {
+  const theme = useTheme()
   const [failed, setFailed] = useState(false)
-  if (partner.logo && !failed) {
+  if (partner.logo && isHttpsUrl(partner.logo) && !failed) {
     return (
       <Image
         source={{ uri: partner.logo }}
-        style={styles.logo}
+        style={{ width: size, height: size }}
         resizeMode="contain"
         onError={() => setFailed(true)}
       />
     )
   }
   return (
-    <View style={styles.monogram}>
-      <Text style={styles.monogramText}>{partner.name.trim().charAt(0).toUpperCase()}</Text>
+    <View
+      style={[
+        styles.monogram,
+        { width: size, height: size, backgroundColor: theme.accentSurface },
+      ]}
+    >
+      <Text style={[styles.monogramText, { color: theme.accent }]}>{monogramFor(partner.name)}</Text>
     </View>
   )
 }
 
-function PartnerItem({ partner }: { partner: Partner }) {
-  return (
-    <View style={styles.item} accessibilityLabel={`${partner.name}${partner.tagline ? ` — ${partner.tagline}` : ""}`}>
-      <PartnerLogo partner={partner} />
-      <View style={styles.itemText}>
-        <Text style={styles.name} numberOfLines={1}>
-          {partner.name}
-        </Text>
-        {partner.tagline ? (
-          <Text style={styles.tagline} numberOfLines={1}>
-            {partner.tagline}
-          </Text>
-        ) : null}
-      </View>
-    </View>
-  )
-}
-
-function Row({ items }: { items: Partner[] }) {
-  return (
-    <View style={styles.row}>
-      {items.map((partner, i) => (
-        <PartnerItem key={`${partner.name}-${i}`} partner={partner} />
-      ))}
-    </View>
-  )
-}
-
-export const PartnerTicker = memo(function PartnerTicker({
+export const PartnerStrip = memo(function PartnerStrip({
   items,
   label,
-  durationMs = 42000,
-}: PartnerTickerProps) {
+  visible = true,
+  rotateMs = PARTNER_ROTATE_MS,
+  fadeMs = PARTNER_FADE_MS,
+}: PartnerStripProps) {
+  const theme = useTheme()
   const { t } = useI18n()
-  const translateX = useRef(new Animated.Value(0)).current
-  const copyWidth = useRef(0)
-  const currentOffset = useRef(0)
-  const animRef = useRef<Animated.CompositeAnimation | null>(null)
-  const paused = useRef(false)
   const reducedMotion = useReducedMotion()
+  const partners = useMemo(() => items.filter((item) => Boolean(item.name && item.name.trim())), [items])
+  const count = partners.length
+
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [hiddenUntil, setHiddenUntil] = useState<number | null>(null)
+  const [prefsLoaded, setPrefsLoaded] = useState(false)
+  const [keyboardVisible, setKeyboardVisible] = useState(false)
+  const [appActive, setAppActive] = useState(true)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [confirmingLeave, setConfirmingLeave] = useState(false)
+  const opacity = useRef(new Animated.Value(1)).current
+
+  const safeIndex = count ? Math.min(index, count - 1) : 0
+  const current = count ? partners[safeIndex] : null
 
   useEffect(() => {
-    const id = translateX.addListener(({ value }) => {
-      currentOffset.current = value
-    })
-    return () => translateX.removeListener(id)
-  }, [translateX])
+    let cancelled = false
+    readPartnerStripHiddenUntil()
+      .then((until) => {
+        if (!cancelled) {
+          setHiddenUntil(until)
+          setPrefsLoaded(true)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPrefsLoaded(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
-  const startLoop = useCallback(
-    (fromX: number, width: number, speedMs: number) => {
-      animRef.current?.stop()
-      if (reducedMotion || width <= 0) return
-      paused.current = false
-      animRef.current = Animated.loop(
-        Animated.timing(translateX, {
-          toValue: -width,
-          duration: Math.max(500, speedMs),
-          easing: Easing.linear,
-          useNativeDriver: false,
-          isInteraction: false,
-        }),
-      )
-      translateX.setValue(fromX)
-      animRef.current.start()
+  useEffect(() => {
+    const onShow = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true))
+    const onHide = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false))
+    return () => {
+      onShow.remove()
+      onHide.remove()
+    }
+  }, [])
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      setAppActive(state === "active")
+    })
+    return () => subscription.remove()
+  }, [])
+
+  const goTo = useCallback(
+    (next: number, animate: boolean) => {
+      if (count < 2) return
+      const target = ((next % count) + count) % count
+      if (!animate) {
+        setIndex(target)
+        opacity.setValue(1)
+        return
+      }
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: Math.round(fadeMs / 2),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (!finished) return
+        setIndex(target)
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: fadeMs,
+          useNativeDriver: true,
+        }).start()
+      })
     },
-    [reducedMotion, translateX],
+    [count, fadeMs, opacity],
   )
 
+  const autoRotating = !reducedMotion && !paused && appActive && !keyboardVisible && !sheetOpen && count > 1
+
   useEffect(() => {
-    if (copyWidth.current > 0 && items.length > 0) {
-      startLoop(0, copyWidth.current, durationMs)
-    }
-    return () => animRef.current?.stop()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, durationMs, reducedMotion])
+    if (!autoRotating) return
+    const timer = setTimeout(() => {
+      goTo(safeIndex + 1, true)
+    }, rotateMs)
+    return () => clearTimeout(timer)
+  }, [autoRotating, goTo, rotateMs, safeIndex])
 
-  const onTrackLayout = (e: LayoutChangeEvent) => {
-    const width = Math.floor(e.nativeEvent.layout.width / 2)
-    if (width !== copyWidth.current) {
-      copyWidth.current = width
-      if (!paused.current) startLoop(0, width, durationMs)
-    }
-  }
+  const hideForToday = useCallback(async () => {
+    setSheetOpen(false)
+    setConfirmingLeave(false)
+    const until = await hidePartnerStripForToday()
+    setHiddenUntil(until)
+  }, [])
 
-  const handlePressIn = () => {
-    if (!animRef.current) return
-    paused.current = true
-    animRef.current.stop()
-  }
+  const openSheet = useCallback(() => {
+    setConfirmingLeave(false)
+    setSheetOpen(true)
+  }, [])
 
-  const handlePressOut = () => {
-    if (!paused.current || copyWidth.current <= 0) return
-    const current = Math.min(currentOffset.current, 0)
-    const remaining = Math.abs(current)
-    const remainingMs = Math.max(500, (remaining / copyWidth.current) * durationMs)
-    startLoop(current, copyWidth.current, remainingMs)
-  }
+  const closeSheet = useCallback(() => {
+    setSheetOpen(false)
+    setConfirmingLeave(false)
+    setPaused(false)
+  }, [])
 
-  if (!items.length) return null
+  const openPartnerSite = useCallback(() => {
+    const url = current?.url
+    if (!isHttpsUrl(url)) return
+    void Linking.openURL(url)
+    closeSheet()
+  }, [closeSheet, current])
+
+  const hiddenByPrefs = hiddenUntil !== null && hiddenUntil > Date.now()
+  const shown = visible && prefsLoaded && !hiddenByPrefs && !keyboardVisible && current !== null
+
+  if (!shown || !current) return null
 
   return (
-    <View style={styles.container}>
-      {label ? <Text style={styles.label}>{label.toUpperCase()}</Text> : null}
-      <TapPressable
-        label={t("ourPartners")}
-        role="none"
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-      >
-        <View style={styles.viewport}>
-          <Animated.View
-            style={[styles.track, { transform: [{ translateX }] }]}
-            onLayout={onTrackLayout}
-          >
-            <Row items={items} />
-            <Row items={items} />
-          </Animated.View>
+    <View style={styles.root}>
+      <View style={[styles.strip, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={[styles.labelBox, { borderRightColor: theme.border }]}>
+          <Text style={[styles.labelText, { color: theme.textMuted }]} numberOfLines={2}>
+            {label ?? t("partnersLabel")}
+          </Text>
         </View>
-      </TapPressable>
+
+        <TapPressable
+          label={`${t("partnersLabel")}: ${current.name}`}
+          onPress={openSheet}
+          onPressIn={() => setPaused(true)}
+          onPressOut={() => setPaused(false)}
+          style={styles.main}
+        >
+          <Animated.View style={[styles.mainInner, { opacity }]}>
+            <PartnerLogo partner={current} />
+            <View style={styles.textWrap}>
+              <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
+                {current.name}
+              </Text>
+              {current.tagline ? (
+                <Text style={[styles.tagline, { color: theme.textMuted }]} numberOfLines={1}>
+                  {current.tagline}
+                </Text>
+              ) : null}
+            </View>
+          </Animated.View>
+        </TapPressable>
+
+        {count > 1 ? (
+          <View style={styles.dots}>
+            {partners.map((partner, dotIndex) => (
+              <TapPressable
+                key={`${partner.name}-${dotIndex}`}
+                label={`${t("partnerDot")} ${dotIndex + 1}`}
+                role="tab"
+                selected={dotIndex === safeIndex}
+                onPress={() => goTo(dotIndex, !reducedMotion)}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                style={styles.dotTarget}
+              >
+                <View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: dotIndex === safeIndex ? theme.accent : theme.border },
+                    dotIndex === safeIndex ? styles.dotActive : undefined,
+                  ]}
+                />
+              </TapPressable>
+            ))}
+          </View>
+        ) : null}
+
+        <TapPressable label={t("hideForToday")} onPress={hideForToday} style={styles.hideButton}>
+          <Text style={[styles.hideGlyph, { color: theme.textMuted }]}>⋯</Text>
+        </TapPressable>
+      </View>
+
+      <BottomSheet
+        visible={sheetOpen && current !== null}
+        title={current.name}
+        closeLabel={t("close")}
+        onClose={closeSheet}
+      >
+        <View style={styles.sheetHeader}>
+          <PartnerLogo partner={current} size={40} />
+          <View style={styles.sheetHeaderText}>
+            {current.tagline ? (
+              <Text style={[styles.sheetTagline, { color: theme.textMuted }]}>{current.tagline}</Text>
+            ) : null}
+          </View>
+        </View>
+        {current.description ? (
+          <Text style={[styles.sheetDescription, { color: theme.text }]}>{current.description}</Text>
+        ) : null}
+        {current.url && isHttpsUrl(current.url) ? (
+          confirmingLeave ? (
+            <>
+              <Text role="alert" style={[styles.sheetNotice, { color: theme.textMuted }]}>
+                {t("leavingApp")}
+              </Text>
+              <PrimaryButton
+                label={t("visitWebsite")}
+                onPress={openPartnerSite}
+                icon={<Icon name="globe" size={18} color={theme.accentText} />}
+              />
+              <SecondaryButton label={t("cancel")} onPress={() => setConfirmingLeave(false)} />
+            </>
+          ) : (
+            <PrimaryButton
+              label={t("visitWebsite")}
+              onPress={() => setConfirmingLeave(true)}
+              icon={<Icon name="globe" size={18} color={theme.accentText} />}
+            />
+          )
+        ) : null}
+      </BottomSheet>
     </View>
   )
 })
 
-const styles = createThemedStyles({
-  container: {
-    width: "100%",
-    paddingBottom: space.lg,
-  },
-  label: {
-    textAlign: "center",
-    color: colors.textSecondary,
-    ...typeScale.micro,
-    letterSpacing: 4,
+/** Backwards-compatible alias: old imports of `PartnerTicker` now get the strip. */
+export const PartnerTicker = PartnerStrip
+
+const styles = StyleSheet.create({
+  root: { width: "100%" },
+  strip: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: control.partnerStrip,
+    marginHorizontal: space.lg,
     marginBottom: space.md,
-  },
-  viewport: {
-    overflow: "hidden",
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    paddingHorizontal: space.md,
+    borderRadius: radiusTokens.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    gap: space.sm,
   },
-  track: {
-    flexDirection: "row",
-    alignItems: "center",
+  labelBox: {
+    paddingRight: space.sm,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    maxWidth: 72,
   },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  item: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginHorizontal: ITEM_SPACING / 2,
-    paddingVertical: space.md,
-  },
-  logo: {
-    width: 34,
-    height: 34,
-    opacity: 0.75,
-  },
-  monogram: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: colors.accentSurface,
+  labelText: { ...typeScale.caption, fontWeight: "500", letterSpacing: 0.4 },
+  main: { flex: 1, minHeight: control.targetComfortable, justifyContent: "center" },
+  mainInner: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  monogram: { alignItems: "center", justifyContent: "center", borderRadius: radiusTokens.sm },
+  monogramText: { ...typeScale.label },
+  textWrap: { flex: 1, gap: space.hair },
+  name: { ...typeScale.label },
+  tagline: { ...typeScale.caption, fontWeight: "400" },
+  dots: { flexDirection: "row", alignItems: "center" },
+  dotTarget: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
+  dot: { width: 6, height: 6, borderRadius: radiusTokens.pill },
+  dotActive: { width: 14 },
+  hideButton: {
+    minWidth: control.targetComfortable,
+    minHeight: control.targetComfortable,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
   },
-  monogramText: {
-    ...typeScale.label,
-    color: colors.primary,
-  },
-  itemText: {
-    marginLeft: space.md,
-  },
-  name: {
-    ...typeScale.caption,
-    fontWeight: "600",
-    color: colors.textPrimary,
-    maxWidth: 160,
-  },
-  tagline: {
-    ...typeScale.caption,
-    fontWeight: "400",
-    color: colors.textSecondary,
-    maxWidth: 160,
-  },
+  hideGlyph: { ...typeScale.heading },
+  sheetHeader: { flexDirection: "row", alignItems: "center", gap: space.md },
+  sheetHeaderText: { flex: 1, gap: space.hair },
+  sheetTagline: { ...typeScale.body },
+  sheetDescription: { ...typeScale.body },
+  sheetNotice: { ...typeScale.bodyStrong },
 })

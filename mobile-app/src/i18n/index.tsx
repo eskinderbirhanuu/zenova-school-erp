@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { kvGet, kvSet } from "../services/kv"
 import { setActiveLanguage } from "../theme/theme"
 
-export type Language = "en" | "am"
+export type Language = "en" | "am" | "om"
 
 const en = {
   appName: "ZENOVA",
@@ -273,6 +273,29 @@ const en = {
   lastSeenMinutes: "{count} min ago",
   lastSeenHours: "{count} h ago",
   lastSeenDays: "{count} d ago",
+  // 2026-12-29 redesign: first screen, design-system components and partner strip.
+  findSchoolHelper: "Enter the code your school gave you, or scan its QR code.",
+  schoolCode: "School code",
+  schoolCodePlaceholder: "For example OMEGA",
+  scanSchoolQr: "Scan QR code",
+  searchByName: "Search by school name",
+  partnersLabel: "Partners",
+  partnerDot: "Show partner",
+  hideForToday: "Hide for today",
+  visitWebsite: "Visit website",
+  leavingApp: "You are leaving ZENOVA",
+  close: "Close",
+  advancedHint: "Technical options for this device",
+  localServerAddress: "Local server address",
+  manualSchoolAddress: "School address",
+  scanSchoolQrTitle: "Scan school QR code",
+  scanSchoolQrHint: "Point the camera at the school QR code.",
+  scanSchoolQrAllow: "Allow camera",
+  scanSchoolQrDenied: "Camera access is off. Turn it on in settings to scan a school QR code.",
+  scanSchoolQrUnavailable: "This device cannot scan QR codes.",
+  scanSchoolQrInvalid: "This is not a ZENOVA school QR code.",
+  schoolLockedTitle: "School unavailable",
+  partnerSheetHint: "You are leaving ZENOVA to open this partner's website.",
 }
 
 const am: typeof en = {
@@ -543,9 +566,69 @@ const am: typeof en = {
   lastSeenMinutes: "ከ{count} ደቂቃ በፊት",
   lastSeenHours: "ከ{count} ሰዓት በፊት",
   lastSeenDays: "ከ{count} ቀን በፊት",
+  findSchoolHelper: "ከትምህርት ቤትዎ የተሰጠዎትን ኮድ ያስገቡ፣ ወይም QR ኮዱን ይቃኙ።",
+  schoolCode: "የትምህርት ቤት ኮድ",
+  schoolCodePlaceholder: "ለምሳሌ OMEGA",
+  scanSchoolQr: "QR ኮድ ቃኝ",
+  searchByName: "በትምህርት ቤት ስም ፈልግ",
+  partnersLabel: "አጋሮቻችን",
+  partnerDot: "አጋር አሳይ",
+  hideForToday: "ለዛሬ ደብቅ",
+  visitWebsite: "ድረ-ገጽ ይመልከቱ",
+  leavingApp: "ZENOVAን ለቀው ይወጣሉ",
+  close: "ዝጋ",
+  advancedHint: "የዚህ መሣሪያ ቴክኒካዊ ቅንብሮች",
+  localServerAddress: "የአካባቢ አገልጋይ አድራሻ",
+  manualSchoolAddress: "የትምህርት ቤት አድራሻ",
+  scanSchoolQrTitle: "የትምህርት ቤት QR ኮድ ቃኝ",
+  scanSchoolQrHint: "ካሜራውን ወደ የትምህርት ቤቱ QR ኮድ ያቅኑ።",
+  scanSchoolQrAllow: "ካሜራ ፍቀድ",
+  scanSchoolQrDenied: "የካሜራ ፍቃድ ጠፍቷል። QR ኮድ ለመቃኘት በቅንብሮች ውስጥ ያብሩት።",
+  scanSchoolQrUnavailable: "ይህ መሣሪያ QR ኮድ ማንበብ አይችልም።",
+  scanSchoolQrInvalid: "ይህ የZENOVA የትምህርት ቤት QR ኮድ አይደለም።",
+  schoolLockedTitle: "ትምህርት ቤቱ አይገኝም",
+  partnerSheetHint: "የዚህን አጋር ድረ-ገጽ ለመክፈት ZENOVAን ለቀው ይወጣሉ።",
 }
 
-const translations: Record<Language, typeof en> = { en, am }
+/**
+ * Oromo (Afaan Oromoo). Partial on purpose: keys added by the 2026-12-29
+ * redesign are translated here (marked NEEDS_REVIEW in docs/i18n/REVIEW_OM.csv)
+ * and any key not yet present falls back to English. See DECISIONS.md D3.
+ */
+const om: Partial<typeof en> = {
+  appName: "ZENOVA",
+  tagline: "Mana barnoota cimaa • Carraa hin daangeffamne",
+  findSchool: "Mana barnoota keessan argadhaa",
+  findSchoolHelper: "Koodii manni barnootaa isinii kenne galchaa, yookaan QR koodii isaa iskaanii.",
+  schoolCode: "Koodii manaa barnootaa",
+  schoolCodePlaceholder: "Fakkeenyaaf OMEGA",
+  scanSchoolQr: "QR koodii iskaanii",
+  searchByName: "Maqaa manaa barnootaatiin barbaadi",
+  searchPlaceholder: "Maqaa manaa barnootaatiin barbaadi",
+  continue: "Itti fufi",
+  staffEntry: "Hojjettoota ZENOVA",
+  partnersLabel: "Hiriyoota keenya",
+  partnerDot: "Hiriyoota agarsiisi",
+  hideForToday: "Har'oof dhoksi",
+  visitWebsite: "Marsariitii daawwadhu",
+  leavingApp: "ZENOVA dhiisaa jirtu",
+  close: "Cufuu",
+  cancel: "Dhiisuu",
+  advancedHint: "Filannoo teeknikaa meeshaa kanaaf",
+  localServerAddress: "Teessoo serverii naannoo",
+  manualSchoolAddress: "Teessoo manaa barnootaa",
+  scanSchoolQrTitle: "QR koodii manaa barnootaa iskaanii",
+  scanSchoolQrHint: "Kaameraa gara QR koodii manaa barnootaa qajeelchi.",
+  scanSchoolQrAllow: "Kaameraa hayyami",
+  scanSchoolQrDenied: "Hayyamni kaameraa cufaa jira. QR koodii iskaanuuaf qindeeffannaa keessaa bani.",
+  scanSchoolQrUnavailable: "Meeshaan kun QR koodii iskaanuu hin danda'u.",
+  scanSchoolQrInvalid: "Kun QR koodii manaa barnootaa ZENOVA miti.",
+  schoolLockedTitle: "Manni barnootaa hin argamu",
+  partnerSheetHint: "Marsariitii hiriyoota kanaa banuuf ZENOVA dhiisaa jirtu.",
+  languageShort: "OM",
+}
+
+const translations: Record<Language, Partial<typeof en>> = { en, am, om }
 
 interface I18nContextValue {
   language: Language
@@ -569,7 +652,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     ;(async () => {
       const stored = await kvGet(LANGUAGE_KEY)
-      if (!cancelled && (stored === "en" || stored === "am")) setLanguageState(stored)
+      if (!cancelled && (stored === "en" || stored === "am" || stored === "om")) setLanguageState(stored)
     })().catch(() => {})
     return () => { cancelled = true }
   }, [])
@@ -580,7 +663,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ language, setLanguage, t: (key: keyof typeof en) => translations[language][key] }),
+    () => ({ language, setLanguage, t: (key: keyof typeof en) => translations[language][key] ?? en[key] }),
     [language, setLanguage],
   )
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>

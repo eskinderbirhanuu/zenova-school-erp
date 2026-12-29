@@ -21,7 +21,7 @@ import { palette, type ColorTokens, type Scheme } from "./tokens"
  */
 
 export type { Scheme } from "./tokens"
-export { space, radius, type, elevation, motion, MIN_TOUCH_TARGET, HIT_SLOP, MAX_FONT_SCALE } from "./tokens"
+export { space, radius, type, elevation, motion, control, MIN_TOUCH_TARGET, HIT_SLOP, MAX_FONT_SCALE } from "./tokens"
 
 let activeScheme: Scheme = "light"
 let activeLanguage: AppLanguage = "en"

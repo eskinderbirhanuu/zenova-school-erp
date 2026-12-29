@@ -5,3 +5,6 @@ login.sessionExpired,Session expired. Please sign in again.,ክፍለ ጊዜው 
 login.passkey,Sign in with Passkey,በPasskey ይግቡ,brand name kept
 notFound.title,We could not find that page,ያ ገጽ አልተገኘም,
 offline.title,You are offline,ከኢንተርኔት ውጭ ነዎት,
+scan.schoolDenied,የካሜራ ፍቃድ ጠፍቷል። QR ኮድ ለመቃኘት በቅንብሮች ውስጥ ያብሩት።,new key (mobile 2026-12-29) - NEEDS_REVIEW,confirm wording
+strip.leavingApp,ZENOVAን ለቀው ይወጣሉ,new key - NEEDS_REVIEW,confirm wording
+advanced.hint,የዚህ መሣሪያ ቴክኒካዊ ቅንብሮች,new key - NEEDS_REVIEW,

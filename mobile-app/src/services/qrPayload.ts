@@ -83,3 +83,55 @@ export function isScannableReferenceType(referenceType: string | null | undefine
     String(referenceType ?? "").toLowerCase() as (typeof SCANNABLE_REFERENCE_TYPES)[number],
   )
 }
+
+/* ---------------------------------------------------------------------------
+   School QR
+   ------------------------------------------------------------------------ */
+
+/** A school code: 2–63 chars of letters/digits/hyphen, e.g. `OMEGA`. */
+export const SCHOOL_CODE_RE = /^[a-z0-9][a-z0-9-]{1,62}$/i
+
+/** A bare school host, e.g. `omega.zenova.et`. */
+export const SCHOOL_HOST_RE = /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i
+
+export type SchoolQrParsed =
+  | { kind: "school"; code: string }
+  | { kind: "address"; url: string }
+  | { kind: "invalid"; reason: "empty" | "too_long" | "not_school_qr" }
+
+/**
+ * Parse a scanned school QR value. Accepted shapes:
+ *  - a bare school code: `OMEGA`
+ *  - a school address: `omega.zenova.et` or `https://omega.zenova.et`
+ *  - a deep link: `zenova://school/OMEGA`
+ *  - a link with a school query: `https://host/?school=OMEGA`
+ * Never throws; an unrecognised payload is a value, not an exception.
+ */
+export function parseSchoolQrPayload(raw: string | null | undefined): SchoolQrParsed {
+  const value = (raw ?? "").trim()
+  if (!value) return { kind: "invalid", reason: "empty" }
+  if (value.length > QR_MAX_PAYLOAD) return { kind: "invalid", reason: "too_long" }
+
+  if (/^zenova:\/\/school\//i.test(value)) {
+    const code = value.replace(/^zenova:\/\/school\//i, "").replace(/[?#].*$/, "").replace(/\/+$/, "").trim()
+    return SCHOOL_CODE_RE.test(code)
+      ? { kind: "school", code: code.toLowerCase() }
+      : { kind: "invalid", reason: "not_school_qr" }
+  }
+
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const url = new URL(value)
+      const fromQuery = (url.searchParams.get("school") ?? url.searchParams.get("school_code") ?? "").trim()
+      if (fromQuery && SCHOOL_CODE_RE.test(fromQuery)) return { kind: "school", code: fromQuery.toLowerCase() }
+      if (url.hostname) return { kind: "address", url: `${url.protocol}//${url.host}` }
+    } catch {
+      return { kind: "invalid", reason: "not_school_qr" }
+    }
+  }
+
+  const bare = value.replace(/\/+$/, "")
+  if (SCHOOL_CODE_RE.test(bare) && !bare.includes(".")) return { kind: "school", code: bare.toLowerCase() }
+  if (SCHOOL_HOST_RE.test(bare)) return { kind: "address", url: `https://${bare.toLowerCase()}` }
+  return { kind: "invalid", reason: "not_school_qr" }
+}

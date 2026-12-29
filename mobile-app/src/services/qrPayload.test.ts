@@ -5,6 +5,7 @@ import {
   QR_MAX_PAYLOAD,
   isScannableReferenceType,
   parseQrPayload,
+  parseSchoolQrPayload,
   rejectReasonFromMessage,
 } from "./qrPayload.ts"
 
@@ -78,4 +79,25 @@ test("only student cards are scannable by this app", () => {
   assert.equal(isScannableReferenceType("staff"), false)
   assert.equal(isScannableReferenceType("parent"), false)
   assert.equal(isScannableReferenceType(null), false)
+})
+
+test("school QR: a bare code or deep link resolves to a school code", () => {
+  assert.deepEqual(parseSchoolQrPayload("OMEGA"), { kind: "school", code: "omega" })
+  assert.deepEqual(parseSchoolQrPayload("  omega  "), { kind: "school", code: "omega" })
+  assert.deepEqual(parseSchoolQrPayload("zenova://school/OMEGA"), { kind: "school", code: "omega" })
+  assert.deepEqual(parseSchoolQrPayload("https://cc.example/?school=omega"), { kind: "school", code: "omega" })
+  assert.deepEqual(parseSchoolQrPayload("https://cc.example/join?school_code=omega-2"), { kind: "school", code: "omega-2" })
+})
+
+test("school QR: a school address resolves to its https origin", () => {
+  assert.deepEqual(parseSchoolQrPayload("omega.zenova.et"), { kind: "address", url: "https://omega.zenova.et" })
+  assert.deepEqual(parseSchoolQrPayload("https://omega.zenova.et/login?x=1"), { kind: "address", url: "https://omega.zenova.et" })
+})
+
+test("school QR: empty, oversized and unrelated payloads are rejected", () => {
+  assert.deepEqual(parseSchoolQrPayload(""), { kind: "invalid", reason: "empty" })
+  assert.deepEqual(parseSchoolQrPayload(null), { kind: "invalid", reason: "empty" })
+  assert.deepEqual(parseSchoolQrPayload("x".repeat(QR_MAX_PAYLOAD + 1)), { kind: "invalid", reason: "too_long" })
+  assert.deepEqual(parseSchoolQrPayload("not a school code!"), { kind: "invalid", reason: "not_school_qr" })
+  assert.deepEqual(parseSchoolQrPayload("WIFI:S:Guest;T:WPA;P:secret;;"), { kind: "invalid", reason: "not_school_qr" })
 })
