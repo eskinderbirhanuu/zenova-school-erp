@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from "react"
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native"
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native"
 import QRCode from "react-native-qrcode-svg"
 import PortalScreen, { LoadingState, SectionCard } from "../components/PortalScreen"
-import { TapPressable } from "../components/ui/pressable"
+import { BackupCodesGrid } from "../components/BackupCodesGrid"
+import { LanguageSwitch } from "../components/ui/language-switch"
+import { TextField } from "../components/ui/text-field"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { useI18n } from "../i18n"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { space, palette, type as typeScale } from "../theme/tokens"
+import type { SchoolTheme } from "../theme/colors"
+import { space, type as typeScale } from "../theme/tokens"
 import { mfaSetup, mfaVerify, mfaDisable, mfaRegenerateBackupCodes, mfaStatus } from "../services/mfa"
 import { SessionExpiredError } from "../services/api"
-import { createThemedStyles, useTheme } from "../theme/theme"
+import { useTheme } from "../theme/theme"
 
 interface SecurityScreenProps {
   schoolUrl: string
@@ -19,14 +22,19 @@ interface SecurityScreenProps {
 
 type Phase = "idle" | "setup" | "confirm" | "codes"
 
+/**
+ * Security portal: language setting and two-factor authentication (enable,
+ * verify, backup codes, regenerate, disable). Built from the shared portal
+ * chrome, kit fields and buttons; no partner strip.
+ */
 export default function SecurityScreen({
   schoolUrl,
   theme,
   onBack,
   onSessionExpired,
 }: SecurityScreenProps) {
-  const { t, language, setLanguage } = useI18n()
-  const { textInverse } = useTheme()
+  const { t } = useI18n()
+  const ui = useTheme()
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState<{ enabled: boolean } | null>(null)
   const [phase, setPhase] = useState<Phase>("idle")
@@ -159,6 +167,17 @@ export default function SecurityScreen({
     }
   }
 
+  const successText = success ? (
+    <Text role="alert" style={[styles.success, { color: ui.success }]}>
+      {success}
+    </Text>
+  ) : null
+  const errorText = error ? (
+    <Text role="alert" style={[styles.error, { color: ui.danger }]}>
+      {error}
+    </Text>
+  ) : null
+
   return (
     <PortalScreen theme={theme} title={t("security")} onBack={onBack}>
       {loading ? <LoadingState /> : null}
@@ -166,108 +185,71 @@ export default function SecurityScreen({
           offer the retry here instead of rendering an empty screen. */}
       {!loading && !status ? (
         <SectionCard>
-          <Text role="alert" style={styles.error}>{error || t("loadFailed")}</Text>
-          <TapPressable
+          <Text role="alert" style={[styles.error, { color: ui.danger }]}>
+            {error || t("loadFailed")}
+          </Text>
+          <PrimaryButton
             label={t("retry")}
             onPress={() => {
               setLoading(true)
               loadStatus()
             }}
-            style={[styles.button, { backgroundColor: theme.primary }]}
-          >
-            <Text style={[styles.buttonText, { color: theme.primaryText }]}>{t("retry")}</Text>
-          </TapPressable>
+            style={styles.action}
+          />
         </SectionCard>
       ) : null}
       {!loading && status && phase === "idle" ? (
         <>
-          {success ? <Text role="alert" style={styles.success}>{success}</Text> : null}
-          {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
+          {successText}
+          {errorText}
           <SectionCard title={t("languageSetting")}>
-            <Text style={styles.hint}>{t("languageHint")}</Text>
-            <View style={styles.languageRow}>
-              {(["en", "am"] as const).map((option) => (
-                <TapPressable
-                  key={option}
-                  role="radio"
-                  selected={language === option}
-                  label={option === "en" ? "English" : "አማርኛ"}
-                  onPress={() => setLanguage(option)}
-                  style={({ pressed }) => [
-                    styles.languageOption,
-                    language === option && styles.languageOptionActive,
-                    pressed && styles.dim,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.languageOptionText,
-                      language === option && styles.languageOptionTextActive,
-                    ]}
-                  >
-                    {option === "en" ? "English" : "አማርኛ"}
-                  </Text>
-                </TapPressable>
-              ))}
-            </View>
+            <Text style={[styles.hint, { color: ui.textMuted }]}>{t("languageHint")}</Text>
+            <LanguageSwitch style={styles.languageSwitch} />
           </SectionCard>
           <SectionCard>
-            <Text style={styles.cardTitle}>{t("securityTitle")}</Text>
-            <Text style={styles.hint}>{t("securityHint")}</Text>
+            <Text accessibilityRole="header" style={[styles.cardTitle, { color: ui.text }]}>
+              {t("securityTitle")}
+            </Text>
+            <Text style={[styles.hint, { color: ui.textMuted }]}>{t("securityHint")}</Text>
             {status.enabled ? (
               <>
-                <Text style={styles.statusEnabled}>{t("mfaEnabled")}</Text>
-                <TapPressable
+                <Text style={[styles.statusEnabled, { color: ui.success }]}>{t("mfaEnabled")}</Text>
+                <SecondaryButton
                   label={t("regenerateCodes")}
                   onPress={handleRegenerate}
                   disabled={busy}
-                  style={({ pressed }) => [styles.secondaryButton, pressed && styles.dim]}
-                >
-                  <Text style={styles.secondaryText}>{t("regenerateCodes")}</Text>
-                </TapPressable>
-                <Text style={styles.disableHint}>{t("disableMfaHint")}</Text>
-                <TextInput
+                  style={styles.action}
+                />
+                <Text style={[styles.disableHint, { color: ui.textMuted }]}>{t("disableMfaHint")}</Text>
+                <TextField
+                  label={t("passwordPlaceholder")}
                   value={password}
-                  onChangeText={setPassword}
-                  placeholder={t("passwordPlaceholder")}
-                  placeholderTextColor={colors.textSecondary}
-                  style={styles.input}
-                  accessibilityLabel={t("passwordPlaceholder")}
+                  onChangeText={(value) => {
+                    setPassword(value)
+                    if (error) setError("")
+                  }}
                   secureTextEntry
                   autoCapitalize="none"
+                  error={error || undefined}
                 />
-                <TapPressable
+                <PrimaryButton
                   label={busy ? t("verifying") : t("disableMfa")}
                   onPress={handleDisable}
                   disabled={busy || !password}
-                  style={({ pressed }) => [
-                    styles.button,
-                    { backgroundColor: colors.error },
-                    (busy || !password || pressed) && styles.buttonDim,
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: textInverse }]}>
-                    {busy ? t("verifying") : t("disableMfa")}
-                  </Text>
-                </TapPressable>
+                  loading={busy}
+                  style={styles.action}
+                />
               </>
             ) : (
               <>
-                <Text style={styles.statusDisabled}>{t("mfaDisabled")}</Text>
-                <TapPressable
+                <Text style={[styles.statusDisabled, { color: ui.textMuted }]}>{t("mfaDisabled")}</Text>
+                <PrimaryButton
                   label={busy ? t("verifying") : t("enableMfa")}
                   onPress={handleEnable}
                   disabled={busy}
-                  style={({ pressed }) => [
-                    styles.button,
-                    { backgroundColor: theme.primary },
-                    (busy || pressed) && styles.buttonDim,
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: theme.primaryText }]}>
-                    {busy ? t("verifying") : t("enableMfa")}
-                  </Text>
-                </TapPressable>
+                  loading={busy}
+                  style={styles.action}
+                />
               </>
             )}
           </SectionCard>
@@ -276,151 +258,92 @@ export default function SecurityScreen({
       {!loading && phase === "confirm" ? (
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <SectionCard>
-            <Text style={styles.cardTitle}>{t("mfaSetupTitle")}</Text>
-            <Text style={styles.hint}>{t("mfaSetupHint")}</Text>
-            <View style={styles.qrWrap}>
-              {qrCodeUrl ? <QRCode value={qrCodeUrl} size={176} backgroundColor={palette.light.surface} /> : null}
+            <Text accessibilityRole="header" style={[styles.cardTitle, { color: ui.text }]}>
+              {t("mfaSetupTitle")}
+            </Text>
+            <Text style={[styles.hint, { color: ui.textMuted }]}>{t("mfaSetupHint")}</Text>
+            <View style={[styles.qrWrap, { backgroundColor: ui.surface, borderColor: ui.border }]}>
+              {qrCodeUrl ? <QRCode value={qrCodeUrl} size={176} backgroundColor={ui.surface} /> : null}
             </View>
-            <Text style={styles.orText}>{t("mfaOrEnterSecret")}</Text>
-            <Text selectable style={styles.secret}>
+            <Text style={[styles.orText, { color: ui.textMuted }]}>{t("mfaOrEnterSecret")}</Text>
+            <Text
+              selectable
+              style={[styles.secret, { color: ui.text, backgroundColor: ui.sunken, borderColor: ui.border }]}
+            >
               {secret}
             </Text>
-            <TextInput
+            <TextField
+              label={t("mfaCodePlaceholder")}
               value={code}
-              onChangeText={(v) => setCode(v.replace(/[^0-9]/g, "").slice(0, 6))}
-              placeholder={t("mfaCodePlaceholder")}
-              placeholderTextColor={colors.textSecondary}
-              style={[styles.input, styles.codeInput]}
+              onChangeText={(v) => {
+                setCode(v.replace(/[^0-9]/g, "").slice(0, 6))
+                if (error) setError("")
+              }}
               keyboardType="number-pad"
-              accessibilityLabel={t("mfaCodePlaceholder")}
               maxLength={6}
+              error={error || undefined}
             />
-            {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-            <TapPressable
+            <PrimaryButton
               label={busy ? t("verifying") : t("mfaFinishSetup")}
               onPress={handleVerifyCode}
               disabled={busy || code.length !== 6}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: theme.primary },
-                (busy || code.length !== 6 || pressed) && styles.buttonDim,
-              ]}
-            >
-              <Text style={[styles.buttonText, { color: theme.primaryText }]}>
-                {busy ? t("verifying") : t("mfaFinishSetup")}
-              </Text>
-            </TapPressable>
-            <TapPressable label={t("back")} onPress={reset} style={styles.back}>
-              <Text style={styles.backText}>{t("back")}</Text>
-            </TapPressable>
+              loading={busy}
+              style={styles.action}
+            />
+            <SecondaryButton label={t("back")} onPress={reset} style={styles.action} />
           </SectionCard>
         </KeyboardAvoidingView>
       ) : null}
       {!loading && phase === "codes" ? (
         <SectionCard>
-          <Text style={styles.cardTitle}>{t("mfaBackupCodesTitle")}</Text>
-          <Text style={styles.hint}>{t("mfaBackupCodesHint")}</Text>
+          <Text accessibilityRole="header" style={[styles.cardTitle, { color: ui.text }]}>
+            {t("mfaBackupCodesTitle")}
+          </Text>
+          <Text style={[styles.hint, { color: ui.textMuted }]}>{t("mfaBackupCodesHint")}</Text>
           {/* The confirmation belongs with the codes: enabling and regenerating
               both land on this screen, so a message shown only on the status
               panel would never be seen. */}
-          {success ? <Text role="alert" style={styles.success}>{success}</Text> : null}
-          {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-          <View style={styles.codesGrid}>
-            {backupCodes.map((c) => (
-              <Text key={c} selectable style={styles.backupCode}>
-                {c}
-              </Text>
-            ))}
+          {successText}
+          {errorText}
+          <View style={styles.codesWrap}>
+            <BackupCodesGrid codes={backupCodes} />
           </View>
-          <TapPressable
-            label={t("mfaDone")}
-            onPress={handleFinish}
-            disabled={busy}
-            style={({ pressed }) => [
-              styles.button,
-              { backgroundColor: theme.primary },
-              (busy || pressed) && styles.buttonDim,
-            ]}
-          >
-            <Text style={[styles.buttonText, { color: theme.primaryText }]}>{t("mfaDone")}</Text>
-          </TapPressable>
+          <PrimaryButton label={t("mfaDone")} onPress={handleFinish} disabled={busy} loading={busy} style={styles.action} />
         </SectionCard>
       ) : null}
     </PortalScreen>
   )
 }
 
-const styles = createThemedStyles({
-  languageRow: { flexDirection: "row", gap: space.sm, marginTop: 4 },
-  languageOption: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 10,
-    paddingVertical: space.sm,
+const styles = StyleSheet.create({
+  cardTitle: { ...typeScale.bodyStrong, fontWeight: "800" },
+  hint: { ...typeScale.caption, lineHeight: 19 },
+  languageSwitch: { marginTop: space.sm },
+  statusEnabled: { ...typeScale.label, marginTop: space.sm },
+  statusDisabled: { ...typeScale.label, marginTop: space.sm },
+  disableHint: { ...typeScale.caption, marginTop: space.md },
+  qrWrap: {
     alignItems: "center",
-  },
-  languageOptionActive: { borderColor: colors.primary, backgroundColor: colors.surface },
-  languageOptionText: { ...typeScale.label, color: colors.textSecondary },
-  languageOptionTextActive: { color: colors.textPrimary },
-  cardTitle: { ...typeScale.bodyStrong, fontWeight: "800", color: colors.textPrimary, marginBottom: space.xs },
-  hint: { ...typeScale.caption, lineHeight: 19, color: colors.textSecondary },
-  statusEnabled: {
-    ...typeScale.label,
-    color: colors.success,
+    alignSelf: "center",
+    padding: space.lg,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     marginTop: space.sm,
-    marginBottom: 4,
   },
-  statusDisabled: { ...typeScale.label, color: colors.textSecondary, marginTop: space.sm, marginBottom: 4 },
-  disableHint: { ...typeScale.caption, color: colors.textSecondary, marginTop: 12 },
-  input: {
-    ...typeScale.body,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 12,
-    paddingHorizontal: space.md,
-    paddingVertical: 12,
-    color: colors.textPrimary,
-    marginTop: 8,
-  },
-  codeInput: { ...typeScale.title, letterSpacing: 8, textAlign: "center" },
-  qrWrap: { alignItems: "center", marginVertical: 12 },
-  orText: { ...typeScale.caption, color: colors.textSecondary, textAlign: "center", marginTop: 4 },
+  orText: { ...typeScale.caption, textAlign: "center", marginTop: space.xs },
   secret: {
     ...typeScale.label,
-    color: colors.textPrimary,
+    fontWeight: "700",
     textAlign: "center",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingVertical: space.sm,
-    paddingHorizontal: 12,
-    marginTop: space.xs,
-    marginBottom: space.md,
     letterSpacing: 1,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    marginBottom: space.sm,
   },
-  codesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: space.xs, marginTop: 12 },
-  backupCode: {
-    fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
-    ...typeScale.label,
-    color: colors.textPrimary,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  button: { borderRadius: 12, paddingVertical: space.md, alignItems: "center", marginTop: 16 },
-  buttonDim: { opacity: 0.55 },
-  buttonText: { ...typeScale.bodyStrong, fontWeight: "700", color: colors.textOnDark },
-  secondaryButton: { marginTop: 12, alignItems: "center" },
-  secondaryText: { ...typeScale.label, fontWeight: "700", color: colors.textPrimary, textDecorationLine: "underline" },
-  error: { ...typeScale.caption, color: colors.error, marginTop: space.sm },
-  success: { ...typeScale.label, color: colors.success, marginTop: space.sm },
-  back: { alignItems: "center", marginTop: space.md },
-  backText: { ...typeScale.caption, color: colors.textSecondary, textDecorationLine: "underline" },
-  dim: { opacity: 0.7 },
+  codesWrap: { marginTop: space.sm },
+  error: { ...typeScale.caption, marginTop: space.sm },
+  success: { ...typeScale.label, marginTop: space.sm },
+  action: { marginTop: space.sm },
 })

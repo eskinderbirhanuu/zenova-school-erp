@@ -1,21 +1,16 @@
 import { useCallback, useRef, useState } from "react"
-import {
-  ActivityIndicator,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native"
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native"
 import { CameraView, useCameraPermissions } from "expo-camera"
 
 import { TapPressable } from "../components/ui/pressable"
+import { Card } from "../components/ui/card"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 
 import { useI18n } from "../i18n"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { space, type as typeScale } from "../theme/tokens"
+import type { SchoolTheme } from "../theme/colors"
+import { control, palette, space, type as typeScale } from "../theme/tokens"
 import { scanCard, type QrScanOutcome, type ScannedStudent } from "../services/qr"
-import { createThemedStyles } from "../theme/theme"
+import { useTheme, type ThemePalette } from "../theme/theme"
 
 /**
  * Full-screen QR card scanner.
@@ -27,7 +22,7 @@ import { createThemedStyles } from "../theme/theme"
  * A scan is always verified server-side. When the network is unavailable the
  * screen says so and never claims a card was verified — the teacher can still
  * record attendance through the ordinary (queued) marking flow, which is
- * labelled as unverified when used this way.
+ * labelled as unverified when used this way. No partner strip on this screen.
  */
 
 interface Props {
@@ -61,6 +56,7 @@ export default function QrScanScreen({
   onSessionExpired,
 }: Props) {
   const { t } = useI18n()
+  const ui = useTheme()
   const [permission, requestPermission] = useCameraPermissions()
   const [phase, setPhase] = useState<Phase>("scanning")
   const [outcome, setOutcome] = useState<QrScanOutcome | null>(null)
@@ -131,8 +127,8 @@ export default function QrScanScreen({
   // ── Permission states ────────────────────────────────────────────────────
   if (!permission) {
     return (
-      <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={theme.primary} />
+      <View style={[styles.container, styles.centered, { backgroundColor: ui.canvas }]}>
+        <ActivityIndicator size="large" color={ui.accent} />
       </View>
     )
   }
@@ -140,27 +136,23 @@ export default function QrScanScreen({
   if (!permission.granted) {
     const blocked = !permission.canAskAgain
     return (
-      <View style={styles.container}>
-        <Header title={t("scanTitle")} onBack={onBack} theme={theme} />
-        <View style={styles.permissionCard}>
-          <Text style={styles.permissionTitle}>
-            {blocked ? t("cameraBlockedTitle") : t("cameraPermissionTitle")}
-          </Text>
-          <Text style={styles.permissionBody}>
-            {blocked ? t("cameraBlockedBody") : t("cameraPermissionBody")}
-          </Text>
-          <TapPressable
-            label={blocked ? t("openSettings") : t("allowCamera")}
-            style={[styles.primaryButton, { backgroundColor: theme.primary }]}
-            onPress={() => (blocked ? Linking.openSettings() : requestPermission())}
-          >
-            <Text style={[styles.primaryButtonText, { color: theme.primaryText }]}>
-              {blocked ? t("openSettings") : t("allowCamera")}
+      <View style={[styles.container, { backgroundColor: ui.canvas }]}>
+        <View style={styles.frame}>
+          <Header title={t("scanTitle")} onBack={onBack} />
+          <Card style={styles.permissionCard}>
+            <Text accessibilityRole="header" style={[styles.permissionTitle, { color: ui.text }]}>
+              {blocked ? t("cameraBlockedTitle") : t("cameraPermissionTitle")}
             </Text>
-          </TapPressable>
-          <TapPressable label={t("cancel")} style={styles.secondaryButton} onPress={onBack}>
-            <Text style={styles.secondaryButtonText}>{t("cancel")}</Text>
-          </TapPressable>
+            <Text style={[styles.permissionBody, { color: ui.textMuted }]}>
+              {blocked ? t("cameraBlockedBody") : t("cameraPermissionBody")}
+            </Text>
+            <PrimaryButton
+              label={blocked ? t("openSettings") : t("allowCamera")}
+              onPress={() => (blocked ? Linking.openSettings() : requestPermission())}
+              style={styles.action}
+            />
+            <SecondaryButton label={t("cancel")} onPress={onBack} style={styles.action} />
+          </Card>
         </View>
       </View>
     )
@@ -169,76 +161,81 @@ export default function QrScanScreen({
   const scanning = phase === "scanning"
 
   return (
-    <View style={styles.container}>
-      <Header title={t("scanTitle")} onBack={onBack} theme={theme} />
+    <View style={[styles.container, { backgroundColor: ui.canvas }]}>
+      <View style={styles.frame}>
+        <Header title={t("scanTitle")} onBack={onBack} />
 
-      <View style={styles.cameraWrap}>
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-          onBarcodeScanned={phase === "scanning" ? handleScan : undefined}
-        />
+        <View style={[styles.cameraWrap, { backgroundColor: palette.dark.canvas }]}>
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            enableTorch={torch}
+            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+            onBarcodeScanned={phase === "scanning" ? handleScan : undefined}
+          />
 
-        {/* Scan frame — purely decorative, so it is hidden from assistive tech. */}
-        <View style={styles.frameOverlay} pointerEvents="none" accessible={false}>
-          <View style={[styles.frame, { borderColor: theme.primary }]} />
-          <Text style={styles.frameHint}>
-            {contextLabel ? `${contextLabel}\n${t("scanFrameHint")}` : t("scanFrameHint")}
-          </Text>
+          {/* Scan frame — purely decorative, so it is hidden from assistive tech. */}
+          <View style={styles.frameOverlay} pointerEvents="none" accessible={false}>
+            <View style={[styles.scanFrame, { borderColor: theme.primaryText }]} />
+            <Text style={[styles.frameHint, { color: ui.brandBandText, textShadowColor: ui.scrim }]}>
+              {contextLabel ? `${contextLabel}\n${t("scanFrameHint")}` : t("scanFrameHint")}
+            </Text>
+          </View>
+
+          <TapPressable
+            label={torch ? t("torchOff") : t("torchOn")}
+            selected={torch}
+            style={styles.torchButton}
+            onPress={() => setTorch((value) => !value)}
+          >
+            <Text style={[styles.torchText, { color: ui.brandBandText }]}>{torch ? t("torchOff") : t("torchOn")}</Text>
+          </TapPressable>
         </View>
 
-        <TapPressable
-          label={torch ? t("torchOff") : t("torchOn")}
-          selected={torch}
-          style={styles.torchButton}
-          onPress={() => setTorch((value) => !value)}
-        >
-          <Text style={styles.torchText}>{torch ? t("torchOff") : t("torchOn")}</Text>
-        </TapPressable>
+        <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
+          {phase === "busy" ? (
+            <View style={styles.rowCenter}>
+              <ActivityIndicator color={ui.accent} />
+              <Text style={[styles.statusText, { color: ui.textMuted }]}>{t("scanValidating")}</Text>
+            </View>
+          ) : null}
+
+          {phase === "scanning" ? (
+            <Text style={[styles.statusText, { color: ui.textMuted }]}>{t("scanIdle")}</Text>
+          ) : null}
+
+          {outcome ? (
+            <ResultCard
+              outcome={outcome}
+              ui={ui}
+              markResult={markResult}
+              markError={markError}
+              marking={marking}
+              canMark={!!onMarkPresent && outcome.status === "valid"}
+              onMarkPresent={markPresent}
+              onRescan={rescan}
+            />
+          ) : null}
+
+          {!scanning && !outcome ? (
+            <SecondaryButton label={t("scanAgain")} onPress={rescan} style={styles.action} />
+          ) : null}
+        </ScrollView>
       </View>
-
-      <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent}>
-        {phase === "busy" ? (
-          <View style={styles.rowCenter}>
-            <ActivityIndicator color={theme.primary} />
-            <Text style={styles.statusText}>{t("scanValidating")}</Text>
-          </View>
-        ) : null}
-
-        {phase === "scanning" ? <Text style={styles.statusText}>{t("scanIdle")}</Text> : null}
-
-        {outcome ? (
-          <ResultCard
-            outcome={outcome}
-            theme={theme}
-            markResult={markResult}
-            markError={markError}
-            marking={marking}
-            canMark={!!onMarkPresent && outcome.status === "valid"}
-            onMarkPresent={markPresent}
-            onRescan={rescan}
-          />
-        ) : null}
-
-        {!scanning && !outcome ? (
-          <TapPressable label={t("scanAgain")} style={styles.secondaryButton} onPress={rescan}>
-            <Text style={styles.secondaryButtonText}>{t("scanAgain")}</Text>
-          </TapPressable>
-        ) : null}
-      </ScrollView>
     </View>
   )
 }
 
-function Header({ title, onBack, theme }: { title: string; onBack: () => void; theme: SchoolTheme }) {
+function Header({ title, onBack }: { title: string; onBack: () => void }) {
   const { t } = useI18n()
+  const ui = useTheme()
   return (
-    <View style={styles.header}>
-      <Text style={styles.headerTitle}>{title}</Text>
-      <TapPressable label={t("cancel")} onPress={onBack} hitSlop={12}>
-        <Text style={[styles.headerAction, { color: theme.primaryOnSurface }]}>{t("cancel")}</Text>
+    <View style={[styles.header, { borderBottomColor: ui.divider }]}>
+      <Text accessibilityRole="header" style={[styles.headerTitle, { color: ui.text }]}>
+        {title}
+      </Text>
+      <TapPressable label={t("cancel")} onPress={onBack} style={styles.headerAction}>
+        <Text style={[styles.headerActionText, { color: ui.accent }]}>{t("cancel")}</Text>
       </TapPressable>
     </View>
   )
@@ -246,7 +243,7 @@ function Header({ title, onBack, theme }: { title: string; onBack: () => void; t
 
 function ResultCard({
   outcome,
-  theme,
+  ui,
   markResult,
   markError,
   marking,
@@ -255,7 +252,7 @@ function ResultCard({
   onRescan,
 }: {
   outcome: QrScanOutcome
-  theme: SchoolTheme
+  ui: ThemePalette
   markResult: MarkOutcome | null
   markError: string
   marking: boolean
@@ -268,39 +265,39 @@ function ResultCard({
   if (outcome.status === "valid") {
     const s = outcome.student
     return (
-      <View style={[styles.resultCard, { borderColor: theme.primary }]}>
-        <Text style={styles.resultBadgeOk}>{t("scanValid")}</Text>
-        <Text style={styles.studentName}>{s.fullName}</Text>
-        <Text style={styles.studentMeta}>{s.studentId}</Text>
-        <Text style={styles.studentMeta}>
+      <Card style={[styles.resultCard, { borderColor: ui.success }]}>
+        <Text style={[styles.resultBadgeOk, { color: ui.success }]}>{t("scanValid")}</Text>
+        <Text style={[styles.studentName, { color: ui.text }]}>{s.fullName}</Text>
+        <Text style={[styles.studentMeta, { color: ui.textMuted }]}>{s.studentId}</Text>
+        <Text style={[styles.studentMeta, { color: ui.textMuted }]}>
           {[s.gradeName, s.sectionName].filter(Boolean).join(" · ") || t("noClassAssigned")}
         </Text>
 
-        {markError ? <Text style={styles.resultBadgeError}>{markError}</Text> : null}
+        {markError ? (
+          <Text role="alert" style={[styles.resultBadgeError, { color: ui.danger }]}>
+            {markError}
+          </Text>
+        ) : null}
 
         {canMark ? (
           markResult ? (
-            <Text style={styles.resultBadgeOk}>
+            <Text style={[styles.resultBadgeOk, { color: ui.success }]}>
               {markResult === "queued" ? t("attendanceOfflineQueued") : t("scanMarkedPresent")}
             </Text>
           ) : (
-            <TapPressable
+            <PrimaryButton
               label={marking ? t("saving") : t("scanMarkPresent")}
+              accessibilityLabel={t("scanMarkPresent")}
               disabled={marking}
-              style={[styles.primaryButton, { backgroundColor: theme.primary, opacity: marking ? 0.7 : 1 }]}
+              loading={marking}
               onPress={onMarkPresent}
-            >
-              <Text style={[styles.primaryButtonText, { color: theme.primaryText }]}>
-                {marking ? t("saving") : t("scanMarkPresent")}
-              </Text>
-            </TapPressable>
+              style={styles.action}
+            />
           )
         ) : null}
 
-        <TapPressable label={t("scanAgain")} style={styles.secondaryButton} onPress={onRescan}>
-          <Text style={styles.secondaryButtonText}>{t("scanAgain")}</Text>
-        </TapPressable>
-      </View>
+        <SecondaryButton label={t("scanAgain")} onPress={onRescan} style={styles.action} />
+      </Card>
     )
   }
 
@@ -328,39 +325,45 @@ function ResultCard({
   const offline = outcome.status === "offline"
 
   return (
-    <View style={[styles.resultCard, styles.resultCardError]}>
-      <Text style={styles.resultBadgeError}>{t("scanRejected")}</Text>
-      <Text style={styles.resultMessage}>{message}</Text>
-      {offline ? <Text style={styles.resultHint}>{t("scanOfflineHint")}</Text> : null}
+    <Card style={[styles.resultCard, { borderColor: ui.danger }]}>
+      <Text style={[styles.resultBadgeError, { color: ui.danger }]}>{t("scanRejected")}</Text>
+      <Text style={[styles.resultMessage, { color: ui.text }]}>{message}</Text>
+      {offline ? <Text style={[styles.resultHint, { color: ui.textMuted }]}>{t("scanOfflineHint")}</Text> : null}
 
-      {markError ? <Text style={styles.resultBadgeError}>{markError}</Text> : null}
+      {markError ? <Text style={[styles.resultBadgeError, { color: ui.danger }]}>{markError}</Text> : null}
       {markResult ? (
-        <Text style={styles.resultBadgeOk}>
+        <Text style={[styles.resultBadgeOk, { color: ui.success }]}>
           {markResult === "queued" ? t("attendanceOfflineQueued") : t("scanMarkedPresent")}
         </Text>
       ) : null}
 
-      <TapPressable label={t("scanRetry")} style={styles.secondaryButton} onPress={onRescan}>
-        <Text style={styles.secondaryButtonText}>{t("scanRetry")}</Text>
-      </TapPressable>
-    </View>
+      <SecondaryButton label={t("scanRetry")} onPress={onRescan} style={styles.action} />
+    </Card>
   )
 }
 
-const styles = createThemedStyles({
-  container: { flex: 1, backgroundColor: colors.background },
+const styles = StyleSheet.create({
+  container: { flex: 1 },
   centered: { alignItems: "center", justifyContent: "center" },
+  frame: { flex: 1, width: "100%", maxWidth: control.maxContentWidth, alignSelf: "center" },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: space.huge,
-    paddingBottom: 12,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.xxl,
+    paddingBottom: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  headerTitle: { ...typeScale.heading, fontWeight: "700", color: colors.textPrimary },
-  headerAction: { ...typeScale.bodyStrong },
-  cameraWrap: { height: 320, backgroundColor: colors.black },
+  headerTitle: { ...typeScale.heading, fontWeight: "700", flexShrink: 1 },
+  headerAction: { minWidth: control.targetComfortable, minHeight: control.targetComfortable, alignItems: "flex-end", justifyContent: "center" },
+  headerActionText: { ...typeScale.bodyStrong, fontWeight: "700" },
+  permissionCard: { margin: space.lg, gap: space.sm },
+  permissionTitle: { ...typeScale.heading, fontWeight: "700" },
+  permissionBody: { ...typeScale.body },
+  action: { marginTop: space.sm },
+  cameraWrap: { height: 320 },
   frameOverlay: {
     position: "absolute",
     top: 0,
@@ -370,7 +373,7 @@ const styles = createThemedStyles({
     alignItems: "center",
     justifyContent: "center",
   },
-  frame: {
+  scanFrame: {
     width: 200,
     height: 200,
     borderWidth: 3,
@@ -380,57 +383,30 @@ const styles = createThemedStyles({
   frameHint: {
     ...typeScale.caption,
     marginTop: space.md,
-    color: colors.textOnDark,
     textAlign: "center",
-    paddingHorizontal: 24,
-    textShadowColor: "rgba(0,0,0,0.6)",
+    paddingHorizontal: space.xxl,
     textShadowRadius: 4,
   },
   torchButton: {
     position: "absolute",
-    right: 12,
-    bottom: 12,
+    right: space.md,
+    bottom: space.md,
+    minHeight: control.targetComfortable,
+    justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.55)",
     paddingHorizontal: space.md,
-    paddingVertical: 8,
     borderRadius: 999,
   },
-  torchText: { ...typeScale.caption, fontWeight: "600", color: colors.textOnDark },
+  torchText: { ...typeScale.caption, fontWeight: "600" },
   sheet: { flex: 1 },
-  sheetContent: { padding: 16, gap: 12 },
-  statusText: { ...typeScale.caption, color: colors.textMutedDark, textAlign: "center" },
-  rowCenter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  resultCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    padding: 16,
-    gap: space.xs,
-  },
-  resultCardError: { borderColor: colors.error },
-  resultBadgeOk: { ...typeScale.label, color: colors.success },
-  resultBadgeError: { ...typeScale.label, color: colors.error },
-  studentName: { ...typeScale.heading, fontWeight: "700", color: colors.textPrimary },
-  studentMeta: { ...typeScale.caption, color: colors.textSecondary },
-  resultMessage: { ...typeScale.bodyStrong, color: colors.textPrimary },
-  resultHint: { ...typeScale.caption, color: colors.textSecondary },
-  permissionCard: {
-    margin: 16,
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 20,
-    gap: space.sm,
-  },
-  permissionTitle: { ...typeScale.heading, fontWeight: "700", color: colors.textPrimary },
-  permissionBody: { ...typeScale.label, fontWeight: "400", lineHeight: 20, color: colors.textSecondary },
-  primaryButton: {
-    marginTop: 8,
-    borderRadius: 10,
-    paddingVertical: space.md,
-    alignItems: "center",
-  },
-  primaryButtonText: { ...typeScale.label, fontWeight: "700" },
-  secondaryButton: { marginTop: 8, borderRadius: 10, paddingVertical: 12, alignItems: "center" },
-  secondaryButtonText: { ...typeScale.label, color: colors.textSecondary },
+  sheetContent: { padding: space.lg, gap: space.md },
+  statusText: { ...typeScale.caption, textAlign: "center" },
+  rowCenter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
+  resultCard: { padding: space.lg, gap: space.xs, borderWidth: 1.5 },
+  resultBadgeOk: { ...typeScale.label, fontWeight: "700" },
+  resultBadgeError: { ...typeScale.label, fontWeight: "700" },
+  studentName: { ...typeScale.heading, fontWeight: "700" },
+  studentMeta: { ...typeScale.caption },
+  resultMessage: { ...typeScale.bodyStrong },
+  resultHint: { ...typeScale.caption },
 })

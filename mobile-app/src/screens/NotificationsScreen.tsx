@@ -1,12 +1,9 @@
 import { useCallback, useState } from "react"
-import { Text, View } from "react-native"
-import PortalScreen, {
-  LoadingState,
-  ErrorState,
-  FreshnessBadge,
-  SectionCard,
-} from "../components/PortalScreen"
+import { StyleSheet, Text, View } from "react-native"
+import PortalScreen, { FreshnessBadge, SectionCard } from "../components/PortalScreen"
 import { TapPressable } from "../components/ui/pressable"
+import { Card } from "../components/ui/card"
+import { EmptyState } from "../components/ui/empty-state"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchNotifications,
@@ -18,9 +15,9 @@ import {
   type Message,
 } from "../services/notifications"
 import { useI18n } from "../i18n"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { space, type as typeScale } from "../theme/tokens"
-import { createThemedStyles } from "../theme/theme"
+import type { SchoolTheme } from "../theme/colors"
+import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
+import { useTheme } from "../theme/theme"
 
 interface NotificationsScreenProps {
   schoolUrl: string
@@ -38,6 +35,11 @@ const MESSAGES_CACHE = "zenova.cache.messages"
 
 type Tab = "notifications" | "messages"
 
+/**
+ * Inbox: Notifications and Messages tabs on the shared portal chrome. Unread
+ * items carry the school's brand dot and a bold title; tapping marks read and
+ * (for notifications) follows the deep link. No partner strip.
+ */
 export default function NotificationsScreen({
   schoolUrl,
   theme,
@@ -47,6 +49,7 @@ export default function NotificationsScreen({
   initialTab = "notifications",
 }: NotificationsScreenProps) {
   const { t } = useI18n()
+  const ui = useTheme()
   const [tab, setTab] = useState<Tab>(initialTab)
 
   const notifications = useCachedResource(
@@ -102,88 +105,107 @@ export default function NotificationsScreen({
   const notifItems = notifications.data?.items ?? []
   const messageItems = messages.data?.items ?? []
 
+  const tabButton = (value: Tab, label: string) => {
+    const active = tab === value
+    return (
+      <TapPressable
+        label={label}
+        role="tab"
+        selected={active}
+        onPress={() => setTab(value)}
+        style={({ pressed }) => [
+          styles.tab,
+          { backgroundColor: active ? ui.accent : "transparent" },
+          pressed && !active ? { backgroundColor: ui.accentSurface } : undefined,
+        ]}
+      >
+        <Text style={[styles.tabText, { color: active ? ui.accentText : ui.textMuted }]}>{label}</Text>
+      </TapPressable>
+    )
+  }
+
   return (
     <PortalScreen theme={theme} title={t("featureMessages")} onBack={onBack}>
-      <View style={styles.tabs}>
-        <TapPressable
-          label={t("notifications")}
-          selected={tab === "notifications"}
-          onPress={() => setTab("notifications")}
-          style={[styles.tab, tab === "notifications" && { backgroundColor: theme.primary }]}
-        >
-          <Text style={[styles.tabText, tab === "notifications" && styles.tabTextActive, tab === "notifications" && { color: theme.primaryText }]}>
-            {t("notifications")}
-          </Text>
-        </TapPressable>
-        <TapPressable
-          label={t("messages")}
-          selected={tab === "messages"}
-          onPress={() => setTab("messages")}
-          style={[styles.tab, tab === "messages" && { backgroundColor: theme.primary }]}
-        >
-          <Text style={[styles.tabText, tab === "messages" && styles.tabTextActive, tab === "messages" && { color: theme.primaryText }]}>
-            {t("messages")}
-          </Text>
-        </TapPressable>
+      <View style={[styles.tabs, { backgroundColor: ui.surface, borderColor: ui.border }]}>
+        {tabButton("notifications", t("notifications"))}
+        {tabButton("messages", t("messages"))}
       </View>
 
       {tab === "notifications" ? (
         <>
           <FreshnessBadge freshness={notifications.freshness} />
           {notifications.data && notifItems.length > 0 ? (
-            <TapPressable label={t("markAllRead")} onPress={handleMarkAllRead} style={styles.markAll}>
-              <Text style={styles.markAllText}>{t("markAllRead")}</Text>
+            <TapPressable
+              label={t("markAllRead")}
+              onPress={handleMarkAllRead}
+              style={styles.markAll}
+            >
+              <Text style={[styles.markAllText, { color: ui.accent }]}>{t("markAllRead")}</Text>
             </TapPressable>
           ) : null}
-          {notifications.loading && !notifications.data ? <LoadingState /> : null}
-          {notifications.error && !notifications.data ? (
-            <ErrorState message={notifications.error} onRetry={notifications.reload} />
-          ) : null}
-          {notifications.data && notifItems.length === 0 ? (
+          {notifications.loading && !notifications.data ? (
             <SectionCard>
-              <Text style={styles.empty}>{t("noNotifications")}</Text>
+              <Text style={[styles.loading, { color: ui.textMuted }]}>{t("loading")}</Text>
             </SectionCard>
           ) : null}
+          {notifications.error && !notifications.data ? (
+            <SectionCard>
+              <Text role="alert" style={[styles.error, { color: ui.danger }]}>
+                {notifications.error}
+              </Text>
+              <TapPressable label={t("retry")} onPress={notifications.reload} style={styles.inlineRetry}>
+                <Text style={[styles.markAllText, { color: ui.accent }]}>{t("retry")}</Text>
+              </TapPressable>
+            </SectionCard>
+          ) : null}
+          {notifications.data && notifItems.length === 0 ? <EmptyState title={t("noNotifications")} /> : null}
           {notifItems.map((n) => (
-            <TapPressable key={n.id} label={n.title} onPress={() => handleMarkNotificationRead(n)}>
-              <SectionCard>
+            <TapPressable key={n.id} label={n.title} onPress={() => handleMarkNotificationRead(n)} style={styles.item}>
+              <Card style={styles.card}>
                 <View style={styles.row}>
-                  <Text style={[styles.title, !n.is_read && styles.unreadTitle]}>{n.title}</Text>
+                  <Text style={[styles.title, { color: ui.text }, !n.is_read && styles.unreadTitle]}>{n.title}</Text>
                   {!n.is_read ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
                 </View>
-                {n.message ? <Text style={styles.content}>{n.message}</Text> : null}
-                <Text style={styles.date}>
+                {n.message ? <Text style={[styles.content, { color: ui.textMuted }]}>{n.message}</Text> : null}
+                <Text style={[styles.date, { color: ui.textSubtle }]}>
                   {n.created_at ? `${n.created_at.slice(0, 10)} ${n.created_at.slice(11, 16)}` : ""}
                 </Text>
-              </SectionCard>
+              </Card>
             </TapPressable>
           ))}
         </>
       ) : (
         <>
           <FreshnessBadge freshness={messages.freshness} />
-          {messages.loading && !messages.data ? <LoadingState /> : null}
-          {messages.error && !messages.data ? (
-            <ErrorState message={messages.error} onRetry={messages.reload} />
-          ) : null}
-          {messages.data && messageItems.length === 0 ? (
+          {messages.loading && !messages.data ? (
             <SectionCard>
-              <Text style={styles.empty}>{t("noMessages")}</Text>
+              <Text style={[styles.loading, { color: ui.textMuted }]}>{t("loading")}</Text>
             </SectionCard>
           ) : null}
+          {messages.error && !messages.data ? (
+            <SectionCard>
+              <Text role="alert" style={[styles.error, { color: ui.danger }]}>
+                {messages.error}
+              </Text>
+              <TapPressable label={t("retry")} onPress={messages.reload} style={styles.inlineRetry}>
+                <Text style={[styles.markAllText, { color: ui.accent }]}>{t("retry")}</Text>
+              </TapPressable>
+            </SectionCard>
+          ) : null}
+          {messages.data && messageItems.length === 0 ? <EmptyState title={t("noMessages")} /> : null}
           {messageItems.map((m) => (
-            <TapPressable key={m.id} label={m.subject} onPress={() => handleMarkMessageRead(m)}>
-              <SectionCard>
+            <TapPressable key={m.id} label={m.subject} onPress={() => handleMarkMessageRead(m)} style={styles.item}>
+              <Card style={styles.card}>
                 <View style={styles.row}>
-                  <Text style={[styles.title, !m.is_read && styles.unreadTitle]}>{m.subject}</Text>
+                  <Text style={[styles.title, { color: ui.text }, !m.is_read && styles.unreadTitle]}>{m.subject}</Text>
                   {!m.is_read ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
                 </View>
-                {m.message ? <Text style={styles.content}>{m.message}</Text> : null}
-                <Text style={styles.date}>
+                {m.message ? <Text style={[styles.content, { color: ui.textMuted }]}>{m.message}</Text> : null}
+                <Text style={[styles.date, { color: ui.textSubtle }]}>
                   {m.sender_name ? `${m.sender_name} · ` : ""}
                   {m.created_at ? `${m.created_at.slice(0, 10)} ${m.created_at.slice(11, 16)}` : ""}
                 </Text>
-              </SectionCard>
+              </Card>
             </TapPressable>
           ))}
         </>
@@ -192,29 +214,35 @@ export default function NotificationsScreen({
   )
 }
 
-const styles = createThemedStyles({
-  tabs: { flexDirection: "row", gap: 8, marginBottom: space.md },
+const styles = StyleSheet.create({
+  tabs: {
+    flexDirection: "row",
+    gap: space.xs,
+    padding: space.hair,
+    borderRadius: radiusTokens.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: space.md,
+  },
   tab: {
     flex: 1,
-    backgroundColor: colors.sunken,
-    borderRadius: 10,
-    paddingVertical: space.sm,
+    minHeight: 44,
+    borderRadius: radiusTokens.pill,
     alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space.sm,
   },
-  tabText: { ...typeScale.label, color: colors.textSecondary },
-  tabTextActive: { fontWeight: "800" },
-  markAll: { alignSelf: "flex-start", marginBottom: space.sm },
-  markAllText: {
-    ...typeScale.caption,
-    fontWeight: "600",
-    color: colors.primary,
-    textDecorationLine: "underline",
-  },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  title: { ...typeScale.label, fontWeight: "800", color: colors.textPrimary, flexShrink: 1 },
-  unreadTitle: { fontWeight: "900" },
-  content: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs, lineHeight: 19 },
-  date: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 8 },
+  tabText: { ...typeScale.label, fontWeight: "700" },
+  markAll: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginBottom: space.xs },
+  markAllText: { ...typeScale.label, fontWeight: "700", textDecorationLine: "underline" },
+  loading: { ...typeScale.label, fontWeight: "400" },
+  error: { ...typeScale.label, fontWeight: "400" },
+  inlineRetry: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginTop: space.xs },
+  item: { width: "100%" },
+  card: { padding: space.lg, marginBottom: space.md, gap: space.xs },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  title: { ...typeScale.bodyStrong, flexShrink: 1 },
+  unreadTitle: { fontWeight: "800" },
+  content: { ...typeScale.body },
+  date: { ...typeScale.caption, marginTop: space.hair },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  empty: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, paddingVertical: space.xs },
 })
