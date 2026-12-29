@@ -50,7 +50,7 @@ function stripComments(src) {
  * from its opening key to the brace that closes it, counting nested braces.
  */
 function stripLocaleBlocks(text) {
-  const re = /(^|\n)([ \t]*)(en|am|om):[ \t]*\{/g
+  const re = /(^|\n)([ \t]*)(en|am|om|ti):[ \t]*\{/g
   let out = ""
   let last = 0
   let m

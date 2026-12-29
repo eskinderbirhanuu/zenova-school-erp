@@ -163,7 +163,7 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
           <View style={styles.languageRow}>
             <TapPressable
               label={t("language")}
-              onPress={() => setLanguage(language === "en" ? "am" : language === "am" ? "om" : "en")}
+              onPress={() => setLanguage(language === "en" ? "am" : language === "am" ? "om" : language === "om" ? "ti" : "en")}
             >
               <Text style={styles.languageText}>{t("languageShort")} • {t("language")}</Text>
             </TapPressable>

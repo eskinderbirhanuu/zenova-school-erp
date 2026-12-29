@@ -10,7 +10,7 @@
  * Pure module (no React Native / Expo imports) so the rules are unit-testable.
  */
 
-export type AppLanguage = "en" | "am" | "om"
+export type AppLanguage = "en" | "am" | "om" | "ti"
 
 export const ETHIOPIC_FAMILIES = {
   regular: "NotoSansEthiopic_400Regular",
@@ -51,7 +51,7 @@ export function withEthiopicFont<T>(
   language: AppLanguage,
   fontReady: boolean,
 ): T {
-  if (language !== "am" || !fontReady) return style
+  if ((language !== "am" && language !== "ti") || !fontReady) return style
   if (!isTextStyle(style)) return style
   const record = style as unknown as Record<string, unknown>
   if (record.fontFamily) return style

@@ -4,11 +4,12 @@ import { useCallback, useSyncExternalStore } from "react"
  * UI language. Presentation only: it changes labels, never data or routes.
  * Default is English. The choice is stored on the device under LANG_KEY.
  */
-export type Lang = "en" | "am" | "om"
+export type Lang = "en" | "am" | "om" | "ti"
 export const LANGS: { id: Lang; label: string; hint: string }[] = [
   { id: "en", label: "English", hint: "English" },
   { id: "am", label: "አማርኛ", hint: "Amharic" },
   { id: "om", label: "Afaan Oromoo", hint: "Afaan Oromoo" },
+  { id: "ti", label: "ትግርኛ", hint: "Tigrinya" },
 ]
 
 export const LANG_KEY = "zenova-lang"
@@ -16,7 +17,7 @@ const LANG_EVENT = "zenova-lang-change"
 export const DEFAULT_LANG: Lang = "en"
 
 export function isLang(value: string | null | undefined): value is Lang {
-  return value === "en" || value === "am" || value === "om"
+  return value === "en" || value === "am" || value === "om" || value === "ti"
 }
 
 export function readStoredLang(): Lang {

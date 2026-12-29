@@ -116,7 +116,7 @@ export default function DashboardPage() {
         <FadeInUp>
           <PageHeader
             title={t.dashboard}
-            description={new Date().toLocaleDateString(lang === "am" ? "am-ET" : lang === "om" ? "om-ET" : "en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+            description={new Date().toLocaleDateString(lang === "am" ? "am-ET" : lang === "om" ? "om-ET" : lang === "ti" ? "ti-ET" : "en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
           />
         </FadeInUp>
       }

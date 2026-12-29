@@ -70,7 +70,7 @@ function parsePairs(body) {
 function locales(file) {
   const text = readFileSync(file, "utf8")
   const found = {}
-  const re = /(^|\s)(en|am|om)\s*:\s*\{/g
+  const re = /(^|\s)(en|am|om|ti)\s*:\s*\{/g
   let m
   while ((m = re.exec(text))) {
     const open = m.index + m[1].length + m[2].length
@@ -85,7 +85,7 @@ function csvCell(value) {
   return /[",]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-const rows = { am: [], om: [] }
+const rows = { am: [], om: [], ti: [] }
 for (const root of ROOTS) {
   for (const file of walk(root.dir, root.exts)) {
     let found = {}
@@ -97,7 +97,7 @@ for (const root of ROOTS) {
     if (!found.en) continue
     const rel = relative(".", file).replace(/\\/g, "/")
     for (const [key, english] of Object.entries(found.en)) {
-      for (const lang of ["am", "om"]) {
+      for (const lang of ["am", "om", "ti"]) {
         const translated = found[lang] && found[lang][key]
         if (!translated || translated === english) continue
         rows[lang].push([`${rel}#${key}`, english, translated, ""])
@@ -106,7 +106,7 @@ for (const root of ROOTS) {
   }
 }
 
-for (const lang of ["am", "om"]) {
+for (const lang of ["am", "om", "ti"]) {
   const lines = ["key,english,current_translation,note"]
   for (const row of rows[lang]) lines.push(row.map(csvCell).join(","))
   writeFileSync(`docs/i18n/REVIEW_${lang.toUpperCase()}.csv`, lines.join("\n") + "\n")

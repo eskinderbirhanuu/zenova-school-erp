@@ -5,7 +5,7 @@ import Link from "next/link"
 import { WifiOff } from "lucide-react"
 
 import { ErrorPage, errorPageActionClass } from "@/components/ui/error-page"
-import { useLang } from "@/lib/i18n"
+import { pick, useLang } from "@/lib/i18n"
 
 /*
  * Shown by the service worker when a page is requested with no connection (sw.js precaches /offline).
@@ -34,11 +34,11 @@ const text = {
     still: "Ammas intraaneetiin ala jirta. Yeroo qunnamtiin deebi'u irra deebi'ii yaalaa.",
     back: "Deebi'ee jirta.",
   },
-} as const
+}
 
 export default function OfflinePage() {
   const [lang] = useLang()
-  const t = text[lang]
+  const t = pick(text, lang)
   // Unknown until the browser has been asked, so the first paint assumes offline and corrects itself.
   const [online, setOnline] = useState<boolean | null>(null)
 

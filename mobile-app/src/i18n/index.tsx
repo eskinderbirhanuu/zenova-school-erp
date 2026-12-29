@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { kvGet, kvSet } from "../services/kv"
 import { setActiveLanguage } from "../theme/theme"
 
-export type Language = "en" | "am" | "om"
+export type Language = "en" | "am" | "om" | "ti"
 
 const en = {
   appName: "ZENOVA",
@@ -815,7 +815,10 @@ const om: typeof en = {
   lastSeenDays: "Guyyaa {count} dura",
 }
 
-const translations: Record<Language, typeof en> = { en, am, om }
+// Tigrinya copy. Keys that are not translated yet fall back to English (see `t`).
+const ti: Partial<typeof en> = {}
+
+const translations: Record<Language, Partial<typeof en>> = { en, am, om, ti }
 
 interface I18nContextValue {
   language: Language
@@ -839,7 +842,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     ;(async () => {
       const stored = await kvGet(LANGUAGE_KEY)
-      if (!cancelled && (stored === "en" || stored === "am" || stored === "om")) setLanguageState(stored)
+      if (!cancelled && (stored === "en" || stored === "am" || stored === "om" || stored === "ti")) setLanguageState(stored)
     })().catch(() => {})
     return () => { cancelled = true }
   }, [])
@@ -850,7 +853,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ language, setLanguage, t: (key: keyof typeof en) => translations[language][key] }),
+    () => ({ language, setLanguage, t: (key: keyof typeof en) => translations[language][key] ?? en[key] }),
     [language, setLanguage],
   )
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
