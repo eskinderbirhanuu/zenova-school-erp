@@ -26,6 +26,11 @@ const COPY = {
     capacity: "Dandeettii", add: "Dabali", name: "Maqaa", noSections: "Kutawwan xiqqaan hin jiran",
     sectionCreated: "Kutaan xiqqaa uumameera", error: "Dogoggora", failed: "Hin milkoofne",
   },
+  ti: {
+    title: "ክፍልታት ንኣሽቱ", class: "ክፍሊ", selectClass: "ክፍሊ ምረጹ", sectionName: "ስም ክፍል",
+    capacity: "ዓቕሚ", add: "ወስኽ", name: "ስም", noSections: "ክፍልታት ንኣሽቱ የለዉን",
+    sectionCreated: "ክፍሊ ተፈጢሩ", error: "ጌጋ", failed: "ኣይተኻእለን",
+  },
 }
 
 export default function SectionsPage() {

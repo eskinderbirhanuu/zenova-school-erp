@@ -56,6 +56,21 @@ const COPY = {
     allClasses: "Kutaa Hunda",
     noClasses: "Kutaan hin jiru",
   },
+  ti: {
+    created: "ክፍሊ ተፈጢሩ",
+    error: "ጌጋ",
+    failed: "ኣይተኻእለን",
+    heading: "ክፍልታት",
+    addClass: "ክፍሊ ወስኽ",
+    newClass: "ሓድሽ ክፍሊ",
+    name: "ስም",
+    namePlaceholder: "ክፍሊ 1",
+    code: "ኮድ",
+    codePlaceholder: "G1",
+    save: "ኣቐምጥ",
+    allClasses: "ኩሎም ክፍልታት",
+    noClasses: "ክፍልታት የለዉን",
+  },
 }
 
 export default function ClassesPage() {

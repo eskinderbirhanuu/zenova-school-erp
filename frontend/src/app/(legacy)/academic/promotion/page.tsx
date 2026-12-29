@@ -74,6 +74,27 @@ const COPY = {
     promoted: "Darbameera",
     promotionFailed: "Dabarsuun hin milkoofne",
   },
+  ti: {
+    heading: "ደረጃ ምልዓል ተምሃሮ",
+    fromClass: "ካብ ክፍሊ",
+    selectClass: "ክፍሊ ምረጹ",
+    toClass: "ናብ ክፍሊ",
+    selectTarget: "ዕላማ ምረጹ",
+    loadStudents: "ተምሃሮ ጽዓኑ",
+    studentsCount: "{count} ተምሃሮ",
+    selectedCount: "({count} ተመሪጾም)",
+    selectAll: "ኩሎም ምረጽ",
+    deselectAll: "ኩሎም ኣወግድ",
+    promoting: "ይዕብይ ኣሎ...",
+    promoteCount: "ኣልዕል ({count})",
+    name: "ስም",
+    id: "መለለዪ",
+    currentClass: "እዋናዊ ክፍሊ",
+    failed: "ኣይተኻእለን",
+    selectStudentsAndTarget: "ተምሃሮን ዕላማ ክፍልን ምረጹ",
+    promoted: "ደረጃ ተልዒሉ",
+    promotionFailed: "ደረጃ ምልዓል ኣይተኻእለን",
+  },
 }
 
 export default function PromotionPage() {

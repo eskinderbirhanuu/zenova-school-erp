@@ -43,6 +43,18 @@ const COPY = {
     view: "Ilaali",
     noClasses: "Ammaaf kutaalee hin jiran",
   },
+  ti: {
+    heading: "ትምህርታዊ",
+    classes: "ክፍልታት",
+    sections: "ክፍልታት ንኣሽቱ",
+    subjects: "ትምህርታት",
+    timetable: "መደብ ግዜ",
+    name: "ስም",
+    code: "ኮድ",
+    actions: "ተግባራት",
+    view: "ርአ",
+    noClasses: "ክሳብ ሕጂ ክፍልታት የለዉን",
+  },
 }
 
 export default function AcademicPage() {
