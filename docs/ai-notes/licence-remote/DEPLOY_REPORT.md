@@ -119,3 +119,16 @@ changes, and anything on S.
   `zenova/backend:lr-20261229` image on U carries it properly; shipping that
   image to S is still pending).
 
+### Verification run (same day, final)
+
+* Both schools answer `send_heartbeat(...)` with `status ok` and
+  `authority_url https://zenova-licence-api.zenova-licence.workers.dev`
+  (`zenova-school1-backend-1`, `zenova-app-1-backend-1`).
+* `zenova/backend:lr-20261229` built OK on U (11:50Z) — the built copy predates
+  the `raise_for_status` tweak by one commit; the running school containers
+  carry the fixed file via `docker cp`.
+* Licence/heartbeat test subset: 256 passed (`-k "license or licence or
+  heartbeat or authority"`).
+* Cloudflare OAuth token from `cf auth login` expired at 12:01Z; the next
+  Worker deploy or D1 query needs a fresh `cf auth login --device`.
+
