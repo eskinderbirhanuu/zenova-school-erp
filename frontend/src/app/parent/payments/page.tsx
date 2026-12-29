@@ -25,6 +25,8 @@ const COPY = {
     chapaSoon: "Chapa is coming soon — please use another method.",
     amountInvalid: "Enter a valid payment amount before continuing.",
     sessionFailed: "Failed to create payment session",
+    comingSoonMethod: "Coming soon: {method} payments. Check back later.",
+    due: "Due {date}", receipt: "Receipt", payNowMobile: "Pay now",
   },
   am: {
     title: "የክፍያ ማዕከል", totalOutstanding: "ጠቅላላ ቀሪ ዕዳ", across: "በሁሉም ልጆች",
@@ -39,6 +41,8 @@ const COPY = {
     chapaSoon: "Chapa በቅርቡ ይመጣል — እባክዎ ሌላ ዘዴ ይጠቀሙ።",
     amountInvalid: "ከመቀጠልዎ በፊት ትክክለኛ የክፍያ መጠን ያስገቡ።",
     sessionFailed: "የክፍያ ክፍለ ጊዜ መፍጠር አልተሳካም",
+    comingSoonMethod: "በቅርቡ ይመጣል: የ{method} ክፍያዎች። በኋላ ይመልከቱ።",
+    due: "መጨረሻ ቀን {date}", receipt: "ደረሰኝ", payNowMobile: "አሁን ክፈል",
   },
   om: {
     title: "Giddu-gala Kaffaltii", totalOutstanding: "Kaffaltii Hafe Waliigalaa", across: "Ijoollota hunda keessatti",
@@ -53,6 +57,8 @@ const COPY = {
     chapaSoon: "Chapa dhihoo dhufa — maaloo mala biraa fayyadamaa.",
     amountInvalid: "Itti fufuun dura baay'ina kaffaltii sirrii galchaa.",
     sessionFailed: "Yeroo kaffaltii uumuu hin dandeenye",
+    comingSoonMethod: "Dhihoo dhufa: kaffaltii {method}. Booda deebi'ii ilaalaa.",
+    due: "Guyyaa dhumaa {date}", receipt: "Nagahee", payNowMobile: "Amma Kaffali",
   },
 }
 
@@ -159,7 +165,7 @@ export default function ParentPaymentsPage() {
       return;
     }
 
-    toast({ title: `Coming soon: ${paymentMethod} payments. Check back later.` });
+    toast({ title: t.comingSoonMethod.replace("{method}", paymentMethod) });
   };
 
   if (loading) {
@@ -240,7 +246,7 @@ export default function ParentPaymentsPage() {
                         <StatusBadge status={invoice.status} />
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {invoice.student_name} • Due {new Date(invoice.due_date).toLocaleDateString()}
+                        {invoice.student_name} • {t.due.replace("{date}", new Date(invoice.due_date).toLocaleDateString())}
                       </p>
                       <div className="text-sm">
                         {invoice.lines.map((line: any, idx: number) => (
@@ -359,7 +365,7 @@ export default function ParentPaymentsPage() {
                           }}
                         >
                           <Download className="h-4 w-4 mr-1" />
-                          Receipt
+                          {t.receipt}
                         </Button>
                       )}
                     </div>
@@ -424,7 +430,7 @@ export default function ParentPaymentsPage() {
               onClick={() => { setActiveTab("invoices"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
               className="min-w-[120px]"
             >
-              <ArrowRight className="mr-1 h-4 w-4" /> Pay now
+              <ArrowRight className="mr-1 h-4 w-4" /> {t.payNowMobile}
             </Button>
           </div>
         </div>
