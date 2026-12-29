@@ -4,10 +4,31 @@ import { useState } from "react"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { GenericListPage } from "@/components/ui/generic-list-page"
 import { useAttendance } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Attendance", description: "Track employee attendance",
+    employee: "Employee", date: "Date", checkIn: "Check In", checkOut: "Check Out", status: "Status",
+    searchPlaceholder: "Search employee...", emptyTitle: "No attendance records",
+  },
+  am: {
+    title: "መገኘት", description: "የሰራተኞችን መገኘት ይከታተሉ",
+    employee: "ሰራተኛ", date: "ቀን", checkIn: "የመግቢያ ሰዓት", checkOut: "የመውጫ ሰዓት", status: "ሁኔታ",
+    searchPlaceholder: "ሰራተኛ ፈልግ...", emptyTitle: "የመገኘት መዝገቦች የሉም",
+  },
+  om: {
+    title: "Argannaa", description: "Argannaa hojjettootaa hordofi",
+    employee: "Hojjetaa", date: "Guyyaa", checkIn: "Yeroo Seensaa", checkOut: "Yeroo Ba'umsaa", status: "Haala",
+    searchPlaceholder: "Hojjetaa barbaadi...", emptyTitle: "Galmeewwan argannaa hin jiran",
+  },
+}
 
 export default function HrAttendancePage() {
   const { data: records, isLoading } = useAttendance({ limit: 200 } as any)
   const [search, setSearch] = useState("")
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   const recordsList = records || []
 
@@ -24,17 +45,17 @@ export default function HrAttendancePage() {
 
   return (
     <GenericListPage
-      title="Attendance" description="Track employee attendance"
+      title={t.title} description={t.description}
       columns={[
-        { key: "employee", header: "Employee", render: (r: any) => <span className="font-medium">{r.employee}</span> },
-        { key: "date", header: "Date", render: (r: any) => <span>{r.date}</span> },
-        { key: "in", header: "Check In", render: (r: any) => <span>{r.checkIn}</span> },
-        { key: "out", header: "Check Out", render: (r: any) => <span>{r.checkOut}</span> },
-        { key: "status", header: "Status", render: (r: any) => <StatusBadge status={r.status} /> },
+        { key: "employee", header: t.employee, render: (r: any) => <span className="font-medium">{r.employee}</span> },
+        { key: "date", header: t.date, render: (r: any) => <span>{r.date}</span> },
+        { key: "in", header: t.checkIn, render: (r: any) => <span>{r.checkIn}</span> },
+        { key: "out", header: t.checkOut, render: (r: any) => <span>{r.checkOut}</span> },
+        { key: "status", header: t.status, render: (r: any) => <StatusBadge status={r.status} /> },
       ]}
       data={filtered} keyExtractor={(r: any) => r.id}
-      loading={isLoading} searchPlaceholder="Search employee..." onSearch={setSearch}
-      emptyTitle="No attendance records"
+      loading={isLoading} searchPlaceholder={t.searchPlaceholder} onSearch={setSearch}
+      emptyTitle={t.emptyTitle}
     />
   )
 }
