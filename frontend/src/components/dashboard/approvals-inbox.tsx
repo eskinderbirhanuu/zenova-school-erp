@@ -67,6 +67,22 @@ const COPY = {
     approve: "Mirkaneessi",
     reject: "Didi",
   },
+  ti: {
+    title: "ሳጹን መጽደቂ",
+    description: "ንዓኻ ዝጽበዩ ውሳነታት",
+    allRequests: "ኩሎም ሕቶታት",
+    nothing: "ዝጸድቕ የለን",
+    nothingDescription: "ናይ ፈቃድ ሕቶታትን ካልኦት ወረፎታትን ውሳኔኻ ምስ ዝደልዩ ኣብዚ ክትርአዩ እዮም።",
+    staffMember: "ሰራሕተኛ",
+    request: "ሕቶ",
+    leave: "ፈቃድ",
+    days: "{count} መዓልቲ",
+    leaveApproved: "ፈቃድ ተጸዲቑ",
+    leaveRejected: "ፈቃድ ተነጺጉ",
+    actionFailed: "ተግባር ኣይተዓወተን",
+    approve: "ኣጽድቕ",
+    reject: "ንጸግ",
+  },
 }
 
 export function ApprovalsInbox() {

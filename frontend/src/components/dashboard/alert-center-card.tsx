@@ -36,6 +36,10 @@ const COPY = {
     emptyMessage: "Akeekkachiisni hin jiru",
     activeAlerts: "Akeekkachiisaawwan socho'on",
   },
+  ti: {
+    emptyMessage: "ማስጠንቀቕታ የለን",
+    activeAlerts: "ንቁ ማስጠንቀቕታታት",
+  },
 }
 
 const alertIcons: Record<string, LucideIcon> = {

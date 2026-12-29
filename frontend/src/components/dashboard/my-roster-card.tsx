@@ -42,6 +42,17 @@ const COPY = {
     more: "+{n} dabalataa",
     viewRoster: "Galmee guutuu ilaali",
   },
+  ti: {
+    title: "ተማሃሮተይ",
+    descOneOne: "{s} ተማሃራይ ኣብ {g} ቡድን",
+    descOneMany: "{s} ተማሃራይ ኣብ {g} ቡድናት",
+    descManyOne: "{s} ተማሃሮ ኣብ {g} ቡድን",
+    descManyMany: "{s} ተማሃሮ ኣብ {g} ቡድናት",
+    empty: "ክሳብ ሕጂ ንክፍልታትካ ዝተመደበ ተማሃራይ የለን።",
+    unassigned: "ዘይተመደበ",
+    more: "+{n} ተወሳኺ",
+    viewRoster: "ምሉእ ዝርዝር ርአ",
+  },
 }
 
 /**

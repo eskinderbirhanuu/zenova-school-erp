@@ -37,6 +37,16 @@ const COPY = {
     doneForDay: "Kanaaf guyyaan xumurameera",
     allCompleted: "Kutoonni hundi xumuramaniiru",
   },
+  ti: {
+    inProgress: "ኣብ ሂደት",
+    next: "ቀጻሊ",
+    upcoming: "ዝመጽእ",
+    room: "ክፍሊ {room}",
+    noClassNow: "ሕጂ ክፍሊ የለን",
+    nextSoon: "ቀጻሊ ክፍሊ ቀልጢፉ ክጅምር እዩ",
+    doneForDay: "ናይ ሎሚ ተወዲኡ",
+    allCompleted: "ኩሎም ክፍልታት ተወዲኦም",
+  },
 }
 
 interface ClassInfo {

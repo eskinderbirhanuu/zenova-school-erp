@@ -65,6 +65,23 @@ const COPY = {
     yourClasses: "Kutaawwan kee har'aa",
     fallbackClass: "Kutaa",
   },
+  ti: {
+    title: "ምርካብ ሎሚ",
+    schoolWide: "ናይ ምሉእ ቤት ትምህርቲ መዝገባት",
+    present: "ተረኺቡ",
+    absent: "ኣይተረኽበን",
+    late: "ደንጊጹ",
+    excused: "ተፈቒድሉ",
+    noAttendance: "ሎሚ ክሳብ ሕጂ ምርካብ ኣይተመዝገበን",
+    scheduled: "ሎሚ {count} ክፍልታት ኣብ መርሃ ግብር ኣለዉ።",
+    prompt: "ምመዝገብ ሓደ ደቒቕ እዩ ዝወስድ፡ ንሓለዉታት እውን የፍልጦም።",
+    markAttendance: "ምርካብ መዝግብ",
+    markedOne: "ሎሚ {count} መዝገብ ተመዝጊቡ",
+    markedMany: "ሎሚ {count} መዝገባት ተመዝጊቦም",
+    anotherStatus: " - {count} ብኻልእ ኩነት",
+    yourClasses: "ናይ ሎሚ ክፍልታትካ",
+    fallbackClass: "ክፍል",
+  },
 }
 
 const STATUS_TILES = [
