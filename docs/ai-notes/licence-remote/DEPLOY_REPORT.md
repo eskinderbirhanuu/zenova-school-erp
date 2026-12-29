@@ -145,3 +145,29 @@ changes, and anything on S.
   present, no route) so the post-switch verify/heartbeat call was not repeated;
   the same code path had been proved minutes earlier through the patched file.
 
+### Fresh WSL install (`zenova-test` distro on the workstation)
+
+* Wiped the stack (`docker compose down -v`), checked out
+  `licence-remote` there and rebuilt both images. The frontend build had been
+  broken by a **truncated test file** (`frontend/src/test/runtime-config-ws.test.ts`
+  missing its closing `})`) — fixed in `50c4de0`.
+* Added to the WSL `.env` / `docker-compose.override.yml` (backups `.env.pre-fresh`,
+  `docker-compose.override.yml.pre-authority`): `DB_PASSWORD`,
+  `ENVIRONMENT=development`, `ZENOVA_AUTHORITY_URLS` (Worker),
+  `LICENSE_SERVER_URL` (Worker) and `SYNC_SECRET` (= the authority's
+  `LS_HEARTBEAT_SECRET`, otherwise every verify is 401 and the installer says
+  "Licence authority unreachable").
+* Minted an unbound MAIN licence in U's licence store
+  (`ZNV-M-2VY4…-BB06E052`, school_code TS1-001, valid to 2027-12-31, 100 seats),
+  forced a sync (`200 {"synced":14}`) and ran
+  `POST /api/v1/installer/initialize-main` — the installer verified the key
+  through the Worker: `License verified via license/school-verify at
+  https://zenova-licence-api.zenova-licence.workers.dev (valid)`.
+* Result: school "Test School 1" (TS1-001) installed, `setup_complete: true`,
+  admin `admin@zenova.app` logs in (cookie session, role ADMIN), app at
+  http://localhost:3000 (nginx) and http://localhost:3001 (frontend).
+* Gotchas seen: `.local` e-mails are rejected by the installer (use a real
+  domain), the installer rate limit (`ratelimit:installer_init`) needs a Redis
+  flush during retries, and a hand-typed key fails the CRC/base58 format check —
+  generate it with `generate_license_key_v2`.
+
