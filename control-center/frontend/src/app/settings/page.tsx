@@ -24,6 +24,7 @@ const COPY = {
     auditLog: "Administrative Audit Log", noEvents: "No audit events yet",
     noEventsDesc: "School and license state changes are recorded here, newest first.",
     time: "Time", actor: "Actor", action: "Action", entity: "Entity", detail: "Detail",
+    loading: "Loading", colorTheme: "Color theme", superAdmin: "super admin",
   },
   am: {
     title: "ቅንብሮች", subtitle: "ውቅርና የኦዲት መዝገብ",
@@ -39,6 +40,7 @@ const COPY = {
     auditLog: "የአስተዳደር ኦዲት መዝገብ", noEvents: "እስካሁን የኦዲት ክስተት የለም",
     noEventsDesc: "የትምህርት ቤትና የፍቃድ ሁኔታ ለውጦች እዚህ ይመዘገባሉ፤ አዲሱ መጀመሪያ።",
     time: "ሰዓት", actor: "ፈጻሚ", action: "እርምጃ", entity: "አካል", detail: "ዝርዝር",
+    loading: "በመጫን ላይ", colorTheme: "የቀለም ገጽታ", superAdmin: "ሱፐር አድሚን",
   },
   om: {
     title: "Qindaa'ina", subtitle: "Qindaa'ina fi galmee odiitii",
@@ -54,6 +56,7 @@ const COPY = {
     auditLog: "Galmee Odiitii Bulchiinsaa", noEvents: "Ammaaf taateen odiitii hin jiru",
     noEventsDesc: "Jijjiiramni haala mana barnootaa fi eeyyamaa asitti galmeeffama, haaraan dursa.",
     time: "Yeroo", actor: "Raawwataa", action: "Gocha", entity: "Qaama", detail: "Bal'ina",
+    loading: "Fe'aa jira", colorTheme: "Bifa Halluu", superAdmin: "bulchaa ol'aanaa",
   },
 }
 
@@ -108,7 +111,7 @@ function SettingsContent() {
             <div className="border-t border-slate-200 pt-4 dark:border-slate-700">
               <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.theme}</p>
               <p className="text-caption text-slate-500 dark:text-slate-400">{tx.themeNote}</p>
-              <div role="radiogroup" aria-label="Color theme" className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <div role="radiogroup" aria-label={tx.colorTheme} className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {THEMES.map((t) => {
                   const active = theme === t.id
                   return (
@@ -142,7 +145,7 @@ function SettingsContent() {
             <div className="border-t border-slate-200 pt-4 dark:border-slate-700">
               <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.surface}</p>
               <p className="text-caption text-slate-500 dark:text-slate-400">{tx.surfaceNote}</p>
-              <div role="radiogroup" aria-label="Surface style" className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div role="radiogroup" aria-label={tx.surface} className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {SURFACES.map((s) => {
                   const active = surface === s.id
                   return (
@@ -183,7 +186,7 @@ function SettingsContent() {
               </div>
               <div>
                 <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.administrator}</p>
-                <p className="text-caption text-slate-500 dark:text-slate-400">admin@zenova.app · super admin</p>
+                <p className="text-caption text-slate-500 dark:text-slate-400">admin@zenova.app · {tx.superAdmin}</p>
               </div>
             </div>
             <p className="text-caption text-slate-500 dark:text-slate-400">{tx.roleNote}</p>
@@ -235,7 +238,7 @@ export default function SettingsPage() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={tx.loading} />
       </div>
     )
   }
