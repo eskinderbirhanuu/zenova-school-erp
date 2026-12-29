@@ -19,6 +19,10 @@ const COPY = {
     title: "Sagantaa Yeroo", selectClass: "Kutaa Filadhu", selectSection: "Ramaddii Filadhu",
     days: ["Dilbata", "Wiixata", "Qibxata", "Roobii", "Kamiisa", "Jimaata", "Sanbata"],
   },
+  ti: {
+    title: "ሰዓት ትምህርቲ", selectClass: "ክፍሊ ምረጽ", selectSection: "ምድብ ምረጽ",
+    days: ["ሰንበት", "ሰኑይ", "ሰሉስ", "ረቡዕ", "ሓሙስ", "ዓርቢ", "ቀዳም"],
+  },
 }
 
 export default function TimetablePage() {

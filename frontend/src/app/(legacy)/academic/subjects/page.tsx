@@ -26,6 +26,11 @@ const COPY = {
     name: "Maqaa", namePlaceholder: "Herrega", code: "Koodii", optional: "Filannoo", add: "Dabali",
     noSubjects: "Barnootawwan hin jiran", subjectCreated: "Barnootni uumameera", errorTitle: "Dogoggora",
   },
+  ti: {
+    heading: "ትምህርቲ ዓይነታት", addSubject: "ትምህርቲ ዓይነት ወስኽ", classLabel: "ክፍሊ", selectClass: "ክፍሊ ምረጽ",
+    name: "ስም", namePlaceholder: "ሒሳብ", code: "ኮድ", optional: "ኣማራጺ", add: "ወስኽ",
+    noSubjects: "ትምህርቲ ዓይነታት የለዉን", subjectCreated: "ትምህርቲ ዓይነት ተፈጢሩ", errorTitle: "ስሕተት",
+  },
 }
 
 export default function SubjectsPage() {

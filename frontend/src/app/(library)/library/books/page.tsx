@@ -55,6 +55,18 @@ const COPY = {
     categoryPlaceholder: "Ramaddii", totalCopies: "Koppiiwwan Waliigalaa",
     shelfPlaceholder: "Bakka shelves (fkn A1)",
   },
+  ti: {
+    books: "መጻሕፍቲ", description: "ካታሎግ ቤት መጻሕፍቲ ኣስተዳድር",
+    colTitle: "ኣርእስቲ", colAuthor: "ደራሲ", colIsbn: "ISBN", colCategory: "ምድብ",
+    colCopies: "ቅዳሓት", colAvailable: "ዝርከብ",
+    searchPlaceholder: "ብኣርእስቲ፣ ብደራሲ ወይም ብISBN ድለ...",
+    emptyTitle: "ዋላ ሓደ መጽሓፍ ኣይተረኽበን", addBook: "መጽሓፍ ወስኽ", adding: "ይውስኽ ኣሎ…", cancel: "ሰርዝ",
+    allCategories: "ኩሎም ምድባት",
+    titleRequired: "ኣርእስቲ ኣድላዪ እዩ", added: "መጽሓፍ ናብ ካታሎግ ተወሲኹ", addFailed: "መጽሓፍ ምውሳኽ ኣይተዓወተን",
+    titlePlaceholder: "ኣርእስቲ *", authorPlaceholder: "ደራሲ", isbnPlaceholder: "ISBN",
+    categoryPlaceholder: "ምድብ", totalCopies: "ጠቕላላ ቅዳሓት",
+    shelfPlaceholder: "ቦታ መሰለፊያ (ንኣብነት A1)",
+  },
 }
 
 export default function LibraryBooksPage() {
