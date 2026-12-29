@@ -69,6 +69,26 @@ const COPY = {
     days61_90: "61-90 guyyaa",
     grandTotal: "Walumaagalatti Guutuu",
   },
+  ti: {
+    asOf: "ክሳብ {date} · ጠቕላላ ክኽፈል ዘለዎ:",
+    past30: "{amount} ካብ 30 መዓልቲ ንላዕሊ",
+    title: "ዕድሚ ሒሳብ ተኸፋሊ",
+    description: "ዝተቐበሉ ትእዛዛት ዕድጊ ብኣቕረብቲ፣ ካብ መዓልቲ መቐበሊ ንድሕሪኡ ብመዓልትታት ዝተመደቡ (0-30 / 31-60 / 61-90 / 90+)",
+    supplier: "ኣቕረብቲ",
+    poCount: "({count} ትእዛዝ ዕድጊ)",
+    current: "ሕሉፍ (0-30 መዓልቲ)",
+    d31_60: "31-60 መዓልቲ",
+    d61_90: "61-90 መዓልቲ",
+    d90plus: "90+ መዓልቲ",
+    total: "ጠቕላላ",
+    loadError: "ሪፖርት ዕድሚ ክጽዓን ኣይተኻእለን።",
+    searchPlaceholder: "ኣቕረብቲ ድለ…",
+    emptyTitle: "ክፉታት ተኸፋሊ የለዉን",
+    emptyDescription: "ክሳብ ሕጂ ካብ ኣቕረብቲ ዝተቐበለ የለን፣ ወይ ዝተቐበሉ ትእዛዛት ብምሉኡ ተኸፊሉ።",
+    days31_60: "31-60 መዓልቲ",
+    days61_90: "61-90 መዓልቲ",
+    grandTotal: "ጠቕላላ ድምር",
+  },
 }
 
 /**
