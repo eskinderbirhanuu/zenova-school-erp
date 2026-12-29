@@ -124,6 +124,104 @@ async def school_verify(request: Request):
     }
 
 
+def _heartbeat_signature_ok(request: Request, raw: bytes, body: dict, secret: str) -> bool:
+    """The school's v3 heartbeat signature: HMAC over
+    `school_code.server_id.license_key.timestamp.nonce.sha256(body)`."""
+    signature = request.headers.get("x-hmac-signature", "")
+    timestamp = request.headers.get("x-heartbeat-timestamp", "")
+    nonce = request.headers.get("x-heartbeat-nonce", "")
+    if not (signature and timestamp and nonce):
+        return False
+    try:
+        sent = datetime.fromtimestamp(int(timestamp), tz=timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        return False
+    if abs((datetime.now(timezone.utc) - sent).total_seconds()) > HMAC_MAX_CLOCK_SKEW_SECONDS:
+        return False
+    message = (
+        f"{body.get('school_code') or ''}.{body.get('server_id') or ''}."
+        f"{body.get('license_key') or ''}.{timestamp}.{nonce}."
+        f"{hashlib.sha256(raw).hexdigest()}"
+    )
+    expected = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+
+
+@app.post("/api/v1/heartbeat")
+async def heartbeat(request: Request):
+    """Accept a school heartbeat from anywhere and answer with control directives.
+
+    Mirrors the org/license-server route: the directive is derived from the
+    licence row in D1, never from the request, so a replayed or forged body
+    cannot change authorization.
+    """
+    env = _env(request)
+    secret = getattr(env, "HEARTBEAT_SECRET", None) or ""
+    raw = await request.body()
+    try:
+        body = json.loads(raw or b"{}")
+    except ValueError:
+        return JSONResponse(status_code=400, content={"detail": "Invalid JSON"})
+    if not isinstance(body, dict):
+        return JSONResponse(status_code=400, content={"detail": "Invalid JSON"})
+
+    now = datetime.now(timezone.utc)
+    if not secret or not _heartbeat_signature_ok(request, raw, body, secret):
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "rejected",
+                "received_at": now.isoformat(),
+                "message": "Heartbeat signature or replay check failed",
+            },
+        )
+
+    server_id = (body.get("server_id") or "").strip()
+    school_code = (body.get("school_code") or "").strip()
+    license_key = (body.get("license_key") or "").strip()
+
+    await env.DB.prepare(
+        "INSERT INTO school_heartbeats (server_id, school_code, server_role, version, "
+        "license_key, cpu_percent, backup_healthy, reported_at, received_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(server_id) DO UPDATE SET school_code=excluded.school_code, "
+        "server_role=excluded.server_role, version=excluded.version, "
+        "license_key=excluded.license_key, cpu_percent=excluded.cpu_percent, "
+        "backup_healthy=excluded.backup_healthy, reported_at=excluded.reported_at, "
+        "received_at=excluded.received_at"
+    ).bind(
+        server_id,
+        school_code,
+        body.get("server_role") or "",
+        body.get("version") or "",
+        license_key,
+        1 if body.get("backup_healthy") is True else 0 if body.get("backup_healthy") is False else None,
+        body.get("cpu_percent"),
+        body.get("timestamp") or "",
+        now.isoformat(),
+    ).run()
+
+    control = {"suspend": False, "force_verify": False, "message": ""}
+    row = None
+    if license_key:
+        row = await env.DB.prepare(
+            "SELECT status FROM licences WHERE key = ?"
+        ).bind(license_key).first()
+    if row is not None:
+        status = (row.get("status") or "").lower()
+        if status == "suspended":
+            control = {"suspend": True, "force_verify": False,
+                       "message": "License suspended by ZENOVA"}
+        elif status == "revoked":
+            control = {"suspend": True, "force_verify": True,
+                       "message": "License revoked by ZENOVA"}
+        elif status == "expired":
+            control = {"suspend": True, "force_verify": True,
+                       "message": "License expired — contact ZENOVA"}
+
+    return {"status": "ok", "received_at": now.isoformat(), "control": control}
+
+
 @app.post("/api/v1/licence-sync")
 async def licence_sync(request: Request):
     """Upsert licence rows pushed by the licence server on U (admin secret)."""

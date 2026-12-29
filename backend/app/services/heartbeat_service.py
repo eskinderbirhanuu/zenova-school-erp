@@ -149,6 +149,54 @@ def _current_license_key(db: Session, identity) -> str:
     return (getattr(licence, "key", None) or "") if licence is not None else ""
 
 
+def _post_heartbeat(content: bytes, headers: dict) -> dict:
+    """POST the signed heartbeat to the authority list, first answer wins.
+
+    `ZENOVA_AUTHORITY_URLS` can list a public authority (the Cloudflare Worker)
+    before the LAN licence server, so a school outside the LAN still reports.
+    A transport failure or a non-200 moves on to the next URL; when none
+    answers, the last transport error or HTTP error is raised so the caller's
+    Control Center fallback and error persistence behave as before.
+    """
+    bases = settings.authority_url_list() or ([LICENSE_SERVER_URL] if LICENSE_SERVER_URL else [])
+    if not bases:
+        raise RuntimeError("No license authority URL configured")
+
+    last_error: Exception | None = None
+    for base in bases:
+        try:
+            r = httpx.post(
+                f"{base}/api/v1/heartbeat",
+                content=content,
+                headers=headers,
+                timeout=15.0,
+            )
+        except Exception as exc:
+            last_error = exc
+            logger.warning(
+                "Heartbeat authority unreachable at %s (%s) — trying the next authority URL",
+                base, type(exc).__name__,
+            )
+            continue
+        if r.status_code == 200:
+            data = r.json()
+            if isinstance(data, dict):
+                data.setdefault("authority_url", base)
+            return data
+        try:
+            r.raise_for_status()
+        except Exception as exc:
+            last_error = exc
+        logger.warning(
+            "Heartbeat rejected by %s with HTTP %s — trying the next authority URL",
+            base, r.status_code,
+        )
+
+    if last_error is not None:
+        raise last_error
+    raise RuntimeError("No license authority answered the heartbeat")
+
+
 def send_heartbeat(db: Session) -> dict:
     """Send heartbeat to license server with HW fingerprint. Returns server response."""
     identity = db.query(ServerIdentity).first()
@@ -216,14 +264,7 @@ def send_heartbeat(db: Session) -> dict:
                 nonce,
                 body,
             )
-        r = httpx.post(
-            f"{LICENSE_SERVER_URL}/api/v1/heartbeat",
-            content=body,
-            headers=headers,
-            timeout=15.0,
-        )
-        r.raise_for_status()
-        return r.json()
+        return _post_heartbeat(body, headers)
 
     try:
         data = _heartbeat_breaker.call(_do_heartbeat)
