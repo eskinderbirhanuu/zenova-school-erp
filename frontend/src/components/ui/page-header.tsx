@@ -10,6 +10,7 @@ const COPY = {
   en: { breadcrumb: "Breadcrumb" },
   am: { breadcrumb: "የገጽ መንገድ" },
   om: { breadcrumb: "Karaa fuulaa" },
+  ti: { breadcrumb: "መንገዲ ገጽ" },
 }
 
 export interface Crumb {

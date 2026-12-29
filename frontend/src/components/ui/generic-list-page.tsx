@@ -52,6 +52,20 @@ const COPY = {
     emptyNoCreate: "Barbaaduu bal'isuuf filtaroota kee haqi, yookaan galmeewwan yeroo jiran irra deebi'ii ilaali.",
     create: "Uumi",
   },
+  ti: {
+    searchPlaceholder: "ድለ…",
+    record: "መዝገብ",
+    records: "መዝገባት",
+    exportLabel: "ኣውጽእ",
+    exportTitle: "{title} ኣውጽእ",
+    newLabel: "ሓድሽ",
+    searchTitle: "{title} ድለ",
+    timePeriod: "ግዜ",
+    noTitle: "ክሳብ ሕጂ {title} የለን",
+    emptyCreate: "ንምጅማር ቀዳማይ መዝገብ ፍጠሩ፣ ወይ ድሌቱን ንምስፋሕ መጻረዪታትኩም ኣጽርዩ።",
+    emptyNoCreate: "ድሌቱን ንምስፋሕ መጻረዪታትኩም ኣጽርዩ፣ ወይ መዝገባት ምስ ተረኽቡ እንደገና ተመልከቱ።",
+    create: "ፍጠር",
+  },
 }
 
 interface GenericListPageProps<T> {

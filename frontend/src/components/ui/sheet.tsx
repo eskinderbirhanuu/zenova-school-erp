@@ -10,6 +10,7 @@ const COPY = {
   en: { closePanel: "Close panel" },
   am: { closePanel: "ፓነል ዝጋ" },
   om: { closePanel: "Paanaalii cufi" },
+  ti: { closePanel: "ፓነል ዕጸው" },
 }
 
 /**

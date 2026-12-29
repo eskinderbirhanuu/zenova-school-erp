@@ -55,6 +55,22 @@ const COPY = {
     page: "Fuula",
     ofPage: "keessaa",
   },
+  ti: {
+    pagination: "ገጻት",
+    noItems: "ሓደ እኳ {item} የለን",
+    showing: "ይርአ ኣሎ",
+    of: "ካብ",
+    items: "ኣቕሑ",
+    rows: "መስመራት",
+    rowsPerPage: "ኣብ ሓደ ገጽ ዘለዉ መስመራት",
+    firstPage: "ቀዳማይ ገጽ",
+    previousPage: "ዝሓለፈ ገጽ",
+    nextPage: "ዝቕጽል ገጽ",
+    lastPage: "ናይ መወዳእታ ገጽ",
+    pageAria: "ገጽ {page}",
+    page: "ገጽ",
+    ofPage: "ካብ",
+  },
 }
 
 interface PaginationProps {
