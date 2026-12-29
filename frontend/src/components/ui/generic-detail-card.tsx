@@ -8,6 +8,13 @@ import { Card } from "./card"
 import { PageHeader } from "./page-header"
 import { ErrorState } from "./error-state"
 import { PageSkeleton } from "./loading-state"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { edit: "Edit", back: "Back" },
+  am: { edit: "አስተካክል", back: "ተመለስ" },
+  om: { edit: "Gulaali", back: "Deebi'i" },
+}
 
 export interface DetailField {
   label: string
@@ -77,6 +84,8 @@ export function GenericDetailCard({
   sections,
   actions,
 }: GenericDetailCardProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   if (loading) return <PageSkeleton />
   if (error) return <ErrorState message={error} onRetry={onRetry} />
 
@@ -92,7 +101,7 @@ export function GenericDetailCard({
               <Button asChild variant="outline" size="sm">
                 <Link href={editHref}>
                   <Pencil aria-hidden />
-                  Edit
+                  {t.edit}
                 </Link>
               </Button>
             )}
@@ -100,7 +109,7 @@ export function GenericDetailCard({
               <Button asChild variant="ghost" size="sm">
                 <Link href={backHref}>
                   <ArrowLeft aria-hidden />
-                  Back
+                  {t.back}
                 </Link>
               </Button>
             )}
