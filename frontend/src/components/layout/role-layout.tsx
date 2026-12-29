@@ -82,6 +82,28 @@ const SHELL_COPY = {
     open: "Bani",
     close: "Cufi",
   },
+  ti: {
+    skip: "ናብ ቀንዲ ትሕዝቶ ዝለል",
+    mainNav: "ቀንዲ ዝርዝር",
+    signOut: "ውጻእ",
+    openNav: "ዝርዝር ክፈት",
+    closeNav: "ዝርዝር ዕጸው",
+    expand: "ጎናዊ ኣሞላ ኣስፍሕ",
+    collapse: "ጎናዊ ኣሞላ ኣጽብብ",
+    search: "ድለ",
+    openPalette: "ናይ ትእዛዝ መስኮት ክፈት",
+    navMenu: "ዝርዝር መምርሒ",
+    controlCenter: "ማእከል መቆጻጸሪ",
+    breadcrumb: "መምርሒ መገዲ",
+    sectionLabel: "ክፍሊ {name}",
+    commandPalette: "ናይ ትእዛዝ መስኮት",
+    searchPages: "ገጻት ድለ",
+    searchPagesPlaceholder: "ገጻት ድለ...",
+    noPagesFound: "ን“{query}” ዝኾነ ገጽ ኣይተረኽበን",
+    navigate: "ምምርሓት",
+    open: "ክፈት",
+    close: "ዕጸው",
+  },
 } as const
 type ShellCopy = Record<keyof (typeof SHELL_COPY)["en"], string>
 

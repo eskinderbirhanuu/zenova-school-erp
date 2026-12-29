@@ -32,6 +32,13 @@ const COPY = {
     noNew: "Beeksisni haaraan hin jiru",
     read: "Dubbifame",
   },
+  ti: {
+    cantOpen: "ማሳወቕቲ መኽፈት ኣይከኣልን",
+    noPermission: "ነዚ መዝገብ ተምሃራይ ንምርኣይ ፍቓድ የብልካን።",
+    notificationsAria: "ማሳወቕትታት",
+    noNew: "ሓዱሽ ማሳወቕቲ የለን",
+    read: "ተነቢቡ",
+  },
 }
 
 // Roles that may open a student record from a notification. Everyone else (a

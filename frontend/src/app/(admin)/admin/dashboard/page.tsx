@@ -33,6 +33,12 @@ const COPY = {
     addDirector: "Daayrektara Dabalii",
     newBranch: "Damee Haaraa",
   },
+  ti: {
+    title: "ማእከል መቆጻጸሪ",
+    description: "ሓፈሻዊ ትርኢት ቤት ትምህርትን ቀንዲ መዐቀኒታትን ብሓደ ግዜ።",
+    addDirector: "ዳይሬክተር ወስኽ",
+    newBranch: "ሓድሽ ጨንፈር",
+  },
 }
 
 export default function AdminDashboard() {

@@ -44,6 +44,16 @@ const COPY = {
     light: "ifaa",
     dark: "dunkanaa",
   },
+  ti: {
+    themeAria: "ገጽታ፡ {name}። ገጽታ ቀይር",
+    themeTitle: "ገጽታ፡ {name}",
+    appearance: "ኣቀራርባ",
+    colorTheme: "ገጽታ ሕብሪ",
+    surfaceStyle: "ስታይል ገጽ",
+    savedNote: "ምስ ተመዝገብካ ብመለያኻ ይዕቀብ",
+    light: "ብሩህ",
+    dark: "ጸልማት",
+  },
 }
 
 /**
