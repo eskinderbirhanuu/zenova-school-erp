@@ -26,6 +26,12 @@ const COPY = {
     searchPlaceholder: "Gocha, fayyadamaa yookaan qabeenyaan barbaadi...",
     emptyTitle: "Galleen oditii hin argamne", export: "Ergi",
   },
+  ti: {
+    title: "መዝገባት ኦዲት", description: "ኩሉ ንጥፈታትን ለውጥታትን ስርዓት ተኸታተል",
+    action: "ተግባር", user: "ተጠቃሚ", resource: "ሃብቲ", details: "ዝርዝራት", timestamp: "ጊዜ ምልክት",
+    searchPlaceholder: "ብተግባር፣ ብተጠቃሚ ወይ ብሃብቲ ድለ...",
+    emptyTitle: "መዝገባት ኦዲት ኣይተረኽቡን", export: "ኣውጽእ",
+  },
 }
 
 const actionColors: Record<string, string> = {

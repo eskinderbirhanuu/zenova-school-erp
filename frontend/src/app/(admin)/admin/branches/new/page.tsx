@@ -68,6 +68,25 @@ const COPY = {
     license: "Eeyyama Damee",
     licenseKey: "Furtuu Eeyyama Damee",
   },
+  ti: {
+    createdToast: "ጨንፈር ብዓወት ተፈጢሩ",
+    failedToast: "ጨንፈር ምፍጣር ኣይተዓወተን",
+    branchCreated: "ጨንፈር ተፈጢሩ",
+    redirecting: "ናብ ዝርዝር ጨንፈራት ይምለስ ኣሎ...",
+    title: "ሓድሽ ጨንፈር",
+    saveLabel: "ጨንፈር ፍጠር",
+    branchName: "ስም ጨንፈር",
+    branchNamePlaceholder: "ኣብነት: ቀንዲ ግቢ",
+    branchCode: "ኮድ ጨንፈር",
+    branchCodePlaceholder: "ኣብነት: MC-001",
+    address: "ኣድራሻ",
+    addressPlaceholder: "ኣድራሻ ጨንፈር",
+    phone: "ተሌፎን",
+    principal: "ርእሰ መምህር",
+    principalPlaceholder: "ስም ርእሰ መምህር",
+    license: "ፍቓድ ጨንፈር",
+    licenseKey: "መፍትሕ ፍቓድ ጨንፈር",
+  },
 }
 
 export default function NewBranchPage() {

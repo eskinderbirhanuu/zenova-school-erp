@@ -43,6 +43,17 @@ const COPY = {
     empty: "Waggaawwan barnootaa hin argamne. Jalqabuuf tokko uumi.", createYear: "Waggaa Uumi",
     name: "Maqaa", status: "Haala", current: "Ammaa", inactive: "Hin sochoone", setCurrent: "Ammaa Godhi",
   },
+  ti: {
+    title: "ዓመታት ትምህርቲ", subtitle: "ዓመታት ትምህርቲን ሰምስተራትን ኣመሓድር", newYear: "ሓድሽ ዓመት",
+    created: "ዓመት ትምህርቲ ተፈጢሩ", createFailed: "ምፍጣር ኣይተዓወተን",
+    setCurrentSuccess: "ዓመት ትምህርቲ ከም ህሉው ተቐምጥዩ", updateFailed: "ምሕዳስ ኣይተዓወተን",
+    createTitle: "ዓመት ትምህርቲ ፍጠር", yearName: "ስም ዓመት", yearNamePlaceholder: "ኣብነት 2025/2026",
+    startDate: "ዕለት መጀመሪያ", endDate: "ዕለት መወዳእታ",
+    cancel: "ሰርዝ", saving: "ይዕቀም ኣሎ...", create: "ፍጠር",
+    loading: "ይጽዕን ኣሎ...", yearCountOne: "1 ዓመት ትምህርቲ", yearCountMany: "{count} ዓመታት ትምህርቲ",
+    empty: "ዓመታት ትምህርቲ ኣይተረኽቡን። ንምጅማር ሓደ ፍጠር።", createYear: "ዓመት ፍጠር",
+    name: "ስም", status: "ኩነታት", current: "ህሉው", inactive: "ዘይንጡፍ", setCurrent: "ህሉው ግበር",
+  },
 }
 
 export default function AdminAcademicYears() {

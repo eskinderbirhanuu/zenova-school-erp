@@ -58,6 +58,22 @@ const COPY = {
     changelogPlaceholder: "Fooyya'insa kana keessatti maaltu jijjiirame?", serverStatus: "Seervarri {status} deebise.",
     loading: "Fe'aa jira",
   },
+  ti: {
+    title: "ምዕባለታት", subtitle: "ምሕዳርን ስርጭትን ናይ ERP ቅዳሕ",
+    downloadFailed: "ምውራድ ኣይተዓወተን", networkError: "ስህተት መርበብ።",
+    loadFailed: "ምዕባለታት ክጽዓኑ ኣይከኣለን", checkServer: "ኣገልጋሊ ቤት ቁጽጽር ኣረጋግጽ።",
+    uploadFailed: "ምጽዓን ኣይተዓወተን", checkFile: "ፋይል ኣረጋግጽ እሞ እንደገና ፈትን።",
+    uploaded: "ምዕባለ ተጸዕነ", uploadedBody: "እዚ ሓድሽ ቅዳሕ ንቤት ትምህርቲ ይርከብ።",
+    version: "ቅዳሕ", minVersion: "ትሑት ቅዳሕ", size: "ዓቐን", download: "ኣውርድ",
+    downloading: "ይውርድ ኣሎ…", mandatory: "ግዴታ", optional: "ኣማራጺ", date: "ዕለት",
+    packageFile: "ፋይል ፓኬጅ", upload: "ጽዓን", uploading: "ይጽዕን ኣሎ…",
+    noUpdates: "ክሳብ ሕጂ ዝተጸዕነ ምዕባለ የለን።",
+    pageSubtitle: "ቅዳሓት ERP ንቤት ትምህርቲ ዝርከቡ ጽዓንን ኣመሓድርን",
+    uploadTitle: "ሓድሽ ቅዳሕ ጽዓን", minVersionLabel: "ትሑት ቅዳሕ",
+    mandatoryUpdate: "ግዴታ ምዕባለ", changelog: "መዝገብ ለውጢ",
+    changelogPlaceholder: "ኣብዚ ቅዳሕ እዚ እንታይ ተቐይሩ?", serverStatus: "ኣገልጋሊ {status} መለሰ።",
+    loading: "ይጽዕን ኣሎ",
+  },
 }
 
 interface UpdateRow {

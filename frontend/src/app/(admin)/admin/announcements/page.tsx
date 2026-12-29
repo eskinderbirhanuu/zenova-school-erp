@@ -36,6 +36,14 @@ const COPY = {
     noAnnouncements: "Ammaaf beeksisawwan hin jiran.", forRoles: " — Kan: {roles}", allRoles: " — Gahee hundaaf",
     deleted: "Beeksisni balleeffameera",
   },
+  ti: {
+    title: "መፍለጢታት", subtitle: "ኣብ ምሉእ ቤት ትምህርቲ ዝረኣዩ መፍለጢታት ገጥርን ኣመሓድርን።",
+    newAnnouncement: "ሓድሽ መፍለጢ", fieldTitle: "ኣርእስቲ", content: "ትሕዝቶ",
+    targetRoles: "ዕላማ ተራታት (ብኮማ ዝተፈላለዩ፣ ባዶ = ኩሎም)", cancel: "ሰርዝ", publish: "ኣውጽእ",
+    published: "መፍለጢ ወጺኡ", failedCreate: "መፍለጢ ምፍጣር ኣይተዓወተን",
+    noAnnouncements: "ክሳብ ሕጂ መፍለጢ የለን።", forRoles: " — ን: {roles}", allRoles: " — ኩሎም ተራታት",
+    deleted: "መፍለጢ ተሰረዘ",
+  },
 }
 
 export default function AnnouncementsPage() {

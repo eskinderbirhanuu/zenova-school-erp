@@ -42,6 +42,17 @@ const COPY = {
     phone: "Bilbila",
     email: "Imeelii",
   },
+  ti: {
+    updated: "ጨንፈር ተሓዲሱ",
+    updateFailed: "ምሕዳስ ኣይተዓወተን",
+    editBranch: "ጨንፈር ኣስተኻኽል",
+    saveChanges: "ለውጥታት ኣቐምጥ",
+    branchName: "ስም ጨንፈር",
+    branchCode: "ኮድ ጨንፈር",
+    address: "ኣድራሻ",
+    phone: "ተሌፎን",
+    email: "ኢመይል",
+  },
 }
 
 export default function EditBranchPage() {

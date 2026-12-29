@@ -55,6 +55,19 @@ const COPY = {
     attendanceTrend: "Adeemsa Argannaa", attendanceTrendDesc: "Baay'ina iskaanii ji'aa ji'oota 12 darban keessatti",
     noAttendance: "Daataa argannaa hin jiru",
   },
+  ti: {
+    title: "ትንተና", subtitle: "ብዳታ ዝተመርኮሱ ግንዛበታትን መለክያት ኣፈጻጽማን",
+    totalStudents: "ጠቕላላ ተማሃሮ", teachers: "መምህራን", staff: "ሰራሕተኛታት",
+    revenue: "እቶት", attendanceToday: "ምግኣዝ ሎሚ",
+    enrollmentByGrade: "ምምዝጋብ ብደረጃ ክፍሊ",
+    enrollmentByGradeDesc: "ስርጭት ተማሃሮ ብደረጃ ክፍሊን ብጾታን",
+    boys: "ኣወዳት", girls: "ኣዋልድ", noEnrollment: "ዳታ ምምዝጋብ የለን",
+    staffDist: "ስርጭት ሰራሕተኛታት", staffDistDesc: "ምድላው ሰራሕተኛታት ብዓይነት ክፍሊ", noStaff: "ዳታ ሰራሕተኛታት የለን",
+    revenueTrend: "ኣዝማድ እቶት", revenueTrendDesc: "ወርሓዊ እቶት ኣብ ዝሓለፉ 12 ኣዋርሕ", noRevenue: "ዳታ እቶት የለን",
+    enrollmentTrend: "ኣዝማድ ምምዝጋብ", enrollmentTrendDesc: "ሓድሽ ምምዝጋብ ተማሃሮ ኣብ ዝሓለፉ 12 ኣዋርሕ",
+    attendanceTrend: "ኣዝማድ ምግኣዝ", attendanceTrendDesc: "ወርሓዊ መጠን ስካን ኣብ ዝሓለፉ 12 ኣዋርሕ",
+    noAttendance: "ዳታ ምግኣዝ የለን",
+  },
 }
 
 export default function AdminAnalytics() {
