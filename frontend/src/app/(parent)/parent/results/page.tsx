@@ -20,6 +20,11 @@ const COPY = {
     child: "Ijoollee", subject: "Barnoota", score: "Qabxii", grade: "Sadarkaa", term: "Semisteera",
     exam: "Qormaata", empty: "Bu'aan hin jiru",
   },
+  ti: {
+    title: "ውጽኢታት", description: "ውጽኢት ፈተና ደቅኻ ርአ",
+    child: "ውላድ", subject: "ትምህርቲ", score: "ነጥቢ", grade: "ደረጃ", term: "ሴምስተር",
+    exam: "ፈተና", empty: "ውጽኢት የለን",
+  },
 }
 
 export default function ParentResults() {
