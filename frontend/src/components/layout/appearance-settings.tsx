@@ -5,7 +5,32 @@ import { availableThemes, type ThemeId } from "@/lib/themes"
 import { useTheme } from "@/services/theme-context"
 import { LanguageSwitch } from "@/components/layout/language-switch"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
 import { Check, Sparkles, Monitor, Moon, Sun, Contrast, Layers, FileText, CircleDot, Hexagon, CloudFog } from "lucide-react"
+
+const COPY = {
+  en: {
+    all: "all",
+    light: "light",
+    dark: "dark",
+    reduceEffects: "Reduce effects",
+    reduceEffectsHint: "— solid surfaces, no blur (recommended on older PCs)",
+  },
+  am: {
+    all: "ሁሉም",
+    light: "ብሩህ",
+    dark: "ጨለማ",
+    reduceEffects: "ተጽዕኖዎችን ቀንስ",
+    reduceEffectsHint: "— ጠንካራ ገጽታዎች፣ ያለ ደብዘዝ (በአረጋው ኮምፒውተሮች ይመከራል)",
+  },
+  om: {
+    all: "hunda",
+    light: "ifaa",
+    dark: "dunkanaa",
+    reduceEffects: "Dhiibbaa hir'isi",
+    reduceEffectsHint: "— fuula cimaa, blur kan hin qabne (kompiitara moofaa irratti ni gorfama)",
+  },
+}
 
 /** Miniature preview of the app layout rendered with the theme's real tokens. */
 function ThemePreview({ id, active }: { id: ThemeId; active: boolean }) {
@@ -59,6 +84,8 @@ const themeIcons: Record<ThemeId, typeof Monitor> = {
 }
 
 export function AppearanceSettings() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { theme, setTheme, reduceEffects, setReduceEffects } = useTheme()
   const [filter, setFilter] = useState<"all" | "light" | "dark">("all")
 
@@ -87,7 +114,7 @@ export function AppearanceSettings() {
             )}
             aria-pressed={filter === f}
           >
-            {f}
+            {t[f]}
           </button>
         ))}
       </div>
@@ -132,9 +159,9 @@ export function AppearanceSettings() {
           />
           <Sparkles className="h-4 w-4 text-muted-foreground" />
           <span>
-            Reduce effects
+            {t.reduceEffects}
             <span className="ml-1 text-xs text-muted-foreground">
-              — solid surfaces, no blur (recommended on older PCs)
+              {t.reduceEffectsHint}
             </span>
           </span>
         </label>
