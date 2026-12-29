@@ -42,6 +42,17 @@ const COPY = {
     scanQr: "QR iskaanii",
     markAttendance: "Argannaa Galmeessi",
   },
+  ti: {
+    title: "ምጽኣት",
+    description: "ምጽኣት ተማሃሮ ምልክት ግበርን ርአን",
+    date: "ዕለት",
+    student: "ተማሃራይ",
+    time: "ሰዓት",
+    status: "ኩነታት",
+    emptyTitle: "ናይ ምጽኣት መዝገብ የለን",
+    scanQr: "QR ስካን ግበር",
+    markAttendance: "ምጽኣት ምልክት ግበር",
+  },
 }
 
 export default function TeacherAttendancePage() {

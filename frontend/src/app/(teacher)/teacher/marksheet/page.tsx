@@ -69,6 +69,27 @@ const COPY = {
     csvAverage: "Giddugala",
     prompt: "Waraqaa qabxii ilaaluuf kutaa, barnoota fi kutaa xiqqaa filadhu.",
   },
+  ti: {
+    heading: "ዝተዘዋውረ ወረቐት ውጤት",
+    subheading: "ናይ ሓደ ትምህርቲ ኩሎም ውጤታት ተማሃሮ ኣብ ፈተናታት ርአ።",
+    exportCsv: "CSV ኣውጽእ",
+    class: "ክፍሊ",
+    subject: "ትምህርቲ",
+    section: "ሴክሽን",
+    selectClass: "ክፍሊ ምረጽ",
+    selectSubject: "ትምህርቲ ምረጽ",
+    selectSection: "ሴክሽን ምረጽ",
+    sectionLabel: "ሴክሽን:",
+    studentsCount: "{count} ተማሃሮ",
+    examsCount: "{count} ፈተናታት",
+    noExams: "ንዚ ትምህርቲ ፈተና ኣይተረኽበን።",
+    student: "ተማሃራይ",
+    avg: "ኣማካይ",
+    csvStudentId: "መንነት ተማሃራይ",
+    csvName: "ስም",
+    csvAverage: "ኣማካይ",
+    prompt: "ወረቐት ውጤት ንምርኣይ ክፍሊ፣ ትምህርቲን ሴክሽንን ምረጽ።",
+  },
 }
 
 export default function MarkSheetPage() {

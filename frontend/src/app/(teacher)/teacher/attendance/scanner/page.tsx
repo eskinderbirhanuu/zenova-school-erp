@@ -51,6 +51,20 @@ const COPY = {
     scanFailed: "Argannaa galmeessuu hin milkoofne",
     scannedStudents: "Barattoota Iskaanaman ({count})",
   },
+  ti: {
+    heading: "ናይ QR ምጽኣት ስካነር",
+    subheading: "ናይ ተማሃሮ QR ኮድ ብምስካን ምጽኣት ኣርም።",
+    classLabel: "ክፍሊ",
+    selectClass: "ክፍሊ ምረጽ",
+    sectionLabel: "ሴክሽን",
+    allSections: "ኩሎም ሴክሽናት",
+    dateLabel: "ዕለት",
+    startScanner: "ስካነር ጀምር",
+    stopScanner: "ስካነር ኣቁም",
+    cameraError: "ፍቃድ ካሜራ ተኸልኪሉ ወይ ኣይተረኽበን",
+    scanFailed: "ምጽኣት ምምዝጋብ ኣይተኻእለን",
+    scannedStudents: "ዝተስካኑ ተማሃሮ ({count})",
+  },
 }
 
 export default function QRScannerPage() {
