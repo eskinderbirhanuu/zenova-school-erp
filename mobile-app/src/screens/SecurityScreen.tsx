@@ -186,12 +186,12 @@ export default function SecurityScreen({
           <SectionCard title={t("languageSetting")}>
             <Text style={styles.hint}>{t("languageHint")}</Text>
             <View style={styles.languageRow}>
-              {(["en", "am"] as const).map((option) => (
+              {(["en", "am", "om"] as const).map((option) => (
                 <TapPressable
                   key={option}
                   role="radio"
                   selected={language === option}
-                  label={option === "en" ? "English" : "አማርኛ"}
+                  label={option === "en" ? "English" : option === "am" ? "አማርኛ" : "Afaan Oromoo"}
                   onPress={() => setLanguage(option)}
                   style={({ pressed }) => [
                     styles.languageOption,
@@ -205,7 +205,7 @@ export default function SecurityScreen({
                       language === option && styles.languageOptionTextActive,
                     ]}
                   >
-                    {option === "en" ? "English" : "አማርኛ"}
+                    {option === "en" ? "English" : option === "am" ? "አማርኛ" : "Afaan Oromoo"}
                   </Text>
                 </TapPressable>
               ))}
