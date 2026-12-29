@@ -71,6 +71,26 @@ const COPY = {
     emptyTitle: "Kaffaltii kan eegu hin jiru",
     emptyDescription: "Ajajni bittaa fudhatame hunda guutumaan kaffalameera — nagahee haaraa fuula Bittaa irraa galmeessi.",
   },
+  ti: {
+    openPos: "POታት ክፉታት",
+    receivedPos: "POታት ዝተቐበሉ",
+    onOrder: "ኣብ ትእዛዝ",
+    receivedValue: "ዝተቐበለ ዋጋ",
+    title: "ዘይተኸፍሉ ትእዛዛት ግዢ",
+    description: "ብክፍሊት ኣቕረብቲ ገና ዘይተኸፍለ ዝተቐበለ ዋጋ፣ ዝዓበየ ዋጋ ቀዳም።",
+    outstandingTotal: "ዘይተኸፍለ ጠቕላላ: {total} · ክሳብ {date}",
+    po: "PO",
+    supplier: "ኣቕረብቲ",
+    outstanding: "ዘይተኸፍለ",
+    awaitingPayment: "ክፍሊት ኣብ ምጽባይ",
+    day: "{count} መዓልቲ",
+    days: "{count} መዓልታት",
+    statement: "መግለጺ →",
+    loadError: "ኣጠቃላይ ትሕዝቶ ግዢ ክጽዕን ኣይተኻነልን።",
+    searchPlaceholder: "POታት ወይ ኣቕረብቲ ድለ…",
+    emptyTitle: "ንክፍሊት ዝተረፈ የለን",
+    emptyDescription: "ኩሉ ዝተቐበልካዮ ትእዛዝ ግዢ ምሉእ ብምሉእ ተኸፊሉ — ሓድሽ ዕቑባት ካብ ገጽ ግዢ መዝግብ።",
+  },
 }
 
 /**

@@ -58,6 +58,23 @@ const COPY = {
     activationFailedCreds: "Sochiin hin milkoofne. Ragaa keessan ilaalaa.",
     initialize: "Supeer Admiinii Eegali",
   },
+  ti: {
+    back: "ተመለስ",
+    activatedTitle: "ሱፐር አድሚን ተኣንጊዱ!",
+    saveDetails: "እዞም ዝርዝራት ኣቐምጥ",
+    serverId: "መለያ ሰርቨር",
+    email: "ኢመይል",
+    goToLogin: "ናብ መእተዊ ኺድ",
+    setupTitle: "ምድላው ሱፐር አድሚን",
+    subtitle: "ኣንጋድ ባለቤት IGA / ZENOVA",
+    masterKey: "ዋና መፍትሕ ምድላው",
+    superAdminLicense: "ፍቓድ ሱፐር አድሚን",
+    password: "ቃል መግቢ",
+    minChars: "እንውሓት 8 ፊደላት",
+    activationFailed: "ምንጋድ ኣይተዓወተን",
+    activationFailedCreds: "ምንጋድ ኣይተዓወተን። መረጃታትካ ኣረጋግጽ።",
+    initialize: "ሱፐር አድሚን ኣቋቕም",
+  },
 }
 
 export default function SuperAdminInstallerPage() {

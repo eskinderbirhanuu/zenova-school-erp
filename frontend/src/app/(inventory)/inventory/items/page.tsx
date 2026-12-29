@@ -51,6 +51,18 @@ const COPY = {
     quantityPlaceholder: "Baay'ina", minStockPlaceholder: "Kuusaa Xiqqaa",
     unitPricePlaceholder: "Gatii Tokkoo (ETB)", create: "Uumi", cancel: "Haqi",
   },
+  ti: {
+    title: "እቃታት", description: "ክምችትን ኣቕርቦታትን ኣስተዳድር",
+    name: "ስም", sku: "SKU", category: "ምድብ", quantity: "ብዝሒ", minStock: "ትሑት ክምችት",
+    unitPrice: "ዋጋ ኣሃድ", status: "ኩነታት",
+    outOfStock: "ካብ ክምችት ወጻኢ", lowStock: "ትሑት ክምችት", inStock: "ኣብ ክምችት ኣሎ",
+    searchPlaceholder: "ብስም ወይ ብSKU ድለ...", addItem: "እቃ ደምር", noItems: "እቃታት ኣይተረኽቡን",
+    newItem: "ሓድሽ እቃ ክምችት", skuAndNameRequired: "SKUን ስምን የድለዩ",
+    itemCreated: "እቃ ተፈጢሩ", failedToCreate: "እቃ ምፍጣር ኣይተዓወተን",
+    categoryPlaceholder: "ምድብ", unitPlaceholder: "ኣሃድ (ንኣብነት፡ ቁራጽ፣ ሪም)",
+    quantityPlaceholder: "ብዝሒ", minStockPlaceholder: "ትሑት ክምችት",
+    unitPricePlaceholder: "ዋጋ ኣሃድ (ETB)", create: "ፍጠር", cancel: "ሰርዝ",
+  },
 }
 
 function statusBadge(item: any, t: { outOfStock: string; lowStock: string; inStock: string }) {
