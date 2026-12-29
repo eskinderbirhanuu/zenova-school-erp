@@ -33,6 +33,13 @@ const COPY = {
     employeesByDept: "Hojjettoota Dameettiin", deptDistribution: "Gara dameewwanitti raabsama",
     employees: "Hojjettoota", noDeptData: "Ammaaf daataan dameewwan hin jiru",
   },
+  ti: {
+    title: "ዳሽቦርድ ኮርፖሬት", description: "ሓፈሻዊ ትርኢት ሰራሕተኛታት ኮርፖሬት ZENOVA",
+    addEmployee: "ሰራሕተኛ ወስኽ", newDepartment: "ሓድሽ ክፍሊ ስራሕ",
+    totalEmployees: "ጠቕላላ ሰራሕተኛታት", activeEmployees: "ንጡፋት ሰራሕተኛታት", departments: "ክፍልታት ስራሕ",
+    employeesByDept: "ሰራሕተኛታት ብክፍሊ ስራሕ", deptDistribution: "ስርጭት ብክፍልታት ስራሕ",
+    employees: "ሰራሕተኛታት", noDeptData: "ክሳብ ሕጂ ናይ ክፍሊ ስራሕ ሓበሬታ የለን",
+  },
 }
 
 export default function CorporateDashboard() {
