@@ -2,7 +2,7 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 68 | 175 |
+| frontend | 420 | 65 | 121 |
 | control-center | 25 | 17 | 98 |
 | mobile-app | 31 | 6 | 7 |
 
@@ -10,23 +10,17 @@
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
 | `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 11 | yes |
 | `frontend/src/components/branding/Logo.tsx` | 10 | yes |
-| `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 9 | yes |
-| `frontend/src/app/(admin)/admin/telegram/page.tsx` | 8 | yes |
-| `frontend/src/app/(admin)/admin/setup/page.tsx` | 5 | yes |
 | `frontend/src/services/auth-context.tsx` | 5 | yes |
 | `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 4 | yes |
-| `frontend/src/app/(super-admin)/super-admin/monitoring/page.tsx` | 4 | yes |
 | `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
-| `frontend/src/app/(director)/director/staff/new/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
 | `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 3 | yes |
 | `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
+| `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 3 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
-| `frontend/src/app/parent/payments/page.tsx` | 3 | yes |
 | `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
 | `frontend/src/app/(registrar)/registrar/qr/page.tsx` | 2 | yes |
 | `frontend/src/app/(teacher)/teacher/messages/page.tsx` | 2 | yes |
@@ -35,6 +29,12 @@
 | `frontend/src/components/dashboard/alert-center-card.tsx` | 2 | no |
 | `frontend/src/components/dashboard/widgets/quick-actions-widget.tsx` | 2 | no |
 | `frontend/src/components/dashboard/widgets/setup-wizard-banner-widget.tsx` | 2 | no |
+| `frontend/src/components/layout/language-switch.tsx` | 2 | yes |
+| `frontend/src/components/system/update-banner.tsx` | 2 | no |
+| `frontend/src/components/ui/form.tsx` | 2 | no |
+| `frontend/src/components/ui/generic-detail-card.tsx` | 2 | no |
+| `frontend/src/components/ui/generic-form-card.tsx` | 2 | no |
+| `frontend/src/components/ui/page-header.tsx` | 2 | no |
 
 ## control-center — top 25 files
 
