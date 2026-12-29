@@ -45,6 +45,18 @@ const COPY = {
     emptyTitle: "Qabxiin hin galmin",
     enterGrades: "Qabxii Galchi",
   },
+  ti: {
+    title: "መዝገብ ውጤት",
+    description: "ውጤት ተማሃሮ ኣእቱን ኣመሓድርን",
+    student: "ተማሃራይ",
+    assignment: "ዕማም",
+    score: "ነጥቢ",
+    grade: "ውጤት",
+    date: "ዕለት",
+    searchPlaceholder: "ተማሃራይ ድለ...",
+    emptyTitle: "ዝእተወ ውጤት የለን",
+    enterGrades: "ውጤት ኣእቱ",
+  },
 }
 
 export default function TeacherGradesPage() {

@@ -77,6 +77,27 @@ const COPY = {
     noAssignments: "Ramaddiin kutaa ammaaf hin jiru — mana barumsaa sadarkaa keessaniin ramaduun eegduwwan ni mul'atu.",
     more: "+{count} dabalataa",
   },
+  ti: {
+    system: "ስርዓት", noSubject: "(ኣርእስቲ የለን)", regarding: "ብዛዕባ {name}",
+    recipientSelected: "ተቐባሊ ተመሪጹ", subjectRequired: "ኣርእስትን መልእኽትን የድለ",
+    messageSent: "መልእኽቲ ተላእኩ", failedToSend: "ምስዳድ ኣይተኻእለን",
+    messages: "መልእኽትታት", messagesDesc: "መልእኽትታትካን ሓበሬታታትካን ርአ",
+    from: "ካብ", subject: "ኣርእስቲ", message: "መልእኽቲ", date: "ዕለት", unread: "ዘይተነበበ",
+    noMessages: "መልእኽትታት የለን", cancel: "ሰርዝ", compose: "ኣዘጋጅ",
+    sendToParent: "ንወላጅ መልእኽቲ ስደድ",
+    sendToParentDesc: "ካብ ተማሃሮኻ ሓደ ምረጽ፣ ደሓር እቲ እትጽሕፈሉ ሓላፊ ቆልዓ ምረጽ",
+    student: "ተማሃራይ", loadingStudents: "ተማሃሮ ይጽዕኑ ኣለዉ…", selectStudent: "ተማሃራይ ምረጽ…",
+    guardian: "ሓላፊ ቆልዓ", loadingGuardians: "ሓላፍቲ ቆልዓ ይጽዕኑ ኣለዉ…",
+    noGuardians: "ንዚ ተማሃራይ ክሳብ ሕጂ ኢመይል ዘለዎም ዝተኣሳሰሩ ኣካውንቲ ወላጅ የለዉን።",
+    recipientEmail: "ኢመይል ተቐባሊ", orType: "(ወይ ብቐጥታ ጽሓፍ)",
+    subjectLabel: "ኣርእስቲ", subjectPlaceholder: "ኣርእስቲ መልእኽቲ",
+    messageLabel: "መልእኽቲ", messagePlaceholder: "መልእኽትኻ ጽሓፍ...",
+    sendMessage: "መልእኽቲ ስደድ",
+    myStudents: "ተማሃሮየ",
+    studentsDesc: "{count} ተማሃሮ ኣብ ዝተመደቡልካ ክፍልታት — ናቦም ሓላፍቲ ቆልዓ ንምብጻሕ ኣብ ቅጥዒ ምድላው ሓደ ምረጽ",
+    noAssignments: "ክሳብ ሕጂ ናይ ክፍሊ ምደባ የለን — ቤት ትምህርቲ ደረጃኻ ምስ ወሰነ ወላጅታት ክርአዩ እዮም።",
+    more: "+{count} ተወሳኺ",
+  },
 }
 
 export default function TeacherMessagesPage() {

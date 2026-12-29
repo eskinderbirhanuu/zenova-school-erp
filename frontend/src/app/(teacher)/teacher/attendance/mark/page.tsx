@@ -85,6 +85,28 @@ const COPY = {
     marked: "Barattoota {count} guyyaa {date}'iif mallattoo godhameera",
     markFailed: "Argannaa mallattoo gochuu hin dandeenye",
   },
+  ti: {
+    title: "ምጽኣት ምልክት ግበር",
+    description: "ሴክሽን ምረጽን ናይ ተማሃሮ ምጽኣት ምልክት ግበርን",
+    classDate: "ክፍሊን ዕለትን",
+    classLabel: "ክፍሊ",
+    selectClass: "ክፍሊ ምረጽ...",
+    sectionLabel: "ሴክሽን",
+    selectSection: "ሴክሽን ምረጽ...",
+    dateLabel: "ዕለት",
+    loadStudents: "ተማሃሮ ጽዓን",
+    present: "ተረኺቡ",
+    absent: "ዘይተረኽበ",
+    late: "ደንጒዩ",
+    presentCount: "ተረኺቡ: {count}",
+    absentCount: "ዘይተረኽበ: {count}",
+    lateCount: "ደንጒዩ: {count}",
+    students: "ተማሃሮ",
+    saveFor: "ናይ {date} ምጽኣት ዓቅብ",
+    loadFailed: "ተማሃሮ ምጽዓን ኣይተኻእለን",
+    marked: "ን{date} ናይ {count} ተማሃሮ ምልክት ተገይሩ",
+    markFailed: "ምጽኣት ምልክት ምግባር ኣይተኻእለን",
+  },
 }
 
 // Theme-aware colors: readable in light themes (AA) and dark themes alike.
