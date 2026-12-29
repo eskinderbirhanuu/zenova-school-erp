@@ -51,6 +51,20 @@ const COPY = {
     dialogSummary: "Gabaasa {type} · {period} · kan uumame {generated}",
     noMetrics: "Gabaasa kana keessatti safartuuwwan ammaaf hin jiran.",
   },
+  ti: {
+    title: "ጸብጻባት",
+    description: "ብዘሎ ስርዓን ዝሽፍኑ ጸብጻባት — ዓለማዊ ጠቕላላታትን ጥዕና መድረኽን",
+    report: "ጸብጻብ",
+    type: "ዓይነት",
+    period: "ክፍለ-ግዜ",
+    metrics: "መለክዒታት",
+    status: "ኩነታት",
+    generated: "ዝተፈጥረ",
+    emptyTitle: "ጸብጻባት ኣይተረኽቡን",
+    emptyDescription: "ጸብጻባት ስርዓን ካብ ድሌት ተፈጢሮም ይርከቡ።",
+    dialogSummary: "ጸብጻብ {type} · {period} · ዝተፈጥረ {generated}",
+    noMetrics: "ኣብዚ ጸብጻብ ክሳብ ሕጂ መለክዒታት የለዉን።",
+  },
 }
 
 export default function SuperAdminReports() {

@@ -48,6 +48,18 @@ const COPY = {
     totalPipeline: "Waliigala Adeemsaa",
     rankingsLeader: "Dursaa sadarkaa: {name} {amount} irratti. Yeroo dhumaa haaromfame {time}.",
   },
+  ti: {
+    financialControl: "ፋይናንሳዊ ቁጽጽር", financialControlDesc: "ክትትል ኣታዊን ፋይናንሳዊ ቁጽጽርን",
+    revenueMtd: "ኣታዊ ናይዚ ወርሒ", paidFees: "ዝተኸፍለ ክፍሊታት", invoicedFees: "ዝወጽኣሎም ክፍሊታት", pendingFees: "ኣብ ትጽቢት ዘለዉ ክፍሊታት",
+    revenueOverview: "ሓፈሻዊ ኣረኣእያ ኣታዊ", revenueOverviewDesc: "በወርሒ ዝተኸፍሉ ክፍሊታት መድረኽ — ETB፣ ናይ መወዳእታ 12 ኣዋርሕ",
+    revenueEtb: "ኣታዊ (ETB)", trend: "ኣንፈት",
+    schoolRankings: "ደረጃ ኣታዊ ኣብያተ ትምህርቲ", schoolRankingsDesc: "ኣታዊ በቤት ትምህርቲ — ናይዚ ወርሒ",
+    noRevenue: "ኣብዚ ወርሒ ክሳብ ሕጂ ኣታዊ ቤት ትምህርቲ ኣይተመዝገበን።",
+    school: "ቤት ትምህርቲ", revenue: "ኣታዊ", transactions: "ግብይታት", top: "ቀዳማዊ",
+    revenueSummary: "ጥሪት ኣታዊ", revenueSummaryDesc: "ናይዚ ክፍለ-ግዜ ክፍልፋል መስመር ክፍሊት",
+    totalPipeline: "ጠቕላላ መስመር",
+    rankingsLeader: "መራሒ ደረጃ: {name} ብ{amount}። ናይ መወዳእታ ዝተሓደሰ {time}።",
+  },
 }
 
 export default function SuperAdminRevenue() {

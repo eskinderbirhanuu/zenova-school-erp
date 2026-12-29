@@ -53,6 +53,20 @@ const COPY = {
     emptyTitle: "Fayyadamtoonni hin argamne",
     emptyDescription: "Manni barumsaa galmeessee booda fayyadamtoonni asitti mul'atu.",
   },
+  ti: {
+    totalUsers: "ጠቕላላ ተጠቀምቲ",
+    active: "ንጡፋት",
+    rolesRepresented: "ዝተወከሉ ግደታት",
+    users: "ተጠቀምቲ",
+    usersDesc: "ኣብ ብዘሎ መድረኽ ዘለዉ ኩሎም ተጠቀምቲ ስርዓን",
+    user: "ተጠቃሚ",
+    role: "ግደ",
+    lastLogin: "ናይ መወዳእታ እቶት",
+    status: "ኩነታት",
+    searchPlaceholder: "ብስም ወይ ብኢመይል ድለ...",
+    emptyTitle: "ተጠቀምቲ ኣይተረኽቡን",
+    emptyDescription: "ኣብያተ ትምህርቲ ምስ መዝገቡዎም ተጠቀምቲ ኣብዚ ይርአዩ።",
+  },
 }
 
 export default function SuperAdminUsers() {
