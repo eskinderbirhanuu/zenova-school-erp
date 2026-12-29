@@ -1,29 +1,13 @@
 # Tigrinya (ti) coverage
 
-Files with a ti block: **40** of 285 (245 still English).
+Files with a ti block: **80** of 285 (205 still English).
 
-- frontend: 38/265
-- control-center: 2/20
+- frontend: 62/265
+- control-center: 18/20
 - mobile-app: 0/0
 
 | file | ti |
 |------|----|
-| `control-center/frontend/src/app/components/Breadcrumb.tsx` | no |
-| `control-center/frontend/src/app/components/ConfirmModal.tsx` | no |
-| `control-center/frontend/src/app/components/DataTable.tsx` | no |
-| `control-center/frontend/src/app/components/Header.tsx` | no |
-| `control-center/frontend/src/app/components/LanguageSwitch.tsx` | no |
-| `control-center/frontend/src/app/components/LoginScreen.tsx` | no |
-| `control-center/frontend/src/app/components/Sidebar.tsx` | no |
-| `control-center/frontend/src/app/customers/[id]/page.tsx` | no |
-| `control-center/frontend/src/app/customers/page.tsx` | no |
-| `control-center/frontend/src/app/licenses/[id]/page.tsx` | no |
-| `control-center/frontend/src/app/licenses/page.tsx` | no |
-| `control-center/frontend/src/app/monitoring/page.tsx` | no |
-| `control-center/frontend/src/app/not-found.tsx` | no |
-| `control-center/frontend/src/app/page.tsx` | no |
-| `control-center/frontend/src/app/settings/page.tsx` | no |
-| `control-center/frontend/src/app/team/[team]/page.tsx` | no |
 | `control-center/frontend/src/app/team/staff/page.tsx` | no |
 | `control-center/frontend/src/app/updates/page.tsx` | no |
 | `frontend/src/app/(admin)/admin/academic-years/page.tsx` | no |
@@ -228,33 +212,25 @@ Files with a ti block: **40** of 285 (245 still English).
 | `frontend/src/app/parent/receipts/page.tsx` | no |
 | `frontend/src/app/platform/admin/page.tsx` | no |
 | `frontend/src/app/platform/services/page.tsx` | no |
-| `frontend/src/components/admin/backup-card.tsx` | no |
-| `frontend/src/components/branding/Logo.tsx` | no |
-| `frontend/src/components/payments/payment-result.tsx` | no |
-| `frontend/src/components/pwa/install-prompt.tsx` | no |
-| `frontend/src/components/settings/appearance-settings.tsx` | no |
-| `frontend/src/components/students/student-id-card-preview.tsx` | no |
-| `frontend/src/components/students/student-import-workflow.tsx` | no |
-| `frontend/src/components/system/update-banner.tsx` | no |
-| `frontend/src/components/ui/_empty-state-base.tsx` | no |
-| `frontend/src/components/ui/confirm-dialog.tsx` | no |
-| `frontend/src/components/ui/data-table.tsx` | no |
-| `frontend/src/components/ui/dialog.tsx` | no |
-| `frontend/src/components/ui/digital-card.tsx` | no |
-| `frontend/src/components/ui/error-fallback.tsx` | no |
-| `frontend/src/components/ui/error-state.tsx` | no |
-| `frontend/src/components/ui/generic-detail-card.tsx` | no |
-| `frontend/src/components/ui/generic-form-card.tsx` | no |
-| `frontend/src/components/ui/generic-list-page.tsx` | no |
-| `frontend/src/components/ui/loading-state.tsx` | no |
-| `frontend/src/components/ui/metric-card.tsx` | no |
-| `frontend/src/components/ui/page-header.tsx` | no |
-| `frontend/src/components/ui/pagination.tsx` | no |
-| `frontend/src/components/ui/sheet.tsx` | no |
-| `frontend/src/components/ui/toolbar.tsx` | no |
 | `frontend/src/services/auth-context.tsx` | no |
 | `control-center/frontend/src/app/components/AppShell.tsx` | yes |
+| `control-center/frontend/src/app/components/Breadcrumb.tsx` | yes |
+| `control-center/frontend/src/app/components/ConfirmModal.tsx` | yes |
+| `control-center/frontend/src/app/components/DataTable.tsx` | yes |
+| `control-center/frontend/src/app/components/Header.tsx` | yes |
+| `control-center/frontend/src/app/components/LanguageSwitch.tsx` | yes |
+| `control-center/frontend/src/app/components/LoginScreen.tsx` | yes |
+| `control-center/frontend/src/app/components/Sidebar.tsx` | yes |
+| `control-center/frontend/src/app/customers/[id]/page.tsx` | yes |
+| `control-center/frontend/src/app/customers/page.tsx` | yes |
+| `control-center/frontend/src/app/licenses/[id]/page.tsx` | yes |
+| `control-center/frontend/src/app/licenses/page.tsx` | yes |
+| `control-center/frontend/src/app/monitoring/page.tsx` | yes |
+| `control-center/frontend/src/app/not-found.tsx` | yes |
+| `control-center/frontend/src/app/page.tsx` | yes |
+| `control-center/frontend/src/app/settings/page.tsx` | yes |
 | `control-center/frontend/src/app/team/[team]/login/page.tsx` | yes |
+| `control-center/frontend/src/app/team/[team]/page.tsx` | yes |
 | `frontend/src/app/(admin)/admin/dashboard/page.tsx` | yes |
 | `frontend/src/app/(auditor)/audit/dashboard/page.tsx` | yes |
 | `frontend/src/app/(cafeteria)/cafeteria/dashboard/page.tsx` | yes |
@@ -270,9 +246,11 @@ Files with a ti block: **40** of 285 (245 still English).
 | `frontend/src/app/(super-admin)/super-admin/login/page.tsx` | yes |
 | `frontend/src/app/(teacher)/teacher/dashboard/page.tsx` | yes |
 | `frontend/src/app/dashboard/page.tsx` | yes |
+| `frontend/src/components/admin/backup-card.tsx` | yes |
 | `frontend/src/components/auth/mfa-flow.tsx` | yes |
 | `frontend/src/components/auth/passkey-manager.tsx` | yes |
 | `frontend/src/components/auth/role-guard.tsx` | yes |
+| `frontend/src/components/branding/Logo.tsx` | yes |
 | `frontend/src/components/dashboard/alert-center-card.tsx` | yes |
 | `frontend/src/components/dashboard/approvals-inbox.tsx` | yes |
 | `frontend/src/components/dashboard/class-attendance-card.tsx` | yes |
@@ -292,4 +270,26 @@ Files with a ti block: **40** of 285 (245 still English).
 | `frontend/src/components/layout/role-layout.tsx` | yes |
 | `frontend/src/components/layout/theme-picker.tsx` | yes |
 | `frontend/src/components/parent/parent-dashboard-view.tsx` | yes |
+| `frontend/src/components/payments/payment-result.tsx` | yes |
+| `frontend/src/components/pwa/install-prompt.tsx` | yes |
+| `frontend/src/components/settings/appearance-settings.tsx` | yes |
 | `frontend/src/components/student/student-dashboard-view.tsx` | yes |
+| `frontend/src/components/students/student-id-card-preview.tsx` | yes |
+| `frontend/src/components/students/student-import-workflow.tsx` | yes |
+| `frontend/src/components/system/update-banner.tsx` | yes |
+| `frontend/src/components/ui/_empty-state-base.tsx` | yes |
+| `frontend/src/components/ui/confirm-dialog.tsx` | yes |
+| `frontend/src/components/ui/data-table.tsx` | yes |
+| `frontend/src/components/ui/dialog.tsx` | yes |
+| `frontend/src/components/ui/digital-card.tsx` | yes |
+| `frontend/src/components/ui/error-fallback.tsx` | yes |
+| `frontend/src/components/ui/error-state.tsx` | yes |
+| `frontend/src/components/ui/generic-detail-card.tsx` | yes |
+| `frontend/src/components/ui/generic-form-card.tsx` | yes |
+| `frontend/src/components/ui/generic-list-page.tsx` | yes |
+| `frontend/src/components/ui/loading-state.tsx` | yes |
+| `frontend/src/components/ui/metric-card.tsx` | yes |
+| `frontend/src/components/ui/page-header.tsx` | yes |
+| `frontend/src/components/ui/pagination.tsx` | yes |
+| `frontend/src/components/ui/sheet.tsx` | yes |
+| `frontend/src/components/ui/toolbar.tsx` | yes |
