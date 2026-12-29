@@ -67,6 +67,22 @@ const COPY = {
     moduleDistribution: "Ramsa Moduulotaa",
     moduleDistributionDesc: "Baay'ina qabeenyaa moduulota keessatti",
   },
+  ti: {
+    dashboard: "ዳሽቦርድ",
+    students: "ተማሃሮ",
+    revenue: "ኣታዊ",
+    teachers: "መምህራን",
+    attendance: "ቅርቦ",
+    inventory: "ክምብት ንብረት",
+    books: "መጻሕፍቲ",
+    orders: "ትእዛዛታት",
+    financialTrend: "ኣንፈት ፋይናንስ",
+    financialTrendDesc: "ወርሓዊ ዴቢታትን ክሬዲታትን",
+    debits: "ዴቢታት",
+    credits: "ክሬዲታት",
+    moduleDistribution: "ምንጭር ሞጁላት",
+    moduleDistributionDesc: "ቁጽሪ ኣካላት ኣብ ሞጁላት",
+  },
 }
 
 export default function DashboardPage() {
