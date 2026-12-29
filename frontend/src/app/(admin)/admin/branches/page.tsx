@@ -7,8 +7,35 @@ import { Button } from "@/components/ui/button"
 import { MapPin, Phone, User, Pencil } from "lucide-react"
 import Link from "next/link"
 import { useBranches } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Branches", description: "Manage school branches and campuses",
+    name: "Name", code: "Code", location: "Location", phone: "Phone",
+    principal: "Principal", students: "Students", status: "Status",
+    searchPlaceholder: "Search branches...", createLabel: "New Branch",
+    emptyTitle: "No branches found",
+  },
+  am: {
+    title: "ቅርንጫፎች", description: "የትምህርት ቤት ቅርንጫፎችንና ካምፓሶችን ያስተዳድሩ",
+    name: "ስም", code: "ኮድ", location: "ቦታ", phone: "ስልክ",
+    principal: "ርዕሰ መምህር", students: "ተማሪዎች", status: "ሁኔታ",
+    searchPlaceholder: "ቅርንጫፎችን ፈልግ...", createLabel: "አዲስ ቅርንጫፍ",
+    emptyTitle: "ቅርንጫፎች አልተገኙም",
+  },
+  om: {
+    title: "Dameewwan", description: "Dameewwan mana barumsaa fi kaampaasota bulchi",
+    name: "Maqaa", code: "Koodii", location: "Bakka", phone: "Bilbila",
+    principal: "Bulchaa", students: "Barattoota", status: "Haala",
+    searchPlaceholder: "Dameewwan barbaadi...", createLabel: "Damee Haaraa",
+    emptyTitle: "Dameen hin argamne",
+  },
+}
 
 export default function AdminBranches() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [search, setSearch] = useState("")
   const { data: branchesData, isLoading } = useBranches()
   const branches = (branchesData || []).map((b: any) => ({ ...b, students: b.student_count ?? b.students ?? 0 }))
@@ -17,26 +44,26 @@ export default function AdminBranches() {
 
   return (
     <GenericListPage
-      title="Branches"
-      description="Manage school branches and campuses"
+      title={t.title}
+      description={t.description}
       columns={[
-        { key: "name", header: "Name", render: (b) => <span className="font-medium">{b.name}</span> },
-        { key: "code", header: "Code", render: (b) => <span className="font-mono text-xs text-muted-foreground">{b.code}</span> },
-        { key: "address", header: "Location", render: (b) => <span className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-3 w-3" />{b.address}</span> },
-        { key: "phone", header: "Phone", render: (b) => <span className="flex items-center gap-1 text-muted-foreground"><Phone className="h-3 w-3" />{b.phone}</span> },
-        { key: "principal", header: "Principal", render: (b) => <span className="flex items-center gap-1 text-muted-foreground"><User className="h-3 w-3" />{b.principal}</span> },
-        { key: "students", header: "Students", render: (b) => <span>{b.students.toLocaleString()}</span> },
-        { key: "status", header: "Status", render: (b) => <StatusBadge status={b.status} /> },
+        { key: "name", header: t.name, render: (b) => <span className="font-medium">{b.name}</span> },
+        { key: "code", header: t.code, render: (b) => <span className="font-mono text-xs text-muted-foreground">{b.code}</span> },
+        { key: "address", header: t.location, render: (b) => <span className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-3 w-3" />{b.address}</span> },
+        { key: "phone", header: t.phone, render: (b) => <span className="flex items-center gap-1 text-muted-foreground"><Phone className="h-3 w-3" />{b.phone}</span> },
+        { key: "principal", header: t.principal, render: (b) => <span className="flex items-center gap-1 text-muted-foreground"><User className="h-3 w-3" />{b.principal}</span> },
+        { key: "students", header: t.students, render: (b) => <span>{b.students.toLocaleString()}</span> },
+        { key: "status", header: t.status, render: (b) => <StatusBadge status={b.status} /> },
         { key: "actions", header: "", render: (b) => <Link href={`/admin/branches/${b.id}`}><Button variant="ghost" size="sm"><Pencil className="h-3 w-3" /></Button></Link> },
       ]}
       data={filtered}
       keyExtractor={(b) => b.id}
       loading={isLoading}
-      searchPlaceholder="Search branches..."
+      searchPlaceholder={t.searchPlaceholder}
       onSearch={setSearch}
-      onCreateLabel="New Branch"
+      onCreateLabel={t.createLabel}
       onCreateClick={() => window.location.href = "/admin/branches/new"}
-      emptyTitle="No branches found"
+      emptyTitle={t.emptyTitle}
     />
   )
 }
