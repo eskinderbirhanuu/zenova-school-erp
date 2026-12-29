@@ -3,6 +3,25 @@
 import { GenericListPage } from "@/components/ui/generic-list-page"
 import { useStockMovements, useInventoryItems } from "@/hooks/queries"
 import { toNumber } from "@/lib/currency"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Stock Movements", description: "Stock in/out and adjustment history",
+    item: "Item", type: "Type", qty: "Qty", reference: "Reference", date: "Date",
+    empty: "No stock movements recorded",
+  },
+  am: {
+    title: "የክምችት እንቅስቃሴዎች", description: "የክምችት መግባት/መውጣትና የማስተካከያ ታሪክ",
+    item: "ዕቃ", type: "ዓይነት", qty: "ብዛት", reference: "ማጣቀሻ", date: "ቀን",
+    empty: "የክምችት እንቅስቃሴ አልተመዘገበም",
+  },
+  om: {
+    title: "Sochii Kuusaa", description: "Seensa/ba'aa kuusaa fi seenaa sirreessaa",
+    item: "Meeshaa", type: "Gosa", qty: "Lakkoofsa", reference: "Wabii", date: "Guyyaa",
+    empty: "Sochiin kuusaa hin galmeeffamne",
+  },
+}
 
 const TYPE_VARIANT: Record<string, string> = {
   in: "text-green-700 bg-green-100",
@@ -16,6 +35,8 @@ const TYPE_VARIANT: Record<string, string> = {
 export default function InventoryTransfersPage() {
   const { data: movements, isLoading } = useStockMovements({ limit: 200 })
   const { data: items } = useInventoryItems({ limit: 200 })
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   const itemName = (id?: string | null) =>
     (items || []).find((i: any) => i.id === id)?.name || id?.slice(0, 8) || "—"
@@ -31,20 +52,20 @@ export default function InventoryTransfersPage() {
 
   return (
     <GenericListPage
-      title="Stock Movements" description="Stock in/out and adjustment history"
+      title={t.title} description={t.description}
       columns={[
-        { key: "item", header: "Item", render: (r) => <span className="font-medium">{r.item}</span> },
-        { key: "type", header: "Type", render: (r) => (
+        { key: "item", header: t.item, render: (r) => <span className="font-medium">{r.item}</span> },
+        { key: "type", header: t.type, render: (r) => (
           <span className={`rounded-full px-2 py-0.5 text-xs capitalize ${TYPE_VARIANT[r.type] || "bg-gray-100 text-gray-700"}`}>
             {String(r.type).replace("_", " ")}
           </span>
         ) },
-        { key: "qty", header: "Qty", render: (r) => <span className="font-mono">{r.qty}</span> },
-        { key: "reference", header: "Reference", render: (r) => <span className="text-muted-foreground">{r.reference}</span> },
-        { key: "date", header: "Date", render: (r) => <span className="text-muted-foreground">{r.date}</span> },
+        { key: "qty", header: t.qty, render: (r) => <span className="font-mono">{r.qty}</span> },
+        { key: "reference", header: t.reference, render: (r) => <span className="text-muted-foreground">{r.reference}</span> },
+        { key: "date", header: t.date, render: (r) => <span className="text-muted-foreground">{r.date}</span> },
       ]}
       data={rows} keyExtractor={(r) => r.id}
-      loading={isLoading} emptyTitle="No stock movements recorded"
+      loading={isLoading} emptyTitle={t.empty}
     />
   )
 }
