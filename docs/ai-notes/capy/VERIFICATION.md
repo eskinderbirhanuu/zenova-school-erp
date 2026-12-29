@@ -49,3 +49,8 @@ Measured again on 2026-12-27 19:50 UTC (capy/portals-i18n-2026-12-27):
   Center `npx tsc --noEmit` clean and `NEXT_PUBLIC_API_URL=/api/v1 npx next build`
   green. Mobile app `npx tsc --noEmit` clean, `npm test` 438/438 (its Afaan Oromoo
   dictionary and language cycle added in this pass).
+
+- Tigrinya pass: `node scripts/i18n_ti_coverage.mjs` -> 285/285 files have a `ti` block.
+  School frontend `npx tsc --noEmit` clean, `npx vitest run` 290/290, `npx next build`
+  244 pages. Mobile app `npx tsc --noEmit` clean, `npm test` 438/438. Audit unchanged
+  (frontend 12, control-center 0, mobile 0). REVIEW_TI.csv exported (3741 rows).

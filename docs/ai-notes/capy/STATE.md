@@ -14,8 +14,10 @@ TASK 2 — team portals: DONE for what the data model supports.
   Center, so finance shows the licence ledger + 30-day renewals, operations
   shows the live fleet, sales shows prospects, and printing/support say plainly
   that nothing records jobs/tickets yet. No Playwright tour per team.
-TASK 3 — am/om everywhere: DONE — all three apps ship en/am/om through
-  pick(COPY, lang). Audit budget: frontend 12, control-center 0, mobile-app 0;
+TASK 3 — am/om (and Tigrinya) everywhere: DONE — all three apps ship
+  en/am/om/ti through pick(COPY, lang). Tigrinya: `ti` in both helpers and
+  switches, mobile cycle en -> am -> om -> ti, ti copy in all 285/285 files
+  (docs/i18n/TIGRINYA.md), REVIEW_TI.csv (3741 rows). Audit budget: frontend 12, control-center 0, mobile-app 0;
   the 12 are placeholder examples (Abebe/Kebede/Girma, TEACHER, PARENT,
   STUDENT) and the option names English/Spanish/French/German. School frontend
   tsc clean, vitest 290/290, next build green; Control Center tsc clean and
