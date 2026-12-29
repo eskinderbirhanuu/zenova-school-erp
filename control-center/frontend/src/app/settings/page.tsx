@@ -58,6 +58,23 @@ const COPY = {
     time: "Yeroo", actor: "Raawwataa", action: "Gocha", entity: "Qaama", detail: "Bal'ina",
     loading: "Fe'aa jira", colorTheme: "Bifa Halluu", superAdmin: "bulchaa ol'aanaa",
   },
+
+  ti: {
+    title: "ቅንብራት", subtitle: "ውቅርን መዝገብ ኦዲትን",
+    heading2: "ውቅር፣ ኣቀራርባን ናይ ኣስተዳደር መዝገብ ኦዲትን",
+    loadFailed: "መዝገብ ኦዲት ክጽዕን ኣይተኻእለን", checkServer: "ኣገልጋሊ ማእከል ቁጥጥር ኣረጋግጹ።",
+    configuration: "ውቅር", apiBase: "መሰረታዊ URL ናይ API", theme: "ገጽታ",
+    themeNote: "ከም ቴሌግራም ዝኣክሉ ገጽታታት፣ በበይነ ኣሳሽ ይዕቀቡ (cc_theme)",
+    dark: "ጸልማት", light: "ብርሃን",
+    surface: "ዓይነት ንጣፍ", surfaceNote: "ኣክሲስ ጥልቀት/ኣቀራርባ — ምስ ክንዲ ቀለም ገጽታ ይሰርሕ (cc_surface)",
+    session: "ክፍለ-ግዜ", sessionNote: "Bearer ቶከን (cc_token) ምስ ራስ-ሰር 401 ምውጻእ",
+    active: "ንቑሕ", account: "ኣካውንት ኣስተዳዳሪ", administrator: "ኣስተዳዳሪ",
+    roleNote: "ኣስተዳደር ድርሻን ፍቓድን ኣብ ነፍሲ ወከፍ ነጥቢ ባክኤንድ ይትግበር። ናይ ኣካውንት ኣስተዳደር ገጽ ኣብ ህሉው ኣርክቴክቸር ኣልተኻተተን።",
+    auditLog: "መዝገብ ኦዲት ኣስተዳደር", noEvents: "ክሳብ ሕጂ ክስተት ኦዲት የለን",
+    noEventsDesc: "ለውጥታት ኩነታት ቤት ትምህርቲን ፍቓድን ኣብዚ ይመዝገቡ፣ ዝሓደሱ ቀዳማይ።",
+    time: "ሰዓት", actor: "ፈጻሚ", action: "ተግባር", entity: "ኣካል", detail: "ዝርዝር",
+    loading: "ይጽዕን", colorTheme: "ቀለም ገጽታ", superAdmin: "ሱፐር ኣድሚን",
+  },
 }
 
 interface AuditEvent {
