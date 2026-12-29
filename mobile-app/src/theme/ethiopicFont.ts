@@ -10,7 +10,7 @@
  * Pure module (no React Native / Expo imports) so the rules are unit-testable.
  */
 
-export type AppLanguage = "en" | "am"
+export type AppLanguage = "en" | "am" | "om"
 
 export const ETHIOPIC_FAMILIES = {
   regular: "NotoSansEthiopic_400Regular",
