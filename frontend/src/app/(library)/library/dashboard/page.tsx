@@ -62,6 +62,21 @@ const COPY = {
     badgeInfo: "Odeeffannoo", badgeSuccess: "Milkaa'eera", badgePending: "Eegaa jira",
     loan: "liqeeffannaa", loans: "liqeeffannaa",
   },
+  ti: {
+    pageTitle: "ማዕከል ቤት መጻሕፍቲ", pageDesc: "ካታሎግ፣ ውሰትን ኣመሓዳሪ ምንቅስቃስ መጻሕፍቲን።",
+    totalBooks: "ጠቅላላ መጻሕፍቲ", currentlyBorrowed: "ኣብዚ እዋን ዝተወስዱ", copiesAvailable: "ዝርከቡ ቅዳሕቲ", outstandingFines: "ዘይተዽፈሉ መቅጻእቲ",
+    circulationTitle: "ትንተና ምንቅስቃስ", circulationDesc: "ውሰትን መመለስን ኣብ ዝሃለፉ 7 መዓልቲ",
+    trendTitle: "ኣንፈት ውሰት", trendDesc: "ኣብዚ ሰሙን ዝተወስዱን ዝተመለሱን መጻሕፍቲ",
+    borrowed: "ዝተወስዱ", returned: "ዝተመለሱ",
+    recentTitle: "ናይ ቀረባ እዋን ተግባር", recentDesc: "እተን ናይ መወዳእታ ውሰታት፣ መመለስታትን መቅጻእትን",
+    topTitle: "ቀዳሞት ተዋሰውቲ", topDesc: "ኣብ ቀረባ እዋን ኣዝዮም ንጡፋት ኣባላት",
+    quickTitle: "ቅልጡፊታት ተግባራታት", quickDesc: "ልሙዳት ተግባራርታት ቤት መጻሕፍቲ",
+    addBook: "ወስዝ መጽሓፍ", borrowBook: "ኣብድር መጽሓፍ", processReturn: "ኣካይድ መመለስ",
+    aMember: "ሃደ ኣባል", aBook: "ሃደ መጽሓፍ", book: "መጽሓፍ", member: "ኣባል", unknown: "ዘይፍለጥ",
+    bookReturned: "መጽሓፍ ተመሊሱ", bookBorrowed: "መጽሓፍ ተወሲዱ", overdueFine: "መቅጻእቲ ዝሃለፈ ጊዜ",
+    badgeInfo: "ሃበሬታ", badgeSuccess: "ተዓዊቱ", badgePending: "ኣብ ምጭባይ",
+    loan: "ውሰት", loans: "ውሰታት",
+  },
 }
 
 // §10.33 rewrite: every widget is derived from live API data. The previous
