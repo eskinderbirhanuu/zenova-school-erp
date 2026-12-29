@@ -7,6 +7,52 @@ import { Loader2 } from "lucide-react"
 import { useDashboardOverview, useClasses, useAuditLogs } from "@/hooks/queries"
 import { BarChart3, Users, GraduationCap, DollarSign, ClipboardList } from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Director Reports",
+    academicTitle: "Academic Performance", academicDesc: "Student grades and exam results summary",
+    studentsValue: "{count} students", acrossClasses: "Across {count} classes",
+    staffTitle: "Staff Utilization", staffDesc: "Teacher and staff allocation overview",
+    totalStaff: "{count} total staff", staffDetail: "{teachers} teachers, {staff} support staff",
+    enrollmentTitle: "Enrollment Trends", enrollmentDesc: "Student enrollment numbers over time",
+    enrolled: "{count} enrolled", activeClasses: "{count} active classes",
+    financeTitle: "Financial Summary", financeDesc: "Revenue, fees, and payment status",
+    transactions: "{count} financial transactions",
+    auditTitle: "Audit Log", auditDesc: "Recent system activity and changes",
+    events: "{count} events", auditDetail: "System audit trail",
+    view: "View",
+  },
+  am: {
+    heading: "የዳይሬክተር ሪፖርቶች",
+    academicTitle: "የትምህርት አፈጻጸም", academicDesc: "የተማሪዎች ውጤትና የፈተና ውጤት ማጠቃለያ",
+    studentsValue: "{count} ተማሪዎች", acrossClasses: "በ{count} ክፍሎች ውስጥ",
+    staffTitle: "የሰራተኞች አጠቃቀም", staffDesc: "የመምህራንና የሰራተኞች ክፍፍል አጠቃላይ እይታ",
+    totalStaff: "ጠቅላላ {count} ሰራተኞች", staffDetail: "{teachers} መምህራን፣ {staff} ደጋፊ ሰራተኞች",
+    enrollmentTitle: "የምዝገባ አዝማሚያ", enrollmentDesc: "የተማሪዎች ምዝገባ ቁጥር በጊዜ ሂደት",
+    enrolled: "{count} ተመዝግበዋል", activeClasses: "{count} ንቁ ክፍሎች",
+    financeTitle: "የፋይናንስ ማጠቃለያ", financeDesc: "ገቢ፣ ክፍያዎች እና የክፍያ ሁኔታ",
+    transactions: "{count} የፋይናንስ ግብይቶች",
+    auditTitle: "የኦዲት መዝገብ", auditDesc: "የቅርብ ጊዜ የስርዓት እንቅስቃሴና ለውጦች",
+    events: "{count} ክንውኖች", auditDetail: "የስርዓት ኦዲት መከታተያ",
+    view: "ይመልከቱ",
+  },
+  om: {
+    heading: "Gabaasawwan Daayrektaraa",
+    academicTitle: "Raawwii Barnootaa", academicDesc: "Cuunfaa qabxii barataa fi bu'aa qormaataa",
+    studentsValue: "barattoota {count}", acrossClasses: "Kutaa {count} keessatti",
+    staffTitle: "Ittoo Hojjetaa", staffDesc: "Ilaalcha waliigalaa ramaddii barsiisaa fi hojjetaa",
+    totalStaff: "waliigala hojjetaa {count}", staffDetail: "Barsiisota {teachers}, hojjetaa deeggarsaa {staff}",
+    enrollmentTitle: "Dandeettii Galmee", enrollmentDesc: "Lakkoofsi galmee barataa yeroo irratti",
+    enrolled: "{count} galmaa'anii", activeClasses: "Kutaawwan sochii {count}",
+    financeTitle: "Cuunfaa Faayinaansii", financeDesc: "Galii, kaffaltii fi haala kaffaltii",
+    transactions: "Hojiiwwan faayinaansii {count}",
+    auditTitle: "Galmee Oditii", auditDesc: "Sochii fi jijjiirama sirnaa dhihoo",
+    events: "ta'aawwan {count}", auditDetail: "Hordoffii oditii sirnaa",
+    view: "Ilaali",
+  },
+}
 
 interface ReportItem {
   title: string
@@ -19,6 +65,8 @@ interface ReportItem {
 
 export default function DirectorReports() {
   const router = useRouter()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: overview, isLoading: overviewLoading } = useDashboardOverview()
   const { data: classes, isLoading: classesLoading } = useClasses()
   const { data: auditData, isLoading: auditLoading } = useAuditLogs({ limit: 1 } as any)
@@ -29,6 +77,9 @@ export default function DirectorReports() {
   const classData = Array.isArray(classes) ? classes : (classes as any)?.items ?? []
   const classCount = classData.length
   const audits = Array.isArray(auditData) ? auditData.length : (auditData as any)?.total ?? 0
+  const students = data.totals?.students ?? 0
+  const teachers = data.totals?.teachers ?? 0
+  const staff = data.totals?.staff ?? 0
 
   if (loading) {
     return (
@@ -40,43 +91,43 @@ export default function DirectorReports() {
 
   const reports: ReportItem[] = [
     {
-      title: "Academic Performance",
-      description: "Student grades and exam results summary",
+      title: t.academicTitle,
+      description: t.academicDesc,
       icon: BarChart3,
-      value: `${data.totals?.students ?? 0} students`,
-      detail: `Across ${classCount} classes`,
+      value: t.studentsValue.replace("{count}", String(students)),
+      detail: t.acrossClasses.replace("{count}", String(classCount)),
       onView: () => router.push("/director/students"),
     },
     {
-      title: "Staff Utilization",
-      description: "Teacher and staff allocation overview",
+      title: t.staffTitle,
+      description: t.staffDesc,
       icon: Users,
-      value: `${(data.totals?.teachers ?? 0) + (data.totals?.staff ?? 0)} total staff`,
-      detail: `${data.totals?.teachers ?? 0} teachers, ${data.totals?.staff ?? 0} support staff`,
+      value: t.totalStaff.replace("{count}", String(teachers + staff)),
+      detail: t.staffDetail.replace("{teachers}", String(teachers)).replace("{staff}", String(staff)),
       onView: () => router.push("/director/teachers"),
     },
     {
-      title: "Enrollment Trends",
-      description: "Student enrollment numbers over time",
+      title: t.enrollmentTitle,
+      description: t.enrollmentDesc,
       icon: GraduationCap,
-      value: `${data.totals?.students ?? 0} enrolled`,
-      detail: `${classCount} active classes`,
+      value: t.enrolled.replace("{count}", String(students)),
+      detail: t.activeClasses.replace("{count}", String(classCount)),
       onView: () => router.push("/director/dashboard"),
     },
     {
-      title: "Financial Summary",
-      description: "Revenue, fees, and payment status",
+      title: t.financeTitle,
+      description: t.financeDesc,
       icon: DollarSign,
       value: formatCurrency(data.finance?.revenue ?? 0),
-      detail: `${audits} financial transactions`,
+      detail: t.transactions.replace("{count}", String(audits)),
       onView: () => router.push("/director/finance"),
     },
     {
-      title: "Audit Log",
-      description: "Recent system activity and changes",
+      title: t.auditTitle,
+      description: t.auditDesc,
       icon: ClipboardList,
-      value: `${audits} events`,
-      detail: "System audit trail",
+      value: t.events.replace("{count}", String(audits)),
+      detail: t.auditDetail,
       onView: () => router.push("/director/audit"),
     },
   ]
@@ -84,7 +135,7 @@ export default function DirectorReports() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Director Reports</h1>
+        <h1 className="text-3xl font-bold">{t.heading}</h1>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {reports.map((r, i) => {
@@ -102,7 +153,7 @@ export default function DirectorReports() {
               </CardHeader>
               <CardContent>
                 <Button variant="outline" size="sm" onClick={r.onView}>
-                  <BarChart3 className="h-4 w-4 mr-2" /> View
+                  <BarChart3 className="h-4 w-4 mr-2" /> {t.view}
                 </Button>
               </CardContent>
             </Card>
