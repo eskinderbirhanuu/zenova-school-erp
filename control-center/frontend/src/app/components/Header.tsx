@@ -43,6 +43,18 @@ const COPY = {
     settings: "Qindeeffannoo",
     signOut: "Ba'i",
   },
+  ti: {
+    notifications: "ምልክታት",
+    none: "ክሳብ ሕጂ ምልክት የለን",
+    toggleMenu: "ምናሌ ቀይር",
+    switchTheme: "ናብ ቅርጺ {name} ቀይር",
+    userMenu: "ምናሌ ተጠቃሚ",
+    admin: "ኣመሓዳሪ",
+    administrator: "ኣመሓዳሪ",
+    profile: "መግለጺ",
+    settings: "ቅንብራት",
+    signOut: "ውጻእ",
+  },
 }
 
 interface TopBarProps {

@@ -105,6 +105,27 @@ const COPY = {
     cancel: "Dhiisi", restoring: "Deebisaa jira...", restoreNow: "Amma Deebisii Qindeessi",
     minAgo: "daqiiqaa {n} dura", hoursAgo: "sa'aa {n} dura", daysAgo: "guyaa {n} dura",
   },
+  ti: {
+    created: "ምትካ ተፈጥሩ", failed: "ምትካ ኣይተዓወተን",
+    verified: "ምትካ ተረጋግጹ", checksumOk: "Checksum ቅኑዕ እዩ — ናይ ፈተነ ምምላስ ተዓዊቱ።",
+    verifyFailed: "ምርግጋጽ ምትካ ኣይተዓወተን", verificationFailed: "ምርግጋጽ ኣይተዓወተን",
+    restoreComplete: "ምምላስ ተዛዚሙ", preRestore: "ቅድሚ ምምላስ ናይ ውሑስነት ስናፕሾት ተወሲዱ እዩ።",
+    restoreFailed: "ምምላስ ኣይተዓወተን",
+    title: "ምትካን ምምላስን",
+    description: "ንሓበሬታ ትምህርት ቤት ባዕሉ ዝሰርሕ ናይ ውሑስነት መርበብ። ምትካታት ብደጋገም ኣረጋግጽ ከምኡውን ኣብ ወጻኢ ቦታ ቅዳሕ ኣቕምጥ።",
+    creating: "ይፈጥር ኣሎ...", createBackup: "ምትካ ፍጠር",
+    healthy: "ምትካታት ጥዑያት — {count} ተቐሚጦም፣ ናይ መወዳእታ {latest}",
+    noBackupsYet: "ክሳብ ሕጂ ምትካ የለን — ቀዳመይቲ ምትካኻ ሎሚ ፍጠር።",
+    backupStale: "ናይ መወዳእታ ምትካ ካብ 24 ሰዓት ንላዕሊ ገይሩ — ሓድሽ ምትካ ፍጠር።",
+    noBackupsServer: "ኣብዚ ሰርቨር ክሳብ ሕጂ ምትካ የለን። ሕጂ ዝፈጠርካዮ ኣብዚ ክራእይ እዩ።",
+    encrypted: "ዝተመስጠረ", verifiedBadge: "ተረጋግጹ", failedBadge: "ኣይተዓወተን",
+    verify: "ኣረጋግጽ", download: "ኣውርድ", restore: "ምለስ",
+    restoreTitle: "ዳታቤዝ ትምልስ ዲኻ?",
+    restoreDesc: "እዚ ኩሉ ህሉው ሓበሬታ ብዝርዝር {filename} ይትካኣወ። ቅድሚ ምምላስ ናይ ውሑስነት ስናፕሾት ባዕሉ ይውሰድ፣ ግን ድሕሪ እቲ ምትካ ዝተገበረ ኩሉ ለውጢ ክጠፍእ እዩ።",
+    typePrefix: "ንምርግጋጽ", typeSuffix: "ብምባል ጸሕፍ",
+    cancel: "ሰርዝ", restoring: "ይምልስ ኣሎ...", restoreNow: "ሕጂ ምለስ",
+    minAgo: "ቅድሚ {n} ደቓይቕ", hoursAgo: "ቅድሚ {n} ሰዓት", daysAgo: "ቅድሚ {n} መዓልታት",
+  },
 }
 
 export function BackupCard() {

@@ -9,6 +9,7 @@ const COPY = {
   en: { confirm: "Confirm", cancel: "Cancel", processing: "Processing…" },
   am: { confirm: "አረጋግጥ", cancel: "ሰርዝ", processing: "በመሰራት ላይ…" },
   om: { confirm: "Mirkaneessi", cancel: "Haquu", processing: "Hojii irra jira…" },
+  ti: { confirm: "ኣረጋግጽ", cancel: "ሰርዝ", processing: "ኣብ ስራሕ ላይ…" },
 }
 
 interface ConfirmModalProps {

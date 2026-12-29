@@ -6,6 +6,7 @@ const COPY = {
   en: { label: "Language / ቋንቋ" },
   am: { label: "ቋንቋ" },
   om: { label: "Afaan" },
+  ti: { label: "ቋንቋ" },
 }
 
 /** Three-button language picker. Presentation only; stored on the device. */
