@@ -135,6 +135,13 @@ Scope: control_center_service.py, license-server/app/main.py, control-center/bac
    it on GET /api/v1/health/ready as a component status.
 4. Add a test that posts a signed heartbeat to the school's configured path and asserts 200,
    plus a test asserting the two constants are the same value.
+5. **SEC-06:** the Control Center endpoint currently accepts anonymous, spoofable reports.
+   Verify the HMAC the school already sends (X-HMAC-Signature + X-Server-ID, body
+   `timestamp|server_id|canonical_json`), bind body.server_id to the header, reject unsigned
+   calls in production, and keep the rate limit as a second line of defence.
+   Reference implementation: license-server/app/main.py:150-190, which already works.
+6. Test: anonymous heartbeat -> 401; signed heartbeat -> 200 and `version`/`agent_server_id`
+   come from the signed body only.
 ```
 
 ### 6. Localise for real: one i18n lineage, 100% of navigation (UI-01, High)

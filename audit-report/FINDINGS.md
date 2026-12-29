@@ -23,6 +23,7 @@ No customer data, secrets or personal data appear in this file — only file/lin
 | DATA-01 | High | No national-ID field; student photo is a URL with no upload endpoint | CONFIRMED |
 | SEC-03 | High | MFA first-login trap: FINANCE/SUPER_ADMIN locked out with no self-service path | CONFIRMED |
 | SEC-04 | High | Staff roster readable by 14 roles incl. AUDITOR/LIBRARY/CAFETERIA | CONFIRMED |
+| SEC-06 | High | Control Center heartbeat is unauthenticated and trusts the caller | CONFIRMED |
 | LIC-07 | Medium | Suspend/revoke reasons leak verbatim to end users | CONFIRMED |
 | LIC-08 | Medium | Licence message states "expired" when only offline grace expired | CONFIRMED |
 | LIC-09 | Medium | `initialize-main` not transactional: 500 after commit → permanent 409 | CONFIRMED |
@@ -299,6 +300,35 @@ Mobile app: `src/i18n/index.tsx` types `Language = "en" | "am"` — no Tigrinya,
   `student:read:pii` (DOB, guardian, address, medical), and give the 14 roles only the first.
 * **Effort:** M.
 
+### SEC-06 — Control Center heartbeat is unauthenticated  · **High** · CONFIRMED
+
+* **Where:** `control-center/backend/app/api/v1/endpoints/partners.py:174`
+  (`POST /api/v1/public/schools/heartbeat`) — no HMAC check, rate limit per source IP only.
+  The school already signs its heartbeat (`X-HMAC-Signature`, `X-Server-ID`,
+  `timestamp|server_id|canonical_json`) but the CC never verifies it.
+* **Repro (no credentials at all):**
+  `POST http://<cc>/api/v1/public/schools/heartbeat`
+  `{"school_code":"AUDIT-001","version":"9.9.9-spoof","server_id":"SPOOFED-SERVER-ID"}` →
+  **200** `{"found":true,"school_code":"AUDIT-001","is_active":true,"license_status":"suspended",
+  "features":{…},"control":{…}}`. Reading the customer back as the operator shows
+  `version = 9.9.9-spoof` and `agent_server_id = SPOOFED-SERVER-ID` (attacker values
+  persisted). 13 more anonymous beats were accepted in a row.
+* **Actual:** anyone who knows (or guesses) a school code can
+  1. make a switched-off school look **online** (`last_seen_at` refreshed) — the monitoring
+     "online now" figure is therefore not trustworthy;
+  2. overwrite the reported **version** and **server_id** (asset/inventory data integrity);
+  3. append unbounded `heartbeats` rows (storage growth / cheap DoS);
+  4. read back the school's **licence status and feature entitlements** (commercial data).
+* **Expected:** verify the HMAC the school already sends (shared `HEARTBEAT_SECRET`/
+  `SYNC_SECRET`), reject unsigned bodies, and answer with a minimal payload when the caller
+  is not authenticated.
+* **Impact:** the fleet dashboard and the remote-lock audit trail can be manipulated without
+  any credential; the CC's "is the school alive?" signal is decorative.
+* **Fix:** enforce the same HMAC verification the licence server already implements
+  (`license-server/app/main.py:150-190` is a working reference), bind the body's `server_id`
+  to the header, and record the signer in the heartbeat row.
+* **Effort:** S.
+
 ### LIC-07 — Suspend/revoke reasons leak verbatim to end users  · **Medium** · CONFIRMED
 
 `403 {"detail":"View only mode: changes are disabled (License rejected by license server:
@@ -444,11 +474,18 @@ Recorded so the fix list stays honest and nobody "fixes" working code:
   from `LICENSE_PRIVATE_KEY` or `backend/keys/license_private.pem` (absent); the files that
   merely *mention* `PRIVATE KEY` are docs/scripts (`AUDIT_REPORT.md`,
   `docs/SECURITY_FINDINGS.md`, `docs/qa-final/10_SECURITY.md`, `release/verify-package.sh`).
+* **Remote suspend / release via the Control Center** — CC `POST /licenses/1/suspend` →
+  school start-up heartbeat applies the directive (`Remote control applied: license
+  suspended`), status `suspended`, writes **403**; setting the licence back to `active` →
+  school `active/valid`, writes **201**.
+* **Control Center offline tolerance** — with the CC stopped the school logs
+  `Control Center unreachable (ConnectError) — continuing without reporting`, stays `valid`
+  and accepts writes (**201**): fail-open, as documented.
 * **Control Center heartbeat HMAC** — the correct endpoint accepts the timestamped scheme
   `timestamp|server_id|canonical_json` with `X-HMAC-Signature` + `X-Server-ID`, rejects
   skew/replay (10-minute window) and logs the deprecated school-code scheme.
 
 ## 3. Severity spread
 
-Critical 5 · High 10 · Medium 11 · Low 2 = **28 findings**
-(within these, 26 CONFIRMED, 2 CODE-ONLY, 2 marked SUSPECTED sub-causes).
+Critical 5 · High 11 · Medium 11 · Low 2 = **29 findings**
+(within these, 27 CONFIRMED, 2 CODE-ONLY, 2 marked SUSPECTED sub-causes).

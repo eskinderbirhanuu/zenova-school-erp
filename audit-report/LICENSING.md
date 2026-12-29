@@ -4,7 +4,8 @@ Tested base: `licence-remote/particle1-2026-12-28` @ `54cc921`.
 Environment: sandbox only — Postgres 16 on `/tmp/pgdata` (no Docker in this sandbox),
 Redis 7, school backend `:9000`, licence authority (license-server) `:9001`,
 **second independent school machine** `:9002` (separate DB `zenova_db2`, separate
-`SERVER_ID_FILE`), Control Center backend **not run** (port collision, see `NOT_TESTED.md`).
+`SERVER_ID_FILE`), **Control Center backend `:9003`** (own database `zenova_cc`, seeded
+customer `AUDIT-001` + one MAIN licence).
 No real customer machine, domain, LAN device or production system was contacted.
 
 Video-grade evidence of each step lives in the request/response pairs summarised below;
@@ -102,15 +103,19 @@ i.e. the "already initialised" guard works, but see LIC-09 for the broken-instal
 | 24 | `.lic` at standard path | write `/etc/zenova/license.lic` | **PermissionError** (no root) | **NOT TESTED** |
 | 25 | Reinstall / container recreate | — | no Docker; DB-level recreate covered by #1 | **NOT TESTED** |
 | 26 | New PC / WSL / hardware change | — | fingerprint change simulation not executed | **NOT TESTED** |
-| 27 | Multiple CC nodes + failover | — | CC backend not run (port 9002 taken, 9003 unused) | **NOT TESTED** |
-| 28 | Remote lock / unlock from CC | — | requires running CC backend | **NOT TESTED** (`remote_suspend` observed `False` after authority suspend) |
+| 27 | Multiple CC nodes + failover | — | only one CC node was run | **NOT TESTED** |
+| 28 | **Remote suspend from the Control Center** | CC `POST /licenses/{id}/suspend` → school start-up heartbeat | school applies directive: `Remote control applied: license suspended`; `/licenses/status/current` → `suspended`; `POST /students` → **403** "View only mode … License suspended" | **PASS** |
+| 34 | **Remote release from the Control Center** | CC `PATCH /licenses/{id}` → `status:"active"` → school heartbeat | school returns to `active`/`valid`, `POST /students` → **201** (after cache clear) | **PASS** |
+| 35 | **Control Center offline → school keeps working** | CC stopped (`Connection refused`) → school restart | `Control Center unreachable (ConnectError) — continuing without reporting`; status `valid`, `POST /students` → **201** (fail-open) | **PASS** |
+| 36 | **Heartbeat authentication at the CC** | anonymous `POST /api/v1/public/schools/heartbeat` (no HMAC) | **200** `found:true`; stored `version` and `agent_server_id` were taken from the anonymous body; 13 further anonymous beats accepted; reply leaks licence status + feature flags | **FAIL — SEC-06** |
+| 37 | Control Center → licence authority credentials | CC start-up login to `:9001` | `401 Invalid credentials` (`super@zenova.app` default) — CC therefore pulls no licence data from the authority | **SUSPECTED (config/integration gap)** |
 | 29 | Heartbeat content/telemetry | — | 404 on the configured path; payload not inspectable end-to-end | **PARTIAL** |
 | 30 | Bypass: DB status edit | `status='ACTIVE'` + stale key | worked together with key swap; alone not sufficient (signature/authority) | **FAIL (with DB access)** → LIC-06 family |
 | 31 | Bypass: env var key swap | `ZENOVA_LICENSE_SERVER` to a loopback host | remote verification silently disabled | **CODE-ONLY — SEC-05** |
 | 32 | Bypass: code patch | not attempted (out of scope for a black-box audit) | — | **NOT TESTED** |
 | 33 | Customer artefacts contain CC code / private keys | grep of tracked tree + `private_key.py` | no private key, no CC code in the school package | **PASS** |
 
-Score: **19 PASS, 8 FAIL, 2 PARTIAL, 5 NOT TESTED** of the 33 licence/CC cases.
+Score: **22 PASS, 9 FAIL, 2 PARTIAL, 5 NOT TESTED** of the 38 licence/CC cases.
 
 ---
 
@@ -138,6 +143,17 @@ Score: **19 PASS, 8 FAIL, 2 PARTIAL, 5 NOT TESTED** of the 33 licence/CC cases.
    to security, expensive in support.
 9. **Operator configuration is fail-open (SEC-05).** A loopback authority URL disables remote
    verification silently, which turns holes 2 and 4 into permanent features.
+10. **The Control Center's heartbeat endpoint is unauthenticated (SEC-06, High).** Anyone who
+   knows a school code can mark a dead school as "online now", overwrite its reported
+   version/`server_id`, add unbounded `heartbeats` rows (storage DoS), and read back the
+   school's licence status and feature flags. The school already **signs** its heartbeat
+   (`X-HMAC-Signature`, `X-Server-ID`) — the CC never verifies it. Verified: anonymous POST →
+   `200 {"found":true,...}`; stored version became the attacker-supplied string; 13 anonymous
+   beats accepted in a row.
+
+What the CC path *does* get right (verified): the remote directive actually reaches the
+school and is fail-closed on suspend (writes 403) and fail-open when the CC is down
+(writes 201, `ConnectError` logged, no crash).
 
 ## 5. What the customer must be told
 

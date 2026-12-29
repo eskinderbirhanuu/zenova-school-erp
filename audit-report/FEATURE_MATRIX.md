@@ -204,10 +204,12 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | Clock rollback protection | — | — | — | — | — | — | — | — | — | — | — | — | — | D | blocked with clear message |
 | Offline .lic signature verification | — | — | — | — | — | — | — | — | — | — | — | — | — | D | self-signed + tampered rejected |
 | Heartbeat to Control Center | — | — | — | — | — | — | — | — | — | — | — | — | — | B | 404 on the configured path (LIC-05) |
-| Remote lock / unlock from CC | — | — | — | — | — | — | — | — | — | — | — | — | — | T | CC backend not run |
+| Remote lock / unlock from CC | — | — | — | — | — | — | — | — | — | — | — | — | — | D | CC suspend -> school 403 writes; release -> 201 after next beat |
+| Heartbeat authentication at the Control Center | — | — | — | — | — | — | — | — | — | — | — | — | — | B | unauthenticated; version + server_id spoofable (SEC-06) |
+| CC offline -> school keeps working (fail-open) | — | — | — | — | — | — | — | — | — | — | — | — | — | D | ConnectError logged, writes 201 |
 | Multiple CC nodes + failover | — | — | — | — | — | — | — | — | — | — | — | — | — | T | not executed |
 
-**Licensing & Control Center — 15 features:** D=7 P=1 B=5 M=0 · untested=2 → score = (7 + 0.5×1) / 13 = **58%**
+**Licensing & Control Center — 17 features:** D=9 P=1 B=6 M=0 · untested=1 → score = (9 + 0.5×1) / 16 = **59%**
 
 ## Operations
 
@@ -255,11 +257,11 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 
 ## Overall completion
 
-* **Features listed:** 125
-* **D=29 · P=44 · B=11 · M=7 · T=34**
-* **Assessed features:** 91 (untested excluded)
-* **Completion = (D + 0.5×P) / assessed = (29 + 0.5×44) / 91 = 56.0%**
-* **Untested:** 34 of 125 features (27%) — each one appears in `NOT_TESTED.md`
+* **Features listed:** 127
+* **D=31 · P=44 · B=12 · M=7 · T=33**
+* **Assessed features:** 94 (untested excluded)
+* **Completion = (D + 0.5×P) / assessed = (31 + 0.5×44) / 94 = 56.4%**
+* **Untested:** 33 of 127 features (26%) — each one appears in `NOT_TESTED.md`
 
 ### Module ranking (lowest completion first)
 
@@ -274,8 +276,8 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | Mobile app | 50% | 1 | 1 | 0 | 1 | 2 |
 | Code quality | 50% | 2 | 3 | 2 | 0 | 0 |
 | Students | 55% | 3 | 6 | 0 | 2 | 2 |
-| Licensing & Control Center | 58% | 7 | 1 | 5 | 0 | 2 |
 | Localisation | 58% | 2 | 3 | 0 | 1 | 0 |
+| Licensing & Control Center | 59% | 9 | 1 | 6 | 0 | 1 |
 | HR | 62% | 1 | 3 | 0 | 0 | 2 |
 | Authentication & access | 64% | 3 | 3 | 1 | 0 | 2 |
 | Finance | 68% | 5 | 5 | 0 | 1 | 2 |
@@ -303,4 +305,4 @@ Roles: ADM school-admin · DIR director · REG registrar · TCH teacher · FIN f
 | PAR | 16 | 2 | 2 | 0 | 3 | 9 |
 | STU | 15 | 2 | 2 | 0 | 2 | 9 |
 | CLN | 3 | 1 | 0 | 0 | 2 | 0 |
-| ZNV | 37 | 16 | 9 | 8 | 1 | 3 |
+| ZNV | 39 | 18 | 9 | 9 | 1 | 2 |

@@ -31,10 +31,11 @@ was **not** executed, so it is reported as *not tested* rather than assumed work
 
 * **Docker compose stacks (school, license server, Control Center)** — no Docker daemon.
   Substituted with direct `uvicorn` runs on `:9000`, `:9001`, `:9002`.
-* **Control Center backend and frontend** — **not started.** Port `9002` was already taken by
-  the second-school instance and the CC needs its own database; the CC test suite was run
-  (247/253) and its frontend `npm audit` (0 advisories), but the service never served a
-  request. Hence every CC-side behaviour in `LICENSING.md` is marked not tested.
+* **Control Center frontend** — not built or served; only its `npm audit` (0 advisories) was
+  run. The CC **backend was** started on `:9003` against its own database (`zenova_cc`) and
+  was driven over HTTP: customer creation, licence create/suspend/reactivate, monitoring and
+  the public heartbeat endpoint (see `LICENSING.md` cases 28, 34–37). CC *screens* remain
+  untested (no browser).
 * **`next build` (production build) of the frontend** — not run; only `tsc --noEmit`,
   `vitest run` (295/295) and `eslint` (12 errors). A green typecheck does not prove a green
   production build.
@@ -51,12 +52,13 @@ Not tested, with reasons:
 | Case | Why |
 |---|---|
 | Container recreate / image upgrade keeps the licence | no Docker |
+| Multi-node Control Center failover | only a single CC node was run |
 | New PC, hardware change, WSL migration, fingerprint mismatch handling | needs a second physical fingerprint; simulating it would only test my own fixture |
 | `.lic` written to the real OS path (`/etc/zenova/license.lic`, `C:\ProgramData\Zenova`, `/Library/Application Support/Zenova`) | `/etc` is not writable as non-root; the loader path is `get_lic_file_path()` (`license_crypto.py:463-471`) |
 | Genuine `.lic` round-trip (issue → verify → bind) | the signing private key is **correctly absent** from the repo (`private_key.py` only loads it from env/keys file), so a genuine file cannot be produced here. The inverse (self-signed + tampered → rejected) **was** tested and passes |
-| Remote lock / unlock triggered from the Control Center UI | CC backend not running |
-| Multiple CC nodes + failover | same |
-| Heartbeat content end-to-end (which fields land in the CC, dedupe, purge job) | CC backend not running; only the path/HMAC behaviour was verified |
+| Remote lock / unlock **from the CC UI** | the CC **API** path was executed (suspend → school 403, release → 201); the UI was not rendered |
+| Multiple CC nodes + failover | only one CC node |
+| Heartbeat dedupe / purge job and CC dashboards | rows were created and read over the API; the retention job and the UI were not exercised |
 | Licence server restart while the school is running (reconnect behaviour) | covered only implicitly: the authority was killed and restarted, and the school recovered (`LICENSING.md` #17) |
 | Brute-force on the licence key / HMAC replay outside the window | not attempted (rate-limit and replay-window logic read, not fuzzed) |
 | Code-patch bypass (patching `verify_license_file` at runtime) | out of scope for a black-box audit; the `coreval.so` absence test showed licensing still verifies without the native module, which is the closest proxy executed |

@@ -46,7 +46,11 @@ Last update: 2026-12-29.
 - [ ] Genuine `.lic` round-trip (signing key correctly absent from the repo)
 - [ ] `.lic` at the real OS path (`/etc/zenova/…` needs root)
 - [ ] Reinstall / container recreate / new PC / WSL / hardware change
-- [ ] Control Center backend running, multi-node failover, remote lock/unlock
+- [x] Control Center backend run on `:9003` (own DB `zenova_cc`), customer + licence created
+- [x] Remote suspend from the CC → school read-only (403); release → writes 201
+- [x] CC offline → school keeps working (fail-open, `ConnectError` logged)
+- [!] CC heartbeat endpoint unauthenticated and spoofable (SEC-06)
+- [ ] Multi-node CC failover
 - [x] Customer artefacts contain no CC code / private keys (working-tree scan)
 
 ## Phase 4 — School ERP, every role
@@ -119,15 +123,14 @@ Postgres 16 (pgserver) on /tmp/pgdata, Redis 7 (redislite) on :6379
 school backend #1        :9000  DATABASE_URL=postgresql://zenova_user@/zenova_db
 licence authority        :9001  DATABASE_URL=sqlite:////tmp/audit/ls.db
 school backend #2        :9002  DB zenova_db2, SERVER_ID_FILE=/tmp/audit/server_id2.json
-Control Center backend   not started (port 9002 occupied by machine #2)
+Control Center backend   :9003  DATABASE_URL=postgresql://zenova_user@/zenova_cc (customer AUDIT-001)
 python 3.11 venv /tmp/venv (backend + license-server + CC requirements, fakeredis, segno,
 pgserver, redislite, httpx, pyotp, bcrypt, pip-audit)
 ```
 
 ## If the run is interrupted, resume here
 1. Reports exist for all 7 phases; remaining work is the `[ ]` items only.
-2. The highest-value unfinished work, in order: (a) start the Control Center backend on
-   `:9003` and re-run the 6 CC-dependent licensing cases; (b) provision parent + student
+2. The highest-value unfinished work, in order: (a) provision parent + student
    accounts and drive both portals; (c) run a browser smoke pass over the 251 pages to
    convert the Partial block into Done/Broken; (d) Docker stack + upgrade-path migration.
 3. State of the test environment when this file was written: licences active until

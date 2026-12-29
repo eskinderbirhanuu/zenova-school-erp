@@ -38,7 +38,8 @@ operations, UI/UX & code quality). Evidence labels: CONFIRMED / CODE-ONLY / SUSP
 > አገልጋይ፣ በፍቃድ ቁጥጥር ላይ ሳይመረኮድ — ከ`ROADMAP.md` እቃ 1–4 በኋላ ተቀባይነት አለው።
 > **የንግድ ልቀት ግን አይደለም።**
 
-**Findings:** 28 total — **5 Critical · 10 High · 11 Medium · 2 Low** (26 CONFIRMED, 2 CODE-ONLY).
+**Findings:** 29 total — **5 Critical · 11 High · 11 Medium · 2 Low** (27 CONFIRMED, 2 CODE-ONLY).
+**Licence/Control-Center cases:** 38 executed → 22 PASS · 9 FAIL · 2 PARTIAL · 5 NOT TESTED.
 
 ---
 
@@ -50,14 +51,14 @@ separately** — nothing is guessed into a score.
 
 | Item | Count | Note |
 |---|---|---|
-| Features listed | **125** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
-| Done (D) | 29 | executed end-to-end |
+| Features listed | **127** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
+| Done (D) | 31 | executed end-to-end |
 | Partial (P) | 44 | works but incomplete / UI unverified |
-| Broken (B) | 11 | executed and failed |
+| Broken (B) | 12 | executed and failed |
 | Missing (M) | 7 | capability absent |
-| **Not tested (T)** | **34** | listed in `NOT_TESTED.md`, excluded from the score |
-| Assessed | 91 | 125 − 34 |
-| **Overall completion** | **56.0 %** | (29 + 0.5×44) / 91 = 51 / 91 |
+| **Not tested (T)** | **33** | listed in `NOT_TESTED.md`, excluded from the score |
+| Assessed | 94 | 127 − 33 |
+| **Overall completion** | **56.4 %** | (31 + 0.5×44) / 94 = 53 / 94 |
 
 | Module | Completion | D | P | B | M | untested |
 |---|---|---|---|---|---|---|
@@ -65,8 +66,8 @@ separately** — nothing is guessed into a score.
 | Finance | **68 %** | 5 | 5 | 0 | 1 | 2 |
 | Authentication & access | **64 %** | 3 | 3 | 1 | 0 | 2 |
 | HR | **62 %** | 1 | 3 | 0 | 0 | 2 |
+| Licensing & Control Center | **59 %** | 9 | 1 | 6 | 0 | 1 |
 | Localisation | **58 %** | 2 | 3 | 0 | 1 | 0 |
-| Licensing & Control Center | **58 %** | 7 | 1 | 5 | 0 | 2 |
 | Students | **55 %** | 3 | 6 | 0 | 2 | 2 |
 | Mobile app | **50 %** | 1 | 1 | 0 | 1 | 2 |
 | Communications | **50 %** | 0 | 3 | 0 | 0 | 1 |
@@ -75,12 +76,12 @@ separately** — nothing is guessed into a score.
 | Library | **50 %** | 0 | 3 | 0 | 0 | 2 |
 | Code quality | **50 %** | 2 | 3 | 2 | 0 | 0 |
 | Operations | **42 %** | 2 | 1 | 3 | 0 | 3 |
-| Clinic | **17 %** | 0 | 1 | 2 | 0 | 0 |
+| Clinic | **17 %** | 0 | 1 | 0 | 2 | 0 |
 | Parent portal | **n/a** | 0 | 0 | 0 | 0 | 6 |
 | Student portal | **n/a** | 0 | 0 | 0 | 0 | 5 |
 
-በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 125 ባህሪያት ውስጥ 29 ሙሉ በሙሉ ተሠርተዋል፣ 44 በከፊል፣ 11
-ተሰብረዋል፣ 7 አልተሠሩም፤ **34 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **56.0%** ነው።
+በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 127 ባህሪያት ውስጥ 31 ሙሉ በሙሉ ተሠርተዋል፣ 44 በከፊል፣ 12
+ተሰብረዋል፣ 7 አልተሠሩም፤ **33 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **56.4%** ነው።
 በዚህ ውስጥ "በከፊል" የተባሉት የጀርባ አገልግሎት መስራታቸው የተረጋገጠ ግን በውስጥ ገጽ (UI) ያልተፈተነ
 ነው፤ "አልተመረመሩም" የተባሉት በዚህ አካባቢ ስለማይቻሉ እንጂ የማይሠሩ ማለት አይደለም።
 
@@ -89,8 +90,10 @@ separately** — nothing is guessed into a score.
 **12 ESLint errors**, mobile **438/438** + `tsc` clean, migrations `upgrade head` clean on an
 empty Postgres (54 migrations).
 
-**Licensing cases:** 33 executed cases → **19 PASS · 8 FAIL · 2 PARTIAL · 5 NOT TESTED**
-(`LICENSING.md` §3).
+**Licensing cases:** 38 executed cases → **22 PASS · 9 FAIL · 2 PARTIAL · 5 NOT TESTED**
+(`LICENSING.md` §3). Remote suspend from the Control Center, remote release, and "CC offline
+→ school keeps working" all **PASS**; the CC's own heartbeat endpoint is unauthenticated
+(`SEC-06`).
 
 ---
 
@@ -109,7 +112,8 @@ empty Postgres (54 migrations).
 | 9 | DATA-01 | High | No national ID column; no photo upload | model has `photo_url` only; 0 upload endpoints in 441 operations |
 | 10 | P1 | High | No releasable base exists | `main` stale since 2026-08-24; 108 branches; 3 competing `i18n.ts` |
 
-Also high and blocking specific promises: **OPS-03** (school admin cannot restore own data),
+Also high and blocking specific promises: **SEC-06** (Control Center heartbeat accepts
+anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data),
 **SEC-04** (14 roles read full student PII), **SEC-03** (MFA lockout, no recovery),
 **SEC-01/SEC-02** (vulnerable dependencies incl. the JWT library).
 
