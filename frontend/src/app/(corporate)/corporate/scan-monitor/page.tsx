@@ -33,6 +33,13 @@ const COPY = {
     noEvents: "Ammaaf ta'aan iskaanii hin jiru. Hidhadhaatii kaardii iskaanuu jalqabaa.",
     unknown: "Hin beekamu", via: "kanaan {type}",
   },
+  ti: {
+    title: "ተኸታታሊ ስካን", description: "ፍጻመታት ስካን NFC ኣብ ቅጽበት",
+    connected: "ተራኺቡ", disconnected: "ተቛሪጹ", connect: "ኣራኽብ", disconnect: "ኣቛርጽ",
+    liveEvents: "ፍጻመታት ስካን ቀጥታ", last50: "እቶም ናይ መወዳእታ 50 ፍጻመታት ብቀጥታ ይርአዩ",
+    noEvents: "ክሳብ ሕጂ ፍጻመታት ስካን የለን። ኣራኽብ እሞ ካርዳት ምስካን ጀምር።",
+    unknown: "ዘይፍለጥ", via: "ብ{type}",
+  },
 }
 
 const CARD_COLORS: Record<string, string> = {

@@ -43,6 +43,18 @@ const COPY = {
     scannedAt: "Yeroo Iskaaneffame",
     noLogs: "Galmeewwan iskaanii hin jiru",
   },
+  ti: {
+    title: "መዝገባት ስካን NFC",
+    description: "ኦዲት መዝገብ ኩሉ ስካን ካርድ NFC",
+    history: "ታሪኽ ስካን",
+    cardUid: "UID ካርድ",
+    type: "ዓይነት",
+    reference: "መወከሲ",
+    scanType: "ዓይነት ስካን",
+    location: "ቦታ",
+    scannedAt: "ዝተስካነሉ ግዜ",
+    noLogs: "መዝገባት ስካን የለን",
+  },
 }
 
 export default function ScanLogsPage() {

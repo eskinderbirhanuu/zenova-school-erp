@@ -19,6 +19,10 @@ const COPY = {
     heading: "Ilaalcha Kafiteeriyaa", totalOrders: "Ajaja Waliigalaa",
     revenue: "Galii", products: "Oomishaalee",
   },
+  ti: {
+    heading: "ሓፈሻዊ ትርኢት ካፊቴሪያ", totalOrders: "ጠቅላላ ትእዛዛት",
+    revenue: "ኣታዊ", products: "ፍርያት",
+  },
 }
 
 export default function DirectorCafeteria() {

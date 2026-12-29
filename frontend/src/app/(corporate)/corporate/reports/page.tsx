@@ -32,6 +32,13 @@ const COPY = {
     headcount: "Raabsa lakkoofsa hojjettootaa dhaabbata keessan keessatti",
     employees: "Hojjettoota", noDeptData: "Ammaaf daataan dameewwan hin jiru",
   },
+  ti: {
+    title: "ጸብጻባት ኮርፖሬት", description: "ትንተና ሰራሕተኛታትን ክፍልታትን ንትካልካ",
+    export: "CSV ኣውጽእ", totalEmployees: "ጠቅላላ ሰራሕተኛታት", active: "ንጡፍ", inactive: "ዘይንጡፍ",
+    departments: "ክፍልታት", employeesByDept: "ሰራሕተኛታት ብክፍልታት",
+    headcount: "ምስርጻፍ ቝጽሪ ሰራሕተኛታት ኣብ ትካልካ",
+    employees: "ሰራሕተኛታት", noDeptData: "ክሳብ ሕጂ ናይ ክፍልታት ዳታ የለን",
+  },
 }
 
 export default function CorporateReports() {
