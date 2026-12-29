@@ -21,6 +21,11 @@ const COPY = {
     event: "Ta'aa", source: "Madda", user: "Fayyadamaa", severity: "Cimina", timestamp: "Mallattoo Yeroo",
     emptyTitle: "Ta'aanota nageenyaa hin jiran",
   },
+  ti: {
+    title: "ክፍኣታት ድሕንነት", description: "ምስ ድሕንነት ዝተሓሓዙ ክፍኣታት ተኸታተሉ",
+    event: "ክፍኣት", source: "ምንጪ", user: "ተጠቃሚ", severity: "ክብደት", timestamp: "ማህተም ግዜ",
+    emptyTitle: "ክፍኣታት ድሕንነት የለዉን",
+  },
 }
 
 export default function AuditorSecurity() {
