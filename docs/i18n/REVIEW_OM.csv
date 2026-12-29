@@ -21,3 +21,53 @@ scan.schoolHint,Kaameraa gara QR koodii manaa barnootaa qajeelchi.,new key - NEE
 scan.schoolAllow,Kaameraa hayyami,new key - NEEDS_REVIEW,
 scan.schoolDenied,Hayyamni kaameraa cufaa jira. QR koodii iskaanuuaf qindeeffannaa keessaa bani.,new key - NEEDS_REVIEW,
 scan.schoolInvalid,Kun QR koodii manaa barnootaa ZENOVA miti.,new key - NEEDS_REVIEW,
+mobile.advancedSettings,advancedSettings,Qindeeffannaa dabalataa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.changeSchool,changeSchool,Mana barnootaa jijjiiri,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.controlCenterPlaceholder,controlCenterPlaceholder,https://cc.zenova.et (duwwaa dhiisi default afaaniif),new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.controlCenterSaved,controlCenterSaved,Teessoon Control Center URL olkaa'ame,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.controlCenterUrl,controlCenterUrl,Control Center URL,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.email,email,Teessoo Imeelii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.emailPlaceholder,emailPlaceholder,ati@school.com,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.employeeId,employeeId,Eenyummaa Hojjetaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.employeeIdPlaceholder,employeeIdPlaceholder,ZNV-XXX-XXXX,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureAnnouncements,featureAnnouncements,Beeksisawwan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureAttendance,featureAttendance,Argamuu,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureChildren,featureChildren,Ijoollee koo,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureComingSoon,featureComingSoon,Dhiyootti ni dhufa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureExams,featureExams,Qormaata,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureFees,featureFees,Kaffaltii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureMessages,featureMessages,Ergaawwan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureResults,featureResults,Bu'aa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureSchedule,featureSchedule,Sagantaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.featureSecurity,featureSecurity,Nageenya,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.hide,hide,Dhoksi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.homeMoreActions,homeMoreActions,Gochaawwan dabalataa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.homeStartHere,homeStartHere,Asii eegali,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.invalidCredentials,invalidCredentials,Eenyummaan sirrii miti. Maaloo irra deebi'ii yaali.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.languageSetting,languageSetting,Afaan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.loading,loading,Fe'aa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.localAddressPlaceholder,localAddressPlaceholder,Teessoo serverii naannoo (filannoo),new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.manualPlaceholder,manualPlaceholder,https://school.zenova.et,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.noSchoolsFound,noSchoolsFound,Manni barnootaa hin argamne. Barba'isa biraa yaali yookaan teessoo harkaan galchi.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.open,open,Bani,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.password,password,Jecha iccitii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.passwordPlaceholder,passwordPlaceholder,Jecha iccitii keessan galchaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.resolveConfigError,resolveConfigError,Qorannoon mana barnootaa hin qindeeffamne. Appiif tuulmaa godhi.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.resolveError,resolveError,Manni barnootaa hin argamne. Intarneetii keessan ilaalaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.resolving,resolving,Argachaa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.roleAdmin,roleAdmin,Bulchaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.roleParent,roleParent,Maatii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.roleStudent,roleStudent,Barataa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.roleTeacher,roleTeacher,Barsiisaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.saveControlCenter,saveControlCenter,Control Center URL olkaa'i,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.scanTitle,scanTitle,QR koodii iskaanii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.schoolLocked,schoolLocked,Manni barnootaa yeroo gabaabaaf hin jiru. Waajjira mana barnootaa quunnamaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.schoolNotFound,schoolNotFound,Manni barnootaa hin argamne. ID ilaalaa yookaan maqaan barbaadaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.show,show,Agarsiisi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.signIn,signIn,Seeni,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.signInTo,signInTo,Seenaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.signOut,signOut,Ba'i,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.signingIn,signingIn,Seenaa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.unsupportedRoleStaffNote,unsupportedRoleStaffNote,Hojjettoonni: hojii bulchinsaaf portal weebii ZENOVA fayyadamaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.unsupportedRoleTitle,unsupportedRoleTitle,Appi kun barsiisota, maatii fi barattootaaf qofa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
+mobile.useThisSchool,useThisSchool,Mana barnootaa kana fayyadami,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW

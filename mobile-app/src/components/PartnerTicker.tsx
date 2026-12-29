@@ -45,7 +45,7 @@ function monogramFor(name: string): string {
   return name.trim().charAt(0).toUpperCase() || "Z"
 }
 
-function PartnerLogo({ partner, size = 30 }: { partner: Partner; size?: number }) {
+function PartnerLogo({ partner, size = 28 }: { partner: Partner; size?: number }) {
   const theme = useTheme()
   const [failed, setFailed] = useState(false)
   if (partner.logo && isHttpsUrl(partner.logo) && !failed) {
@@ -235,7 +235,7 @@ export const PartnerStrip = memo(function PartnerStrip({
                 role="tab"
                 selected={dotIndex === safeIndex}
                 onPress={() => goTo(dotIndex, !reducedMotion)}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                hitSlop={{ top: 12, bottom: 12, left: 14, right: 14 }}
                 style={styles.dotTarget}
               >
                 <View
@@ -250,7 +250,12 @@ export const PartnerStrip = memo(function PartnerStrip({
           </View>
         ) : null}
 
-        <TapPressable label={t("hideForToday")} onPress={hideForToday} style={styles.hideButton}>
+        <TapPressable
+          label={t("hideForToday")}
+          onPress={hideForToday}
+          hitSlop={{ top: 4, bottom: 4, left: 6, right: 6 }}
+          style={styles.hideButton}
+        >
           <Text style={[styles.hideGlyph, { color: theme.textMuted }]}>⋯</Text>
         </TapPressable>
       </View>
@@ -312,12 +317,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     borderRadius: radiusTokens.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    gap: space.sm,
+    gap: space.xs,
   },
   labelBox: {
-    paddingRight: space.sm,
+    paddingRight: space.xs,
     borderRightWidth: StyleSheet.hairlineWidth,
-    maxWidth: 72,
+    maxWidth: 64,
   },
   labelText: { ...typeScale.caption, fontWeight: "500", letterSpacing: 0.4 },
   main: { flex: 1, minHeight: control.targetComfortable, justifyContent: "center" },
@@ -328,11 +333,11 @@ const styles = StyleSheet.create({
   name: { ...typeScale.label },
   tagline: { ...typeScale.caption, fontWeight: "400" },
   dots: { flexDirection: "row", alignItems: "center" },
-  dotTarget: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
+  dotTarget: { width: 16, height: 20, alignItems: "center", justifyContent: "center" },
   dot: { width: 6, height: 6, borderRadius: radiusTokens.pill },
-  dotActive: { width: 14 },
+  dotActive: { width: 12 },
   hideButton: {
-    minWidth: control.targetComfortable,
+    minWidth: 36,
     minHeight: control.targetComfortable,
     alignItems: "center",
     justifyContent: "center",

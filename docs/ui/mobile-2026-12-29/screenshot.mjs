@@ -59,7 +59,8 @@ async function main() {
         await page.waitForSelector("text=ZENOVA", { timeout: 300000 }).catch(() => {})
         await page.waitForTimeout(1500)
 
-        if (SCENARIO !== "first" && lang !== "en") {
+        // Only the redesigned screens have the language switch (the base first screen had none).
+        if (OUT !== "before" && lang !== "en") {
           // Language switch in the top bar (short labels አማ | EN | OM)
           const label = lang === "am" ? "አማ" : lang === "om" ? "OM" : "EN"
           const btn = page.locator(`[aria-label="${label}"], [role="tab"]:has-text("${label}")`).first()
