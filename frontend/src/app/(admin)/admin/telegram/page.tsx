@@ -43,6 +43,10 @@ const COPY = {
     disconnectTitle: "Disconnect Telegram bot?",
     disconnectDesc: "Parents linked through this bot stop receiving absence alerts on Telegram immediately. In-app notifications keep working, and parents can be re-linked after a new bot is connected.",
     disconnectConfirm: "Disconnect bot",
+    botStatus: "Bot Status", active: "Active", disconnectedStatus: "Disconnected",
+    connectedBot: "Connected Bot", botName: "Bot Name", botUsername: "Bot Username",
+    parentNote: "Parents link themselves from the parent portal (Connect Telegram button). They never type a password into Telegram. Nothing else is needed from you.",
+    connectBotTitle: "Connect a Bot",
   },
   am: {
     title: "የቴሌግራም ቦት", description: "በትምህርት ቤትዎ የራሱ የቴሌግራም ቦት በኩል የመቅረት ማሳወቂያ ለወላጆች ይላኩ",
@@ -73,6 +77,10 @@ const COPY = {
     disconnectTitle: "የቴሌግራም ቦት ይቋረጥ?",
     disconnectDesc: "በዚህ ቦት የተገናኙ ወላጆች ወዲያውኑ በቴሌግራም የመቅረት ማሳወቂያ ማግኘት ያቆማሉ። በመተግበሪያ ውስጥ ማሳወቂያዎች ግን ይቀጥላሉ፤ አዲስ ቦት ከተገናኘ በኋላ ወላጆች እንደገና ሊገናኙ ይችላሉ።",
     disconnectConfirm: "ቦቱን አቋርጥ",
+    botStatus: "የቦት ሁኔታ", active: "ንቁ", disconnectedStatus: "ተቋርጧል",
+    connectedBot: "የተገናኘ ቦት", botName: "የቦት ስም", botUsername: "የቦት ተጠቃሚ ስም",
+    parentNote: "ወላጆች ከወላጅ ፖርታል (Connect Telegram አዝራር) ራሳቸውን ያገናኛሉ። በቴሌግራም ውስጥ የይለፍ ቃል አይተይቡም። ከእርስዎ ምንም ተጨማሪ አያስፈልግም።",
+    connectBotTitle: "ቦት አገናኝ",
   },
   om: {
     title: "Bot Telegram", description: "Beeksisa hafuu maatii mana barnoota keessan bot Telegram isaatiin ergaa",
@@ -103,6 +111,10 @@ const COPY = {
     disconnectTitle: "Bot Telegram cituu?",
     disconnectDesc: "Maatiin bot kanaan walqunnamte battalumatti Telegram irratti beeksisa hafuu argachuu dhaaba. Beeksisni app keessatti itti fufa; bot haaraan erga walqunnamtee booda maatiin irra deebi'ii walqunnamuu danda'u.",
     disconnectConfirm: "Bota cufi",
+    botStatus: "Haala Bot", active: "Socho'aa", disconnectedStatus: "Cita'eera",
+    connectedBot: "Bot Walqunnamte", botName: "Maqaa Bot", botUsername: "Maqaa Fayyadamaa Bot",
+    parentNote: "Maatiin portal maatii irraa (Connect Telegram tuqaa) ofiin walqunnamsisa. Jecha darbii Telegram keessatti hin barreessan. Isin irraa kan biraa hin barbaachisu.",
+    connectBotTitle: "Bota Walqunnamsiisi",
   },
 }
 
@@ -180,7 +192,7 @@ export default function AdminTelegram() {
             <Bot className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1">
-            <CardTitle className="text-lg">Bot Status</CardTitle>
+            <CardTitle className="text-lg">{t.botStatus}</CardTitle>
             <CardDescription>
               {botConnected
                 ? t.connectedAs.replace("{bot}", botInfo.bot_username || botInfo.bot_name || t.unknown)
@@ -190,12 +202,12 @@ export default function AdminTelegram() {
           {botConnected ? (
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-green-500" />
-              <span className="text-sm text-green-600 font-medium">Active</span>
+              <span className="text-sm text-green-600 font-medium">{t.active}</span>
             </div>
           ) : (
             <div className="flex items-center gap-2">
               <XCircle className="h-5 w-5 text-red-500" />
-              <span className="text-sm text-red-600 font-medium">Disconnected</span>
+              <span className="text-sm text-red-600 font-medium">{t.disconnectedStatus}</span>
             </div>
           )}
         </CardHeader>
@@ -204,23 +216,22 @@ export default function AdminTelegram() {
       {botConnected ? (
         <Card shadow="default">
           <CardHeader>
-            <CardTitle className="text-lg">Connected Bot</CardTitle>
+            <CardTitle className="text-lg">{t.connectedBot}</CardTitle>
             <CardDescription>{t.parentsDesc}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1">
-                <p className="text-sm font-medium">Bot Name</p>
+                <p className="text-sm font-medium">{t.botName}</p>
                 <p className="text-sm text-muted-foreground">{botInfo.bot_name || "—"}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-medium">Bot Username</p>
+                <p className="text-sm font-medium">{t.botUsername}</p>
                 <p className="text-sm text-muted-foreground">@{botInfo.bot_username || "—"}</p>
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Parents link themselves from the parent portal (Connect Telegram button). They never type a password
-              into Telegram. Nothing else is needed from you.
+              {t.parentNote}
             </p>
             <div className="pt-4">
               <Button variant="destructive" onClick={() => setConfirmDisconnect(true)} disabled={disconnecting}>
@@ -237,7 +248,7 @@ export default function AdminTelegram() {
               <MessageSquare className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1">
-              <CardTitle className="text-lg">Connect a Bot</CardTitle>
+              <CardTitle className="text-lg">{t.connectBotTitle}</CardTitle>
               <CardDescription>{t.connectDesc}</CardDescription>
             </div>
           </CardHeader>
