@@ -39,6 +39,8 @@ const COPY = {
     missingRequired: "Missing required fields",
     missingRequiredBody: "First name, last name, gender, and DOB are required",
     registered: "Student registered", failed: "Failed", checkFields: "Check fields and try again",
+    select: "Select {label}", noParentsFound: "No parents found",
+    createNew: "Create New", createAndLink: "Create & Link",
   },
   am: {
     heading: "ተማሪ መዝግብ", subheading: "ከታች የተማሪውን መረጃ ይሙሉ",
@@ -65,6 +67,8 @@ const COPY = {
     missingRequired: "አስፈላጊ መስኮች ጎድለዋል",
     missingRequiredBody: "የመጀመሪያ ስም፣ የአያት ስም፣ ጾታ እና የትውልድ ቀን ያስፈልጋሉ",
     registered: "ተማሪ ተመዝግቧል", failed: "አልተሳካም", checkFields: "መስኮቹን አረጋግጠው እንደገና ይሞክሩ",
+    select: "{label} ይምረጡ", noParentsFound: "ወላጆች አልተገኙም",
+    createNew: "አዲስ ፍጠር", createAndLink: "ፍጠርና አገናኝ",
   },
   om: {
     heading: "Barataa Galmeessi", subheading: "Odeeffannoo barataa gadii guutaa",
@@ -91,6 +95,8 @@ const COPY = {
     missingRequired: "Dirreewwan barbaachisoo hin guutamne",
     missingRequiredBody: "Maqaa jalqabaa, maqaa akaakayyuu, saala fi guyyaa dhalootaa barbaachisu",
     registered: "Barataan galmaa'eera", failed: "Hin milkoofne", checkFields: "Dirreewwan ilaalaatii irra deebi'ii yaalaa",
+    select: "{label} filadhu", noParentsFound: "Maatiin hin argamne",
+    createNew: "Haaraa uumi", createAndLink: "Uumiitii hidhi",
   },
 }
 
@@ -121,6 +127,8 @@ function Field({ label, name, type = "text", required, placeholder, options, cla
   // ZEN-009: the label was not associated with its control, so screen readers
   // announced an unnamed combobox/textbox. The id is derived from `name`, which
   // is unique within the form.
+  const [flang] = useLang()
+  const ft = pick(COPY, flang)
   const id = `field-${name}`
   const shared = {
     id,
@@ -139,7 +147,7 @@ function Field({ label, name, type = "text", required, placeholder, options, cla
           className="flex h-11 w-full rounded-xl border border-border/60 bg-background/80 px-4 py-2 text-sm backdrop-blur-sm
             focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all duration-200 cursor-pointer"
         >
-          <option value="">Select {label}</option>
+          <option value="">{ft.select.replace("{label}", label)}</option>
           {options?.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : type === "textarea" ? (
@@ -395,10 +403,10 @@ export default function RegisterStudentPage() {
                   </AnimatePresence>
                   {parentQuery.length >= 2 && parentResults.length === 0 && (
                     <div className="text-center py-4 space-y-3">
-                      <p className="text-sm text-muted-foreground">No parents found</p>
+                      <p className="text-sm text-muted-foreground">{t.noParentsFound}</p>
                       <div className="flex gap-2 justify-center">
                         <Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => { setShowParentSearch(false); setShowNewParentForm(true); }}>
-                          <Plus className="mr-1.5 h-3.5 w-3.5" /> Create New
+                          <Plus className="mr-1.5 h-3.5 w-3.5" /> {t.createNew}
                         </Button>
                         <Button type="button" variant="ghost" size="sm" onClick={() => setShowParentSearch(false)}>{t.cancel}</Button>
                       </div>
@@ -417,7 +425,7 @@ export default function RegisterStudentPage() {
                     className="space-y-3 overflow-hidden"
                   >
                     <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent" />
-                    <h4 className="text-sm font-medium text-muted-foreground">New Parent</h4>
+                    <h4 className="text-sm font-medium text-muted-foreground">{t.newParent}</h4>
                     <div className="grid gap-3 md:grid-cols-3">
                       <Input id="new-parent-name" aria-label={t.parentNameLabel} placeholder={t.parentNameHint} value={newParent.full_name}
                         onChange={e => setNewParent({...newParent, full_name: e.target.value})}
@@ -437,9 +445,9 @@ export default function RegisterStudentPage() {
                     </div>
                     <div className="flex gap-2">
                       <Button type="button" size="sm" className="rounded-xl" onClick={handleCreateNewParent}>
-                        <Plus className="mr-1.5 h-3.5 w-3.5" /> Create & Link
+                        <Plus className="mr-1.5 h-3.5 w-3.5" /> {t.createAndLink}
                       </Button>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setShowNewParentForm(false)}>Cancel</Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setShowNewParentForm(false)}>{t.cancel}</Button>
                     </div>
                   </motion.div>
                 )}
@@ -459,7 +467,7 @@ export default function RegisterStudentPage() {
           className="flex items-center justify-end gap-3 pt-2"
         >
           <Link href="/registrar/students">
-            <Button type="button" variant="outline" className="rounded-xl h-11 px-6">Cancel</Button>
+            <Button type="button" variant="outline" className="rounded-xl h-11 px-6">{t.cancel}</Button>
           </Link>
           <Button type="submit" disabled={loading} className="rounded-xl h-11 px-8 shadow-lg shadow-primary/20">
             {loading ? (
