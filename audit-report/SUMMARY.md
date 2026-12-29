@@ -38,7 +38,7 @@ operations, UI/UX & code quality). Evidence labels: CONFIRMED / CODE-ONLY / SUSP
 > አገልጋይ፣ በፍቃድ ቁጥጥር ላይ ሳይመረኮድ — ከ`ROADMAP.md` እቃ 1–4 በኋላ ተቀባይነት አለው።
 > **የንግድ ልቀት ግን አይደለም።**
 
-**Findings:** 29 total — **5 Critical · 11 High · 11 Medium · 2 Low** (28 CONFIRMED, 1 CODE-ONLY).
+**Findings:** 30 total — **5 Critical · 11 High · 12 Medium · 2 Low** (29 CONFIRMED, 1 CODE-ONLY).
 **Licence/Control-Center cases:** 38 executed → 22 PASS · 9 FAIL · 2 PARTIAL · 5 NOT TESTED.
 
 ---
@@ -51,14 +51,14 @@ separately** — nothing is guessed into a score.
 
 | Item | Count | Note |
 |---|---|---|
-| Features listed | **130** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
+| Features listed | **131** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
 | Done (D) | 37 | executed end-to-end |
 | Partial (P) | 47 | works but incomplete / UI unverified |
-| Broken (B) | 12 | executed and failed |
+| Broken (B) | 13 | executed and failed |
 | Missing (M) | 7 | capability absent |
 | **Not tested (T)** | **27** | listed in `NOT_TESTED.md`, excluded from the score |
-| Assessed | 103 | 130 − 27 |
-| **Overall completion** | **58.7 %** | (37 + 0.5×47) / 103 = 60.5 / 103 |
+| Assessed | 104 | 131 − 27 |
+| **Overall completion** | **58.2 %** | (37 + 0.5×47) / 104 = 60.5 / 104 |
 
 | Module | Completion | D | P | B | M | untested |
 |---|---|---|---|---|---|---|
@@ -75,13 +75,13 @@ separately** — nothing is guessed into a score.
 | Inventory | **50 %** | 0 | 4 | 0 | 0 | 1 |
 | Library | **50 %** | 0 | 3 | 0 | 0 | 2 |
 | Code quality | **61 %** | 4 | 3 | 2 | 0 | 0 |
-| Operations | **50 %** | 3 | 1 | 3 | 0 | 2 |
+| Operations | **44 %** | 3 | 1 | 4 | 0 | 2 |
 | Clinic | **17 %** | 0 | 1 | 0 | 2 | 0 |
 | Parent portal | **83 %** | 2 | 1 | 0 | 0 | 3 |
 | Student portal | **50 %** | 0 | 2 | 0 | 0 | 3 |
 
-በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 130 ባህሪያት ውስጥ 37 ሙሉ በሙሉ ተሠርተዋል፣ 47 በከፊል፣ 12
-ተሰብረዋል፣ 7 አልተሠሩም፤ **27 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **58.7%** ነው።
+በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 131 ባህሪያት ውስጥ 37 ሙሉ በሙሉ ተሠርተዋል፣ 47 በከፊል፣ 12
+ተሰብረዋል፣ 7 አልተሠሩም፤ **27 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **58.2%** ነው።
 በዚህ ውስጥ "በከፊል" የተባሉት የጀርባ አገልግሎት መስራታቸው የተረጋገጠ ግን በውስጥ ገጽ (UI) ያልተፈተነ
 ነው፤ "አልተመረመሩም" የተባሉት በዚህ አካባቢ ስለማይቻሉ እንጂ የማይሠሩ ማለት አይደለም።
 
@@ -112,7 +112,8 @@ empty Postgres (54 migrations).
 | 9 | DATA-01 | High | No national ID column; no photo upload | model has `photo_url` only; 0 upload endpoints in 441 operations |
 | 10 | P1 | High | No releasable base exists | `main` stale since 2026-08-24; 108 branches; 3 competing `i18n.ts` |
 
-Also high and blocking specific promises: **SEC-06** (Control Center heartbeat accepts
+Also high and blocking specific promises: **OPS-05** (health/metrics/backlog blind because of an
+enum mismatch), **SEC-06** (Control Center heartbeat accepts
 anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data),
 **SEC-04** (14 roles read full student PII), **SEC-03** (MFA lockout, no recovery),
 **SEC-01/SEC-02** (vulnerable dependencies incl. the JWT library).

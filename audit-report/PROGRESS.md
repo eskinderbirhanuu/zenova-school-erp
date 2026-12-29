@@ -110,6 +110,14 @@ Last update: 2026-12-29.
 - [ ] Dead-code and duplication analysis (`knip`, `vulture`)
 - [ ] Test coverage percentages (`--cov` not run)
 
+## Additional evidence collected after the first pass
+- [x] Upgrade-path migrations 43 → 54 on a seeded DB (data intact, app boots) → was OPS-04, PASS
+- [x] Control Center backend on `:9003`; remote suspend/release; CC-offline fail-open
+- [x] Parent + student portal flows with cross-child isolation (decoy invoice + absence)
+- [!] Sync-status enum mismatch blinds health/metrics/backlog → OPS-05
+- [x] Production builds of both frontends (green)
+- [x] 54 real GETs × 11 roles role/endpoint matrix (`role_probe.json`)
+
 ## Deliverables
 - [x] `BRANCHES.md`
 - [x] `FINDINGS.md`

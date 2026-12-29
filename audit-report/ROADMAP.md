@@ -316,6 +316,21 @@ if a PR touches more than 150 files without the `mass-change` label.
 
 ---
 
+### 19. Make sync health honest (OPS-05, Medium)
+```
+Three call sites filter the Postgres enum `syncstatus` on a value that does not exist
+("retrying"), so the query raises InvalidTextRepresentation and is swallowed:
+health.py:63 -> sync.pending = -1, metrics.py:98 -> gauge -1,
+platform_commission.py:159 -> "Sync Worker: unknown". The >100 backlog alert can never fire.
+
+1. Either ALTER TYPE syncstatus ADD VALUE IF NOT EXISTS 'retrying' (new migration, additive),
+   or change the three queries to the values the enum has ("pending","failed").
+2. Stop swallowing the error: return a "degraded" component status in /health and set a
+   dedicated metrics gauge for check failures.
+3. Add a test asserting /health sync.pending is an integer >= 0 and that a backlog of 101 rows
+   produces the alert.
+```
+
 ## Suggested sequencing (with the audit's evidence)
 
 | Week | Items | Why this order |

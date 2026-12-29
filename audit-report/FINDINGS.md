@@ -27,6 +27,7 @@ No customer data, secrets or personal data appear in this file — only file/lin
 | LIC-07 | Medium | Suspend/revoke reasons leak verbatim to end users | CONFIRMED |
 | LIC-08 | Medium | Licence message states "expired" when only offline grace expired | CONFIRMED |
 | LIC-09 | Medium | `initialize-main` not transactional: 500 after commit → permanent 409 | CONFIRMED |
+| OPS-05 | Medium | Sync-status enum mismatch blinds health, metrics and backlog alerts | CONFIRMED |
 | API-01 | Medium | 55 backend endpoints have no frontend caller | CONFIRMED |
 | UI-02 | Medium | Director dashboard shows a fabricated enrolment trend | CONFIRMED |
 | DATA-02 | Medium | No CLINIC role or clinic pages despite clinic requirement | CONFIRMED |
@@ -352,6 +353,31 @@ server-ID file **after the commit**; every retry thereafter returned `409 CONF_0
 `initialize-main` idempotent when the previous attempt left a partial state.
 **Effort:** S.
 
+### OPS-05 — Sync-status enum mismatch disables sync monitoring  · **Medium** · CONFIRMED
+
+* **Where:** DB enum `syncstatus` has only `{PENDING, SYNCED, FAILED}`
+  (`alembic/versions/73ccf4e21e6d_add_sync_queue.py`, model `app/models/sync_queue.py:17`),
+  but three call sites filter on a value that does not exist:
+  `health.py:63`, `metrics.py:98`, `platform_commission.py:159` —
+  `SyncQueue.status.in_(["pending", "retrying"])`.
+* **Repro:** any call to those paths →
+  `psycopg2.errors.InvalidTextRepresentation: invalid input value for enum syncstatus: "retrying"`
+  (observed live on the upgraded database and reproducible on a fresh one; `enum_range(NULL::syncstatus)`
+  = `{PENDING,SYNCED,FAILED}` on both).
+* **Actual:** every call site catches the exception and degrades silently:
+  `GET /api/v1/health/` → `"sync": {"pending": -1, "last_synced_at": null}`;
+  `GET /api/v1/metrics` → gauge `-1`; platform-commission view → `"Sync Worker": "unknown"`.
+  The `pending > 100` backlog alert in `platform_commission.py` can therefore **never** fire.
+* **Expected:** either add `retrying` to the enum (with a migration) or query the two values the
+  enum actually has; a failing health sub-check should make `/health` non-green, not "ok".
+* **Impact:** offline-sync backlog is invisible to operators; a school can accumulate an
+  unbounded queue while every dashboard reports health. It also masks the `-1` sentinel as if
+  it were a count.
+* **Fix:** `ALTER TYPE syncstatus ADD VALUE IF NOT EXISTS 'retrying';` (or drop the value from
+  the queries), replace the `except: return -1` with a real `degraded` status in `/health`, and
+  add a test that asserts `pending` is a non-negative integer.
+* **Effort:** S.
+
 ### API-01 — 55 backend endpoints have no frontend caller  · **Medium** · CONFIRMED
 
 `/tmp/audit/backend_unused_paths.json` (from `openapi.json` × 269 distinct frontend paths):
@@ -514,7 +540,7 @@ Recorded so the fix list stays honest and nobody "fixes" working code:
 
 ## 3. Severity spread
 
-Critical 5 · High 11 · Medium 11 · Low 2 = **29 findings**
-(within these, 28 CONFIRMED, 1 CODE-ONLY, 2 marked SUSPECTED sub-causes).
+Critical 5 · High 11 · Medium 12 · Low 2 = **30 findings**
+(within these, 29 CONFIRMED, 1 CODE-ONLY, 2 marked SUSPECTED sub-causes).
 One earlier candidate (upgrade-path migrations) was **verified PASS** during the audit and moved
 into §2 rather than being reported as a defect.
