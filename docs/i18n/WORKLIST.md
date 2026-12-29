@@ -1,105 +1,22 @@
 # i18n WORKLIST (every file, most strings first)
 
-## frontend — 121 strings in 65 files
+## frontend — 12 strings in 5 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 11 | yes |
-| `frontend/src/components/branding/Logo.tsx` | 10 | yes |
-| `frontend/src/services/auth-context.tsx` | 5 | yes |
-| `frontend/src/app/(corporate)/corporate/card-design/page.tsx` | 4 | yes |
-| `frontend/src/components/layout/role-layout.tsx` | 4 | yes |
-| `frontend/src/app/(installer)/installer/branch/page.tsx` | 3 | yes |
-| `frontend/src/app/(installer)/installer/main/page.tsx` | 3 | yes |
-| `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 3 | yes |
-| `frontend/src/app/(public)/activate/main/page.tsx` | 3 | yes |
+| `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 4 | yes |
 | `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 3 | yes |
 | `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
-| `frontend/src/app/(admin)/admin/settings/page.tsx` | 2 | yes |
-| `frontend/src/app/(registrar)/registrar/qr/page.tsx` | 2 | yes |
-| `frontend/src/app/(teacher)/teacher/messages/page.tsx` | 2 | yes |
-| `frontend/src/app/(teacher)/teacher/students/page.tsx` | 2 | no |
-| `frontend/src/components/admin/backup-card.tsx` | 2 | yes |
-| `frontend/src/components/dashboard/alert-center-card.tsx` | 2 | no |
-| `frontend/src/components/dashboard/widgets/quick-actions-widget.tsx` | 2 | no |
-| `frontend/src/components/dashboard/widgets/setup-wizard-banner-widget.tsx` | 2 | no |
-| `frontend/src/components/layout/language-switch.tsx` | 2 | yes |
-| `frontend/src/components/system/update-banner.tsx` | 2 | no |
-| `frontend/src/components/ui/form.tsx` | 2 | no |
-| `frontend/src/components/ui/generic-detail-card.tsx` | 2 | no |
-| `frontend/src/components/ui/generic-form-card.tsx` | 2 | no |
-| `frontend/src/components/ui/page-header.tsx` | 2 | no |
-| `frontend/src/components/ui/_empty-state-base.tsx` | 2 | no |
 | `frontend/src/app/(admin)/admin/announcements/page.tsx` | 1 | yes |
-| `frontend/src/app/(admin)/admin/branches/new/page.tsx` | 1 | yes |
-| `frontend/src/app/(admin)/admin/directors/new/page.tsx` | 1 | yes |
-| `frontend/src/app/(admin)/admin/students/[studentId]/transcript/page.tsx` | 1 | yes |
-| `frontend/src/app/(admin)/admin/telegram/page.tsx` | 1 | yes |
-| `frontend/src/app/(corporate)/corporate/card-printing/page.tsx` | 1 | yes |
-| `frontend/src/app/(corporate)/corporate/employees/new/page.tsx` | 1 | yes |
-| `frontend/src/app/(director)/director/messages/page.tsx` | 1 | yes |
-| `frontend/src/app/(director)/director/registrars/new/page.tsx` | 1 | yes |
-| `frontend/src/app/(director)/director/staff/new/page.tsx` | 1 | yes |
-| `frontend/src/app/(director)/director/teachers/new/page.tsx` | 1 | yes |
-| `frontend/src/app/(finance)/finance/fee-collection/page.tsx` | 1 | yes |
-| `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 1 | yes |
-| `frontend/src/app/(legacy)/academic/subjects/page.tsx` | 1 | yes |
-| `frontend/src/app/(library)/library/returns/page.tsx` | 1 | no |
-| `frontend/src/app/(parent)/parent/messages/page.tsx` | 1 | yes |
-| `frontend/src/app/(public)/activate/admin/page.tsx` | 1 | yes |
-| `frontend/src/app/(public)/activate/branch/page.tsx` | 1 | yes |
-| `frontend/src/app/(public)/activate/page.tsx` | 1 | yes |
-| `frontend/src/app/(public)/activate/reset-password/page.tsx` | 1 | yes |
-| `frontend/src/app/(public)/forgot-password/page.tsx` | 1 | yes |
-| `frontend/src/app/(student)/student/profile/page.tsx` | 1 | yes |
-| `frontend/src/app/(super-admin)/super-admin/branches/new/page.tsx` | 1 | yes |
-| `frontend/src/app/(super-admin)/super-admin/card-print/page.tsx` | 1 | yes |
-| `frontend/src/app/(super-admin)/super-admin/login/page.tsx` | 1 | yes |
-| `frontend/src/app/(super-admin)/super-admin/schools/new/page.tsx` | 1 | yes |
-| `frontend/src/app/page.tsx` | 1 | yes |
-| `frontend/src/app/parent/payments/page.tsx` | 1 | yes |
-| `frontend/src/components/auth/role-guard.tsx` | 1 | no |
-| `frontend/src/components/layout/appearance-settings.tsx` | 1 | no |
 | `frontend/src/components/parent/parent-dashboard-view.tsx` | 1 | yes |
-| `frontend/src/components/payments/payment-result.tsx` | 1 | yes |
-| `frontend/src/components/public/static-page-layout.tsx` | 1 | no |
-| `frontend/src/components/ui/confirm-dialog.tsx` | 1 | yes |
-| `frontend/src/components/ui/data-table.tsx` | 1 | yes |
-| `frontend/src/components/ui/error-state.tsx` | 1 | no |
-| `frontend/src/components/ui/generic-list-page.tsx` | 1 | yes |
-| `frontend/src/components/ui/metric-card.tsx` | 1 | no |
-| `frontend/src/components/ui/sheet.tsx` | 1 | no |
 
-## control-center — 98 strings in 17 files
+## control-center — 0 strings in 0 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `control-center/frontend/src/app/customers/page.tsx` | 14 | yes |
-| `control-center/frontend/src/app/updates/page.tsx` | 11 | yes |
-| `control-center/frontend/src/app/components/LoginScreen.tsx` | 10 | yes |
-| `control-center/frontend/src/app/components/Sidebar.tsx` | 9 | yes |
-| `control-center/frontend/src/app/components/Header.tsx` | 8 | yes |
-| `control-center/frontend/src/app/settings/page.tsx` | 8 | yes |
-| `control-center/frontend/src/app/monitoring/page.tsx` | 7 | yes |
-| `control-center/frontend/src/app/customers/[id]/page.tsx` | 5 | yes |
-| `control-center/frontend/src/app/licenses/[id]/page.tsx` | 5 | yes |
-| `control-center/frontend/src/app/page.tsx` | 5 | yes |
-| `control-center/frontend/src/app/licenses/page.tsx` | 4 | yes |
-| `control-center/frontend/src/app/components/Breadcrumb.tsx` | 3 | no |
-| `control-center/frontend/src/app/components/DataTable.tsx` | 3 | yes |
-| `control-center/frontend/src/app/components/AppShell.tsx` | 2 | no |
-| `control-center/frontend/src/app/components/LanguageSwitch.tsx` | 2 | yes |
-| `control-center/frontend/src/app/components/ConfirmModal.tsx` | 1 | no |
-| `control-center/frontend/src/app/team/staff/page.tsx` | 1 | yes |
 
-## mobile-app — 7 strings in 6 files
+## mobile-app — 0 strings in 0 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `mobile-app/src/screens/QrScanScreen.test.tsx` | 2 | yes |
-| `mobile-app/src/screens/AnnouncementsScreen.test.tsx` | 1 | yes |
-| `mobile-app/src/screens/NotificationsScreen.test.tsx` | 1 | yes |
-| `mobile-app/src/screens/ParentPortal.test.tsx` | 1 | yes |
-| `mobile-app/src/screens/QrScanScreen.tsx` | 1 | yes |
-| `mobile-app/src/screens/StudentPortal.test.tsx` | 1 | yes |
 
