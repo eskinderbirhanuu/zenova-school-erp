@@ -37,6 +37,16 @@ const COPY = {
     searchPlaceholder: "Maqaa yookaan eenyummaadhaan barbaadi...",
     emptyTitle: "Barattoonni hin argamne",
   },
+  ti: {
+    title: "ተምሃሮ",
+    description: "ዝተመደቡልኩም ተምሃሮ ርእዩ",
+    id: "መለለዪ",
+    name: "ስም",
+    klass: "ክፍሊ",
+    status: "ኩነታት",
+    searchPlaceholder: "ብስም ወይ ብመለለዪ ድለዩ...",
+    emptyTitle: "ተምሃሮ ኣይተረኽቡን",
+  },
 }
 
 export default function TeacherStudentsPage() {

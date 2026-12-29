@@ -26,6 +26,12 @@ const text = {
     body: "Liinkiin sun moofaa ta'uu ykn fuulli sun jijjiirameera ta'a. Daataan keessan irratti rakkoon hin jiru.",
     home: "Gara fuula jalqabaa deemi",
   },
+  ti: {
+    code: "404",
+    title: "ነቲ ገጽ ክንረኽቦ ኣይከኣለናን",
+    body: "እቲ ሊንክ ኣረጊት ወይ እቲ ገጽ ተዛዒሉ ክኸውን ይኽእል። ኣብ ሓበሬታኹም ምንም ጸገም የለን።",
+    home: "ናብ መነሻ ኪዱ",
+  },
 }
 
 export default function NotFound() {

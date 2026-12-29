@@ -30,6 +30,14 @@ const COPY = {
     noClasses: "Kutaawwan hin jiru",
     days: ["Dil", "Wii", "Qib", "Roo", "Kam", "Jim", "San"],
   },
+  ti: {
+    title: "ሰዓት ሰንጠረዘይ",
+    loading: "ሰዓት ሰንጠረዥ ይጽዓን ኣሎ...",
+    noEntries: "እታወቕቲ ሰዓት ሰንጠረዥ የለዉን",
+    noEntriesBody: "ሰዓት ሰንጠረዥኩም ክሳብ ሕጂ ኣይተመደበልኩምን።",
+    noClasses: "ክፍልታት የለዉን",
+    days: ["ሰንበት", "ሰኑይ", "ሰሉስ", "ረቡዕ", "ሓሙስ", "ዓርቢ", "ቀዳም"],
+  },
 }
 
 interface TimetableEntry {

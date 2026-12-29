@@ -34,6 +34,13 @@ const text = {
     still: "Ammas intraaneetiin ala jirta. Yeroo qunnamtiin deebi'u irra deebi'ii yaalaa.",
     back: "Deebi'ee jirta.",
   },
+  ti: {
+    title: "ካብ መስመር ወጻኢ ኢኹም",
+    body: "እዚ ገጽ ምትሕሓዝ ይደሊ። ኔትወርክኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።",
+    retry: "እንደገና ፈትኑ",
+    still: "ክሳብ ሕጂ ካብ መስመር ወጻኢ ኢኹም። ምትሕሓዝ ምስ ተመልሰ እንደገና ፈትኑ።",
+    back: "ከም ብሓድሽ ኦንላይን ኢኹም።",
+  },
 }
 
 export default function OfflinePage() {
