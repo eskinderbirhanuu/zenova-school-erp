@@ -35,6 +35,14 @@ const COPY = {
     emptyTitle: "Bulchitoonni hin argamne",
     emptyDescription: "Bulchitoonni mana barumsaa yeroo uumaman asitti mul'atu.",
   },
+  ti: {
+    admins: "ኣማሓድሮት", active: "ንጡፍ", schoolsCovered: "ዝተሸፈኑ ኣብያተ ትምህርቲ",
+    description: "ኣማሓድሮት ኣብያተ ትምህርቲ ኣብ ምሉእ መድረኽ",
+    name: "ስም", school: "ቤት ትምህርቲ", role: "ሚና", lastLogin: "መወዳእታ ምእታው", status: "ኩነታት",
+    searchPlaceholder: "ኣማሓድሮት ድለዩ...",
+    emptyTitle: "ኣማሓድሮት ኣይተረኽቡን",
+    emptyDescription: "ኣማሓድሮት ቤት ትምህርቲ ምስ ተፈጥሩ ኣብዚ ይራኣዩ።",
+  },
 }
 
 export default function SuperAdminAdmins() {

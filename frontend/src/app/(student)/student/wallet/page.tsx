@@ -20,6 +20,11 @@ const COPY = {
     date: "Guyyaa", descriptionCol: "Ibsa", amount: "Hamma", balance: "Baqii",
     transaction: "Dabarsifama", empty: "Dabarsifamni hin jiru",
   },
+  ti: {
+    title: "ዋሌትየይ", description: "ቀሪ ሂሳብ ዋሌትኩምን ግብይታትኩምን ርእዩ",
+    date: "ዕለት", descriptionCol: "መግለጺ", amount: "መጠን", balance: "ቀሪ ሂሳብ",
+    transaction: "ግብይት", empty: "ግብይት የለን",
+  },
 }
 
 export default function StudentWalletPage() {

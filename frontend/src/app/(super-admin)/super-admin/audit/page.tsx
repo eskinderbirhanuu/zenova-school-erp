@@ -34,6 +34,14 @@ const COPY = {
     emptyTitle: "Galmeen oditii hin argamne",
     emptyDescription: "Sochii waltajjii yeroo mudatu asitti mul'ata.",
   },
+  ti: {
+    eventsLatest: "ፍጻመታት (ናይ መወዳእታ 200)", today: "ሎሚ", lastEvent: "መወዳእታ ፍጻመ",
+    title: "መዛግብቲ ኦዲት", description: "ኣሻራ ኦዲት ኣብ ኩሎም ኣብያተ ትምህርቲ",
+    action: "ተግባር", user: "ተጠቃሚ", resource: "ሃብቲ", details: "ዝርዝር", when: "መዓስ",
+    searchPlaceholder: "ተግባራት፣ ተጠቀምቲ፣ ሃብቲ ድለዩ...",
+    emptyTitle: "መዝገብ ኦዲት ኣይተረኽበን",
+    emptyDescription: "ንጥፈት መድረኽ ኣብ ዝፍጸምሉ ግዜ ኣብዚ ይራኣይ።",
+  },
 }
 
 export default function SuperAdminAudit() {

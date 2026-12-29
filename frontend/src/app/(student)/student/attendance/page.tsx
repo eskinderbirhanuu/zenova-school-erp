@@ -21,6 +21,11 @@ const COPY = {
     date: "Guyyaa", subject: "Barnoota", time: "Yeroo", status: "Haala",
     empty: "Ragaan argannaa hin jiru",
   },
+  ti: {
+    title: "ምብጻሕየይ", description: "መዝገብ ምብጻሕኩም ርእዩ",
+    date: "ዕለት", subject: "ዓይነት ትምህርቲ", time: "ሰዓት", status: "ኩነታት",
+    empty: "መዝገብ ምብጻሕ የለን",
+  },
 }
 
 export default function StudentAttendancePage() {
