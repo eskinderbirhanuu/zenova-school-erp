@@ -20,6 +20,11 @@ const COPY = {
     subject: "Barnoota", exam: "Qormaata", score: "Qabxii", grade: "Sadarkaa", term: "Semisteera",
     empty: "Bu'aan hin jiru",
   },
+  ti: {
+    title: "ውጽኢታተይ", description: "ውጽኢት ፈተናኹምን ደረጃኹምን ርእዩ",
+    subject: "ዓይነት ትምህርቲ", exam: "ፈተና", score: "ነጥቢ", grade: "ደረጃ", term: "ሴምስተር",
+    empty: "ውጽኢት የለን",
+  },
 }
 
 export default function StudentResultsPage() {

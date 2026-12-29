@@ -34,6 +34,15 @@ const COPY = {
     room: "Kutaa",
     days: ["Dil", "Wii", "Qib", "Roo", "Kam", "Jim", "San"],
   },
+  ti: {
+    title: "ሰዓት መደብየይ",
+    loading: "ሰዓት መደብ ይጽዐን ኣሎ...",
+    noEntries: "ኣታወቕቲ ሰዓት መደብ የለን",
+    noEntriesBody: "ሰዓት መደብ ክፍልኹም ክሳብ ሕጂ ኣይተመደበን።",
+    time: "ሰዓት",
+    room: "ክፍሊ",
+    days: ["ሰንበት", "ሰኑይ", "ሰሉስ", "ረቡዕ", "ሓሙስ", "ዓርቢ", "ቀዳም"],
+  },
 }
 
 const HOURS = Array.from({ length: 11 }, (_, i) => `${String(i + 7).padStart(2, "0")}:00`)

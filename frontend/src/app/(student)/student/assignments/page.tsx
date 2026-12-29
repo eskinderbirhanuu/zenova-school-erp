@@ -21,6 +21,11 @@ const COPY = {
     titleCol: "Mata-duree", subject: "Barnoota", dueDate: "Guyyaa Dhuma", status: "Haala", grade: "Sadarkaa",
     empty: "Hojii manaa hin jiru",
   },
+  ti: {
+    title: "ዕዮታት ኣባይቲ", description: "ዕዮታት ኣባይትኹም ርእዩ ኣቕርቡ",
+    titleCol: "ኣርእስቲ", subject: "ዓይነት ትምህርቲ", dueDate: "መወዳእታ ዕለት", status: "ኩነታት", grade: "ደረጃ",
+    empty: "ዕዮታት ኣባይቲ የለን",
+  },
 }
 
 export default function StudentAssignmentsPage() {
