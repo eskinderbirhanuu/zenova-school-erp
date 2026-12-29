@@ -39,6 +39,16 @@ const COPY = {
       delivered: "dhiyaateera", completed: "xumurameera", cancelled: "haqameera",
     },
   },
+  ti: {
+    title: "ትእዛዛት", description: "ትእዛዛት ካፊቴርያ ኣሓድሱ",
+    customer: "ዓሚል", student: "ተምሃራይ", items: "ንጥረ ነገራት", total: "ጠቕላላ", time: "ሰዓት", status: "ኩነታት",
+    update: "ኣሓድሱ...", emptyTitle: "ትእዛዛት የለዉን",
+    orderMarked: "ትእዛዝ {status} ተቢሎ ተመዝጊቡ", updateFailed: "ኩነታት ምሕዳስ ኣይተዓወተን",
+    statuses: {
+      pending: "ይጽበ ኣሎ", preparing: "ይዳለው ኣሎ", ready: "ዝዱዩ",
+      delivered: "ተዕዲሉ", completed: "ተወዲኡ", cancelled: "ተሰሪዙ",
+    },
+  },
 }
 
 const NEXT_STATUS: Record<string, string[]> = {

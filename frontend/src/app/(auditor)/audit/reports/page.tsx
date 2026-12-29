@@ -20,6 +20,11 @@ const COPY = {
     report: "Gabaasa", type: "Gosa", period: "Yeroo", generated: "Kan qophaa'e",
     emptyTitle: "Gabaasawwan hin argamne",
   },
+  ti: {
+    title: "ጸብጻባት", description: "ጸብጻባት ኦዲት ርአዩ",
+    report: "ጸብጻብ", type: "ዓይነት", period: "ግዜ", generated: "ዝተፈጠረ",
+    emptyTitle: "ጸብጻባት ኣይተረኽቡን",
+  },
 }
 
 export default function AuditorReports() {
