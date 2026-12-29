@@ -58,6 +58,23 @@ const COPY = {
     noPayments: "Ammaaf kaffaltiin hin jiru",
     payment: "Kaffaltii",
   },
+  ti: {
+    title: "ሓፈሻዊ ትርኢት ፋይናንስ",
+    totalRevenue: "ጠቅላላ ኣታዊ",
+    totalExpenses: "ጠቅላላ ወጻኢታት",
+    netBalance: "ንጹር ቀሪ ሂሳብ",
+    outstandingFees: "ዘይተኸፍሉ ክፍሊታት",
+    allAccounts: "ኩሎም ሕሳባት",
+    availableFunds: "ዘሎ ገንዘብ",
+    pendingInvoices: "ደረሰናት ኣብ ምጽባይ",
+    recentPayments: "ናይ ቀረባ ክፍሊታት",
+    description: "መግለጺ",
+    method: "ዘዴ",
+    amount: "መጠን",
+    date: "ዕለት",
+    noPayments: "ክሳብ ሕጂ ክፍሊት የለን",
+    payment: "ክፍሊት",
+  },
 }
 
 export default function DirectorFinance() {

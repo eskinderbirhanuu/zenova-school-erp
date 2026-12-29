@@ -47,6 +47,19 @@ const COPY = {
     resource: "Qabeenya",
     timestamp: "Mallattoo yeroo",
   },
+  ti: {
+    heading: "መዝገባት ኦዲት",
+    search: "ድለ",
+    searchPlaceholder: "መዝገባት ድለ...",
+    loading: "ይጽዓን ኣሎ...",
+    logSingular: "መዝገብ",
+    logPlural: "መዝገባት",
+    noRecords: "ዝተረኽበ መዝገብ የለን",
+    action: "ተግባር",
+    user: "ተጠቃሚ",
+    resource: "ሃብቲ",
+    timestamp: "ግዜ",
+  },
 }
 
 export default function DirectorAudit() {

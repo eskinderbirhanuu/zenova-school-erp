@@ -18,6 +18,10 @@ const COPY = {
     heading: "Ilaalcha Waliigalaa HR",
     totalEmployees: "Hojjettoota Waliigalaa", teachingStaff: "Hojjettoota Barsiisaa", nonTeaching: "Kan Barsiisaa Hin Taane",
   },
+  ti: {
+    heading: "ሓፈሻዊ ትርኢት HR",
+    totalEmployees: "ጠቅላላ ሰራሕተኛታት", teachingStaff: "ሰራሕተኛታት ትምህርቲ", nonTeaching: "ዘይትምህርቲ",
+  },
 }
 
 export default function DirectorHR() {

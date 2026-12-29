@@ -62,6 +62,24 @@ const COPY = {
     tip3: "• Dizaayinii kaardii asxaa mana barumsaa keessan, halluu fi filannoo teessuma ni deeggara",
     tip4: "• Kaardiiwwan maxxanfaman to'annoo argannaa nagaa dhaaf teeknooloojii NFC fayyadamu",
   },
+  ti: {
+    pageTitle: "ዊዛርድ ማዋቀሪ ኮርፖሬት",
+    pageDescription: "ሕሳብካ ኮርፖሬት ኣዋቅር — ክፍልታት፣ ሰራሕተኛታት ከምኡውን መእተዊ ካርድ",
+    departmentsTitle: "ክፍልታት ፍጠር",
+    departmentsDesc: "ቅርጺ ትካልካ ኣዋቅር",
+    employeesTitle: "ሰራሕተኛታት ወስኽ",
+    employeesDesc: "ሰራሕተኛታት ኮርፖሬትካ መዝግብ",
+    designTitle: "ካርዳት ንድፍ ግበር",
+    designDesc: "ትርኢት ካርድ NFC ብዓርምካ ግበር",
+    printTitle: "ካርዳት ሕተም",
+    printDesc: "ካርዳት ሰራሕተኛታት ፍጠር እሞ ሕተም",
+    getStarted: "ጀምር",
+    quickTips: "ቕልጡፋት ምኽሪታት",
+    tip1: "• ክፍልታት ሰራሕተኛታት ብዓይነት ስራሕ ንምውዳብ ይሕግዙ (ንኣብነት ፋይናንስ፣ HR፣ ኦፕሬሽንስ)",
+    tip2: "• ካርድ ከይውሃብ ቅድሚኡ ነፍሲ ወከፍ ሰራሕተኛ ክፍል ኣለዎ ክኸውን ኣለዎ",
+    tip3: "• ንድፊ ካርድ ሎጎ ቤት ትምህርትኻ፣ ሕብርታትን ምርጫታት ኣቀማምጣን ይድግፍ",
+    tip4: "• ዝተሓትሙ ካርዳት ንውሑስ ቁጽጽር መእተዊ ቴክኖሎጂ NFC ይጥቀሙ",
+  },
 }
 
 export default function CorporateSetupPage() {
