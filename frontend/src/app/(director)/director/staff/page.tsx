@@ -23,6 +23,11 @@ const COPY = {
     name: "Maqaa", email: "Imeelii", department: "Waajjira", role: "Gahee", status: "Haala",
     view: "Ilaali", addStaff: "Hojjetaa Dabali", empty: "Hojjetaan hin argamne",
   },
+  ti: {
+    title: "ሰራሕተኛታት", description: "ኣባላት ሰራሕተኛታት ቤት ትምህርቲ ኣስተዳድር",
+    name: "ስም", email: "ኢመይል", department: "ክፍሊ", role: "ተራ", status: "ኩነታት",
+    view: "ርአ", addStaff: "ሰራሕተኛ ወስኽ", empty: "ሰራሕተኛ ኣይተረኸበን",
+  },
 }
 
 export default function DirectorStaff() {

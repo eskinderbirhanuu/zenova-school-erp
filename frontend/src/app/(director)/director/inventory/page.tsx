@@ -30,6 +30,14 @@ const COPY = {
     allStocked: "Qabeenyonni hundi kuusaa gaarii qabu",
     critical: "Baay'ee Gad Aanaa", low: "Gad Aanaa",
   },
+  ti: {
+    overview: "ኣጠቃላይ ትዕይንቲ ክምችት",
+    totalItems: "ጠቕላላ ኣቕሑ", lowStock: "ትሑት ክምችት", outOfStock: "ክምችት የለን", categories: "ምድባት",
+    lowStockItems: "ትሑት ክምችት ዘለዎም ኣቕሑ",
+    item: "ኣቕሓ", category: "ምድብ", currentStock: "ህሉው ክምችት", minStock: "ትሑት ክምችት", status: "ኩነታት",
+    allStocked: "ኩሎም ኣቕሑ ኣብ ጽቡቕ ክምችት ኣለዉ",
+    critical: "ወሳኒ", low: "ትሑት",
+  },
 }
 
 export default function DirectorInventory() {

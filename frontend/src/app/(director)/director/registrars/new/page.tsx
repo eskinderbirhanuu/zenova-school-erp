@@ -67,6 +67,24 @@ const COPY = {
     creating: "Uumaa jira...",
     submit: "Herrega Galmeessaa Uumi",
   },
+  ti: {
+    createdToast: "መእተዊ ሬጅስትራር ብዓወት ተፈጢሩ",
+    failedToast: "መእተዊ ሬጅስትራር ምፍጣር ኣይተዓወቐን",
+    accountCreated: "መእተዊ ሬጅስትራር ተፈጢሩ",
+    redirecting: "ናብ ዝርዝር ሬጅስትራራት ተሓላሊፉ ኣሎ...",
+    title: "ሓድሽ ሬጅስትራር ወስኽ",
+    description: "ንቤት ትምህርቲ ሓድሽ መእተዊ ሬጅስትራር ፍጠር",
+    details: "ዝርዝር ሬጅስትራር",
+    fullName: "ምሉእ ስም",
+    namePlaceholder: "ንኣብነት ካረን ዋይት",
+    email: "ኢመይል",
+    phone: "ስልኪ",
+    password: "መሕለፊ ቃል",
+    passwordPlaceholder: "መጀመርታዊ መሕለፊ ቃል ምዕርግ",
+    cancel: "ሰርዝ",
+    creating: "ይፈጥር ኣሎ...",
+    submit: "መእተዊ ሬጅስትራር ፍጠር",
+  },
 }
 
 export default function NewRegistrarPage() {
