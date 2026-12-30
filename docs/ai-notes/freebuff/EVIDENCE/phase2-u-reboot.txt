@@ -1,0 +1,21 @@
+Unplanned U reboot and recovery — 2026-12-28
+
+05:11Z  U built zenova/backend:deploy-20261227c-b88db0c OK.
+05:12Z  U unreachable: ssh timeout, ping 100% loss from S and W; tailscale status on S: john offline.
+        S stayed up and served: https://127.0.0.1/ 307, backend /api/v1/health/live 200 (05:25Z).
+05:27Z  U reachable again. uptime: up 4 min; boot time (uptime -s): 2026-12-28 08:23:06 (U local).
+        Containers returned WITHOUT manual action (restart: unless-stopped):
+        zenova-u-cc-frontend healthy; zenova-u-cc-backend healthy; zenova-u-license healthy;
+        zenova-u-cc-db healthy; zenova-u-caddy up; zenova-u-dnsmasq up.
+        https://127.0.0.1/ -> 200 ; http://127.0.0.1:8001/api/v1/health/live -> 200
+        docker exec zenova-u-cc-backend python -m app.cli status ->
+          "DB super admin: admin@zenova.app (mfa=on, must_change_password=False)"
+
+S switch to deploy-20261227c-b88db0c (backend c = b + /app/scripts/reset_admin_password.py; frontend c = alias of b):
+        backend=healthy frontend=healthy
+        https=502 right after backend recreate -> nginx -s reload -> https=307
+        backend /api/v1/health/ready -> 200
+        docker exec zenova-school1-backend-1 ls -la /app/scripts/ -> reset_admin_password.py 0755 zenova
+        python scripts/reset_admin_password.py --help -> OK
+        S log 05:29:50Z: POST https://www.control.zenova.test/api/v1/public/schools/heartbeat -> 200 OK
+        CC DB: customer 7 last_seen_at 2026-12-28 05:29:50; licence 7 ACTIVE

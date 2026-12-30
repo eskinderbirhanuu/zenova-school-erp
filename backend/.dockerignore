@@ -12,7 +12,10 @@ dist/
 
 # ── Development and test material ─────────────────────────────────────
 tests/
-scripts/
+scripts/*
+# Break-glass admin recovery CLI (Phase 3): part of the app, runs only in the
+# container over SSH; ships without the other dev scripts.
+!scripts/reset_admin_password.py
 test_output*.txt
 uvicorn_err.txt
 load_test.py

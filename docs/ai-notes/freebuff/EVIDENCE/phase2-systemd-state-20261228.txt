@@ -1,0 +1,22 @@
+Phase 2 systemd state check — 2026-12-28 ~09:27 EAT (06:27Z), read-only (no sudo)
+No secrets printed.
+
+## U (john@john, 192.168.1.240) — uptime_since 2026-12-28 08:23:06 EAT
+- zenova.service: enabled, active (exited). Unit file WorkingDirectory=/home/john/zenova-deploy;
+  ExecStart=/usr/bin/docker compose up -d; ExecMainStartTimestamp=Mon 2026-12-28 08:25:44 EAT; ExecMainStatus=0.
+  (Owner installed/fixed the unit; it ran successfully after the boot and the containers came up healthy.)
+- zenova-watchdog.timer: enabled, active; OnCalendar=*:0/2; last run 09:26:08 EAT exit 0.
+  zenova-watchdog.service: static; ExecStart=/usr/local/bin/zenova-watchdog.sh http://192.168.1.240:8080/api/v1/health/live /home/john/zenova-deploy .env.
+- zenova-backup.timer / zenova-backup.service: not-found (still to install by owner).
+- docker/comtainerd: enabled + active.
+- Containers: zenova-u-license, cc-frontend, cc-backend, cc-db healthy; caddy, dnsmasq up.
+
+## S (p@pp, 192.168.1.6/.8) — uptime_since 2026-12-28 04:51:55 EAT (no reboot since then)
+- zenova-school.service: not-found; zenova-watchdog.timer / service: not-found.
+- zenova-org.service: enabled, active=failed (old failed unit still enabled; disable it as in MUST_DO_BY_OWNER).
+- zenova-backup.timer / service: not-found.
+- docker/containerd: enabled + active.
+- Containers: school1 frontend/backend/db/redis healthy, nginx up; https 307.
+
+## Conclusion
+Phase 2: U done (unit enabled + successful boot run + watchdog active). S units, S watchdog, S reboot test and both backup timers still need owner sudo (prepared files unchanged: /home/p/fb-systemd/, /home/p/fb-backup/systemd/, /home/john/fb-backup/systemd/).

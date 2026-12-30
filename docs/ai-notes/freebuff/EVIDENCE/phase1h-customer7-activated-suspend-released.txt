@@ -1,0 +1,42 @@
+Phase 1.15 — Control Center customer 7 activated; school suspend released
+Date: 2026-12-28 ~07:56Z (10:56 EAT)
+
+## Action
+1. On U (Control Center Postgres, `zenova-u-cc-db`), one row changed:
+   `update customers set is_active=true where id=7 and school_code='HS1-R2'`
+   - before: `7 | High School 1 | HS1-R2 | f`
+   - after:  `7 | High School 1 | HS1-R2 | t`
+   - `UPDATE 1`. No other row or table was touched. Licence 7 stayed `ACTIVE`, `is_active=t`,
+     expires 2027-12-31 23:59:59, 50 seats.
+2. On S: `docker restart zenova-school1-backend-1` → healthy; then
+   `docker exec zenova-school1-nginx-1 nginx -s reload` → `signal process started`
+   (only pre-existing `http2` deprecation + duplicate `highschool1.zenova.test` warnings).
+3. S sent a signed heartbeat through the public name (`/tmp/fb-s-e2e.py` in the backend
+   container): `HEARTBEAT {'status': 'received'}`.
+
+## Result
+- S backend log (07:56:44Z):
+  - `Remote control: feature set changed — licence status cache cleared`
+  - `Remote control: durable suspend released`
+  - `Reported to Control Center (startup): license_status=active active=True`
+- `server_identities` row (S):
+  `remote_suspend=False`, `remote_suspend_message=None`, `remote_suspend_at=None`,
+  `last_heartbeat_error=None`.
+- Licence check in the live S backend (both the Redis cache and a fresh check):
+  `valid=true`, `restrict_import=false`, `restrict_qr=false`,
+  `restrict_nfc=true`, `restrict_id_card=true`, message `License is valid (cloud verified)`.
+  (NFC and ID card stay restricted because those features are off on the licence, not
+  because of the suspend. They were not part of the suspend.)
+- HTTP through S nginx (`https://127.0.0.1`): `/` → 307, `/login` → 200,
+  `/api/v1/health/live` → 200, `/api/v1/setup/school-branding` → 200.
+  `/api/v1/students`, `/api/v1/dashboard/overview`, `/api/v1/auth/me` → 401
+  `Missing authentication token` (normal pre-login response, not a licence block).
+- CC customer 7: `is_active=t`, `last_seen_at=2026-12-28 07:57:08`.
+- Licence server (U): `HS1-R2` `active`, `last_verified_at=2026-12-28 07:59:10`;
+  `heartbeat_events` for `HS1-R2` = 6 rows.
+- Not checked: a logged-in school page (I have no school password). The owner can log in
+  and confirm the dashboard is not in "View only mode".
+
+## Not changed
+No code, image, compose file, secret or router setting changed. Only the customer 7
+`is_active` row on U and the S backend restart / nginx reload.

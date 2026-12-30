@@ -1,0 +1,10 @@
+[Unit]
+Description=ZENOVA nightly backup timer (U)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

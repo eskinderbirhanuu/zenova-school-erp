@@ -1,0 +1,119 @@
+Phase 1.10 — Caddy routing of licence authority + signed heartbeat to licence container (U)
+Date: 2026-12-28 ~06:25Z. No secret values are printed anywhere in this file.
+
+## 1. Caddy route change (U, /home/john/zenova-deploy/caddy/Caddyfile, not in git)
+- Backup: /home/john/zenova-deploy/caddy/Caddyfile.bak-fb-20261228 (kept).
+- New config uses mutually exclusive `handle` blocks in the CC_HOST, CC_HOST_ALIAS and LAN :8080 site blocks:
+    /api/v1/heartbeat and /api/v1/heartbeat/* -> license-server:8000 (zenova-u-license, internal)
+    /api/v1/license/*                          -> license-server:8000
+    /api/* and /api                            -> cc-backend:8001   (includes /api/v1/licenses/* — plural — which stays on CC)
+    fallback                                   -> cc-frontend:3001  (alias block: redirect to canonical name)
+- `docker exec zenova-u-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` -> "Valid configuration".
+- `caddy reload` is NOT possible: global option `admin off` disables the admin API (connection refused on :2019).
+  Applied with `docker restart zenova-u-caddy`; caddy Up and serving.
+
+## 2. Route checks over the public name (from W: curl --resolve www.control.zenova.test:443:192.168.1.240)
+GET  https://www.control.zenova.test/api/v1/license/ping              -> 200 {"status":"ok"}           (was 404)
+GET  https://www.control.zenova.test/api/v1/heartbeat                 -> 405 {"detail":"Method Not Allowed"} (was 404)
+POST https://www.control.zenova.test/api/v1/heartbeat (bad sig)       -> 401 {"detail":"Invalid HMAC signature"} (was 404)
+POST https://www.control.zenova.test/api/v1/licenses/validate-public {} -> 422 from cc-backend (missing "license_key") — plural path still reaches CC
+GET  https://www.control.zenova.test/api/v1/health/live               -> 200 {"status":"ok"}
+GET  https://www.control.zenova.test/                                 -> 200 CC login HTML
+GET  https://control.zenova.test/api/v1/license/ping (alias)          -> 200
+GET  http://192.168.1.240:8080/api/v1/license/ping (LAN backup)       -> 200 ; GET /api/v1/heartbeat -> 405
+
+## 3. Secret pairing + v3 receiver gap found and fixed
+- Before: U licence HEARTBEAT_SECRET (len 42) != S SYNC_SECRET (len 64). S's hourly heartbeat
+  hit /api/v1/heartbeat -> 401 after routing (at 06:00:00Z, log: POST https://www.control.zenova.test/api/v1/heartbeat -> 401).
+- U .env: LS_HEARTBEAT_SECRET aligned to S SYNC_SECRET (value copied through a pipe, never printed; hashes compared:
+  U licence HEARTBEAT_SECRET sha256[:12] = c3bdd70a9492, len 64 == S SYNC_SECRET c3bdd70a9492, len 64).
+  Backup: /home/john/zenova-deploy/.env.fb-bak-20261228-pre-hbsecret (0600).
+  Applied with `docker compose up -d license-server` (zenova-u-license recreated).
+- Second gap: S (image deploy-20261228-b88db0c, backend/app/core/heartbeat_auth.py) signs heartbeats with the v3
+  scheme (X-Heartbeat-Timestamp unix + X-Heartbeat-Nonce + HMAC(school_code.server_id.license_key.ts.nonce.sha256(raw_body)));
+  license-server b88db0c only knew v2 (timestamp|server_id|canonical body) -> S heartbeat still 401.
+- FIX (repo branch freebuff/deploy-2026-12-27): license-server/app/main.py accepts v3 when X-Heartbeat-Nonce /
+  X-Heartbeat-Timestamp are present (skew 300 s, nonce 8..128 chars alnum-_, nonce replay table 600 s), v2 and legacy
+  kept; endpoint reads raw body. New tests license-server/tests/test_heartbeat_v3.py (6 tests).
+  `cd license-server && python -m pytest tests -q` -> 52 passed (46 existing + 6 new).
+- Derived image built on U: zenova/license-server:deploy-20261228c-b88db0c
+  (FROM zenova/license-server:deploy-20261227-b88db0c + patched /app/app/main.py; build dir /home/john/fb-build-license,
+  build sha256 ab2208805018ea418dbacb3cb5b6f9290f87eb2cb256a297abd6c6bc66a0a2e5).
+  DB backup inside volume: /app/data/zenova_cloud.db.bak-fb-20261228.
+  Compose backup: /home/john/zenova-deploy/docker-compose.yml.bak-fb-20261228; compose now uses the new image tag.
+  `docker compose up -d license-server` -> zenova-u-license healthy, 0 traceback/readonly lines in logs.
+  Old image zenova/license-server:deploy-20261227-b88db0c is kept for rollback.
+
+## 4. S real signed heartbeat (v3) after the fix
+- Before: remote_suspend=True, last_hb_err="401 Unauthorized", last_seen=2026-12-27 20:00:00
+- send_heartbeat(db) via https://www.control.zenova.test/api/v1/heartbeat -> RESULT {'status': 'received'}
+- After: last_hb_err cleared, last_seen=2026-12-28 06:18:13.469037
+- U licence sqlite heartbeat_events now holds real rows for school_code HS1-R2, server_id SRV-B2A90DD1D7B4,
+  version deploy-20261228-b88db0c (licence_key length 58).
+- S licence verification over the public name with the real key + environment fingerprint (no secret printed):
+  VERIFY {'valid': True, 'status': 'active', 'valid_until': '2027-12-31T23:59:59', 'max_users': 50,
+          'message': 'License is valid', 'contract': 'license/school-verify', 'authority_url': 'https://www.control.zenova.test'}
+  (canonical contract now answers from the standalone licence server: school HS1-R2, fingerprint match, key matches row).
+- S service: https 307, /login 200, live 200; backend/frontend healthy.
+
+## 5. Tamper tests over the public name (sent from inside zenova-u-license; resolves www.control.zenova.test
+##    to the Caddy container on the compose network because the host LAN IP :443 is not reachable from the
+##    container; SNI/Host stay www.control.zenova.test; TLS verification off in the test script only)
+### v2 scheme (timestamp|server_id|canonical_json(body))
+1 valid_signature                -> 200 {"status":"received",...}
+2 tampered_body                  -> 401 {"detail":"Invalid HMAC signature"}
+3 tampered_timestamp             -> 401
+4 stale_timestamp(30m)           -> 401
+5 bad_signature                  -> 401
+6 missing_signature              -> 401
+7 wrong_server_id_header         -> 401
+### v3 scheme (school_code.server_id.license_key.ts.nonce.sha256(raw_body))
+1 v3_valid_signature             -> 200 {"status":"received",...}
+2 v3_replay_same_nonce           -> 401
+3 v3_tampered_body               -> 401
+4 v3_tampered_timestamp          -> 401
+5 v3_stale_timestamp(10m)        -> 401
+6 v3_bad_signature               -> 401
+7 v3_missing_signature           -> 401
+8 v3_wrong_server_id_in_signature -> 401
+9 v3_missing_nonce_header        -> 401
+
+## 6. Cleanup
+- Synthetic rows deleted: FB-TEST-HB 1 -> 0, FB-V3-TEST 1 -> 0. Remaining heartbeat_events: [('HS1-R2', 2)] (real S heartbeats).
+- licence container log scan (last 4 min): traceback/readonly = 0.
+- Temp scripts on U (/tmp/fb-hb-*.py, /tmp/fb-rows.py) hold no secrets; /tmp/fb-set-secret.py edited .env from stdin only.
+
+## 7. Open finding (pre-existing, NOT caused by this change)
+- CC DB customer 7 "High School 1" (HS1-R2): is_active = f. CC /api/v1/public/schools/heartbeat therefore returns
+  control.suspend = true with message "License active — contact ZENOVA" (control-center/backend/app/api/v1/endpoints/partners.py:230).
+  S applies it and keeps server_identities.remote_suspend = True (seen at S startup 05:52Z before the routing change and still True
+  after the successful licence-server heartbeat, because _report_to_control_center re-applies the CC directive).
+  Licence 7 itself is ACTIVE (status ACTIVE, plan standard, seats 50, expires 2027-12-31). Owner action: activate customer 7 in the
+  Control Center UI (or check why it is inactive); no DB data was changed by me.
+- S's .env ZENOVA_VERSION=deploy-20261228-b88db0c (school); U licence image deploy-20261228c-b88db0c.
+
+## 8. Licence endpoints refusals over the public name (W, curl --resolve)
+POST /api/v1/license/school-verify full body, no auth           -> 401 {"detail":"School token or X-HMAC-Signature required"}
+POST /api/v1/license/school-verify full body, bad HMAC headers  -> 401 {"detail":"School token or X-HMAC-Signature required"}
+POST /api/v1/license/verify no auth                             -> 401 {"detail":"Not authenticated"}
+POST /api/v1/license/renew no auth                              -> 401
+POST /api/v1/license/suspend no auth                            -> 401
+U containers at check: zenova-u-license, cc-frontend, cc-backend, cc-db healthy; caddy, dnsmasq up.
+
+## 9. Deployed code match + monitoring effect of the routing change (2026-12-28 ~06:40Z)
+- Deployed /app/app/main.py sha256[:16] = 703bb6ce9e789918 == committed license-server/app/main.py in the worktree.
+- Licence server sqlite: HS1-R2 row active, last_verified_at = 2026-12-28 06:10:24 (S canonical school-verify over the public name).
+- CC DB: customer 7 last_seen_at = 2026-12-28 06:18:13 (from the successful heartbeat's control-center report).
+- CC DB: licence 7 status ACTIVE, last_validated = 2026-12-27 12:50:10 — the school now verifies at the licence server,
+  so CC validate-public is no longer called by S and CC's last_validated is not refreshed until a CC verify/validation happens.
+  This is expected with the routing change; the licence server row's last_verified_at is the live check date.
+- CC DB: customer 7 is_active is still f; S server_identities.remote_suspend is still True (owner action pending).
+
+## 10. Rollback assets check (2026-12-28 ~06:45Z, read-only)
+- /home/john/zenova-deploy/caddy/Caddyfile.bak-fb-20261228 (1963 B) present; diff vs current = 62 lines; read-only validate of the backup
+  (piped to `caddy validate --config /dev/stdin --adapter caddyfile`, not applied) -> "Valid configuration"; backup routes all /api/* to cc-backend:8001.
+- /home/john/zenova-deploy/docker-compose.yml.bak-fb-20261228 (4647 B, 0600) present; only diff vs current = licence image tag old -> new.
+- /home/john/zenova-deploy/.env.fb-bak-20261228-pre-hbsecret (1055 B, 0600) present.
+- Old image zenova/license-server:deploy-20261227-b88db0c (c60061d65a08) still on U; new image ab2208805018.
+- SQLite backup /app/data/zenova_cloud.db.bak-fb-20261228 (106496 B) present beside zenova_cloud.db (106496 B) in the volume.
+- No rollback was executed; nothing was changed by this check.

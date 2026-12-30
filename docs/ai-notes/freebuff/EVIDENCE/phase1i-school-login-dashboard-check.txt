@@ -1,0 +1,37 @@
+Phase 1.16 — school login check: dashboard is NOT in "View only mode"
+Date: 2026-12-28 ~08:12Z (11:12 EAT).
+
+## What was done
+1. Created one temporary school ADMIN user on S (`fb-test-admin@zenova.test`,
+   `is_view_only=false`, `must_change_password=false`, `mfa_enabled=false`) and
+   removed it after the check. Rows removed: users 1, user_roles 2, notifications 1,
+   audit_logs 1. Users left: 4 (same as before). `users` count = 4, audit rows for
+   the test id = 0.
+2. Headless Chromium (W, temp script `EVIDENCE/phase1i-login-viewonly-check.mjs`)
+   opened `https://www.highschool1.zenova.test/login` (host-resolver rule → .6),
+   filled the real login form, submitted, and waited.
+3. Result:
+   - After login: URL `/admin/dashboard`, title `ZENOVA - Smart School • Limitless Possibilities`.
+   - API calls: `/auth/me` 200, `/notifications` 200, `/dashboard/trends` 200,
+     `/dashboard/overview` 200, `/setup/wizard-status` 200, `/setup/school-branding` 200.
+   - Page text contains NO "view only", "read-only", "restricted", "suspended" or
+     "licence invalid/expired/revoked" message.
+   - Sidebar shows the normal admin menu (All Students, Register New, Branches,
+     Directors, Academic Years, Classes & Sections, Timetable Builder, Subjects,
+     Report Cards, Exams, ... Sign Out) and "FB Test Admin ADMIN".
+   - State-changing write test: `PUT /api/v1/users/me/preferences {"theme":"day"}` →
+     200 `{"theme":"day"}`. This is a POST/PUT under the licence write lock
+     (`_enforce_licence_write_lock`), so it would return 403 "View only mode" if
+     the school were restricted. It succeeded.
+   - Only non-2xx: one pre-login `GET /auth/me` 401 (normal auth probe).
+4. Screenshot: `EVIDENCE/screens/login/school-admin-dashboard-after-customer7.png`.
+5. After cleanup, login with the deleted test account returns 401.
+
+## Notes
+- The browser context used `ignoreHTTPSErrors` because W has not imported the ZENOVA
+  Local Root CA yet (owner step, Phase 6). No product setting was changed.
+- Temp account password was never printed into docs or git.
+
+## Result
+The school dashboard is NOT in "View only mode". Customer 7 activation and the
+suspend release are confirmed from the signed-in school side.

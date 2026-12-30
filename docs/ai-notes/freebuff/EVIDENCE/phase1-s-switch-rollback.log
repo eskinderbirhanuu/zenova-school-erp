@@ -1,0 +1,21 @@
+== PHASE rollback ZENOVA_VERSION=rehearsal-1.1.3
+backend=healthy frontend=healthy images=zenova-school1-frontend-1=zenova/frontend:deploy-20261227-b88db0c zenova-school1-backend-1=zenova/backend:deploy-20261227-b88db0c 
+https=307 live=200
+== PHASE forward ZENOVA_VERSION=deploy-20261227-b88db0c
+backend=healthy frontend=healthy images=zenova-school1-frontend-1=zenova/frontend:deploy-20261227-b88db0c zenova-school1-backend-1=zenova/backend:deploy-20261227-b88db0c 
+https=307 live=200
+SWITCH_DONE ZENOVA_VERSION=ZENOVA_VERSION=deploy-20261227-b88db0c
+---
+== PHASE rollback ZENOVA_VERSION=1.1.3
+compose_exit=0
+ Container zenova-school1-frontend-1  Starting
+ Container zenova-school1-frontend-1  Started
+backend=healthy frontend=healthy images=zenova-school1-frontend-1=zenova/frontend:1.1.3 zenova-school1-backend-1=zenova/backend:1.1.3 
+https=307 live=200
+== PHASE forward ZENOVA_VERSION=deploy-20261227-b88db0c
+compose_exit=0
+ Container zenova-school1-frontend-1  Starting
+ Container zenova-school1-frontend-1  Started
+backend=healthy frontend=healthy images=zenova-school1-frontend-1=zenova/frontend:deploy-20261227-b88db0c zenova-school1-backend-1=zenova/backend:deploy-20261227-b88db0c 
+https=307 live=200
+SWITCH_DONE ZENOVA_VERSION=ZENOVA_VERSION=deploy-20261227-b88db0c

@@ -1,0 +1,4 @@
+-rw-rw-r-- 1 p p 196M Dec 27 12:37 /home/p/fb-school-images-b88db0c.tar.gz
+Loaded image: zenova/backend:deploy-20261227-b88db0c
+Loaded image: zenova/frontend:deploy-20261227-b88db0c
+SHIP_EXIT=0

@@ -1,0 +1,12 @@
+[Unit]
+Description=ZENOVA nightly backup (U: Control Center DB + licence data)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=john
+Group=john
+ExecStart=/home/john/fb-backup/nightly-backup.sh
+Nice=10
+IOSchedulingClass=idle

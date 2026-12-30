@@ -1,0 +1,82 @@
+Phase 1.11 — clean rebuild of the licence image from the b88db0c source archive (U)
+Date: 2026-12-28 ~06:45Z. No secret values are printed anywhere in this file.
+
+## 1. Why
+The image deployed in Phase 1.10 (`zenova/license-server:deploy-20261228c-b88db0c`) was a
+derived layer: `FROM zenova/license-server:deploy-20261227-b88db0c` + `COPY main.py /app/app/main.py`
+(host dir /home/john/fb-build-license). This note records a clean rebuild from source.
+
+## 2. Source provenance
+- Archive: /home/john/fb-src-b88db0c.tar.gz (1,636,333 B, b88db0c source), member `license-server/`.
+- Extracted `license-server/` to /home/john/fb-build-license-clean/license-server.
+- Diff of the archive tree against the branch tree (commit 159b86b) showed exactly two differences:
+  - `license-server/app/main.py` (v3 heartbeat patch)
+  - `license-server/tests/test_heartbeat_v3.py` (new; excluded from the image by .dockerignore)
+- Both files copied from the branch tree into the clean build dir. No other file changed.
+- sha256 app/main.py = 703bb6ce9e789918f36c39d7ba7a7fbde37360ece1b791152147fa466bac066d
+  (== committed file, == file in the deployed image).
+- sha256 tests/test_heartbeat_v3.py = 87b02e331e995c95125d35d515aa36a3affd9cc10b3e0450e70f68fad9583953
+
+## 3. Build
+- Network from U at build time: pypi 200, registry-1.docker.io 401 (reachable).
+- `docker build --pull=false -t zenova/license-server:deploy-20261228d-b88db0c .` in the clean dir (14 s).
+- Single-stage image from `python:3.12-slim` (repo Dockerfile); pip layer reused from Docker cache
+  (same base + same requirements.txt). No `FROM zenova/...` layer. History: python base -> WORKDIR ->
+  COPY requirements.txt -> RUN pip install -> COPY . . -> RUN groupadd/useradd/chown -> USER zenova ->
+  EXPOSE 8000 -> CMD.
+- Image id sha256:e744b2674440c9be93587317ba924288eb5cb5c6770c403d5506e61ac206ac9e,
+  size 321 MB, created 2026-12-28T09:37:47+03:00.
+- Inside image: uid=999(zenova) gid=999(zenova); /app/data owned zenova:zenova; no tests/.env/data baked.
+
+## 4. Tests inside the clean image
+Throwaway container of the new image, tests dir mounted read-only, pytest+httpx installed in the
+throwaway layer only:
+  `docker run --rm --user root -v /home/john/fb-build-license-clean/license-server/tests:/tests:ro
+   -e PYTHONPATH=/app --entrypoint sh zenova/license-server:deploy-20261228d-b88db0c -c
+   "pip install -q pytest httpx; cd /app && python -m pytest /tests -q"`
+Result: 52 passed in 37.16 s.
+
+## 5. Switch
+- sqlite backup before switch: /app/data/zenova_cloud.db.bak-fb-20261228d-pre-clean (106496 B).
+- Compose backup: /home/john/zenova-deploy/docker-compose.yml.bak-fb-20261228d-pre-clean.
+- Compose image tag `deploy-20261228c-b88db0c` -> `deploy-20261228d-b88db0c`;
+  `docker compose up -d --no-deps license-server` recreated zenova-u-license.
+- Container: `zenova-u-license zenova/license-server:deploy-20261228d-b88db0c Up (healthy)`.
+  `docker logs` since start: 0 traceback/readonly/error lines.
+  `GET https://www.control.zenova.test/api/v1/license/ping` (W, --resolve) -> 200.
+
+## 6. Tamper tests over the public name (same scripts as Phase 1.10, throwaway container of the new image)
+v2 suite:
+ 1 valid_signature -> 200 received
+ 2 tampered_body -> 401 Invalid HMAC signature
+ 3 tampered_timestamp -> 401
+ 4 stale_timestamp(30m) -> 401
+ 5 bad_signature -> 401
+ 6 missing_signature -> 401
+ 7 wrong_server_id_header -> 401
+v3 suite:
+ 1 v3_valid_signature -> 200 received
+ 2 v3_replay_same_nonce -> 401
+ 3 v3_tampered_body -> 401
+ 4 v3_tampered_timestamp -> 401
+ 5 v3_stale_timestamp(10m) -> 401
+ 6 v3_bad_signature -> 401
+ 7 v3_missing_signature -> 401
+ 8 v3_wrong_server_id_in_signature -> 401
+ 9 v3_missing_nonce_header -> 401
+Cleanup: FB-TEST-HB 1 -> 0, FB-V3-TEST 1 -> 0; remaining rows only real HS1-R2.
+
+## 7. Real school heartbeat (S) after the switch
+`send_heartbeat(db)` in zenova-school1-backend-1 (with SSL_CERT_FILE/REQUESTS_CA_BUNDLE):
+  BEFORE suspend True last_seen 2026-12-28 06:18:13
+  RESULT {'status': 'received'}
+  AFTER  suspend True last_seen 2026-12-28 06:40:35
+Licence DB heartbeat_events: [('HS1-R2', 'SRV-B2A90DD1D7B4', 3)]; synthetic rows 0.
+school_licenses HS1-R2 active last_verified_at 2026-12-28 06:10:24 (unchanged).
+remote_suspend stays True because CC customer 7 is still is_active=f (pre-existing open finding).
+
+## 8. Images kept for rollback
+- new clean: zenova/license-server:deploy-20261228d-b88db0c (sha256:e744b2674440...)
+- previous derived: zenova/license-server:deploy-20261228c-b88db0c (ab2208805018)
+- base b88db0c: zenova/license-server:deploy-20261227-b88db0c (c60061d65a08)
+Build dir kept: /home/john/fb-build-license-clean (source archive + 2 files). Temp check dirs removed.

@@ -1,0 +1,102 @@
+Phase 1.14 — 192.168.1.6 conflict: root cause, W verification, U fix BLOCKED on owner sudo
+Date: 2026-12-28 ~07:15Z (10:15 EAT). Read-only checks; no network config, router,
+known_hosts or DB was changed by me.
+
+## Status
+The conflict is NOT fixed yet. U still has 192.168.1.6 configured as a DHCP address.
+The fix needs root on U (`nmcli` / `systemctl`), and the tool refuses `sudo`; polkit
+for NetworkManager settings returns `auth` over SSH. Owner script is ready on U:
+`/home/john/fb-fix-ip6.sh` (repo copy `EVIDENCE/owner-files/fix-u-ip6.sh`,
+sha256 `5f7ee4af54c0692c71e40169b676e3db212f7db1b9091c1ed3cf86226e5e3011`).
+
+## Root cause
+Both hosts run `systemd-networkd` (enabled + active) with the same dracut file:
+`/run/systemd/network/zzzz-dracut-default.network`:
+```
+[Match]
+Kind=!*
+Type=!loopback
+[Network]
+DHCP=yes
+```
+So networkd runs DHCP on every non-loopback link, in parallel with NetworkManager.
+
+On U (`john`, Wi-Fi `wlx607072458af5`, MAC 60:70:72:45:8a:f5):
+- `ip -br -4 addr show wlx607072458af5`:
+  `wlx607072458af5 UP 192.168.1.6/24 metric 1024 192.168.1.240/24`
+- `networkctl status wlx607072458af5`:
+  `Network File: /run/systemd/network/zzzz-dracut-default.network`
+  `Address: 192.168.1.6 (DHCPv4 via 192.168.1.1)`
+  `Gateway: 192.168.1.1`
+  `DHCPv4 Client ID: 60:70:72:45:8a:f5`
+- `journalctl -b -u systemd-networkd`:
+  `Dec 28 08:23:36 john systemd-networkd[1578]: wlx607072458af5: DHCPv4 address 192.168.1.6/24, gateway 192.168.1.1 acquired from 192.168.1.1`
+- `ip route`:
+  `default via 192.168.1.1 dev wlx607072458af5 proto dhcp src 192.168.1.6 metric 1024`
+  (NetworkManager profile `xo` has `ipv4.method manual`, `ipv4.addresses 192.168.1.240/24`,
+  no gateway, DNS 8.8.8.8; it does not provide the default route).
+- `systemctl is-enabled systemd-networkd.service systemd-networkd.socket` -> `enabled` / `enabled`;
+  `systemctl is-active systemd-networkd.service` -> `active`.
+
+On S (`pp`, Wi-Fi `wlo1`, MAC 48:89:e7:b0:e1:3b):
+- `ip -br -4 addr show wlo1`: `wlo1 UP 192.168.1.8/24 metric 1024 192.168.1.6/24`
+- `ip route`: `default via 192.168.1.1 dev wlo1 proto static metric 600` and
+  `default via 192.168.1.1 dev wlo1 proto dhcp src 192.168.1.8 metric 1024`
+- NetworkManager profile `xo`: manual `192.168.1.6/24`, gateway `192.168.1.1`.
+- Same `/run/systemd/network/zzzz-dracut-default.network` file; networkd DHCP gives S `.8`.
+- S already keeps `.6` static; no change needed on S.
+
+## W verification (before owner fix, 07:15Z)
+Run from `/c/Users/john/Pictures/ZENOVA`:
+- `ssh -F .ssh-config.local s hostname` -> `pp` (host key check passed against
+  W's `/c/Users/john/.ssh/known_hosts`; no change to known_hosts needed).
+- `ssh -F .ssh-config.local s 'hostname; ip -br -4 addr show wlo1'` ->
+  `pp`, `wlo1 UP 192.168.1.8/24 metric 1024 192.168.1.6/24`.
+- `ssh -F .ssh-config.local u hostname` -> `john`.
+- `ssh -F .ssh-config.local u 'hostname; ip -br -4 addr show wlx607072458af5'` ->
+  `john`, `wlx607072458af5 UP 192.168.1.6/24 metric 1024 192.168.1.240/24` (still BOTH).
+- `arp -a`: `192.168.1.6 -> 48-89-e7-b0-e1-3b` (S),
+  `192.168.1.240 -> 60-70-72-45-8a-f5` (U).
+- `curl -sk -o /dev/null -w '%{http_code} %{redirect_url}\n' https://192.168.1.6/` ->
+  `307 https://192.168.1.6/login` (S nginx).
+- `curl -sk -o /dev/null -w '%{http_code}\n' https://192.168.1.240/` -> `200` (U Caddy / Control Center).
+- SSH host key fingerprints:
+  - W known_hosts entry for 192.168.1.6: ECDSA `SHA256:LndnNHEOUgT3SMpbt5rsdhVFR3z/yMMnmaxAv/6RtnM`
+    == S's real ECDSA host key (`root@pp`). Match; no change needed.
+  - W known_hosts entry for 192.168.1.240: ECDSA `SHA256:XanUt/+RLo4Zn/A9Etgiw3OHxE7m3Z9rqi0xc7o3S1U`
+    == U's real ECDSA host key (`root@john`). Match; no change needed.
+  - Live `ssh-keyscan` 192.168.1.6 ED25519 = `SHA256:YmnRWN/yAmUiQrw71Dg3vFkpAsSAIWjKpq61F9s1xFQ` (S, matches S's key).
+  - Live `ssh-keyscan` 192.168.1.240 ED25519 = `SHA256:F9+vt38xw/7ObtTe4ChIaw3PQKLR91KXw9lPZNGNSDQ` (U, matches U's key).
+
+Note: W's `.ssh-config.local` uses `stricthostkeychecking accept-new` and W's
+`/c/Users/john/.ssh/known_hosts`. The `.6` entry already matches S's real key, so
+no known_hosts edit was made. Today `.6` answers as S (ARP favors S's MAC), but
+U still holds `.6` too; this must be removed on U to end the conflict.
+
+## Fix — owner runs on U
+Script `/home/john/fb-fix-ip6.sh` (syntax checked with `bash -n`; sha256 matches
+repo copy):
+1. Backs up `/etc/netplan/90-NM-dda8966d-829a-49a5-88bd-7b5a60e7a22e.yaml` and
+   current addresses/routes/profile IPv4 settings into `/home/john/fb-ip6-backup-<time>/`
+   (root-only, umask 077; no contents printed).
+2. `nmcli con mod xo ipv4.gateway 192.168.1.1 ipv4.dns "192.168.1.1 8.8.8.8 1.1.1.1"`
+   so U keeps a default route + DNS on static `.240`.
+3. `systemctl disable --now systemd-networkd.service systemd-networkd.socket
+   systemd-networkd-varlink.socket systemd-networkd-resolve-hook.socket
+   systemd-networkd-wait-online.service` (stops the DHCP client that adds `.6`,
+   removes `.6` and the DHCP default route).
+4. `nmcli device reapply wlx607072458af5`; if no default route, `nmcli con up xo`.
+5. Prints `ip -br -4 addr`, `ip route`, networkd enabled/active state, pings gateway
+   and curls `https://127.0.0.1/`.
+
+Run: `sudo bash /home/john/fb-fix-ip6.sh` (SSH may drop briefly at step 4; reconnect
+to 192.168.1.240 as john). Expected after: U shows ONLY `192.168.1.240/24`, default via
+`192.168.1.1 src 192.168.1.240`; networkd disabled + inactive; S unchanged.
+S side (`wlo1`) still has static `.6` and dynamic `.8`; router DHCP `.6` lease for
+U's MAC expires, so a router reservation (`.6` -> S MAC `48:89:e7:b0:e1:3b`, `.240` ->
+U MAC `60:70:72:45:8a:f5`, or exclude both from the DHCP pool) is recommended so no
+other device gets `.6` by DHCP.
+
+## Not changed
+- No change on U or S (no root on U; no write attempted).
+- Router not changed. W known_hosts not changed. No DB touched.

@@ -147,8 +147,8 @@ function LoginForm() {
   const [mfa, setMfa] = useState<LoginResult | null>(null)
 
   useEffect(() => {
-    fetch(`${BRANDING_API}/api/v1/setup/school-branding`, { cache: "no-store" })
-      .then((r: any) => r.ok ? r.json() : null)
+    fetch(`${BRANDING_API}/setup/school-branding`, { cache: "no-store" })
+      .then((r: any) => (r.ok ? r.json() : null))
       .then((data: any) => {
         if (data && data.name) setSchool(data)
       })

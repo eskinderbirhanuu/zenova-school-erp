@@ -1,0 +1,160 @@
+C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  5%]
+.........F.F............................................................ [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 20%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 41%]
+........................................................................ [ 46%]
+........................................................................ [ 51%]
+..............................................................sssss..... [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 82%]
+........................................................................ [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+.....................                                                    [100%]
+================================== FAILURES ===================================
+______ TestServicesLayerPurity.test_no_fastapi_http_imports_in_services _______
+
+self = <tests.test_auth_patterns.TestServicesLayerPurity object at 0x00000171065F9810>
+
+    def test_no_fastapi_http_imports_in_services(self):
+        offenders = []
+        for path in sorted(SERVICES_DIR.glob("*.py")):
+>           if "from fastapi" in path.read_text():
+
+tests\test_auth_patterns.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Python314\Lib\pathlib\__init__.py:788: in read_text
+    return f.read()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <encodings.cp1252.IncrementalDecoder object at 0x0000017113D587D0>
+input = b'import hashlib\r\nimport hmac\r\nimport json\r\nimport logging\r\nimport secrets\r\n\r\nimport httpx\r\nfrom sqlalch... await _telegram_api("sendMessage", bot_token, {\r\n        "chat_id": chat_id,\r\n        "text": text,\r\n    })\r\n'
+final = True
+
+    def decode(self, input, final=False):
+>       return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+E       UnicodeDecodeError: 'charmap' codec can't decode byte 0x9d in position 8593: character maps to <undefined>
+
+C:\Python314\Lib\encodings\cp1252.py:23: UnicodeDecodeError
+____________ TestAlembicChain.test_runtime_does_not_create_schema _____________
+
+self = <tests.test_auth_patterns.TestAlembicChain object at 0x00000171065F9A90>
+
+    def test_runtime_does_not_create_schema(self):
+        offenders = []
+        for path in sorted((BACKEND_ROOT / "app").rglob("*.py")):
+>           src = path.read_text()
+
+tests\test_auth_patterns.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Python314\Lib\pathlib\__init__.py:788: in read_text
+    return f.read()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <encodings.cp1252.IncrementalDecoder object at 0x0000017113DB19F0>
+input = b'import os\r\nimport warnings\r\nfrom urllib.parse import quote, unquote\r\n\r\nfrom pydantic import AliasChoices, Fi...       raise RuntimeError(str(exc)) from exc\r\n    return _settings_instance\r\n\r\n\r\nsettings = get_settings()\r\n'
+final = True
+
+    def decode(self, input, final=False):
+>       return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+E       UnicodeDecodeError: 'charmap' codec can't decode byte 0x9d in position 10093: character maps to <undefined>
+
+C:\Python314\Lib\encodings\cp1252.py:23: UnicodeDecodeError
+============================== warnings summary ===============================
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\tzlocal\utils.py:39
+tests/test_scheduler_heartbeat_interval.py::test_heartbeat_cron_matches_the_interval_constant
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\tzlocal\utils.py:39: UserWarning: Timezone offset does not match system offset: 18000 != 21600. Please, check your config files.
+    warnings.warn(msg)
+
+tests/test_auth.py::TestLogin::test_login_invalid_password
+tests/test_auth.py::TestLogin::test_login_inactive_user
+tests/test_auth_service.py::TestPasswordReset::test_reset_password_success
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\passlib\handlers\bcrypt.py:254: PasslibHashWarning: encountered a bcrypt hash with incorrectly set padding bits; you may want to use bcrypt.normhash() to fix this; this will be an error under Passlib 2.0
+    warn(
+
+tests/test_auth.py::TestLogin::test_login_invalid_password
+tests/test_auth.py::TestLogin::test_login_inactive_user
+tests/test_auth_service.py::TestPasswordReset::test_reset_password_success
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\passlib\handlers\bcrypt.py:243: PasslibHashWarning: encountered a bcrypt salt with incorrectly set padding bits; you may want to use bcrypt.normhash() to fix this; this will be an error under Passlib 2.0
+    warn(
+
+tests/test_config.py::test_production_rejects_the_example_placeholder_sync_secret
+tests/test_config.py::test_production_rejects_a_short_sync_secret
+tests/test_config.py::test_production_accepts_a_strong_sync_secret
+tests/test_config.py::test_production_requires_a_secret_when_a_control_center_is_configured
+tests/test_config.py::test_production_without_a_control_center_only_warns_on_a_missing_secret
+tests/test_security_audit_20261225.py::TestProductionRefusesDefaultDbPassword::test_production_with_default_password_refuses_to_start
+tests/test_security_audit_20261225.py::TestProductionRefusesDefaultDbPassword::test_production_with_unique_password_is_accepted
+  C:\Users\john\Pictures\ZENOVA.worktrees\freebuff-deploy\backend\app\config.py:274: RuntimeWarning: BACKUP_ENCRYPT_ENABLED with BACKUP_ENCRYPTION_KEY is not set: production backups will be plaintext and backup_status reports them unhealthy.
+    warnings.warn(
+
+tests/test_security_audit_20261225.py::TestProductionRefusesDefaultDbPassword::test_production_with_default_password_refuses_to_start
+tests/test_security_audit_20261225.py::TestProductionRefusesDefaultDbPassword::test_production_with_unique_password_is_accepted
+  C:\Users\john\Pictures\ZENOVA.worktrees\freebuff-deploy\backend\app\config.py:343: RuntimeWarning: SYNC_SECRET is not set — the licence-authority control channel will refuse heartbeats (503) and sync/heartbeat traffic is unsigned. Set SYNC_SECRET to the same value on both peers to enable remote control.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_auth_patterns.py::TestServicesLayerPurity::test_no_fastapi_http_imports_in_services
+FAILED tests/test_auth_patterns.py::TestAlembicChain::test_runtime_does_not_create_schema
+2 failed, 1382 passed, 5 skipped, 18 warnings in 1385.33s (0:23:05)
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Python314\Lib\logging\__init__.py", line 1154, in emit
+    stream.write(msg + self.terminator)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Python314\Lib\asyncio\base_events.py", line 760, in __del__
+    self.close()
+  File "C:\Python314\Lib\asyncio\proactor_events.py", line 702, in close
+    super().close()
+  File "C:\Python314\Lib\asyncio\base_events.py", line 744, in close
+    self._ready.clear()
+  File "C:\Python314\Lib\asyncio\base_events.py", line 1903, in call_exception_handler
+    self.default_exception_handler(context)
+  File "C:\Python314\Lib\asyncio\base_events.py", line 1875, in default_exception_handler
+    logger.error('\n'.join(log_lines), exc_info=exc_info)
+Message: "Task was destroyed but it is pending!\ntask: <Task pending name='Task-221' coro=<NotificationManager.push() running at C:\\Users\\john\\Pictures\\ZENOVA.worktrees\\freebuff-deploy\\backend\\app\\services\\notification_manager.py:11>>"
+Arguments: ()
+C:\Python314\Lib\asyncio\base_events.py:744: RuntimeWarning: coroutine 'NotificationManager.push' was never awaited
+  self._ready.clear()
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+--- Logging error ---
+Traceback (most recent call last):
+  File "C:\Python314\Lib\logging\__init__.py", line 1154, in emit
+    stream.write(msg + self.terminator)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: I/O operation on closed file.
+Call stack:
+  File "C:\Python314\Lib\asyncio\base_events.py", line 760, in __del__
+    self.close()
+  File "C:\Python314\Lib\asyncio\proactor_events.py", line 702, in close
+    super().close()
+  File "C:\Python314\Lib\asyncio\base_events.py", line 744, in close
+    self._ready.clear()
+  File "C:\Python314\Lib\asyncio\base_events.py", line 1903, in call_exception_handler
+    self.default_exception_handler(context)
+  File "C:\Python314\Lib\asyncio\base_events.py", line 1875, in default_exception_handler
+    logger.error('\n'.join(log_lines), exc_info=exc_info)
+Message: "Task was destroyed but it is pending!\ntask: <Task pending name='Task-222' coro=<NotificationManager.push() running at C:\\Users\\john\\Pictures\\ZENOVA.worktrees\\freebuff-deploy\\backend\\app\\services\\notification_manager.py:11>>"
+Arguments: ()
+PYTEST_EXIT=1
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 22.26s

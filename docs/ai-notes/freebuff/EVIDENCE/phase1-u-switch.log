@@ -1,0 +1,31 @@
+== PHASE forward
+compose_exit=0
+ Container zenova-u-cc-frontend  Waiting
+ Container zenova-u-cc-backend  Healthy
+ Container zenova-u-cc-frontend  Healthy
+license=healthy backend=healthy frontend=healthy
+images=zenova-u-cc-frontend=control-center-frontend:deploy-20261227-b88db0c zenova-u-cc-backend=control-center-backend:deploy-20261227-b88db0c zenova-u-license=zenova/license-server:deploy-20261227-b88db0c 
+https=200 live=200
+live_tables=
+backend_errors=0
+== PHASE rollback-rehearsal
+compose_exit=0
+ Container zenova-u-cc-backend  Waiting
+ Container zenova-u-cc-backend  Healthy
+ Container zenova-u-cc-frontend  Healthy
+license=healthy backend=healthy frontend=healthy
+images=zenova-u-cc-frontend=control-center-frontend:security-20261227 zenova-u-cc-backend=control-center-backend:security-20261227 zenova-u-license=zenova/license-server:clean-20261220 
+https=200 live=200
+live_tables=
+backend_errors=0
+== PHASE forward-final
+compose_exit=0
+ Container zenova-u-cc-backend  Waiting
+ Container zenova-u-cc-backend  Healthy
+ Container zenova-u-cc-frontend  Healthy
+license=healthy backend=healthy frontend=healthy
+images=zenova-u-cc-frontend=control-center-frontend:deploy-20261227-b88db0c zenova-u-cc-backend=control-center-backend:deploy-20261227-b88db0c zenova-u-license=zenova/license-server:deploy-20261227-b88db0c 
+https=200 live=200
+live_tables=
+backend_errors=0
+U_SWITCH_DONE
