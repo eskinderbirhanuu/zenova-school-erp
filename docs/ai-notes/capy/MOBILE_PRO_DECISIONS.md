@@ -2,6 +2,27 @@
 
 Reverse-chronological. Each entry: what was chosen, why, and how it can be undone.
 
+## D-004 — The 2026 UI parts and the icon family
+The design needs parts the old kit did not have, so they were added once and are
+reused by every screen: `Avatar` (44-pt circle), `IconButton` (44-pt circle with
+an unread dot), `Chip` (36-pt pill, tappable or static), `Banner` (tone + words),
+`Hero` (brand band card, radius 28, one number, optional progress and its single
+white pill action), `SectionHeader`, `Skeleton`/`SkeletonCard`, and `TabBar`
+(floating 68-pt pill, real `tab` roles with `selected`).
+
+The icon family grew from 6 to 23 names (`home`, `wallet`, `chart`, `bell`,
+`user`, `cal`, `check`, `lock`, `wifi`, `shield`, `book`, `id`, `scan`, `alert`,
+`refresh`, `down`, `more`) — still drawn with plain Views, so no icon dependency.
+
+The hero uses a solid brand band with a soft corner disc instead of the design's
+gradient: the design language retires gradients and the audit keeps
+`gradient-surface` at zero. The type scale moved to the design's numbers
+(figure 36, display 30, title 20, bodySm 15) and stays monotonic, which the
+token test enforces; `figure` is first because the test walks the scale in
+declaration order.
+
+Undo: delete the new component files and their test; revert the type block.
+
 ## D-003 — The kit takes the design's geometry (24-pt cards, 56-pt buttons, 60-pt fields)
 The design package fixes the shape of every surface: cards 24-pt corners, buttons
 and fields 18-pt, hero 28-pt, sheets 32-pt; a 56-pt primary button, 60-pt field,

@@ -194,13 +194,19 @@ export const radius = {
  * Line heights are explicit so Amharic (taller glyphs) keeps breathing room.
  */
 export const type = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
+  /** The one big number on a screen — a balance, a total (design 2026: 36 / 800). */
+  figure: { fontSize: 36, lineHeight: 42, fontWeight: "800", letterSpacing: -1 },
+  /** Screen title (design 2026: 30 / 800 / -0.6 tracking). */
+  display: { fontSize: 30, lineHeight: 36, fontWeight: "800", letterSpacing: -0.6 },
+  /** Card and section title (design 2026: 20 / 700). */
+  title: { fontSize: 20, lineHeight: 26, fontWeight: "700", letterSpacing: -0.2 },
   heading: { fontSize: 18, lineHeight: 24, fontWeight: "600" },
   body: { fontSize: 16, lineHeight: 22, fontWeight: "400" },
   bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
   /** Money, IDs, dates — pairs with tabular figures at the call site. */
   data: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
+  /** Secondary paragraph copy (design 2026: 15 / 1.45). */
+  bodySm: { fontSize: 15, lineHeight: 22, fontWeight: "400" },
   label: { fontSize: 14, lineHeight: 18, fontWeight: "600" },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: "500" },
   /** Uppercase table/section headers. */
