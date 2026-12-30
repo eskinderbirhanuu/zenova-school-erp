@@ -2,7 +2,7 @@
 
 Ordered by value. Nothing here needs a new dependency.
 
-1. **Control Center `/partners` polish (from the browser test)** - after a 403 on load, hide/disable the "Add partner" button and the show-to-students switch (server already blocks; currently the controls stay enabled and fail again). Preserve explicit `null` optional fields (`description`) when writing `partners.json`.
+1. **Control Center `/partners` polish (from the browser test)** - DONE (commit bd18bfb). On 403 load, hide Add partner + show-to-students; preserve `description: null` in partners.json. 3 Playwright scenarios PASS; 17 backend tests pass.
 2. **Announcement editor in the Control Center** - the ZENOVA announcement is edited in `remote_config.json` today (`announcement.enabled`, `announcement.text.{en,am,om,ti}`). Add a small owner/admin card so the owner can type and toggle it from the web UI.
 3. **On-device check** - BLOCKED here (no Android emulator or iOS simulator): strip + announcement height above the safe area, keyboard hide/show, reduced motion (static partner + dots, no marquee), Ethiopic (am + ti) font rendering, live camera preview in the QR scanner, tap target sizes. Browser walkthrough (Expo web) covered every other screen on 2026-12-30; `UpdateRequiredScreen` was verified by tests only.
 4. **Native review of Oromo/Tigrinya** - `om` now covers the whole app (capy dictionary); `ti` covers the base keys plus the 22 redesign keys (NEEDS_REVIEW in `docs/i18n/REVIEW_TI.csv`). Oromo wording for some base keys changed with the merge (capy dictionary is now authoritative).
