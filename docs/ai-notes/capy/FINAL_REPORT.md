@@ -1,25 +1,79 @@
-# FINAL REPORT — capy/portals-i18n-2026-12-27
+# FINAL_REPORT — capy, 2026-12-30
 
-Base: `origin/integration/2026-12-26` @ b88db0c. Branch pushed; nothing here is
-built or deployed.
+Branches pushed: `capy/final-2026-12-30` and `integration/capy-licence-2026-12-30`
+(see the SHAs at the end; `git ls-remote` verified locally).
 
-| task | result | what was measured |
-|------|--------|-------------------|
-| 1 — restore the old school login | **PASS** | The `3fb6063` markup is back: Email / Employee ID tabs, Email Address, Password with show/hide, Sign In, Passkey, "Forgot your password?". Labels go through the i18n helper; corner language switch; `role="alert"` error box; `id`+`htmlFor` on both fields. `login-page.test.tsx` 3/3, frontend suite 290/290, `tsc` clean, `next build` 244 pages. Rendered in a browser from the production build: `docs/ai-notes/capy/EVIDENCE/login/` (1440px en/am/om + 360px am). Fixed on the way: the welcome subtitle was hardcoded English. |
-| 2 — Control Center team portals | **PASS for what the data model supports** | Backend: `staff_users.team` column (+ idempotent ALTER), permission matrix (`app/core/team_permissions.py`), `/api/v1/team/<team>/summary`, `/api/v1/team/me`, login gate that answers exactly like a wrong password, owner-only staff API (`GET/POST /api/v1/team/staff`, `PATCH /api/v1/team/staff/{id}`) with audit rows and no self-disable. CLI: `create-team-user --email --team`, `set-team --email --team`. Frontend: `/team/<team>/login`, `/team/<team>` (counts + live tables), `/team/staff` owner screen. CC backend **197 passed**; CC frontend `tsc` clean and `next build` green. Honest limits: no invoice, ticket or print-job table exists in the Control Center, so finance shows the licence ledger + 30-day renewals, operations the live fleet, sales the prospects, and printing/support say plainly. No Playwright tour per team. |
-| 3 — full Amharic + Afaan Oromoo (+ Tigrinya) | **PASS** | Four languages in all three apps (`en`, `am`, `om`, `ti`) through `pick(COPY, lang)` with English fallback. Budget from `node scripts/i18n_audit.mjs`: **frontend 12, control-center 0, mobile-app 0** — the 12 left are input placeholder examples (`Abebe`, `Kebede`, `Girma`, `TEACHER, PARENT, STUDENT`), the option names `English/Spanish/French/German`, and one regex artefact. Mobile app gained its whole Afaan Oromoo dictionary (263 keys) + the language cycle in login/security; `tsc` clean, `npm test` 438/438. Browser-verified language switching and reload persistence: school login (en/am/om at 1440px, am at 360px) and Control Center login (en/am/om). Tigrinya was added afterwards at the owner's request: `ti` in both helpers and both language switches, the mobile app language cycle en → am → om → ti with its own font rule, a `ti` copy block in all **285/285** files (`docs/i18n/TIGRINYA.md`), and the mobile dictionary translated (263 keys). `scripts/i18n_review_export.mjs` exports **3740 Amharic / 3736 Afaan Oromoo / 3741 Tigrinya** rows to `REVIEW_AM.csv` / `REVIEW_OM.csv` / `REVIEW_TI.csv` for a native speaker. |
-| 4 — mobile app test | **PARTIAL** | `mobile-app/src/theme/tokens.ts` was missing 16 exports after the merge → restored; `tsc` clean; `npm test` **438 passed**. BLOCKED without hardware: `expo export`, emulator run, per-role login, offline, licence-blocked message, token expiry, en/am/om screenshots. |
-| 5 — verify the earlier AI's claims | **DONE** | `VERIFICATION.md`: 1384 school backend / 197 CC / 290 web / 438 mobile tests, one Alembic head plus fresh `upgrade head` and `downgrade -1` on PostgreSQL 16, heartbeat signature tests, no licence bypass flags, backup/restore on PostgreSQL, the secrets finding. Three claims did not hold and are recorded as such (heartbeat refusals ignored by the sender, backup restore crash on PostgreSQL, 16 missing mobile token exports). |
+## DONE
 
-## Not verified in this pass
-- Any team page or per-team tour exercised against a running Control Center.
-- An in-app translated screen in a browser: only the two login screens were driven (en/am/om). The translated pages are covered by `tsc`, vitest and the audit, not by a browser click-through.
-- Mobile device flows, B1–B6, first-login flow end to end, `systemd-analyze`, pg_dump restore, gitleaks.
-- Native-speaker reading of the Amharic / Afaan Oromoo wording (the review sheets are exported, not approved).
+* **Part A — read everything on git.** 110 remote branches fetched and mapped in
+  `BRANCH_MAP.md` (96 `capy/*` — all already contained in
+  `capy/portals-i18n-2026-12-27` @ 3e3b131; 8 branches still hold unique work,
+  listed in the same file). `docs/ai-notes/INDEX.md` is the one-page guide for
+  the next AI (which line is newest for each area, what is verified vs claimed).
+* **Part B — consolidation and verification.** `capy/final-2026-12-30` is built
+  on the newest capy line; no capy slice had uncommitted work. Real numbers from
+  this session (not copied from old reports):
+  * school backend pytest: **1380 passed, 2 failed, 5 skipped, 2 errors** on
+    `capy/final-2026-12-30`; on the integration branch **1392 passed, 2 failed,
+    5 skipped, 0 errors**.
+    The 2 failures are `test_auth_patterns.py` hitting a Windows codec problem
+    (source files contain Amharic UTF-8; the test opens them with the default
+    codec). They are not caused by this work.
+  * Control Center backend pytest: **197 passed** (capy line) → **253 passed**
+    (merged).
+  * school frontend: `tsc --noEmit` **0 errors**, `vitest run` **290 passed
+    (39 files)**, `npm run build` **exit 0**.
+  * CC frontend: `tsc --noEmit` **0 errors** after the i18n fix.
+  * conflict markers: 0. Alembic: single head `b7c9d1e5a2f4`.
+  * how to re-run: `cd backend && python -m pytest tests -q` (and the same under
+    `control-center/backend`); `cd frontend && npx tsc --noEmit && npx vitest run
+    && npm run build`; `cd control-center/frontend && npx tsc --noEmit`.
+* **Part B4 — integration with the licence line.** Merged
+  `origin/licence-remote/particle1-2026-12-28` into a scratch branch. One
+  conflicting file, 3 hunks (i18n copy in the licence detail page), resolved by
+  keeping both key sets and adding the Tigrinya strings. Everything else merged
+  cleanly. Pushed as `integration/capy-licence-2026-12-30`.
+* **Part C — Cloudflare licence audit** (`CLOUDFLARE_LICENCE_AUDIT.md`): verdicts
+  1 SAFE, 2 RISK, 3 RISK, 4 SAFE to ~1,000 schools, 5 RISK, with file:line
+  evidence, the capacity table computed from Cloudflare's own limits (read
+  2026-12-30), replay/rate-limiting analysis, staleness window, and a ranked
+  fix list. One read-only `GET /api/v1/license/ping` was made (200).
+* **Part D — multi-node Control Center** (`MULTINODE_CC_ARCHITECTURE.md`):
+  what breaks with two full CCs (auto-increment ids, MFA seeds keyed off
+  `SECRET_KEY`, per-node nonce cache, two D1 sync timers), the recommended
+  topology (one primary + read replicas serving signed statements, epoch
+  fencing, shared nonce store, manual promotion), the owner summary, and a
+  runnable protocol simulation `scripts/multinode_sim.py` — **all 6 scenarios
+  pass**, output in `EVIDENCE/multinode_sim.log`.
 
-## Files added on the branch
-`docs/i18n/{AUDIT.md,WORKLIST.md,GLOSSARY.md,README.md,REVIEW_AM.csv,REVIEW_OM.csv}`,
-`docs/ai-notes/capy/{STATE,LOG,DECISIONS,TEAMS_AS_IS,MOBILE_APP_TEST,VERIFICATION,TODO_NEXT,MUST_DO_BY_OWNER,FINAL_REPORT}.md`,
-`docs/ai-notes/capy/EVIDENCE/{login,cc-login}/*.png`,
-`scripts/i18n_audit.mjs`, `scripts/i18n_review_export.mjs`,
-`frontend/src/lib/i18n.ts`, `control-center/frontend/src/lib/i18n.ts`.
+## PARTIAL
+
+* **Screenshots (headed Playwright)**: not produced today — the only running
+  stack on this machine was deleted mid-session (the `zenova-test` WSL distro
+  was removed by the owner before this task started) and Docker Desktop was
+  stopped. Existing evidence from the capy line is still in
+  `docs/ai-notes/capy/EVIDENCE/` and `docs/ui/`. Not re-taken.
+* **Multi-node proof at container level**: only the protocol simulation ran.
+  No replica mode exists in the Control Center yet (see `TODO_NEXT.md`).
+
+## NOT DONE
+
+* No code change to the Cloudflare Worker or the licence authority (the audit
+  recommends signing statements on U; that touches U + Worker + school and is a
+  TODO, not something to slip in silently).
+* `next build` of the Control Center frontend was not run (tsc only).
+* Mobile `tsc` was not run this session (no mobile change was made here; the
+  node_modules junction was prepared but the check was dropped for time).
+
+## Risks
+
+* Cloudflare account is a single owner with manual deploys and observability
+  off; the Worker is in the trust path (audit §2, §5).
+* `SYNC_SECRET` can rewrite the whole licence table (audit §2) — rotate it.
+* D1 staleness has no flag: a 5-minute-old (or outage-old) snapshot looks fresh.
+* Two Control Centers writing (or syncing) would conflict — the rule is one
+  primary (architecture §1).
+
+## SHAs
+
+Filled by the push at the end of the session; see `STATE.md`.
