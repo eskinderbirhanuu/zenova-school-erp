@@ -143,6 +143,15 @@ const COPY = {
     renewExtend: "Haaromsi / Dhumaa dheeressi",
     stateNote: "Jijjiiramni haala hunda galmee odiitii Giddu-gala To'annoo keessatti galmeeffamee gara seervara eeyyamaatti ergama; isaantu aangoo mirkaneessaa dha.",
     seats: "Teessuma {n}", schoolFallback: "Mana barnootaa #{id}", loading: "Fe'aa jira",
+    reveal: "Furtuu agarsiisi", revealTitle: "Furtuu eeyyamaa agarsiisuuf jecha jecha darbii kee mirkaneessi",
+    revealHint: "Jecha darbii kee galchi. Kun galmee odiitiitti ni galmaa'a.",
+    revealFailed: "Furtuu agarsiisuu hin danda'amne", revealDenied: "Gareen kee furtuu eeyyamaa ilaaluu hin danda'u.",
+    copyKey: "Furtuu garagalchi", keyCopied: "Furtuun garagalfameera", copyManual: "Harkaan garagalchi (barruu filadhuuti Ctrl+C tuqi)",
+    hideKey: "Furtuu dhoksi",
+    handover: "Waraqaa dabarsaa", handoverHint: "Waraqaa maxxansamu banata (maxxansi ykn PDF akkaataa kuusi).",
+    reissue: "Furtuu jijjiiri", reissueTitle: "Furtuu eeyyamaa kana jijjiiruu?",
+    reissueBody: "Furtuun haaraan uumama; kan durii hojii dhaaba. Furtuu haaraa amma garagalchi.",
+    reissued: "Eeyyamni haara'eera"
   },
 
   ti: {
@@ -181,15 +190,6 @@ const COPY = {
     renewExtend: "ኣሓድስ / መወዳእታ ኣርዝም",
     stateNote: "ኩሎም ለውጥታት ኩነታት ኣብ መዝገብ ኦዲት ማእከል ቁጥጥር ይመዝገቡ፣ ናብ ኣገልጋሊ ፍቓድ ይመሓላለፉ፣ ንሱ ድማ ባለስልጣን ምርግጋጽ እዩ።",
     seats: "{n} ቦታታት", schoolFallback: "ቤት ትምህርቲ #{id}", loading: "ይጽዕን",
-    reveal: "Furtuu agarsiisi", revealTitle: "Furtuu eeyyamaa agarsiisuuf jecha jecha darbii kee mirkaneessi",
-    revealHint: "Jecha darbii kee galchi. Kun galmee odiitiitti ni galmaa'a.",
-    revealFailed: "Furtuu agarsiisuu hin danda'amne", revealDenied: "Gareen kee furtuu eeyyamaa ilaaluu hin danda'u.",
-    copyKey: "Furtuu garagalchi", keyCopied: "Furtuun garagalfameera", copyManual: "Harkaan garagalchi (barruu filadhuuti Ctrl+C tuqi)",
-    hideKey: "Furtuu dhoksi",
-    handover: "Waraqaa dabarsaa", handoverHint: "Waraqaa maxxansamu banata (maxxansi ykn PDF akkaataa kuusi).",
-    reissue: "Furtuu jijjiiri", reissueTitle: "Furtuu eeyyamaa kana jijjiiruu?",
-    reissueBody: "Furtuun haaraan uumama; kan durii hojii dhaaba. Furtuu haaraa amma garagalchi.",
-    reissued: "Eeyyamni haara'eera",
   },
 }
 
