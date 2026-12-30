@@ -288,9 +288,18 @@ def test_summaries_return_real_rows_from_the_database(client, db_session):
 
     owner = _login_headers(client, db_session, "owner-summ@zenova.app", None)
 
+    # Finance works from real invoices (no invoice table existed before), and
+    # never from the licence ledger: the raw key must not appear for Finance.
+    created = client.post(
+        "/api/v1/team/finance/invoices",
+        headers=owner,
+        json={"customer_id": customer.id, "amount": 100, "due_at": "2026-01-01"},
+    )
+    assert created.status_code == 201, created.text
     fin = client.get("/api/v1/team/finance/summary", headers=owner).json()
     assert any(row["customer"] == "Summ Test Academy" for row in fin["invoices"])
-    assert any(row["license_key"] == "ZNV-SUMM-0001" for row in fin["overdue"])
+    assert any(row["customer"] == "Summ Test Academy" for row in fin["renewals"]["30"])
+    assert "ZNV-SUMM-0001" not in str(fin)
 
     ops = client.get("/api/v1/team/operations/summary", headers=owner).json()
     fleet = next(row for row in ops["fleet"] if row["customer"] == "Summ Test Academy")

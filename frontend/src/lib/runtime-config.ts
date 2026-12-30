@@ -37,8 +37,13 @@ export function getApiOrigin(): string {
 }
 
 export function getWsUrl(base: string = getApiUrl()): string {
-  const url = base || getApiUrl()
-  if (url.startsWith("/")) return url
+  let url = base || getApiUrl()
+  if (url.startsWith("/")) {
+    // Origin-relative API contract (nginx prod / next dev proxy): new WebSocket()
+    // requires an absolute URL, so resolve it against the page origin first.
+    if (typeof window === "undefined") return url
+    url = window.location.origin + url
+  }
   return url.replace(/^http/, "ws")
 }
 

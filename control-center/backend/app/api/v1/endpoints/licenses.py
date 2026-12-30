@@ -21,6 +21,8 @@ from app.schemas.license import (
     LicenseValidateResponse,
     LicenseKeyGenerateRequest,
     LicenseKeyGenerateResponse,
+    LicenseKeyRevealRequest,
+    LicenseKeyRevealResponse,
     LicenseUpdate,
 )
 from app.services.license_server_service import (
@@ -518,3 +520,135 @@ def deactivate_license(
     record_audit(db, "license.deactivate", "license", lic.id, detail="is_active -> false")
     db.commit()
     return {"ok": True}
+
+def _requester_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else ""
+
+
+@router.post("/{license_id}/reveal", response_model=LicenseKeyRevealResponse)
+def reveal_license_key(
+    license_id: int,
+    body: LicenseKeyRevealRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    payload: dict = Depends(verify_token),
+):
+    """Show the raw licence key again.
+
+    Every read path masks the key, so an operator who handed it over and lost
+    it had no way to read it back. Reveal is:
+      * team-gated — owner/admin, support and sales only; finance and developer
+        are denied (their teams never get the permission key);
+      * password-confirmed — the caller re-enters their own password (or the
+        environment admin password), so a stolen bearer token is not enough;
+      * audited — both the success and every denial are written to the audit
+        log with the actor, team and IP.
+    """
+    import hmac as _hmac
+
+    from app.api.v1.endpoints.auth import _staff_user
+    from app.core.team_permissions import can_reveal_license_key, normalise_team
+    from app.services import admin_auth
+
+    lic = db.query(License).filter(License.id == license_id).first()
+    if not lic:
+        raise HTTPException(status_code=404, detail="License not found")
+
+    user = _staff_user(db, payload)
+    email = (user.email if user else None) or payload.get("email") or "admin"
+    team = user.team if user else None
+    ip = _requester_ip(request)
+
+    if not can_reveal_license_key(team):
+        record_audit(db, "license.key.reveal_denied", "license", lic.id,
+                     detail=f"team={normalise_team(team) or 'owner'} not allowed",
+                     actor=email, ip=ip)
+        db.commit()
+        raise HTTPException(status_code=403, detail="Your team cannot view licence keys")
+
+    password_ok = False
+    if user is not None and getattr(user, "password_hash", ""):
+        password_ok = admin_auth.verify_password(body.password, user.password_hash)
+    env_password = settings.super_admin_password or ""
+    if not password_ok and env_password:
+        password_ok = _hmac.compare_digest(body.password, env_password)
+
+    if not password_ok:
+        record_audit(db, "license.key.reveal_denied", "license", lic.id,
+                     detail="password confirmation failed", actor=email, ip=ip)
+        db.commit()
+        raise HTTPException(status_code=401, detail="Password confirmation failed")
+
+    record_audit(db, "license.key.reveal", "license", lic.id,
+                 detail=f"customer_id={lic.customer_id}", actor=email, ip=ip)
+    db.commit()
+    return LicenseKeyRevealResponse(license_key=lic.license_key)
+
+
+@router.post("/{license_id}/reissue", response_model=LicenseResponse, status_code=201)
+def reissue_license_key(
+    license_id: int,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Rotate a licence key: mint a fresh key, invalidate the old one.
+
+    The old key is revoked at the Control Center and at the licence authority
+    (best effort) so it can never verify again; the new key inherits the
+    customer, plan, seats and expiry of the old one. The new raw key is
+    returned once (every later read path masks it) and the whole action is
+    audited.
+    """
+    old = db.query(License).filter(License.id == license_id).first()
+    if not old:
+        raise HTTPException(status_code=404, detail="License not found")
+
+    customer = db.query(Customer).filter(Customer.id == old.customer_id).first()
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+
+    features = license_features.parse_features(old.features)
+    result = asyncio.run(generate_license_on_server(
+        school_id=str(customer.id),
+        license_type=old.license_type.value if hasattr(old.license_type, "value") else str(old.license_type),
+        valid_until=old.expires_at.isoformat() if old.expires_at else "",
+        max_users=old.seats,
+        max_branches=1,
+        school_code=customer.school_code,
+        school_name=customer.name,
+        plan=old.plan,
+        features=features,
+    ))
+    if not result:
+        raise HTTPException(status_code=502, detail="Failed to re-issue the licence on the licence server")
+
+    new_lic = License(
+        customer_id=old.customer_id,
+        license_key=result["key"],
+        license_type=old.license_type,
+        plan=old.plan,
+        features=old.features,
+        seats=old.seats,
+        expires_at=old.expires_at,
+        notes=f"Re-issued from licence #{old.id}",
+        status=LicenseStatus.ACTIVE,
+        activated_at=datetime.now(timezone.utc),
+        is_active=True,
+    )
+    db.add(new_lic)
+
+    old.status = LicenseStatus.REVOKED
+    old.is_active = False
+    old.revoked_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(new_lic)
+
+    synced = asyncio.run(revoke_license_on_server(old.license_key))
+    record_audit(db, "license.reissue", "license", new_lic.id,
+                 detail=(f"rotated licence #{old.id} -> #{new_lic.id}"
+                         + ("" if synced else " (licence server propagation FAILED)")))
+    db.commit()
+    return new_lic

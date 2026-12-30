@@ -38,6 +38,20 @@ TEAMS: dict[str, frozenset[str]] = {
     "developer": frozenset({PERM_DEV_VIEW}),
 }
 
+# Who may see or copy the raw licence key (masked on every read path).
+# Owner/admin always may. Support handles recovery calls and Sales hands keys
+# over, so both may. Finance records payments without needing the key and
+# Developer is read-only: neither may ever read a key.
+LICENSE_KEY_REVEAL_TEAMS = frozenset({"support", "sales"})
+
+
+def can_reveal_license_key(team: str | None) -> bool:
+    normalised = normalise_team(team)
+    if normalised is None:
+        return True
+    return normalised in LICENSE_KEY_REVEAL_TEAMS
+
+
 # The owner team (StaffUser.team is None or "owner") is unrestricted.
 OWNER_TEAM_ALIASES = {None, "", "owner", "admin"}
 

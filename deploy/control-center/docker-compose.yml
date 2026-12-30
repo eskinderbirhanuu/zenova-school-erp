@@ -137,6 +137,38 @@ services:
     volumes:
       - ./names/dnsmasq.conf:/etc/dnsmasq.conf:ro
 
+  licence-public:
+    # Public (internet) licence-authority front door. The Cloudflare Tunnel
+    # points here and nothing else. Allow-lists the few routes a school needs
+    # (GET /api/v1/license/ping, POST /api/v1/license/school-verify,
+    # POST /api/v1/heartbeat, POST /api/v1/licenses/validate-public) and
+    # returns 404 for every other path.
+    image: caddy:2-alpine
+    container_name: zenova-u-licence-public
+    restart: unless-stopped
+    # loopback only: reachable by cloudflared on the host, never by the LAN
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ../caddy/Caddyfile.public:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - license-server
+      - cc-backend
+
+  # Optional: run the tunnel as a compose service instead of a host binary.
+  # Enable with `--profile tunnel` and set CLOUDFLARE_TUNNEL_TOKEN in .env
+  # (the token is a secret: never commit it, never print it).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: zenova-u-cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - licence-public
+
 volumes:
   license-data:
   cc-pgdata:

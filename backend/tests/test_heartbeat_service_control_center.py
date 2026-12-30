@@ -147,3 +147,32 @@ def test_transport_error_is_persisted_not_raised():
     assert "connection refused" in result["message"]
     assert "connection refused" in identity.last_heartbeat_error
     assert identity.last_seen is None
+
+
+def test_heartbeat_fails_over_to_the_next_authority_url():
+    """A public authority (Cloudflare Worker) first, the LAN server second.
+
+    The school outside the LAN has no reachable LAN server; the first URL that
+    answers 200 wins and reports which authority it was.
+    """
+    identity = _identity()
+    db = _DB(identity, SimpleNamespace(code="TS1-001"), SimpleNamespace(key="ZNV-M-TEST-KEY"))
+    tried = []
+
+    def fake_post(url, json=None, headers=None, content=None, timeout=None):
+        tried.append(url)
+        if url.startswith("https://public.authority.test"):
+            raise httpx.ConnectError("no route to host")
+        return _response(200, {"status": "ok", "control": {}})
+
+    with patch.object(hb.settings, "authority_urls",
+                      "https://public.authority.test,http://lan.authority.test:8080"), \
+            patch.object(hb.httpx, "post", side_effect=fake_post), \
+            patch.object(hb, "_report_to_control_center", return_value=None):
+        result = hb.send_heartbeat(db)
+
+    assert tried == ["https://public.authority.test/api/v1/heartbeat",
+                     "http://lan.authority.test:8080/api/v1/heartbeat"]
+    assert result["status"] == "ok"
+    assert result["authority_url"] == "http://lan.authority.test:8080"
+    assert identity.last_heartbeat_error is None

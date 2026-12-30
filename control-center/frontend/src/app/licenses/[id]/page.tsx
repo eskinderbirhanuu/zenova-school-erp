@@ -69,6 +69,15 @@ const COPY = {
     renewExtend: "Renew / Extend Expiry",
     stateNote: "All state changes are recorded in the Control Center audit log and propagated to the license server, which is the validation authority.",
     seats: "{n} seats", schoolFallback: "School #{id}", loading: "Loading",
+    reveal: "Reveal key", revealTitle: "Confirm your password to show the licence key",
+    revealHint: "Enter your own password. This is recorded in the audit log.",
+    revealFailed: "Could not reveal the key", revealDenied: "Your team cannot view licence keys.",
+    copyKey: "Copy key", keyCopied: "Key copied", copyManual: "Copy manually (select the text and press Ctrl+C)",
+    hideKey: "Hide key",
+    handover: "Handover sheet", handoverHint: "Opens a printable sheet (print or save as PDF).",
+    reissue: "Re-issue key", reissueTitle: "Re-issue this licence key?",
+    reissueBody: "A new key is issued and the old key stops working. Copy the new key now.",
+    reissued: "Licence re-issued",
   },
   am: {
     title: "የፍቃድ ዝርዝር", subtitle: "ሁኔታ፣ የሕይወት ዑደት እርምጃዎችና የኦዲት ታሪክ",
@@ -97,6 +106,15 @@ const COPY = {
     renewExtend: "አድስ / ማብቂያ ያራዝሙ",
     stateNote: "ሁሉም የሁኔታ ለውጦች በቁጥጥር ማዕከል ኦዲት መዝገብ ውስጥ ይመዘገባሉ እና ወደ ፍቃድ አገልጋዩ ይላካሉ፤ እሱም የማረጋገጫ ባለስልጣን ነው።",
     seats: "{n} ወንበሮች", schoolFallback: "ትምህርት ቤት #{id}", loading: "በመጫን ላይ",
+    reveal: "ቁልፉን አሳይ", revealTitle: "የፍቃድ ቁልፉን ለማሳየት የይለፍ ቃልዎን አረጋግጡ",
+    revealHint: "የራስዎን የይለፍ ቃል ያስገቡ። ይህ በኦዲት ምዝግብ ውስጥ ይመዘገባል።",
+    revealFailed: "ቁልፉን ማሳየት አልተቻለም", revealDenied: "የቲምዎ ፍቃድ ቁልፎችን ማየት አይችልም።",
+    copyKey: "ቁልፉን ቅዳ", keyCopied: "ቁልፉ ተቀድቷል", copyManual: "በእጅ ቅዳ (ጽሑፉን መርጠው Ctrl+C ይጫኑ)",
+    hideKey: "ቁልፉን ደብቅ",
+    handover: "የማስረከቢያ ሰነድ", handoverHint: "ሊታተም የሚችል ሰነድ ይከፍታል (አትም ወይም PDF አስቀምጥ)።",
+    reissue: "ቁልፉን ቀይር", reissueTitle: "የዚህን ፍቃድ ቁልፍ በአዲስ መቀየር?",
+    reissueBody: "አዲስ ቁልፍ ይፈጠራል፤ የቀድሞውም ይሠራ ያቆማል። አዲሱን ቁልፍ አሁን ቅዳው።",
+    reissued: "ፍቃዱ በአዲስ ተቀይሯል",
   },
   om: {
     title: "Bal'ina Eeyyamaa", subtitle: "Haala, gochawwan jireenyaa fi seenaa odiitii",
@@ -125,6 +143,15 @@ const COPY = {
     renewExtend: "Haaromsi / Dhumaa dheeressi",
     stateNote: "Jijjiiramni haala hunda galmee odiitii Giddu-gala To'annoo keessatti galmeeffamee gara seervara eeyyamaatti ergama; isaantu aangoo mirkaneessaa dha.",
     seats: "Teessuma {n}", schoolFallback: "Mana barnootaa #{id}", loading: "Fe'aa jira",
+    reveal: "Furtuu agarsiisi", revealTitle: "Furtuu eeyyamaa agarsiisuuf jecha jecha darbii kee mirkaneessi",
+    revealHint: "Jecha darbii kee galchi. Kun galmee odiitiitti ni galmaa'a.",
+    revealFailed: "Furtuu agarsiisuu hin danda'amne", revealDenied: "Gareen kee furtuu eeyyamaa ilaaluu hin danda'u.",
+    copyKey: "Furtuu garagalchi", keyCopied: "Furtuun garagalfameera", copyManual: "Harkaan garagalchi (barruu filadhuuti Ctrl+C tuqi)",
+    hideKey: "Furtuu dhoksi",
+    handover: "Waraqaa dabarsaa", handoverHint: "Waraqaa maxxansamu banata (maxxansi ykn PDF akkaataa kuusi).",
+    reissue: "Furtuu jijjiiri", reissueTitle: "Furtuu eeyyamaa kana jijjiiruu?",
+    reissueBody: "Furtuun haaraan uumama; kan durii hojii dhaaba. Furtuu haaraa amma garagalchi.",
+    reissued: "Eeyyamni haara'eera"
   },
 
   ti: {
@@ -151,6 +178,15 @@ const COPY = {
     auditHistory: "ታሪኽ ኦዲት ፍቓድ", noAudit: "ክስተት ኦዲት የለን",
     noAuditDesc: "ለውጥታት ኩነታት ናዚ ፍቓድ ኣብዚ ይርአዩ፣ ዝሓደሱ ቀዳማይ።",
     time: "ሰዓት", action: "ተግባር", detail: "ዝርዝር",
+    reveal: "መፍትሕ ኣርኢ", revealTitle: "ንመፍትሕ ፍቓድ ንምርኣይ ቃል መሕለፊኹም ኣረጋግጹ",
+    revealHint: "ባዕልኹም ቃል መሕለፊ የእትዉ። እዚ ኣብ መዝገብ ኦዲት ይመዝገብ።",
+    revealFailed: "መፍትሕ ምርኣይ ኣይተኻእለን", revealDenied: "ጋንታኹም መፍትሕ ፍቓድ ክርኢ ኣይክእልን።",
+    copyKey: "መፍትሕ ቅዳሕ", keyCopied: "መፍትሕ ተቐዲሑ", copyManual: "ብኢድ ቅዳሕ (ጽሑፉ ምረጹ፣ Ctrl+C ጠውቑ)",
+    hideKey: "መፍትሕ ሕባእ",
+    handover: "ወረቐት ምርኮስ", handoverHint: "ክሕተም ዝኽእል ወረቐት ይኸፍት (ሕተም ወይ PDF ኣቐምጥ)።",
+    reissue: "መፍትሕ ቀይር", reissueTitle: "መፍትሕ እዚ ፍቓድ ክቅየር?",
+    reissueBody: "ሓድሽ መፍትሕ ይፍጠር፤ እቲ ዝጸንሐ ከይደገም ይቋረጽ። ነቲ ሓድሽ መፍትሕ ሕጂ ቅዳሕ።",
+    reissued: "ፍቓድ ብሓድሽ ተቐይሩ",
     renewExtend: "ኣሓድስ / መወዳእታ ኣርዝም",
     stateNote: "ኩሎም ለውጥታት ኩነታት ኣብ መዝገብ ኦዲት ማእከል ቁጥጥር ይመዝገቡ፣ ናብ ኣገልጋሊ ፍቓድ ይመሓላለፉ፣ ንሱ ድማ ባለስልጣን ምርግጋጽ እዩ።",
     seats: "{n} ቦታታት", schoolFallback: "ቤት ትምህርቲ #{id}", loading: "ይጽዕን",
@@ -171,6 +207,115 @@ function LicenseDetailContent() {
   const [loading, setLoading] = useState(true)
   const [showRenew, setShowRenew] = useState(false)
   const [renewDate, setRenewDate] = useState("")
+  const [revealedKey, setRevealedKey] = useState("")
+  const [showReveal, setShowReveal] = useState(false)
+  const [revealPassword, setRevealPassword] = useState("")
+  const [revealBusy, setRevealBusy] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
+
+  const closeReveal = () => {
+    setShowReveal(false)
+    setRevealPassword("")
+  }
+
+  const submitReveal = async () => {
+    if (!id || !revealPassword) return
+    setRevealBusy(true)
+    const res = await apiFetch(`/licenses/${id}/reveal`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: revealPassword }),
+    })
+    setRevealBusy(false)
+    if (res && res.__error) {
+      const raw = String(res.detail || "")
+      showToast({
+        type: "error",
+        title: t.revealFailed,
+        message: raw.includes("team") ? t.revealDenied : raw || t.revealFailed,
+      })
+      return
+    }
+    if (res?.license_key) {
+      setRevealedKey(res.license_key)
+      setCopyFailed(false)
+      closeReveal()
+    }
+  }
+
+  const openHandover = () => {
+    if (!revealedKey || !license) return
+    const w = window.open("", "_blank", "width=800,height=900")
+    if (!w) return
+    const esc = (v: string) => v.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] || c))
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>ZENOVA handover</title>
+      <style>body{font-family:system-ui,sans-serif;padding:32px;line-height:1.5}
+      h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:16px}
+      td,th{border:1px solid #ccc;padding:8px;text-align:left;font-size:13px}
+      code{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}</style></head><body>
+      <h1>ZENOVA — licence handover</h1>
+      <table>
+        <tr><th>School</th><td>${esc(customerName || `#${license.customer_id}`)}</td></tr>
+        <tr><th>School id</th><td>${license.customer_id}</td></tr>
+        <tr><th>Licence key</th><td><code>${esc(revealedKey)}</code></td></tr>
+        <tr><th>Plan / seats</th><td>${esc(license.plan)} · ${license.seats}</td></tr>
+        <tr><th>Expires</th><td>${license.expires_at ? new Date(license.expires_at).toLocaleString() : "—"}</td></tr>
+        <tr><th>Authority</th><td>${esc(typeof window !== "undefined" ? window.location.origin : "")}</td></tr>
+      </table>
+      <p style="margin-top:24px;font-size:12px;color:#555">Install command and support contact: docs/CUSTOMER.md on the ZENOVA server. Keep this sheet safe — anyone holding the key can activate a school.</p>
+      </body></html>`)
+    w.document.close()
+    w.focus()
+    w.print()
+  }
+
+  const reissueKey = async () => {
+    if (!id) return
+    const res = await apiFetch(`/licenses/${id}/reissue`, { method: "POST" })
+    if (res && res.__error) {
+      showToast({ type: "error", title: t.operationFailed, message: parseError(res.detail, t.serverUnreachable) })
+      return
+    }
+    if (res?.license_key) {
+      setRevealedKey(res.license_key)
+      showToast({ type: "success", title: t.reissued, message: t.reissueBody })
+    }
+    load()
+  }
+
+  // Copy must work over plain http too: navigator.clipboard only exists in a
+  // secure context, so fall back to execCommand on a hidden selected textarea.
+  const copyKey = async () => {
+    const key = revealedKey
+    if (!key) return
+    let ok = false
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(key)
+        ok = true
+      }
+    } catch {
+      ok = false
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea")
+        ta.value = key
+        ta.setAttribute("readonly", "")
+        ta.style.position = "fixed"
+        ta.style.top = "0"
+        ta.style.opacity = "0"
+        document.body.appendChild(ta)
+        ta.select()
+        ok = document.execCommand("copy")
+        document.body.removeChild(ta)
+      } catch {
+        ok = false
+      }
+    }
+    if (ok) showToast({ type: "success", title: t.keyCopied, message: key })
+    else setCopyFailed(true)
+  }
 
   const load = useCallback(async () => {
     if (!id) return
@@ -257,7 +402,61 @@ function LicenseDetailContent() {
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="break-all text-h3 font-mono">{maskLicenseKey(license.license_key)}</h1>
+            <h1 className="break-all text-h3 font-mono">{revealedKey || maskLicenseKey(license.license_key)}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {revealedKey ? (
+                <>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={copyKey}>{t.copyKey}</button>
+                  <button type="button" className="btn btn-secondary btn-sm" title={t.handoverHint} onClick={openHandover}>{t.handover}</button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => { setRevealedKey(""); setCopyFailed(false) }}
+                  >
+                    {t.hideKey}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowReveal(true)}
+                  disabled={!statusOk}
+                >
+                  {t.reveal}
+                </button>
+              )}
+            </div>
+            {copyFailed && revealedKey && (
+              <p className="mt-2 text-body-sm text-amber-600 dark:text-amber-400">{t.copyManual}</p>
+            )}
+            {showReveal && (
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="text-body-sm text-slate-600 dark:text-slate-400">
+                  {t.revealHint}
+                  <input
+                    type="password"
+                    className="input mt-1 w-56"
+                    autoFocus
+                    value={revealPassword}
+                    aria-label={t.revealTitle}
+                    onChange={(e) => setRevealPassword(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") submitReveal() }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={submitReveal}
+                  disabled={revealBusy || !revealPassword}
+                >
+                  {t.revealTitle}
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={closeReveal}>
+                  {t.cancel}
+                </button>
+              </div>
+            )}
             <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">
               <span className="capitalize">{license.license_type}</span> · <span className="capitalize">{license.plan}</span> · {t.seats.replace("{n}", String(license.seats))}
             </p>

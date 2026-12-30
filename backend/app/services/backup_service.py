@@ -509,7 +509,9 @@ def _restore_json_into_engine(payload: dict, engine) -> dict:
     loaded: dict = {}
     skipped: dict = {}
     with engine.begin() as conn:
-        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        if conn.dialect.name == "sqlite":
+            # SQLite-only; PostgreSQL rejects this statement and the restore fails.
+            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
         for table_name, table in payload["tables"].items():
             cols = table["columns"]
             rows = table["rows"]
