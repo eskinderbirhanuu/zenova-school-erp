@@ -1,0 +1,26 @@
+== a. create / renew / suspend / revoke propagate
+  active    -> {'primary': True, 'replica-1': True, 'replica-2': True, 'replica-3': True, 'replica-4': True} (0.01 ms to replicate)
+  active    -> {'primary': True, 'replica-1': True, 'replica-2': True, 'replica-3': True, 'replica-4': True} (0.01 ms to replicate)
+  suspended -> {'primary': False, 'replica-1': False, 'replica-2': False, 'replica-3': False, 'replica-4': False} (0.01 ms to replicate)
+  active    -> {'primary': True, 'replica-1': True, 'replica-2': True, 'replica-3': True, 'replica-4': True} (0.01 ms to replicate)
+  revoked   -> {'primary': False, 'replica-1': False, 'replica-2': False, 'replica-3': False, 'replica-4': False} (0.01 ms to replicate)
+== b. schools keep verifying while nodes die one by one
+  down replica-1: {'valid': True, 'epoch': 1, 'node': 'primary'}
+  down replica-2: {'valid': True, 'epoch': 1, 'node': 'primary'}
+  down replica-3: {'valid': True, 'epoch': 1, 'node': 'primary'}
+  down replica-4: {'valid': True, 'epoch': 1, 'node': 'primary'}
+== c. replayed heartbeat against a different node
+  node1: {'status': 'ok', 'node': 'replica-1'}
+  node2 replay: {'status': 'rejected', 'reason': 'replay'}
+== d. primary down, promote a replica, old primary fenced
+  replica answers while primary is down: {'valid': True, 'epoch': 1, 'node': 'replica-1'}
+  suspend during outage cannot propagate (epoch 1)
+  old primary writes after promotion: fenced
+== e. a 5th replica joins live
+  replica-5 rows: 1 (primary 1)
+== f. clock skew ±5 minutes on one node
+  verify: {'valid': True, 'epoch': 2, 'node': 'replica-2'}
+  heartbeat: {'status': 'ok', 'node': 'replica-2'}
+  heartbeat at -5 min: {'status': 'ok', 'node': 'replica-2'}
+
+ALL SCENARIOS PASSED
