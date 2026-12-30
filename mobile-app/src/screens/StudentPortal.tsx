@@ -1,7 +1,17 @@
 import { useCallback, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
-import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
-import { TapPressable } from "../components/ui/pressable"
+import PortalScreen, {
+  DetailRow,
+  EmptyNote,
+  ErrorState,
+  FreshnessBadge,
+  LoadingState,
+  PortalTabs,
+  SectionCard,
+  StatTile,
+  type PortalTabOption,
+} from "../components/PortalScreen"
+import { Badge } from "../components/ui/badge"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchStudentDashboard,
@@ -16,9 +26,9 @@ import {
   type StudentDocumentItem,
 } from "../services/student"
 import { useI18n } from "../i18n"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { space, type as typeScale } from "../theme/tokens"
-import { createThemedStyles } from "../theme/theme"
+import type { SchoolTheme } from "../theme/colors"
+import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
+import { useTheme } from "../theme/theme"
 
 interface StudentPortalProps {
   schoolUrl: string
@@ -36,7 +46,7 @@ const EXAMS_CACHE = "zenova.cache.student.exams"
 const FINANCE_CACHE = "zenova.cache.student.finance"
 const DOCUMENTS_CACHE = "zenova.cache.student.documents"
 
-export default function StudentPortal({ schoolUrl, theme, onBack, onSessionExpired, initialView }: StudentPortalProps) {
+export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, initialView }: StudentPortalProps) {
   const { t } = useI18n()
   const [view, setView] = useState<PortalView>(initialView ?? "dashboard")
 
@@ -72,17 +82,17 @@ export default function StudentPortal({ schoolUrl, theme, onBack, onSessionExpir
     finance: t("finance"),
     documents: t("documents"),
   }
-  const title = viewKey[view]
+  const tabs: PortalTabOption<PortalView>[] = [
+    { value: "dashboard", label: t("dashboard") },
+    { value: "assignments", label: t("assignments") },
+    { value: "exams", label: t("exams") },
+    { value: "finance", label: t("finance") },
+    { value: "documents", label: t("documents") },
+  ]
 
   return (
-    <PortalScreen theme={theme} title={title} onBack={onBack}>
-      <View style={styles.tabs}>
-        <Tab active={view === "dashboard"} label={t("dashboard")} onPress={() => setView("dashboard")} />
-        <Tab active={view === "assignments"} label={t("assignments")} onPress={() => setView("assignments")} />
-        <Tab active={view === "exams"} label={t("exams")} onPress={() => setView("exams")} />
-        <Tab active={view === "finance"} label={t("finance")} onPress={() => setView("finance")} />
-        <Tab active={view === "documents"} label={t("documents")} onPress={() => setView("documents")} />
-      </View>
+    <PortalScreen title={viewKey[view]} onBack={onBack}>
+      <PortalTabs options={tabs} value={view} onChange={setView} />
 
       {view === "dashboard" ? (
         <DashboardView data={dash.data} loading={dash.loading} error={dash.error} onRetry={dash.reload} freshness={dash.freshness} />
@@ -99,11 +109,13 @@ export default function StudentPortal({ schoolUrl, theme, onBack, onSessionExpir
   )
 }
 
-function Tab({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
+function WalletBox({ label, value }: { label: string; value: string }) {
+  const ui = useTheme()
   return (
-    <TapPressable label={label} selected={active} onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
-      <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-    </TapPressable>
+    <View style={[styles.walletBox, { backgroundColor: ui.sunken }]}>
+      <Text style={[styles.walletLabel, { color: ui.textMuted }]}>{label}</Text>
+      <Text style={[styles.walletValue, { color: ui.text }]}>{value}</Text>
+    </View>
   )
 }
 
@@ -121,6 +133,7 @@ function DashboardView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
@@ -128,28 +141,27 @@ function DashboardView({
     <>
       <FreshnessBadge freshness={freshness} />
       <SectionCard>
-        <Text style={styles.name}>{data.student_name}</Text>
-        <Text style={styles.meta}>{data.student_id}</Text>
+        <Text style={[styles.name, { color: ui.text }]}>{data.student_name}</Text>
+        <Text style={[styles.meta, { color: ui.textMuted }]}>{data.student_id}</Text>
         <View style={styles.statRow}>
-          <Stat label={t("attendance")} value={`${data.attendance_pct}%`} />
-          <Stat label={t("presentDays")} value={`${data.present_days}`} />
-          <Stat label={t("absentDays")} value={`${data.absent_days}`} />
+          <StatTile label={t("attendance")} value={`${data.attendance_pct}%`} />
+          <StatTile label={t("presentDays")} value={`${data.present_days}`} />
+          <StatTile label={t("absentDays")} value={`${data.absent_days}`} />
         </View>
-        <View style={styles.walletRow}>
-          <Text style={styles.walletLabel}>{t("walletBalance")}</Text>
-          <Text style={styles.walletValue}>{formatMoney(data.wallet_balance)}</Text>
-        </View>
+        <WalletBox label={t("walletBalance")} value={formatMoney(data.wallet_balance)} />
       </SectionCard>
 
       <SectionCard title={t("scheduleToday")}>
         {data.today_schedule.length === 0 ? (
-          <Text style={styles.empty}>{t("noSchedule")}</Text>
+          <EmptyNote>{t("noSchedule")}</EmptyNote>
         ) : (
           data.today_schedule.map((s, i) => (
             <View key={i} style={styles.rowBetween}>
-              <Text style={styles.time}>{s.time}</Text>
-              <Text style={styles.subject} numberOfLines={1}>{s.subject}</Text>
-              <Text style={styles.room}>{s.room}</Text>
+              <Text style={[styles.time, { color: ui.textMuted }]}>{s.time}</Text>
+              <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
+                {s.subject}
+              </Text>
+              <Text style={[styles.room, { color: ui.textMuted }]}>{s.room}</Text>
             </View>
           ))
         )}
@@ -157,12 +169,14 @@ function DashboardView({
 
       <SectionCard title={t("subjectGrades")}>
         {data.subject_grades.length === 0 ? (
-          <Text style={styles.empty}>{t("noGrades")}</Text>
+          <EmptyNote>{t("noGrades")}</EmptyNote>
         ) : (
           data.subject_grades.map((g, i) => (
             <View key={i} style={styles.rowBetween}>
-              <Text style={styles.subject} numberOfLines={1}>{g.subject}</Text>
-              <Text style={styles.gradeText}>
+              <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
+                {g.subject}
+              </Text>
+              <Text style={[styles.score, { color: ui.text }]}>
                 {g.score}/{g.max_score} {g.grade ? `• ${g.grade}` : ""}
               </Text>
             </View>
@@ -172,12 +186,14 @@ function DashboardView({
 
       <SectionCard title={t("upcomingAssignments")}>
         {data.upcoming_assignments.length === 0 ? (
-          <Text style={styles.empty}>{t("noAssignments")}</Text>
+          <EmptyNote>{t("noAssignments")}</EmptyNote>
         ) : (
           data.upcoming_assignments.map((a, i) => (
             <View key={i} style={styles.rowBetween}>
-              <Text style={styles.subject} numberOfLines={1}>{a.title}</Text>
-              <Text style={styles.room}>{a.due_date}</Text>
+              <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
+                {a.title}
+              </Text>
+              <Text style={[styles.room, { color: ui.textMuted }]}>{a.due_date}</Text>
             </View>
           ))
         )}
@@ -200,6 +216,7 @@ function AssignmentsView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
@@ -208,15 +225,15 @@ function AssignmentsView({
       <FreshnessBadge freshness={freshness} />
       {data.data.length === 0 ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("noAssignments")}</Text>
+          <EmptyNote>{t("noAssignments")}</EmptyNote>
         </SectionCard>
       ) : (
         data.data.map((a) => (
           <SectionCard key={a.id}>
-            <Text style={styles.name}>{a.title}</Text>
-            {a.subject ? <Text style={styles.meta}>{a.subject}</Text> : null}
+            <Text style={[styles.name, { color: ui.text }]}>{a.title}</Text>
+            {a.subject ? <Text style={[styles.meta, { color: ui.textMuted }]}>{a.subject}</Text> : null}
             {a.due_date ? (
-              <Text style={styles.meta}>
+              <Text style={[styles.meta, { color: ui.textMuted }]}>
                 {t("due")}: {a.due_date.slice(0, 10)}
               </Text>
             ) : null}
@@ -241,6 +258,7 @@ function ExamsView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
@@ -249,22 +267,16 @@ function ExamsView({
       <FreshnessBadge freshness={freshness} />
       {data.length === 0 ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("noExams")}</Text>
+          <EmptyNote>{t("noExams")}</EmptyNote>
         </SectionCard>
       ) : (
         data.map((e) => (
           <SectionCard key={e.id}>
-            <Text style={styles.name}>{e.name}</Text>
+            <Text style={[styles.name, { color: ui.text }]}>{e.name}</Text>
             {e.exam_date ? (
-              <Text style={styles.meta}>
-                {t("date")}: {e.exam_date.slice(0, 10)}
-              </Text>
+              <DetailRow label={t("date")} value={e.exam_date.slice(0, 10)} />
             ) : null}
-            {e.max_score ? (
-              <Text style={styles.meta}>
-                {t("maxScore")}: {e.max_score}
-              </Text>
-            ) : null}
+            {e.max_score ? <DetailRow label={t("maxScore")} value={String(e.max_score)} /> : null}
           </SectionCard>
         ))
       )}
@@ -286,6 +298,7 @@ function FinanceView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
@@ -293,41 +306,34 @@ function FinanceView({
     <>
       <FreshnessBadge freshness={freshness} />
       <SectionCard>
-        <Text style={styles.name}>{data.student_name}</Text>
-        <Text style={styles.meta}>{data.student_id}</Text>
-        <View style={styles.walletRow}>
-          <Text style={styles.walletLabel}>{t("walletBalance")}</Text>
-          <Text style={styles.walletValue}>{formatMoney(data.wallet_balance)}</Text>
-        </View>
+        <Text style={[styles.name, { color: ui.text }]}>{data.student_name}</Text>
+        <Text style={[styles.meta, { color: ui.textMuted }]}>{data.student_id}</Text>
+        <WalletBox label={t("walletBalance")} value={formatMoney(data.wallet_balance)} />
         <View style={styles.statRow}>
-          <Stat label={t("totalBilled")} value={formatMoney(data.total_billed)} />
-          <Stat label={t("totalPaid")} value={formatMoney(data.total_paid)} />
-          <Stat label={t("outstanding")} value={formatMoney(data.outstanding_balance)} />
+          <StatTile label={t("totalBilled")} value={formatMoney(data.total_billed)} />
+          <StatTile label={t("totalPaid")} value={formatMoney(data.total_paid)} />
+          <StatTile label={t("outstanding")} value={formatMoney(data.outstanding_balance)} />
         </View>
       </SectionCard>
 
       <SectionCard title={t("invoices")}>
         {data.invoices.length === 0 ? (
-          <Text style={styles.empty}>{t("noInvoices")}</Text>
+          <EmptyNote>{t("noInvoices")}</EmptyNote>
         ) : (
           data.invoices.map((inv) => (
-            <View key={inv.id} style={styles.invoice}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.subject} numberOfLines={1}>{inv.invoice_number}</Text>
-                <Text style={[styles.statusText, inv.status === "paid" && styles.statusPaid]}>{inv.status}</Text>
+            <View key={inv.id} style={[styles.invoice, { borderBottomColor: ui.divider }]}>
+              <View style={styles.invoiceHead}>
+                <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
+                  {inv.invoice_number}
+                </Text>
+                <Badge label={inv.status} tone={inv.status === "paid" ? "success" : "warning"} />
               </View>
               {inv.lines.map((l, i) => (
-                <View key={i} style={styles.rowBetween}>
-                  <Text style={styles.meta} numberOfLines={1}>{l.description}</Text>
-                  <Text style={styles.meta}>{formatMoney(l.amount)}</Text>
-                </View>
+                <DetailRow key={i} label={l.description} value={formatMoney(l.amount)} />
               ))}
-              <View style={styles.rowBetween}>
-                <Text style={styles.meta}>{t("balance")}</Text>
-                <Text style={styles.gradeText}>{formatMoney(inv.balance)}</Text>
-              </View>
+              <DetailRow label={t("balance")} value={formatMoney(inv.balance)} strong />
               {inv.due_date ? (
-                <Text style={styles.meta}>
+                <Text style={[styles.meta, { color: ui.textMuted }]}>
                   {t("due")}: {inv.due_date.slice(0, 10)}
                 </Text>
               ) : null}
@@ -338,17 +344,19 @@ function FinanceView({
 
       <SectionCard title={t("paymentHistory")}>
         {data.payment_history.length === 0 ? (
-          <Text style={styles.empty}>{t("noPayments")}</Text>
+          <EmptyNote>{t("noPayments")}</EmptyNote>
         ) : (
           data.payment_history.map((p) => (
-            <View key={p.id} style={styles.rowBetween}>
-              <Text style={styles.subject} numberOfLines={1}>
-                {p.payment_number}
-              </Text>
-              <Text style={styles.meta}>
-                {p.payment_date ? p.payment_date.slice(0, 10) : ""} {p.method}
-              </Text>
-              <Text style={styles.gradeText}>{formatMoney(p.amount)}</Text>
+            <View key={p.id} style={styles.paymentRow}>
+              <View style={styles.paymentText}>
+                <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
+                  {p.payment_number}
+                </Text>
+                <Text style={[styles.meta, { color: ui.textMuted }]}>
+                  {p.payment_date ? p.payment_date.slice(0, 10) : ""} {p.method}
+                </Text>
+              </View>
+              <Text style={[styles.score, { color: ui.text }]}>{formatMoney(p.amount)}</Text>
             </View>
           ))
         )}
@@ -371,6 +379,7 @@ function DocumentsView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
@@ -379,14 +388,14 @@ function DocumentsView({
       <FreshnessBadge freshness={freshness} />
       {data.length === 0 ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("noDocuments")}</Text>
+          <EmptyNote>{t("noDocuments")}</EmptyNote>
         </SectionCard>
       ) : (
         data.map((d) => (
           <SectionCard key={d.id}>
-            <Text style={styles.name}>{d.filename}</Text>
-            {d.file_type ? <Text style={styles.meta}>{d.file_type}</Text> : null}
-            {d.created_at ? <Text style={styles.meta}>{d.created_at.slice(0, 10)}</Text> : null}
+            <Text style={[styles.name, { color: ui.text }]}>{d.filename}</Text>
+            {d.file_type ? <Text style={[styles.meta, { color: ui.textMuted }]}>{d.file_type}</Text> : null}
+            {d.created_at ? <Text style={[styles.meta, { color: ui.textMuted }]}>{d.created_at.slice(0, 10)}</Text> : null}
           </SectionCard>
         ))
       )}
@@ -394,55 +403,53 @@ function DocumentsView({
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  )
-}
-
 function formatMoney(n: number): string {
   return `${n.toLocaleString()} ETB`
 }
 
-const styles = createThemedStyles({
-  tabs: {
-    flexDirection: "row",
-    backgroundColor: colors.sunken,
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: space.md,
-  },
-  tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
-  tabActive: { backgroundColor: colors.accentSurface },
-  tabText: { ...typeScale.label, color: colors.textSecondary },
-  tabTextActive: { color: colors.primary, fontWeight: "800" },
-  name: { ...typeScale.bodyStrong, fontWeight: "800", color: colors.textPrimary },
-  meta: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
-  statRow: { flexDirection: "row", marginTop: space.sm, gap: 8 },
-  stat: { flex: 1, backgroundColor: colors.sunken, borderRadius: 10, padding: 8, alignItems: "center" },
-  statValue: { ...typeScale.data, fontWeight: "800", color: colors.textPrimary },
-  statLabel: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
-  walletRow: {
+const styles = StyleSheet.create({
+  name: { ...typeScale.bodyStrong, fontWeight: "800" },
+  meta: { ...typeScale.caption, marginTop: space.hair },
+  statRow: { flexDirection: "row", gap: space.sm, marginTop: space.md },
+  walletBox: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 12,
-    backgroundColor: colors.sunken,
-    borderRadius: 10,
-    padding: space.sm,
+    marginTop: space.md,
+    borderRadius: radiusTokens.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
-  walletLabel: { ...typeScale.caption, color: colors.textSecondary },
-  walletValue: { ...typeScale.data, fontWeight: "800", color: colors.textPrimary },
-  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
-  time: { ...typeScale.label, color: colors.textSecondary, width: 48 },
-  subject: { ...typeScale.label, fontWeight: "400", color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
-  room: { ...typeScale.caption, color: colors.textSecondary },
-  gradeText: { ...typeScale.label, color: colors.textPrimary },
-  empty: { ...typeScale.caption, color: colors.textSecondary, paddingVertical: space.xs },
-  invoice: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, paddingVertical: 8 },
-  statusText: { ...typeScale.caption, fontWeight: "700", color: colors.warning, textTransform: "capitalize" },
-  statusPaid: { color: colors.success },
+  walletLabel: { ...typeScale.caption },
+  walletValue: { ...typeScale.data, fontWeight: "800" },
+  rowBetween: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: space.xs,
+    gap: space.sm,
+  },
+  time: { ...typeScale.label, width: 48 },
+  subject: { ...typeScale.label, fontWeight: "400", flex: 1 },
+  room: { ...typeScale.caption },
+  score: { ...typeScale.label },
+  invoice: {
+    paddingVertical: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: space.hair,
+  },
+  invoiceHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
+  paymentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+    paddingVertical: space.xs,
+  },
+  paymentText: { flex: 1 },
 })

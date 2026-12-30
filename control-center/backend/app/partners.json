@@ -1,27 +1,60 @@
-[
-  {
-    "name": "ethio telecom",
-    "logo": null,
-    "tagline": "Connectivity Partner"
-  },
-  {
-    "name": "Commercial Bank of Ethiopia",
-    "logo": null,
-    "tagline": "Banking Partner"
-  },
-  {
-    "name": "Awash Bank",
-    "logo": null,
-    "tagline": "Banking Partner"
-  },
-  {
-    "name": "Telebirr",
-    "logo": null,
-    "tagline": "Mobile Money"
-  },
-  {
-    "name": "Chapa",
-    "logo": null,
-    "tagline": "Payment Gateway"
-  }
-]
+{
+  "partners": [
+    {
+      "name": "ethio telecom",
+      "tagline": "Connectivity Partner",
+      "description": null,
+      "logo": null,
+      "url": null,
+      "active": true,
+      "start_at": null,
+      "end_at": null,
+      "sort_order": 1
+    },
+    {
+      "name": "Commercial Bank of Ethiopia",
+      "tagline": "Banking Partner",
+      "description": null,
+      "logo": null,
+      "url": null,
+      "active": true,
+      "start_at": null,
+      "end_at": null,
+      "sort_order": 2
+    },
+    {
+      "name": "Awash Bank",
+      "tagline": "Banking Partner",
+      "description": null,
+      "logo": null,
+      "url": null,
+      "active": true,
+      "start_at": null,
+      "end_at": null,
+      "sort_order": 3
+    },
+    {
+      "name": "Telebirr",
+      "tagline": "Mobile Money",
+      "description": null,
+      "logo": null,
+      "url": null,
+      "active": true,
+      "start_at": null,
+      "end_at": null,
+      "sort_order": 4
+    },
+    {
+      "name": "Chapa",
+      "tagline": "Payment Gateway",
+      "description": null,
+      "logo": null,
+      "url": null,
+      "active": true,
+      "start_at": null,
+      "end_at": null,
+      "sort_order": 5
+    }
+  ],
+  "show_to_students": false
+}

@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { FlatList, StyleSheet, Text, View } from "react-native"
-import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import PortalScreen, {
+  EmptyNote,
+  ErrorState,
+  FreshnessBadge,
+  LoadingState,
+  PortalTabs,
+  SectionCard,
+  type PortalTabOption,
+} from "../components/PortalScreen"
+import { PrimaryButton } from "../components/ui/button"
 import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
@@ -20,12 +29,12 @@ import { enqueueAttendance, drainAttendanceQueue, getPendingAttendance } from ".
 import { checkConnection, type ConnectionState } from "../services/connection"
 import { connectionLabelKey } from "../services/connectionMode"
 import { useI18n } from "../i18n"
-import { colors, type SchoolTheme } from "../theme/colors"
+import type { SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
 import QrScanScreen, { type MarkOutcome } from "./QrScanScreen"
 import type { ScannedStudent } from "../services/qr"
-import { space, type as typeScale } from "../theme/tokens"
-import { createThemedStyles, useTheme } from "../theme/theme"
+import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
+import { useTheme } from "../theme/theme"
 
 interface TeacherPortalProps {
   schoolUrl: string
@@ -65,6 +74,7 @@ export default function TeacherPortal({
   initialScan,
 }: TeacherPortalProps) {
   const { t } = useI18n()
+  const ui = useTheme()
   const [view, setView] = useState<PortalView>(initialView ?? "subjects")
   const [selectedSubject, setSelectedSubject] = useState<string>("")
   const [selectedSection, setSelectedSection] = useState<string>("")
@@ -176,7 +186,7 @@ export default function TeacherPortal({
         return "queued"
       }
     },
-    [schoolUrl, onSessionExpired, t, refreshQueue],
+    [schoolUrl, onSessionExpired, t, refreshQueue, probeConnection],
   )
 
   const syncNow = useCallback(async () => {
@@ -247,32 +257,45 @@ export default function TeacherPortal({
     )
   }
 
+  const tabs: PortalTabOption<PortalView>[] = [
+    { value: "subjects", label: t("mySubjects") },
+    { value: "roster", label: t("roster") },
+    { value: "timetable", label: t("timetable") },
+    { value: "attendance", label: t("markAttendance") },
+    { value: "marksheet", label: t("marksheet") },
+  ]
+
+  const connectionColor =
+    connection === "offline" ? ui.danger : connection === "checking" ? ui.warning : ui.success
+
   return (
-    <PortalScreen theme={theme} title={title} onBack={onBack}>
+    <PortalScreen title={title} onBack={onBack}>
       <TapPressable
         label={t("recheckConnection")}
         onPress={probeConnection}
-        style={({ pressed }) => [styles.connectionRow, pressed && styles.dim]}
+        style={({ pressed }) => [
+          styles.connectionRow,
+          { backgroundColor: ui.surface, borderColor: ui.border },
+          pressed ? styles.dim : undefined,
+        ]}
       >
-        <View
-          style={[
-            styles.connectionDot,
-            connection === "offline" && styles.connectionDotOffline,
-            connection === "checking" && styles.connectionDotChecking,
-          ]}
-        />
-        <Text style={styles.connectionText} numberOfLines={1}>
+        <View style={[styles.connectionDot, { backgroundColor: connectionColor }]} />
+        <Text style={[styles.connectionText, { color: ui.text }]} numberOfLines={1}>
           {t(connectionLabelKey(connection) as TKey)}
         </Text>
-        <Text style={styles.connectionAction}>{t("recheckConnection")}</Text>
+        <Text style={[styles.connectionAction, { color: ui.accent }]}>{t("recheckConnection")}</Text>
       </TapPressable>
       {pendingCount > 0 ? (
         <TapPressable
           label={syncing ? t("syncing") : t("queuedItems").replace("{count}", String(pendingCount))}
           onPress={syncNow}
-          style={({ pressed }) => [styles.syncBanner, pressed && styles.dim]}
+          style={({ pressed }) => [
+            styles.syncBanner,
+            { backgroundColor: ui.warningSurface },
+            pressed ? styles.dim : undefined,
+          ]}
         >
-          <Text style={styles.syncBannerText}>
+          <Text style={[styles.syncBannerText, { color: ui.warning }]}>
             {syncing
               ? t("syncing")
               : nextRetryAt && nextRetryAt > retryTick
@@ -283,19 +306,14 @@ export default function TeacherPortal({
                 : t("queuedItems").replace("{count}", String(pendingCount))}
           </Text>
           {queueError && !syncing ? (
-            <Text style={styles.syncBannerDetail} numberOfLines={2}>
+            <Text style={[styles.syncBannerDetail, { color: ui.warning }]} numberOfLines={2}>
               {t("queueFailed").replace("{reason}", queueError)}
             </Text>
           ) : null}
         </TapPressable>
       ) : null}
-      <View style={styles.tabs}>
-        <Tab active={view === "subjects"} label={t("mySubjects")} onPress={() => setView("subjects")} />
-        <Tab active={view === "roster"} label={t("roster")} onPress={() => setView("roster")} />
-        <Tab active={view === "timetable"} label={t("timetable")} onPress={() => setView("timetable")} />
-        <Tab active={view === "attendance"} label={t("markAttendance")} onPress={() => setView("attendance")} />
-        <Tab active={view === "marksheet"} label={t("marksheet")} onPress={() => setView("marksheet")} />
-      </View>
+
+      <PortalTabs options={tabs} value={view} onChange={setView} />
 
       {view === "subjects" ? (
         <SubjectsView
@@ -373,16 +391,6 @@ function useMemoSections(timetable: TimetableEntry[] | null, subjectId: string):
   return out
 }
 
-function Tab({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
-  return (
-    <TapPressable label={label} selected={active} onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
-      <Text style={[styles.tabText, active && styles.tabTextActive]} numberOfLines={1}>
-        {label}
-      </Text>
-    </TapPressable>
-  )
-}
-
 function SubjectsView({
   data,
   loading,
@@ -397,6 +405,7 @@ function SubjectsView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
@@ -405,17 +414,45 @@ function SubjectsView({
       <FreshnessBadge freshness={freshness} />
       {data.length === 0 ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("noSubjects")}</Text>
+          <EmptyNote>{t("noSubjects")}</EmptyNote>
         </SectionCard>
       ) : (
         data.map((s) => (
           <SectionCard key={s.id}>
-            <Text style={styles.name}>{s.name}</Text>
-            <Text style={styles.meta}>{s.code}</Text>
+            <Text style={[styles.name, { color: ui.text }]}>{s.name}</Text>
+            <Text style={[styles.meta, { color: ui.textMuted }]}>{s.code}</Text>
           </SectionCard>
         ))
       )}
     </>
+  )
+}
+
+function SelectChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string
+  active: boolean
+  onPress: () => void
+}) {
+  const ui = useTheme()
+  return (
+    <TapPressable
+      label={label}
+      selected={active}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: active ? ui.accentSurface : ui.surface,
+          borderColor: active ? ui.accent : ui.border,
+        },
+      ]}
+    >
+      <Text style={[styles.chipText, { color: active ? ui.accent : ui.text }]}>{label}</Text>
+    </TapPressable>
   )
 }
 
@@ -429,10 +466,11 @@ function SubjectPicker({
   onSubject: (id: string) => void
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (!subjects || subjects.length === 0) return null
   return (
-    <View style={styles.chips}>
-      <Text style={styles.chipLabel}>{t("selectSubject")}</Text>
+    <View style={styles.picker}>
+      <Text style={[styles.pickerLabel, { color: ui.textMuted }]}>{t("selectSubject")}</Text>
       <FlatList
         horizontal
         data={subjects}
@@ -440,14 +478,7 @@ function SubjectPicker({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chipsRow}
         renderItem={({ item: s }) => (
-          <TapPressable
-            label={s.name}
-            selected={subjectId === s.id}
-            onPress={() => onSubject(s.id)}
-            style={[styles.chip, subjectId === s.id && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, subjectId === s.id && styles.chipTextActive]}>{s.name}</Text>
-          </TapPressable>
+          <SelectChip label={s.name} active={subjectId === s.id} onPress={() => onSubject(s.id)} />
         )}
       />
     </View>
@@ -464,10 +495,11 @@ function SectionPicker({
   onSection: (id: string) => void
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (sections.length === 0) return null
   return (
-    <View style={styles.chips}>
-      <Text style={styles.chipLabel}>{t("filterSection")}</Text>
+    <View style={styles.picker}>
+      <Text style={[styles.pickerLabel, { color: ui.textMuted }]}>{t("filterSection")}</Text>
       <FlatList
         horizontal
         data={sections}
@@ -475,24 +507,10 @@ function SectionPicker({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chipsRow}
         ListHeaderComponent={
-          <TapPressable
-            label={t("allSections")}
-            selected={!sectionId}
-            onPress={() => onSection("")}
-            style={[styles.chip, !sectionId && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, !sectionId && styles.chipTextActive]}>{t("allSections")}</Text>
-          </TapPressable>
+          <SelectChip label={t("allSections")} active={!sectionId} onPress={() => onSection("")} />
         }
         renderItem={({ item: s }) => (
-          <TapPressable
-            label={s.name}
-            selected={sectionId === s.id}
-            onPress={() => onSection(s.id)}
-            style={[styles.chip, sectionId === s.id && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, sectionId === s.id && styles.chipTextActive]}>{s.name}</Text>
-          </TapPressable>
+          <SelectChip label={s.name} active={sectionId === s.id} onPress={() => onSection(s.id)} />
         )}
       />
     </View>
@@ -519,6 +537,7 @@ function RosterView({
   loading: boolean
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   const roster = useCachedResource(
     useCallback(
       () => fetchTeacherRoster(schoolUrl, sectionId || undefined, subjectId || undefined),
@@ -531,21 +550,21 @@ function RosterView({
     <>
       <SubjectPicker subjects={subjects} subjectId={subjectId} onSubject={onSubject} />
       <SectionPicker sections={sections} sectionId={sectionId} onSection={onSection} />
-      {roster.sessionExpired ? <Text style={styles.empty}>{t("sessionExpired")}</Text> : null}
+      {roster.sessionExpired ? <EmptyNote>{t("sessionExpired")}</EmptyNote> : null}
       {roster.loading && !roster.data ? <LoadingState /> : null}
       {roster.error && !roster.data ? <ErrorState message={roster.error} onRetry={roster.reload} /> : null}
       {roster.data ? (
         roster.data.length === 0 ? (
           <SectionCard>
-            <Text style={styles.empty}>{t("noStudents")}</Text>
+            <EmptyNote>{t("noStudents")}</EmptyNote>
           </SectionCard>
         ) : (
           roster.data.map((s) => (
             <SectionCard key={s.id}>
-              <Text style={styles.name}>
+              <Text style={[styles.name, { color: ui.text }]}>
                 {s.first_name} {s.last_name}
               </Text>
-              <Text style={styles.meta}>
+              <Text style={[styles.meta, { color: ui.textMuted }]}>
                 {s.student_id} • {s.grade_name}
                 {s.section_name ? ` • ${s.section_name}` : ""}
               </Text>
@@ -573,6 +592,7 @@ function TimetableView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
@@ -588,13 +608,13 @@ function TimetableView({
           <SectionCard key={day} title={t(dayKey)}>
             {entries.map((e) => (
               <View key={e.id} style={styles.rowBetween}>
-                <Text style={styles.time}>
+                <Text style={[styles.time, { color: ui.textMuted }]}>
                   {e.start_time.slice(0, 5)}–{e.end_time.slice(0, 5)}
                 </Text>
-                <Text style={styles.subject} numberOfLines={1}>
+                <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
                   {subjectName(e.subject_id)}
                 </Text>
-                <Text style={styles.room}>{e.section_id.slice(0, 8)}</Text>
+                <Text style={[styles.room, { color: ui.textMuted }]}>{e.section_id.slice(0, 8)}</Text>
               </View>
             ))}
           </SectionCard>
@@ -602,7 +622,7 @@ function TimetableView({
       })}
       {data.length === 0 ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("noTimetable")}</Text>
+          <EmptyNote>{t("noTimetable")}</EmptyNote>
         </SectionCard>
       ) : null}
     </>
@@ -634,7 +654,7 @@ function AttendanceView({
   onScan: () => void
 }) {
   const { t } = useI18n()
-  const { accentText } = useTheme()
+  const ui = useTheme()
   const [mode, setMode] = useState<"mark" | "fix">("mark")
   const [marks, setMarks] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -733,35 +753,29 @@ function AttendanceView({
       <SubjectPicker subjects={subjects} subjectId={subjectId} onSubject={onSubject} />
       <SectionPicker sections={sections} sectionId={sectionId} onSection={onSection} />
       <View style={styles.modeRow}>
-        <TapPressable
-          label={t("markMode")}
-          selected={mode === "mark"}
-          onPress={() => setMode("mark")}
-          style={[styles.modeChip, mode === "mark" && styles.modeChipActive]}
-        >
-          <Text style={[styles.modeChipText, mode === "mark" && styles.modeChipTextActive]}>{t("markMode")}</Text>
-        </TapPressable>
-        <TapPressable
-          label={t("fixMode")}
-          selected={mode === "fix"}
-          onPress={() => setMode("fix")}
-          style={[styles.modeChip, mode === "fix" && styles.modeChipActive]}
-        >
-          <Text style={[styles.modeChipText, mode === "fix" && styles.modeChipTextActive]}>{t("fixMode")}</Text>
-        </TapPressable>
+        <SelectChip label={t("markMode")} active={mode === "mark"} onPress={() => setMode("mark")} />
+        <SelectChip label={t("fixMode")} active={mode === "fix"} onPress={() => setMode("fix")} />
         <TapPressable
           label={t("scanTitle")}
           accessibilityHint={t("scanFrameHint")}
           onPress={onScan}
-          style={[styles.modeChip, styles.scanChip]}
+          style={[styles.chip, { backgroundColor: ui.surface, borderColor: ui.borderStrong }]}
         >
-          <Text style={[styles.modeChipText, styles.scanChipText]}>{t("scanTitle")}</Text>
+          <Text style={[styles.chipText, { color: ui.accent }]}>{t("scanTitle")}</Text>
         </TapPressable>
       </View>
       {/* Feedback belongs to both modes: a corrected mark needs its confirmation
           just as much as a saved register does. */}
-      {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-      {message ? <Text role="alert" style={styles.success}>{message}</Text> : null}
+      {error ? (
+        <Text role="alert" style={[styles.feedback, { color: ui.danger }]}>
+          {error}
+        </Text>
+      ) : null}
+      {message ? (
+        <Text role="alert" style={[styles.feedback, { color: ui.success }]}>
+          {message}
+        </Text>
+      ) : null}
       {mode === "fix" ? (
         <FixMarksView
           data={existing.data?.items ?? null}
@@ -775,35 +789,33 @@ function AttendanceView({
       ) : null}
       {mode === "mark" ? (
         <>
-          {roster.sessionExpired ? <Text style={styles.empty}>{t("sessionExpired")}</Text> : null}
+          {roster.sessionExpired ? <EmptyNote>{t("sessionExpired")}</EmptyNote> : null}
           {roster.loading && !roster.data ? <LoadingState /> : null}
           {roster.error && !roster.data ? <ErrorState message={roster.error} onRetry={roster.reload} /> : null}
           {roster.data ? (
             roster.data.length === 0 ? (
               <SectionCard>
-                <Text style={styles.empty}>{t("noStudents")}</Text>
+                <EmptyNote>{t("noStudents")}</EmptyNote>
               </SectionCard>
             ) : (
               <>
                 {roster.data.map((s) => (
                   <SectionCard key={s.id}>
-                    <Text style={styles.name}>
+                    <Text style={[styles.name, { color: ui.text }]}>
                       {s.first_name} {s.last_name}
                     </Text>
-                    <Text style={styles.meta}>{s.student_id}</Text>
+                    <Text style={[styles.meta, { color: ui.textMuted }]}>{s.student_id}</Text>
                     <StatusRow studentId={s.id} value={marks[s.id] ?? "present"} onChange={(v) => setMarks((m) => ({ ...m, [s.id]: v }))} />
                   </SectionCard>
                 ))}
-                <TapPressable
-                  label={t("saveAttendance")}
+                <PrimaryButton
+                  label={busy ? t("syncing") : t("saveAttendance")}
+                  accessibilityLabel={t("saveAttendance")}
                   onPress={save}
                   disabled={busy}
-                  style={({ pressed }) => [styles.button, { backgroundColor: colors.primary }, (busy || pressed) && styles.dim]}
-                >
-                  <Text style={[styles.buttonText, { color: accentText }]}>
-                    {busy ? t("syncing") : t("saveAttendance")}
-                  </Text>
-                </TapPressable>
+                  loading={busy}
+                  style={styles.saveButton}
+                />
               </>
             )
           ) : null}
@@ -831,14 +843,15 @@ function FixMarksView({
   busy: boolean
 }) {
   const { t } = useI18n()
-  if (sessionExpired) return <Text style={styles.empty}>{t("sessionExpired")}</Text>
+  const ui = useTheme()
+  if (sessionExpired) return <EmptyNote>{t("sessionExpired")}</EmptyNote>
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
   if (!data) return null
   if (data.length === 0) {
     return (
       <SectionCard>
-        <Text style={styles.empty}>{t("noMarksToFix")}</Text>
+        <EmptyNote>{t("noMarksToFix")}</EmptyNote>
       </SectionCard>
     )
   }
@@ -846,8 +859,8 @@ function FixMarksView({
     <>
       {data.map((r) => (
         <SectionCard key={r.id}>
-          <Text style={styles.name}>{r.student_name || r.student_id || "—"}</Text>
-          <Text style={styles.meta}>{r.date}</Text>
+          <Text style={[styles.name, { color: ui.text }]}>{r.student_name || r.student_id || "—"}</Text>
+          <Text style={[styles.meta, { color: ui.textMuted }]}>{r.date}</Text>
           <StatusRow studentId={r.id} value={r.status} onChange={(v) => !busy && onFix(r.id, v)} />
         </SectionCard>
       ))}
@@ -864,17 +877,9 @@ function StatusRow({ studentId, value, onChange }: { studentId: string; value: s
     { key: "excused", label: t("excused") },
   ]
   return (
-    <View style={styles.statusRow}>
+    <View style={styles.statusRow} testID={`status-${studentId}`}>
       {options.map((o) => (
-        <TapPressable
-          key={o.key}
-          label={o.label}
-          selected={value === o.key}
-          onPress={() => onChange(o.key)}
-          style={[styles.statusChip, value === o.key && styles.statusChipActive]}
-        >
-          <Text style={[styles.statusText, value === o.key && styles.statusTextActive]}>{o.label}</Text>
-        </TapPressable>
+        <SelectChip key={o.key} label={o.label} active={value === o.key} onPress={() => onChange(o.key)} />
       ))}
     </View>
   )
@@ -911,7 +916,7 @@ function MarksheetView({
       <SectionPicker sections={sections} sectionId={sectionId} onSection={onSection} />
       {!subjectId || !sectionId ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("chooseClassFirst")}</Text>
+          <EmptyNote>{t("chooseClassFirst")}</EmptyNote>
         </SectionCard>
       ) : marksheet.loading ? (
         <LoadingState />
@@ -926,137 +931,103 @@ function MarksheetView({
 
 function MarksheetBody({ data }: { data: Marksheet }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (data.exams.length === 0) {
     return (
       <SectionCard>
-        <Text style={styles.empty}>{t("noMarksheet")}</Text>
+        <EmptyNote>{t("noMarksheet")}</EmptyNote>
       </SectionCard>
     )
   }
   return (
     <SectionCard title={data.section_name}>
       {data.students.map((s) => (
-        <View key={s.id} style={styles.marksheetRow}>
-          <Text style={styles.marksheetName} numberOfLines={1}>
+        <View key={s.id} style={[styles.marksheetRow, { borderBottomColor: ui.divider }]}>
+          <Text style={[styles.marksheetName, { color: ui.text }]} numberOfLines={1}>
             {s.full_name}
           </Text>
           {data.exams.map((e) => (
-            <Text key={e.id} style={styles.marksheetScore}>
+            <Text key={e.id} style={[styles.marksheetScore, { color: ui.textMuted }]}>
               {s.results[e.id] != null ? s.results[e.id] : "—"}
             </Text>
           ))}
-          <Text style={styles.marksheetAvg}>{s.average != null ? s.average : "—"}</Text>
+          <Text style={[styles.marksheetAvg, { color: ui.text }]}>{s.average != null ? s.average : "—"}</Text>
         </View>
       ))}
       <View style={styles.marksheetRow}>
-        <Text style={styles.marksheetLabel}>{t("student")}</Text>
+        <Text style={[styles.marksheetLabel, { color: ui.textMuted }]}>{t("student")}</Text>
         {data.exams.map((e) => (
-          <Text key={e.id} style={styles.marksheetScore} numberOfLines={1}>
+          <Text key={e.id} style={[styles.marksheetScore, { color: ui.textMuted }]} numberOfLines={1}>
             {e.name.length > 4 ? e.name.slice(0, 4) : e.name}
           </Text>
         ))}
-        <Text style={styles.marksheetLabel}>{t("average")}</Text>
+        <Text style={[styles.marksheetLabel, { color: ui.textMuted }]}>{t("average")}</Text>
       </View>
     </SectionCard>
   )
 }
 
-const styles = createThemedStyles({
-  tabs: {
-    flexDirection: "row",
-    backgroundColor: colors.sunken,
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: space.md,
-  },
-  tab: { flex: 1, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
-  tabActive: { backgroundColor: colors.accentSurface },
-  tabText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
-  tabTextActive: { color: colors.primary },
-  syncBanner: {
-    backgroundColor: colors.warningSurface,
-    borderRadius: 10,
-    padding: space.sm,
-    marginBottom: space.sm,
-    alignItems: "center",
-  },
-  syncBannerDetail: { ...typeScale.caption, fontWeight: "400", color: colors.warning, marginTop: 4 },
+const styles = StyleSheet.create({
+  dim: { opacity: 0.7 },
   connectionRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginBottom: space.sm,
-  },
-  connectionDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.success },
-  connectionDotOffline: { backgroundColor: colors.error },
-  connectionDotChecking: { backgroundColor: colors.warning },
-  connectionText: { ...typeScale.caption, fontWeight: "700", color: colors.textPrimary, flexShrink: 1 },
-  connectionAction: { ...typeScale.caption, fontWeight: "400", color: colors.primary, marginLeft: "auto" },
-  syncBannerText: { ...typeScale.caption, fontWeight: "700", color: colors.warning },
-  name: { ...typeScale.body, fontWeight: "800", color: colors.textPrimary },
-  meta: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 2 },
-  empty: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, paddingVertical: space.xs },
-  chips: { marginBottom: space.sm },
-  chipLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginBottom: space.xs },
-  chipsRow: { gap: 8, paddingRight: 8 },
-  chip: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: space.xs,
-  },
-  chipActive: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
-  chipText: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary },
-  chipTextActive: { color: colors.primary, fontWeight: "700" },
-  rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
-  time: { ...typeScale.caption, fontWeight: "700", color: colors.textSecondary, width: 58 },
-  subject: { ...typeScale.label, fontWeight: "400", color: colors.textPrimary, flex: 1, marginHorizontal: 8 },
-  room: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
-  statusRow: { flexDirection: "row", gap: space.xs, marginTop: space.sm, flexWrap: "wrap" },
-  modeRow: { flexDirection: "row", gap: 8, marginBottom: space.sm },
-  modeChip: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
+    gap: space.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radiusTokens.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
+    marginBottom: space.sm,
   },
-  modeChipActive: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
-  modeChipText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
-  modeChipTextActive: { color: colors.primary, fontWeight: "700" },
-  scanChip: { borderWidth: 1, borderColor: colors.borderStrong },
-  scanChipText: { color: colors.primary },
-  statusChip: {
-    backgroundColor: colors.surface,
-    borderRadius: 999,
-    paddingHorizontal: space.sm,
+  connectionDot: { width: 9, height: 9, borderRadius: radiusTokens.pill },
+  connectionText: { ...typeScale.caption, fontWeight: "700", flexShrink: 1 },
+  connectionAction: { ...typeScale.caption, marginLeft: "auto" },
+  syncBanner: {
+    borderRadius: radiusTokens.md,
+    padding: space.sm,
+    marginBottom: space.sm,
+    alignItems: "center",
+    gap: space.xs,
+  },
+  syncBannerText: { ...typeScale.caption, fontWeight: "700", textAlign: "center" },
+  syncBannerDetail: { ...typeScale.caption, fontWeight: "400", textAlign: "center" },
+  picker: { marginBottom: space.sm },
+  pickerLabel: { ...typeScale.caption, marginBottom: space.xs },
+  chipsRow: { gap: space.sm, paddingRight: space.sm },
+  chip: {
+    minHeight: 36,
+    justifyContent: "center",
+    borderWidth: 1,
+    borderRadius: radiusTokens.pill,
+    paddingHorizontal: space.md,
     paddingVertical: space.xs,
   },
-  statusChipActive: { backgroundColor: colors.accentSurface, borderWidth: 1, borderColor: colors.primary },
-  statusText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
-  statusTextActive: { fontWeight: "700" },
-  button: {
-    borderRadius: 12,
-    paddingVertical: space.md,
+  chipText: { ...typeScale.caption, fontWeight: "600" },
+  modeRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginBottom: space.sm },
+  name: { ...typeScale.bodyStrong, fontWeight: "800" },
+  meta: { ...typeScale.caption, fontWeight: "400", marginTop: space.hair },
+  feedback: { ...typeScale.caption, fontWeight: "600", marginTop: space.xs, marginBottom: space.xs },
+  rowBetween: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 12,
+    justifyContent: "space-between",
+    paddingVertical: space.xs,
+    gap: space.sm,
   },
-  buttonText: { ...typeScale.bodyStrong },
-  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginTop: 8 },
-  success: { ...typeScale.caption, fontWeight: "700", color: colors.success, marginTop: 8 },
-  dim: { opacity: 0.7 },
-  marksheetRow: { flexDirection: "row", alignItems: "center", paddingVertical: 4, gap: space.xs },
-  marksheetName: { flex: 2, ...typeScale.caption, fontWeight: "400", color: colors.textPrimary },
-  marksheetScore: { width: 32, textAlign: "center", ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
-  marksheetAvg: { width: 40, textAlign: "center", ...typeScale.caption, fontWeight: "700", color: colors.textPrimary },
-  marksheetLabel: { flex: 2, ...typeScale.caption, fontWeight: "700", color: colors.textSecondary },
+  time: { ...typeScale.caption, fontWeight: "700", width: 58 },
+  subject: { ...typeScale.label, fontWeight: "400", flex: 1 },
+  room: { ...typeScale.caption, fontWeight: "400" },
+  statusRow: { flexDirection: "row", gap: space.xs, marginTop: space.sm, flexWrap: "wrap" },
+  saveButton: { marginTop: space.md },
+  marksheetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: space.xs,
+    gap: space.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  marksheetName: { flex: 2, ...typeScale.caption },
+  marksheetScore: { width: 32, textAlign: "center", ...typeScale.caption },
+  marksheetAvg: { width: 40, textAlign: "center", ...typeScale.caption, fontWeight: "700" },
+  marksheetLabel: { flex: 2, ...typeScale.caption, fontWeight: "700" },
 })

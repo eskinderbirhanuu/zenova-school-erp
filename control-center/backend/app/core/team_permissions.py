@@ -15,6 +15,9 @@ PERM_SUPPORT_VIEW = "support.view"
 PERM_OPS_VIEW = "ops.view"
 PERM_SALES_VIEW = "sales.view"
 PERM_DEV_VIEW = "dev.view"
+# Partner feed management (Control Center partners page). Granted to the owner/
+# admin and the sales team only — see `can_manage_partners`.
+PERM_PARTNERS_MANAGE = "partners.manage"
 
 ALL_PERMISSIONS = frozenset({
     PERM_FINANCE_VIEW,
@@ -23,6 +26,7 @@ ALL_PERMISSIONS = frozenset({
     PERM_OPS_VIEW,
     PERM_SALES_VIEW,
     PERM_DEV_VIEW,
+    PERM_PARTNERS_MANAGE,
 })
 
 TEAMS: dict[str, frozenset[str]] = {
@@ -85,3 +89,14 @@ def permissions_for(team: str | None) -> frozenset[str]:
 
 def team_allows(team: str | None, permission: str) -> bool:
     return permission in permissions_for(team)
+
+
+# Teams allowed to manage the partner feed: owner/admin (unrestricted) + sales.
+PARTNER_MANAGER_TEAMS = frozenset({"sales"})
+
+
+def can_manage_partners(team: str | None) -> bool:
+    """Owner/admin and the sales team may create, edit and delete partners."""
+    if is_owner(team):
+        return True
+    return normalise_team(team) in PARTNER_MANAGER_TEAMS

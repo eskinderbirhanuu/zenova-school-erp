@@ -1,11 +1,20 @@
-import { FlatList, ScrollView, Text, View } from "react-native"
+import { useEffect, useState } from "react"
+import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useI18n } from "../i18n"
 import { TapPressable } from "../components/ui/pressable"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { type as typeScale, space, radius, elevation } from "../theme/tokens"
+import { Card } from "../components/ui/card"
+import { Badge } from "../components/ui/badge"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
+import { Icon } from "../components/ui/icon"
+import { AnnouncementBar } from "../components/AnnouncementBar"
+import { PartnerStrip } from "../components/PartnerTicker"
 import { APP_VERSION } from "../config/app"
+import type { Partner } from "../config/partners"
+import { canShowPartnerStrip, fetchPartnerFeedData } from "../services/partners"
 import { isStaffRole, isSupportedRole, portalsForRole } from "../services/roleRouting"
-import { createThemedStyles } from "../theme/theme"
+import type { SchoolTheme } from "../theme/colors"
+import { control, space, type as typeScale } from "../theme/tokens"
+import { useTheme } from "../theme/theme"
 
 interface HomeScreenProps {
   schoolName: string
@@ -83,10 +92,10 @@ function roleLabel(roleName: string | null, t: (k: never) => string): string | n
 }
 
 /**
- * One destination. The primary destination is rendered as a wide accent card so
- * the screen has a single obvious entry point; the rest read as a secondary grid.
- * The chevron only appears when the tile leads somewhere — an unopenable tile
- * carries its "coming soon" note instead of a dead affordance.
+ * One destination. The primary destination is a wide accent-tinted card so the
+ * screen has a single obvious entry point; the rest are a calm two-column grid
+ * of surface cards. A tile that leads somewhere carries a chevron; an
+ * unopenable tile carries its "coming soon" note instead of a dead affordance.
  */
 function FeatureTile({
   title,
@@ -99,6 +108,7 @@ function FeatureTile({
   variant: "hero" | "grid" | "full"
   onPress: (() => void) | undefined
 }) {
+  const theme = useTheme()
   const hero = variant === "hero"
   return (
     <TapPressable
@@ -106,31 +116,60 @@ function FeatureTile({
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [
-        hero ? styles.hero : variant === "grid" ? styles.tile : styles.tileFull,
-        !onPress && styles.tileMuted,
-        pressed && styles.tilePressed,
+        hero
+          ? [styles.hero, { backgroundColor: theme.accentSurface, borderColor: theme.accent }]
+          : variant === "grid"
+            ? [styles.tile, { backgroundColor: theme.surface, borderColor: theme.border }]
+            : [styles.tileFull, { backgroundColor: theme.surface, borderColor: theme.border }],
+        !onPress ? { opacity: CONTROL_MUTED } : undefined,
+        pressed && onPress ? { opacity: CONTROL_PRESSED } : undefined,
       ]}
     >
       <View style={styles.tileRow}>
-        <Text style={hero ? styles.heroTitle : styles.tileTitle} numberOfLines={2}>
+        <Text style={[hero ? styles.heroTitle : styles.tileTitle, { color: hero ? theme.accent : theme.text }]} numberOfLines={2}>
           {title}
         </Text>
-        {onPress ? <Text style={hero ? styles.heroChevron : styles.tileChevron}>›</Text> : null}
+        {onPress ? <Icon name="chevron" color={hero ? theme.accent : theme.textMuted} /> : null}
       </View>
-      {hint ? <Text style={hero ? styles.heroHint : styles.tileHint}>{hint}</Text> : null}
+      {hint ? (
+        <Text style={[styles.tileHint, { color: hero ? theme.accent : theme.textMuted }]}>{hint}</Text>
+      ) : null}
     </TapPressable>
   )
 }
 
+const CONTROL_MUTED = 0.6
+const CONTROL_PRESSED = 0.82
+
 export default function HomeScreen({
   schoolName,
   roleName,
-  theme,
+  theme: _schoolTheme,
   onSignOut,
   onChangeSchool,
   onOpenPortal,
 }: HomeScreenProps) {
   const { t } = useI18n()
+  const theme = useTheme()
+  const [partners, setPartners] = useState<Partner[]>([])
+  const [showToStudents, setShowToStudents] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchPartnerFeedData()
+      .then((feed) => {
+        if (cancelled) return
+        setPartners(feed.partners)
+        setShowToStudents(feed.showToStudents)
+      })
+      .catch(() => {
+        // The strip stays hidden; the home screen never depends on it.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const supported = isSupportedRole(roleName)
   // Defence in depth: even for a supported role, drop any tile whose portal the
   // role may not open (keeps this list and roleRouting in agreement).
@@ -146,200 +185,165 @@ export default function HomeScreen({
   const primary = features[0] ?? null
   const secondary = primary ? features.slice(1) : []
 
+  // Parents, teachers and staff see the strip on Home; students only when the
+  // Control Center flag `show_to_students` is on (default false).
+  const stripVisible = canShowPartnerStrip({ screen: "home", roleName, showToStudents })
+
   const actionRow = (
     <View style={styles.actionRow}>
-      <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.secondaryButton}>
-        <Text style={styles.secondaryText}>{t("changeSchool")}</Text>
-      </TapPressable>
-      <TapPressable
-        label={t("signOut")}
-        onPress={onSignOut}
-        style={[styles.button, { backgroundColor: theme.primary }]}
-      >
-        <Text style={[styles.buttonText, { color: theme.primaryText }]}>{t("signOut")}</Text>
-      </TapPressable>
+      <SecondaryButton label={t("changeSchool")} onPress={onChangeSchool} style={styles.actionButton} />
+      <PrimaryButton label={t("signOut")} onPress={onSignOut} style={styles.actionButton} />
     </View>
   )
 
+  const versionNote = <Text style={[styles.note, { color: theme.textMuted }]}>ZENOVA mobile v{APP_VERSION}</Text>
+
   if (!supported) {
     return (
-      <View style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.school} numberOfLines={2}>
-              {schoolName}
-            </Text>
-          </View>
+      <View style={[styles.container, { backgroundColor: theme.canvas }]}>
+        <View style={styles.frame}>
+          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.school, { color: theme.text }]} numberOfLines={2}>
+                {schoolName}
+              </Text>
+              {label ? <Badge label={label} tone="info" /> : null}
+            </View>
 
-          <View style={styles.unsupportedCard}>
-            <Text style={styles.unsupportedTitle}>{t("unsupportedRoleTitle")}</Text>
-            <Text style={styles.unsupportedBody}>{t("unsupportedRoleBody")}</Text>
-            {isStaffRole(roleName) ? (
-              <Text style={styles.unsupportedNote}>{t("unsupportedRoleStaffNote")}</Text>
-            ) : null}
-          </View>
+            <Card style={styles.unsupportedCard}>
+              <Text style={[styles.unsupportedTitle, { color: theme.text }]}>{t("unsupportedRoleTitle")}</Text>
+              <Text style={[styles.unsupportedBody, { color: theme.textMuted }]}>{t("unsupportedRoleBody")}</Text>
+              {isStaffRole(roleName) ? (
+                <Text style={[styles.unsupportedNote, { color: theme.textMuted }]}>{t("unsupportedRoleStaffNote")}</Text>
+              ) : null}
+            </Card>
 
-          {/* School-wide announcements are safe for any signed-in account. */}
-          <FeatureTile
-            title={t("featureAnnouncements")}
-            hint={null}
-            variant="full"
-            onPress={() => onOpenPortal("announcements")}
-          />
+            {/* School-wide announcements are safe for any signed-in account. */}
+            <FeatureTile
+              title={t("featureAnnouncements")}
+              hint={null}
+              variant="full"
+              onPress={() => onOpenPortal("announcements")}
+            />
 
-          {actionRow}
-
-          <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
-        </ScrollView>
+            {actionRow}
+            {versionNote}
+          </ScrollView>
+          <AnnouncementBar visible={stripVisible} />
+          <PartnerStrip items={partners} visible={stripVisible} label={t("partnersLabel")} />
+        </View>
       </View>
     )
   }
 
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={secondary}
-        keyExtractor={(feature) => feature.key}
-        numColumns={2}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        columnWrapperStyle={secondary.length > 0 ? styles.gridRow : undefined}
-        ListHeaderComponent={
-          <>
-            <View style={styles.header}>
-              <Text accessibilityRole="header" style={styles.school} numberOfLines={1}>
-                {schoolName}
-              </Text>
-              {label ? <Text style={styles.role}>{label}</Text> : null}
-            </View>
-            {primary ? (
-              <>
-                <Text accessibilityRole="header" style={styles.sectionTitle}>
-                  {t("homeStartHere")}
+    <View style={[styles.container, { backgroundColor: theme.canvas }]}>
+      <View style={styles.frame}>
+        <FlatList
+          data={secondary}
+          keyExtractor={(feature) => feature.key}
+          numColumns={2}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          columnWrapperStyle={secondary.length > 0 ? styles.gridRow : undefined}
+          ListHeaderComponent={
+            <>
+              <View style={styles.header}>
+                <Text accessibilityRole="header" style={[styles.school, { color: theme.text }]} numberOfLines={1}>
+                  {schoolName}
                 </Text>
-                <FeatureTile
-                  title={t(primary.key as never)}
-                  hint={primary.portal ? t("open") : t("featureComingSoon")}
-                  variant="hero"
-                  onPress={open(primary)}
-                />
-              </>
-            ) : null}
-            {secondary.length > 0 ? (
-              <Text accessibilityRole="header" style={styles.sectionTitle}>
-                {t("homeMoreActions")}
-              </Text>
-            ) : null}
-          </>
-        }
-        renderItem={({ item: feature }) => (
-          <FeatureTile
-            title={t(feature.key as never)}
-            hint={feature.portal ? null : t("featureComingSoon")}
-            variant="grid"
-            onPress={open(feature)}
-          />
-        )}
-        ListFooterComponent={
-          <>
-            {actionRow}
-            <Text style={styles.note}>ZENOVA mobile v{APP_VERSION}</Text>
-          </>
-        }
-      />
+                {label ? <Badge label={label} tone="info" /> : null}
+              </View>
+              {primary ? (
+                <>
+                  <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>
+                    {t("homeStartHere")}
+                  </Text>
+                  <FeatureTile
+                    title={t(primary.key as never)}
+                    hint={primary.portal ? t("open") : t("featureComingSoon")}
+                    variant="hero"
+                    onPress={open(primary)}
+                  />
+                </>
+              ) : null}
+              {secondary.length > 0 ? (
+                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textMuted }]}>
+                  {t("homeMoreActions")}
+                </Text>
+              ) : null}
+            </>
+          }
+          renderItem={({ item: feature }) => (
+            <FeatureTile
+              title={t(feature.key as never)}
+              hint={feature.portal ? null : t("featureComingSoon")}
+              variant="grid"
+              onPress={open(feature)}
+            />
+          )}
+          ListFooterComponent={
+            <>
+              {actionRow}
+              {versionNote}
+            </>
+          }
+        />
+        <AnnouncementBar visible={stripVisible} />
+        <PartnerStrip items={partners} visible={stripVisible} label={t("partnersLabel")} />
+      </View>
     </View>
   )
 }
 
-const styles = createThemedStyles({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: space.xl, paddingTop: space.huge + space.xl, paddingBottom: space.xxxl },
-  header: { alignItems: "center", marginBottom: space.xl },
-  school: { ...typeScale.title, fontWeight: "800", color: colors.textPrimary, textAlign: "center" },
-  role: {
-    ...typeScale.label,
-    fontWeight: "600",
-    color: colors.primary,
-    marginTop: space.xs,
-    backgroundColor: colors.accentSurface,
-    paddingHorizontal: space.md + 2,
-    paddingVertical: space.xs,
-    borderRadius: radius.pill,
-    overflow: "hidden",
-  },
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  frame: { flex: 1, width: "100%", maxWidth: control.maxContentWidth, alignSelf: "center" },
+  content: { padding: space.xl, paddingTop: space.xxl, paddingBottom: space.xxxl },
+  header: { alignItems: "center", gap: space.sm, marginBottom: space.lg },
+  school: { ...typeScale.title, fontWeight: "800", textAlign: "center" },
   sectionTitle: {
-    ...typeScale.caption,
-    fontWeight: "700",
-    color: colors.textSecondary,
-    letterSpacing: 0.6,
+    ...typeScale.micro,
     textTransform: "uppercase",
     marginBottom: space.md,
-    marginTop: space.xl,
+    marginTop: space.lg,
   },
   gridRow: { justifyContent: "space-between" },
   hero: {
     width: "100%",
-    backgroundColor: colors.accentSurface,
-    borderRadius: radius.lg,
+    borderRadius: 16,
+    borderWidth: 1,
     padding: space.lg,
-    minHeight: 84,
-    ...elevation.card,
+    minHeight: 88,
+    justifyContent: "center",
   },
-  heroTitle: { flexShrink: 1, ...typeScale.heading, fontWeight: "800", color: colors.primary },
-  heroChevron: { ...typeScale.heading, fontWeight: "700", color: colors.primary },
-  heroHint: { ...typeScale.caption, fontWeight: "600", color: colors.primary, marginTop: space.xs },
+  heroTitle: { flexShrink: 1, ...typeScale.heading, fontWeight: "800" },
   tile: {
-    width: "47%",
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    width: "48%",
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: space.lg,
-    minHeight: 84,
+    minHeight: 88,
     marginBottom: space.md,
-    ...elevation.card,
+    justifyContent: "space-between",
   },
   tileFull: {
     width: "100%",
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: space.lg,
-    minHeight: 84,
-    ...elevation.card,
+    minHeight: 88,
+    marginBottom: space.lg,
+    justifyContent: "center",
   },
   tileRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
-  tileTitle: { flexShrink: 1, ...typeScale.body, fontWeight: "700", color: colors.textPrimary },
-  tileChevron: { ...typeScale.body, fontWeight: "700", color: colors.textSecondary },
-  tileHint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: space.xs },
-  tilePressed: { opacity: 0.82 },
-  tileMuted: { opacity: 0.6 },
+  tileTitle: { flexShrink: 1, ...typeScale.body, fontWeight: "700" },
+  tileHint: { ...typeScale.caption, marginTop: space.xs },
   actionRow: { flexDirection: "row", gap: space.md, marginTop: space.xl },
-  button: {
-    flexGrow: 1,
-    borderRadius: radius.md,
-    paddingVertical: space.md + 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: { ...typeScale.bodyStrong },
-  secondaryButton: {
-    flexGrow: 1,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: space.md + 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-  },
-  secondaryText: { ...typeScale.bodyStrong, color: colors.primary },
-  unsupportedCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: space.md + 6,
-    marginBottom: space.lg,
-    ...elevation.card,
-  },
-  unsupportedTitle: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary },
-  unsupportedBody: { ...typeScale.body, fontWeight: "400", color: colors.textSecondary, marginTop: space.sm },
-  unsupportedNote: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginTop: space.md },
-  note: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textAlign: "center", marginTop: space.xxxl },
+  actionButton: { flex: 1 },
+  unsupportedCard: { gap: space.sm, marginBottom: space.lg },
+  unsupportedTitle: { ...typeScale.heading, fontWeight: "800" },
+  unsupportedBody: { ...typeScale.body },
+  unsupportedNote: { ...typeScale.caption, fontWeight: "600" },
+  note: { ...typeScale.caption, textAlign: "center", marginTop: space.xxl },
 })

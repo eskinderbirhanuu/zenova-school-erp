@@ -1,4 +1,13 @@
 key,english,current_translation,note
+login.submit,Sign In,ይግቡ,confirm the polite imperative
+login.welcome,Welcome Back,እንደገና በደህና መጡ,
+login.sessionExpired,Session expired. Please sign in again.,ክፍለ ጊዜው አልፏል። እባክዎ እንደገና ይግቡ።,
+login.passkey,Sign in with Passkey,በPasskey ይግቡ,brand name kept
+notFound.title,We could not find that page,ያ ገጽ አልተገኘም,
+offline.title,You are offline,ከኢንተርኔት ውጭ ነዎት,
+scan.schoolDenied,የካሜራ ፍቃድ ጠፍቷል። QR ኮድ ለመቃኘት በቅንብሮች ውስጥ ያብሩት።,new key (mobile 2026-12-29) - NEEDS_REVIEW,confirm wording
+strip.leavingApp,ZENOVAን ለቀው ይወጣሉ,new key - NEEDS_REVIEW,confirm wording
+advanced.hint,የዚህ መሣሪያ ቴክኒካዊ ቅንብሮች,new key - NEEDS_REVIEW,
 frontend/src/app/(admin)/admin/academic-years/page.tsx#title,Academic Years,የትምህርት ዓመታት,
 frontend/src/app/(admin)/admin/academic-years/page.tsx#created,Academic year created,የትምህርት ዓመት ተፈጥሯል,
 frontend/src/app/(admin)/admin/academic-years/page.tsx#setCurrentSuccess,Academic year set as current,የትምህርት ዓመቱ አሁናዊ ሆኖ ተይዟል,

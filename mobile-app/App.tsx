@@ -14,7 +14,7 @@ import {
   setStoredSchoolUrl,
 } from "./src/services/storage"
 import { getStoredStaffToken, staffLogout, verifyStaffToken } from "./src/services/staff"
-import { fetchRemoteConfig, isVersionAtLeast, type RemoteConfig } from "./src/services/config"
+import { fallbackConfig, fetchRemoteConfig, isVersionAtLeast, type RemoteConfig } from "./src/services/config"
 import { defaultTheme, themeFromBranding, type SchoolTheme } from "./src/theme/colors"
 import { APP_VERSION } from "./src/config/app"
 import type { ResolvedSchool } from "./src/services/resolve"
@@ -54,13 +54,7 @@ type Stage =
   | "staffDashboard"
 type Portal = "parent" | "student" | "announcements" | "teacher" | "notifications" | "security"
 
-const DEFAULT_CONFIG: RemoteConfig = {
-  minimum_version: "1.0.0",
-  recommended_version: "1.0.0",
-  maintenance_mode: false,
-  message: "",
-  features: {},
-}
+const DEFAULT_CONFIG: RemoteConfig = fallbackConfig()
 
 export default function App() {
   return (
@@ -259,7 +253,7 @@ function Root() {
     let unsub: (() => void) | null = null
     try {
       const Notifications = require("expo-notifications")
-      unsub = Notifications.addNotificationResponseReceivedListener((response: { notification: { request: { content: { data?: Record<string, string | number | boolean | null> } } } }) => {
+      const subscription = Notifications.addNotificationResponseReceivedListener((response: { notification: { request: { content: { data?: Record<string, string | number | boolean | null> } } } }) => {
         const type = response.notification.request.content.data?.type
         const target = resolveNotificationTarget(roleName, { notification_type: String(type ?? ""), reference_type: "" })
         if (!target || !canOpenPortal(roleName, target.portal)) return
@@ -267,6 +261,13 @@ function Root() {
         setDeepLink(target)
         setStage("portal")
       })
+      // expo-notifications returns an EventSubscription ({ remove() }); guard the
+      // function form too so a thrown cleanup can never unmount the app when
+      // the user leaves Home for a portal.
+      unsub = () => {
+        if (typeof subscription === "function") subscription()
+        else if (subscription && typeof subscription.remove === "function") subscription.remove()
+      }
     } catch {
       // Push listener is best-effort; ignore when expo-notifications is absent.
     }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   ActivityIndicator,
   FlatList,
@@ -6,7 +6,6 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native"
 import { searchSchools } from "../services/schools"
@@ -15,11 +14,24 @@ import { isSchoolLocked, schoolLockMessage } from "../services/schoolLock"
 import type { School } from "../services/schools"
 import { setStoredLocalUrl, getStoredControlCenterUrl, setStoredControlCenterUrl } from "../services/storage"
 import { controlCenterUrl, setControlCenterUrlOverride, isControlCenterConfigured } from "../config/app"
+import type { Partner } from "../config/partners"
+import { canShowPartnerStrip, fetchPartnerFeedData } from "../services/partners"
+import { parseSchoolQrPayload } from "../services/qrPayload"
 import { useI18n } from "../i18n"
+import { useTheme } from "../theme/theme"
+import { control, space, type as typeScale } from "../theme/tokens"
 import { TapPressable } from "../components/ui/pressable"
-import { colors } from "../theme/colors"
-import { type as typeScale, space, radius, elevation } from "../theme/tokens"
-import { createThemedStyles, useTheme } from "../theme/theme"
+import { Card } from "../components/ui/card"
+import { TextField } from "../components/ui/text-field"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
+import { LanguageSwitch } from "../components/ui/language-switch"
+import { ListRow } from "../components/ui/list-row"
+import { Badge } from "../components/ui/badge"
+import { BottomSheet } from "../components/ui/bottom-sheet"
+import { Icon } from "../components/ui/icon"
+import { AnnouncementBar } from "../components/AnnouncementBar"
+import { PartnerStrip } from "../components/PartnerTicker"
+import { SchoolQrScanner } from "../components/school-qr-scanner"
 
 interface SchoolSelectScreenProps {
   onSelect: (schoolUrl: string, schoolName: string) => void
@@ -27,9 +39,16 @@ interface SchoolSelectScreenProps {
   onStaffSignIn?: () => void
 }
 
+/**
+ * First screen: one primary path (school code -> Continue) with QR scanning as
+ * the full-width secondary action. Search is a collapsed row, and every
+ * technical option (local server address, manual school address, Control
+ * Center URL) lives in the "Advanced settings" bottom sheet. The partner strip
+ * is pinned at the bottom, outside the scroll view.
+ */
 export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaffSignIn }: SchoolSelectScreenProps) {
   const { t } = useI18n()
-  const { accentText } = useTheme()
+  const theme = useTheme()
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<School[]>([])
   const [manual, setManual] = useState("")
@@ -38,9 +57,13 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
   const [resolving, setResolving] = useState(false)
   const [resolveError, setResolveError] = useState("")
   const [loading, setLoading] = useState(false)
-  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [scannerError, setScannerError] = useState("")
   const [ccInput, setCcInput] = useState("")
   const [ccSaved, setCcSaved] = useState(false)
+  const [partners, setPartners] = useState<Partner[]>([])
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -48,6 +71,20 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
       const storedCc = await getStoredControlCenterUrl()
       if (storedCc) setCcInput(storedCc)
     })()
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchPartnerFeedData()
+      .then((feed) => {
+        if (!cancelled) setPartners(feed.partners)
+      })
+      .catch(() => {
+        // The strip simply stays empty; the first screen never depends on it.
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
@@ -70,10 +107,11 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
   const normalizedManual = manual.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase()
   const manualReady = normalizedManual.includes(".")
 
-  const handleManual = () => {
+  const handleManual = useCallback(() => {
     if (!manualReady) return
+    setSheetOpen(false)
     onSelect(`https://${normalizedManual}`, normalizedManual)
-  }
+  }, [manualReady, normalizedManual, onSelect])
 
   const handleSaveCcUrl = async () => {
     setCcSaved(false)
@@ -82,293 +120,339 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
     setCcSaved(true)
   }
 
-  const handleResolve = async () => {
-    if (!schoolId.trim()) return
-    setResolving(true)
-    setResolveError("")
-    const result = await resolveSchool(schoolId)
-    setResolving(false)
-    if (result.found && result.school) {
-      // A suspended, revoked or expired licence means every call from this app
-      // would fail; stop here with the operator's own reason instead of
-      // pretending the school is reachable.
-      if (isSchoolLocked(result.school)) {
-        setResolveError(schoolLockMessage(result.school) ?? t("schoolLocked"))
+  /** Resolve a school code through the existing resolution path. */
+  const runResolve = useCallback(
+    async (rawCode: string) => {
+      const code = rawCode.trim()
+      if (!code) return
+      setResolving(true)
+      setResolveError("")
+      const result = await resolveSchool(code)
+      setResolving(false)
+      if (result.found && result.school) {
+        // A suspended, revoked or expired licence means every call from this app
+        // would fail; stop here with the operator's own reason instead of
+        // pretending the school is reachable.
+        if (isSchoolLocked(result.school)) {
+          setResolveError(schoolLockMessage(result.school) ?? t("schoolLocked"))
+          return
+        }
+        if (localAddress.trim()) {
+          await setStoredLocalUrl(result.school.code, localAddress.trim())
+        }
+        onSelectResolved(result.school)
+      } else if (result.kind === "network") {
+        setResolveError(t("resolveError"))
+      } else if (result.kind === "config") {
+        setResolveError(t("resolveConfigError"))
+      } else {
+        setResolveError(t("schoolNotFound"))
+      }
+    },
+    [localAddress, onSelectResolved, t],
+  )
+
+  const handleResolve = useCallback(() => {
+    void runResolve(schoolId)
+  }, [runResolve, schoolId])
+
+  const handleSchoolQr = useCallback(
+    (data: string) => {
+      const parsed = parseSchoolQrPayload(data)
+      if (parsed.kind === "invalid") {
+        setScannerError(t("scanSchoolQrInvalid"))
         return
       }
-      if (localAddress.trim()) {
-        await setStoredLocalUrl(result.school.code, localAddress.trim())
+      setScannerError("")
+      setScannerOpen(false)
+      if (parsed.kind === "address") {
+        onSelect(parsed.url, parsed.url.replace(/^https?:\/\//i, ""))
+        return
       }
-      onSelectResolved(result.school)
-    } else if (result.kind === "network") {
-      setResolveError(t("resolveError"))
-    } else if (result.kind === "config") {
-      setResolveError(t("resolveConfigError"))
-    } else {
-      setResolveError(t("schoolNotFound"))
-    }
-  }
+      setSchoolId(parsed.code)
+      void runResolve(parsed.code)
+    },
+    [onSelect, runResolve, t],
+  )
+
+  const stripVisible = canShowPartnerStrip({ screen: "school" })
 
   return (
-    <View style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.flex}
-      >
-        <FlatList
-          data={results}
-          keyExtractor={(item) => item.domain}
-          renderItem={({ item }) => (
-            <TapPressable
-              label={item.name}
-              onPress={() => onSelect(`https://${item.domain}`, item.name)}
-              style={styles.result}
-            >
-              <Text style={styles.resultText}>{item.name}</Text>
-              <Text style={styles.resultDomain}>{item.domain}</Text>
-            </TapPressable>
-          )}
-          ListHeaderComponent={
-            <>
-              <View style={styles.header}>
-                <Text accessibilityRole="header" style={styles.title}>{t("appName")}</Text>
-                <Text style={styles.subtitle}>{t("tagline")}</Text>
+    <View style={[styles.container, { backgroundColor: theme.canvas }]}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+        <View style={styles.content}>
+          <View style={styles.topBar}>
+            <View style={styles.brand}>
+              <View style={[styles.mark, { backgroundColor: theme.accent }]}>
+                <Text style={[styles.markText, { color: theme.accentText }]}>
+                  {t("appName").slice(0, 1)}
+                </Text>
               </View>
+              <Text style={[styles.wordmark, { color: theme.text }]}>{t("appName")}</Text>
+            </View>
+            <LanguageSwitch />
+          </View>
 
-              <View style={styles.card}>
-                <Text style={styles.heading}>{t("schoolId")}</Text>
-                <TextInput
-                  value={schoolId}
-                  onChangeText={setSchoolId}
-                  placeholder={t("schoolIdPlaceholder")}
-                  placeholderTextColor={colors.textSecondary}
-                  style={styles.input}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  accessibilityLabel={t("schoolId")}
-                />
-                {resolveError ? <Text role="alert" style={styles.error}>{resolveError}</Text> : null}
-                <TextInput
-                  value={localAddress}
-                  onChangeText={setLocalAddress}
-                  placeholder={t("localAddressPlaceholder")}
-                  placeholderTextColor={colors.textSecondary}
-                  style={styles.input}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  keyboardType="url"
-                  returnKeyType="go"
-                  onSubmitEditing={handleResolve}
-                  accessibilityLabel={t("localAddressPlaceholder")}
-                />
-                <TapPressable
-                  label={t("resolveSchool")}
-                  onPress={handleResolve}
-                  disabled={resolving || !schoolId.trim()}
-                  style={({ pressed }) => [
-                    styles.button,
-                    (resolving || !schoolId.trim() || pressed) && styles.buttonDim,
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: accentText }]}>
-                    {resolving ? t("resolving") : t("resolveSchool")}
-                  </Text>
-                </TapPressable>
+          <FlatList
+            style={styles.flex}
+            data={searchOpen ? results : []}
+            keyExtractor={(item) => item.domain}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+            renderItem={({ item }) => (
+              <ListRow
+                title={item.name}
+                subtitle={item.domain}
+                accessibilityLabel={`${t("useThisSchool")}: ${item.name}`}
+                onPress={() => onSelect(`https://${item.domain}`, item.name)}
+              />
+            )}
+            ListHeaderComponent={
+              <View style={styles.headerBlock}>
+                <Text accessibilityRole="header" style={[styles.headline, { color: theme.text }]}>
+                  {t("findSchool")}
+                </Text>
+                <Text style={[styles.helper, { color: theme.textMuted }]}>{t("findSchoolHelper")}</Text>
 
-                <View style={styles.divider}>
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.dividerText}>{t("or")}</Text>
-                  <View style={styles.dividerLine} />
-                </View>
-
-                <Text style={styles.heading}>{t("findSchool")}</Text>
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder={t("searchPlaceholder")}
-                  placeholderTextColor={colors.textSecondary}
-                  style={styles.input}
-                  autoCorrect={false}
-                  autoCapitalize="words"
-                  autoComplete="off"
-                  returnKeyType="search"
-                  clearButtonMode="while-editing"
-                  accessibilityLabel={t("searchPlaceholder")}
-                />
-                {loading ? (
-                  <View style={styles.searching}>
-                    <ActivityIndicator
-                      size="small"
-                      color={colors.primary}
-                      accessibilityRole="progressbar"
-                      accessibilityLabel={t("loading")}
-                    />
-                  </View>
-                ) : null}
-                {query.trim() && !loading && results.length === 0 ? (
-                  <Text style={styles.hint}>{t("noSchoolsFound")}</Text>
-                ) : null}
-              </View>
-            </>
-          }
-          ListFooterComponent={
-            <View style={styles.card}>
-              <View style={styles.divider}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>{t("orEnterManually")}</Text>
-                <View style={styles.dividerLine} />
-              </View>
-
-              <TextInput
-                value={manual}
-                onChangeText={setManual}
-                placeholder={t("manualPlaceholder")}
-                placeholderTextColor={colors.textSecondary}
-                style={styles.input}
+                <Card style={styles.card}>
+              <TextField
+                label={t("schoolCode")}
+                value={schoolId}
+                onChangeText={(value) => {
+                  setSchoolId(value)
+                  if (resolveError) setResolveError("")
+                }}
+                placeholder={t("schoolCodePlaceholder")}
                 autoCorrect={false}
                 autoCapitalize="none"
                 autoComplete="off"
-                keyboardType="url"
                 returnKeyType="go"
-                onSubmitEditing={handleManual}
-                accessibilityLabel={t("manualPlaceholder")}
+                onSubmitEditing={handleResolve}
+                error={resolveError || undefined}
               />
-              <TapPressable
-                label={t("continue")}
-                onPress={handleManual}
-                disabled={!manualReady}
-                style={({ pressed }) => [
-                  styles.button,
-                  (!manualReady || pressed) && styles.buttonDim,
-                ]}
-              >
-                <Text style={[styles.buttonText, { color: accentText }]}>{t("continue")}</Text>
-              </TapPressable>
+              <PrimaryButton
+                label={resolving ? t("resolving") : t("continue")}
+                onPress={handleResolve}
+                disabled={!schoolId.trim()}
+                loading={resolving}
+                style={styles.primaryAction}
+              />
+              <SecondaryButton
+                label={t("scanSchoolQr")}
+                onPress={() => {
+                  setScannerError("")
+                  setScannerOpen(true)
+                }}
+                icon={<Icon name="camera" size={18} color={theme.text} />}
+                style={styles.secondaryAction}
+              />
 
-              <TapPressable
-                label={t("advancedSettings")}
-                role="tab"
-                selected={showAdvanced}
-                onPress={() => setShowAdvanced(!showAdvanced)}
-                style={styles.advancedToggle}
-              >
-                <Text style={styles.advancedToggleText}>{t("advancedSettings")}</Text>
-              </TapPressable>
-              {showAdvanced ? (
-                <View>
-                  <Text style={styles.advancedLabel}>
-                    {t("controlCenterUrl")}
-                    {isControlCenterConfigured() ? ` (${controlCenterUrl()})` : ""}
-                  </Text>
-                  <TextInput
-                    value={ccInput}
-                    onChangeText={(v) => {
-                      setCcInput(v)
-                      setCcSaved(false)
-                    }}
-                    placeholder={t("controlCenterPlaceholder")}
-                    placeholderTextColor={colors.textSecondary}
-                    style={styles.input}
-                    autoCorrect={false}
-                    autoCapitalize="none"
-                    keyboardType="url"
-                    accessibilityLabel={t("controlCenterUrl")}
-                  />
-                  <TapPressable
-                    label={t("saveControlCenter")}
-                    onPress={handleSaveCcUrl}
-                    style={({ pressed }) => [styles.button, pressed && styles.buttonDim]}
-                  >
-                    <Text style={[styles.buttonText, { color: accentText }]}>
-                      {t("saveControlCenter")}
+              <View style={[styles.searchDivider, { borderTopColor: theme.border }]}>
+                <TapPressable
+                  label={t("searchByName")}
+                  role="tab"
+                  selected={searchOpen}
+                  onPress={() => setSearchOpen((open) => !open)}
+                  style={styles.searchToggle}
+                >
+                  <View style={styles.searchToggleInner}>
+                    <Icon name="search" size={18} color={theme.textMuted} />
+                    <Text style={[styles.searchToggleText, { color: theme.text }]}>
+                      {t("searchByName")} ›
                     </Text>
-                  </TapPressable>
-                  {ccSaved ? <Text role="alert" style={styles.hint}>{t("controlCenterSaved")}</Text> : null}
+                  </View>
+                </TapPressable>
+              </View>
+
+              {searchOpen ? (
+                <View style={styles.searchArea}>
+                  <TextField
+                    label={t("searchPlaceholder")}
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder={t("searchPlaceholder")}
+                    autoCorrect={false}
+                    autoCapitalize="words"
+                    autoComplete="off"
+                    returnKeyType="search"
+                  />
+                  {loading ? (
+                    <View style={styles.searching}>
+                      <ActivityIndicator
+                        size="small"
+                        color={theme.accent}
+                        accessibilityRole="progressbar"
+                        accessibilityLabel={t("loading")}
+                      />
+                    </View>
+                  ) : null}
+                  {query.trim() && !loading && results.length === 0 ? (
+                    <Text style={[styles.hint, { color: theme.textMuted }]}>{t("noSchoolsFound")}</Text>
+                  ) : null}
                 </View>
               ) : null}
-
+                </Card>
+              </View>
+            }
+            ListFooterComponent={
+            <View style={styles.footActions}>
+              <TapPressable
+                label={t("advancedSettings")}
+                onPress={() => setSheetOpen(true)}
+                style={styles.footAction}
+              >
+                <Icon name="sliders" size={18} color={theme.textMuted} />
+                <Text style={[styles.footActionText, { color: theme.textMuted }]}>
+                  {t("advancedSettings")}
+                </Text>
+              </TapPressable>
               {onStaffSignIn ? (
-                <TapPressable
-                  label={t("staffSignIn")}
-                  onPress={onStaffSignIn}
-                  style={styles.staffEntry}
-                >
-                  <Text style={styles.staffEntryText}>{t("staffEntry")}</Text>
-                </TapPressable>
+                <TapPressable label={t("staffEntry")} onPress={onStaffSignIn} style={styles.footAction}>
+                  <Icon name="staff" size={18} color={theme.textMuted} />
+                  <Text style={[styles.footActionText, { color: theme.textMuted }]}>
+                    {t("staffEntry")}
+                </Text>
+              </TapPressable>
               ) : null}
             </View>
-          }
-          style={styles.flex}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          showsVerticalScrollIndicator={false}
-        />
+            }
+          />
+
+          <AnnouncementBar visible={stripVisible} />
+          <PartnerStrip items={partners} visible={stripVisible} label={t("partnersLabel")} />
+        </View>
       </KeyboardAvoidingView>
+
+      <BottomSheet
+        visible={sheetOpen}
+        title={t("advancedSettings")}
+        closeLabel={t("close")}
+        onClose={() => setSheetOpen(false)}
+      >
+        <Text style={[styles.sheetHint, { color: theme.textMuted }]}>{t("advancedHint")}</Text>
+        <TextField
+          label={t("localServerAddress")}
+          value={localAddress}
+          onChangeText={setLocalAddress}
+          placeholder={t("localAddressPlaceholder")}
+          autoCorrect={false}
+          autoCapitalize="none"
+          autoComplete="off"
+          keyboardType="url"
+          returnKeyType="done"
+        />
+        <TextField
+          label={t("manualSchoolAddress")}
+          value={manual}
+          onChangeText={setManual}
+          placeholder={t("manualPlaceholder")}
+          autoCorrect={false}
+          autoCapitalize="none"
+          autoComplete="off"
+          keyboardType="url"
+          returnKeyType="go"
+          onSubmitEditing={handleManual}
+        />
+        <SecondaryButton
+          label={t("continue")}
+          onPress={handleManual}
+          disabled={!manualReady}
+        />
+        <TextField
+          label={
+            isControlCenterConfigured()
+              ? `${t("controlCenterUrl")} (${controlCenterUrl()})`
+              : t("controlCenterUrl")
+          }
+          value={ccInput}
+          onChangeText={(value) => {
+            setCcInput(value)
+            setCcSaved(false)
+          }}
+          placeholder={t("controlCenterPlaceholder")}
+          autoCorrect={false}
+          autoCapitalize="none"
+          autoComplete="off"
+          keyboardType="url"
+          returnKeyType="done"
+        />
+        {ccSaved ? <Badge label={t("controlCenterSaved")} tone="success" /> : null}
+        <SecondaryButton label={t("saveControlCenter")} onPress={handleSaveCcUrl} />
+      </BottomSheet>
+
+      {scannerOpen ? (
+        <SchoolQrScanner
+          error={scannerError}
+          onScanned={handleSchoolQr}
+          onClose={() => setScannerOpen(false)}
+        />
+      ) : null}
     </View>
   )
 }
 
-const styles = createThemedStyles({
-  container: { flex: 1, backgroundColor: colors.background },
+const styles = StyleSheet.create({
+  container: { flex: 1 },
   flex: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: "center", padding: space.xl, paddingVertical: space.xxl },
-  header: { alignItems: "center", marginBottom: space.xl },
-  title: { ...typeScale.display, fontWeight: "800", color: colors.textPrimary, letterSpacing: 1 },
-  subtitle: { ...typeScale.caption, color: colors.textSecondary, marginTop: space.xs },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: space.xl,
-    marginBottom: space.md,
-    ...elevation.overlay,
+  content: {
+    flex: 1,
+    width: "100%",
+    maxWidth: control.maxContentWidth,
+    alignSelf: "center",
   },
-  heading: { ...typeScale.bodyStrong, color: colors.textPrimary, marginBottom: space.md },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md + 2,
-    paddingVertical: space.md,
-    ...typeScale.body,
-    fontWeight: "400",
-    color: colors.textPrimary,
-    marginBottom: space.md,
-  },
-  result: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: space.md,
-    marginBottom: space.sm,
-    ...elevation.card,
-  },
-  resultText: { ...typeScale.body, fontWeight: "600", color: colors.textPrimary },
-  resultDomain: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginTop: 2 },
-  hint: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, marginBottom: space.md, paddingVertical: space.xs },
-  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginBottom: space.md, paddingVertical: space.xs },
-  searching: { alignItems: "center", paddingVertical: space.sm },
-  divider: { flexDirection: "row", alignItems: "center", marginVertical: space.md + 2 },
-  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  dividerText: { marginHorizontal: space.md, ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: space.md + 2,
+  topBar: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: space.xs,
+    justifyContent: "space-between",
+    gap: space.sm,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
   },
-  advancedToggle: { alignItems: "center", paddingVertical: space.md, marginTop: space.xs },
-  advancedToggleText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary },
-  advancedLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary, marginBottom: space.sm },
-  buttonDim: { opacity: 0.5 },
-  buttonText: { ...typeScale.bodyStrong },
-  staffEntry: { alignItems: "center", paddingVertical: space.md, marginTop: space.xs },
-  staffEntryText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
+  brand: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  mark: {
+    width: control.brandMark,
+    height: control.brandMark,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  markText: { ...typeScale.heading, fontWeight: "800" },
+  wordmark: { ...typeScale.title, letterSpacing: 0.5, fontWeight: "800" },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
+  },
+  headerBlock: { flexGrow: 1 },
+  headline: { ...typeScale.display, fontWeight: "800" },
+  helper: { ...typeScale.body, marginTop: space.sm },
+  card: { marginTop: space.xxl, gap: space.md },
+  primaryAction: { marginTop: space.xs },
+  secondaryAction: { marginTop: 0 },
+  searchDivider: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: space.xs },
+  searchToggle: { minHeight: control.targetComfortable, justifyContent: "center" },
+  searchToggleInner: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  searchToggleText: { ...typeScale.body, fontWeight: "500" },
+  searchArea: { gap: space.sm },
+  searching: { alignItems: "center", paddingVertical: space.sm },
+  hint: { ...typeScale.caption },
+  footActions: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: space.sm,
+    paddingTop: space.lg,
+  },
+  footAction: {
+    minHeight: control.targetComfortable,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  footActionText: { ...typeScale.label, fontWeight: "500" },
+  sheetHint: { ...typeScale.body },
 })

@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native"
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import { login } from "../services/auth"
-import { fetchPartnerFeed } from "../services/partners"
-import { PartnerTicker } from "../components/PartnerTicker"
+import { canShowPartnerStrip, fetchPartnerFeedData } from "../services/partners"
+import { AnnouncementBar } from "../components/AnnouncementBar"
+import { PartnerStrip } from "../components/PartnerTicker"
 import { TapPressable } from "../components/ui/pressable"
+import { Card } from "../components/ui/card"
+import { TextField } from "../components/ui/text-field"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
+import { SegmentedControl, type SegmentedOption } from "../components/ui/segmented-control"
+import { LanguageSwitch } from "../components/ui/language-switch"
 import { useI18n } from "../i18n"
 import type { Partner } from "../config/partners"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { type as typeScale, space, radius, elevation } from "../theme/tokens"
-import { createThemedStyles } from "../theme/theme"
+import type { SchoolTheme } from "../theme/colors"
+import { control, space, type as typeScale } from "../theme/tokens"
+import { useTheme } from "../theme/theme"
 
 interface LoginScreenProps {
   schoolUrl: string
@@ -29,8 +27,16 @@ interface LoginScreenProps {
 
 type Mode = "email" | "employee"
 
+/**
+ * Sign-in screen: brand bar with the language switch, one card (email /
+ * employee-ID toggle, 56-pt fields with inline error, one primary Sign in
+ * button), "Change school" as the single quiet secondary action, and the
+ * partner strip pinned at the bottom (hidden while the keyboard is open or for
+ * the day after "Hide for today").
+ */
 export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, onMfaRequired, onChangeSchool }: LoginScreenProps) {
-  const { t, language, setLanguage } = useI18n()
+  const { t } = useI18n()
+  const ui = useTheme()
   const [mode, setMode] = useState<Mode>("email")
   const [identifier, setIdentifier] = useState("")
   const [password, setPassword] = useState("")
@@ -41,7 +47,17 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
   const passwordRef = useRef<React.ElementRef<typeof TextInput>>(null)
 
   useEffect(() => {
-    fetchPartnerFeed().then(setPartners)
+    let cancelled = false
+    fetchPartnerFeedData()
+      .then((feed) => {
+        if (!cancelled) setPartners(feed.partners)
+      })
+      .catch(() => {
+        // The strip simply stays empty; sign-in never depends on it.
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const handleSubmit = useCallback(async () => {
@@ -67,184 +83,146 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
     }
   }, [schoolUrl, identifier, password, mode, onSignedIn, onMfaRequired, loading, t])
 
+  const modeOptions: SegmentedOption<Mode>[] = [
+    { value: "email", label: t("email"), accessibilityLabel: t("email") },
+    { value: "employee", label: t("employeeId"), accessibilityLabel: t("employeeId") },
+  ]
+  const identifierLabel = mode === "email" ? t("email") : t("employeeId")
+  const canSubmit = Boolean(identifier && password)
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: ui.canvas }]}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.header}>
-            <Text style={styles.brand}>{t("appName")}</Text>
-            <Text style={styles.schoolName} numberOfLines={1}>
-              {t("signInTo")} {schoolName}
-            </Text>
+        <View style={styles.frame}>
+          <View style={styles.topBar}>
+            <View style={styles.brand}>
+              <View style={[styles.mark, { backgroundColor: ui.accent }]}>
+                <Text style={[styles.markText, { color: ui.accentText }]}>{t("appName").slice(0, 1)}</Text>
+              </View>
+              <Text style={[styles.wordmark, { color: ui.text }]}>{t("appName")}</Text>
+            </View>
+            <LanguageSwitch />
           </View>
 
-          <View style={styles.card}>
-            <View style={styles.modeRow}>
-              <ModeButton
-                label={t("email")}
-                active={mode === "email"}
-                onPress={() => setMode("email")}
-              />
-              <ModeButton
-                label={t("employeeId")}
-                active={mode === "employee"}
-                onPress={() => setMode("employee")}
-              />
-            </View>
-
-            <Text style={styles.fieldLabel}>
-              {mode === "email" ? t("email") : t("employeeId")}
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <Text accessibilityRole="header" style={[styles.headline, { color: ui.text }]}>
+              {t("signIn")}
             </Text>
-            <TextInput
-              value={identifier}
-              onChangeText={setIdentifier}
-              placeholder={mode === "email" ? t("emailPlaceholder") : t("employeeIdPlaceholder")}
-              placeholderTextColor={colors.textSecondary}
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete={mode === "email" ? "email" : "username"}
-              textContentType={mode === "email" ? "emailAddress" : "username"}
-              keyboardType={mode === "email" ? "email-address" : "default"}
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => passwordRef.current?.focus()}
-              accessibilityLabel={mode === "email" ? t("email") : t("employeeId")}
-            />
+            <Text style={[styles.subhead, { color: ui.textMuted }]} numberOfLines={2}>
+              {t("signInTo")} {schoolName}
+            </Text>
 
-            <Text style={styles.fieldLabel}>{t("password")}</Text>
-            <View>
-              <TextInput
-                ref={passwordRef}
+            <Card style={styles.card}>
+              <SegmentedControl
+                options={modeOptions}
+                value={mode}
+                onChange={(next) => {
+                  setMode(next)
+                  if (error) setError("")
+                }}
+                groupLabel={t("signIn")}
+                style={styles.modeRow}
+              />
+
+              <TextField
+                label={identifierLabel}
+                value={identifier}
+                onChangeText={(value) => {
+                  setIdentifier(value)
+                  if (error) setError("")
+                }}
+                placeholder={mode === "email" ? t("emailPlaceholder") : t("employeeIdPlaceholder")}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete={mode === "email" ? "email" : "username"}
+                textContentType={mode === "email" ? "emailAddress" : "username"}
+                keyboardType={mode === "email" ? "email-address" : "default"}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+
+              <TextField
+                label={t("password")}
+                inputRef={passwordRef}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(value) => {
+                  setPassword(value)
+                  if (error) setError("")
+                }}
                 placeholder={t("passwordPlaceholder")}
-                placeholderTextColor={colors.textSecondary}
                 secureTextEntry={!showPassword}
-                style={[styles.input, styles.inputWithAction]}
                 autoCapitalize="none"
                 autoComplete="current-password"
                 textContentType="password"
                 returnKeyType="go"
                 onSubmitEditing={handleSubmit}
-                accessibilityLabel={t("password")}
+                error={error || undefined}
+                rightAccessory={
+                  <TapPressable
+                    label={showPassword ? t("hide") : t("show")}
+                    onPress={() => setShowPassword((value) => !value)}
+                    style={styles.eye}
+                  >
+                    <Text style={[styles.eyeText, { color: ui.accent }]}>{showPassword ? t("hide") : t("show")}</Text>
+                  </TapPressable>
+                }
               />
-              <TapPressable
-                label={showPassword ? t("hide") : t("show")}
-                onPress={() => setShowPassword((v) => !v)}
-                style={styles.eye}
-              >
-                <Text style={styles.eyeText}>{showPassword ? t("hide") : t("show")}</Text>
-              </TapPressable>
-            </View>
 
-            {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
+              <PrimaryButton
+                label={loading ? t("signingIn") : t("signIn")}
+                onPress={handleSubmit}
+                disabled={!canSubmit}
+                loading={loading}
+                style={styles.submit}
+              />
+              <SecondaryButton label={t("changeSchool")} onPress={onChangeSchool} style={styles.changeSchool} />
+            </Card>
+          </ScrollView>
 
-            <TapPressable
-              label={t("signIn")}
-              disabled={loading || !identifier || !password}
-              onPress={handleSubmit}
-              style={({ pressed }) => [styles.button, { backgroundColor: theme.primary }, (loading || !identifier || !password || pressed) && styles.buttonDim]}
-            >
-              <Text style={[styles.buttonText, { color: theme.primaryText }]}>
-                {loading ? t("signingIn") : t("signIn")}
-              </Text>
-            </TapPressable>
-
-            <TapPressable label={t("changeSchool")} onPress={onChangeSchool} style={styles.changeSchool}>
-              <Text style={styles.changeSchoolText}>{t("changeSchool")}</Text>
-            </TapPressable>
-          </View>
-
-          <View style={styles.languageRow}>
-            <TapPressable
-              label={t("language")}
-              onPress={() => setLanguage(language === "en" ? "am" : language === "am" ? "om" : language === "om" ? "ti" : "en")}
-            >
-              <Text style={styles.languageText}>{t("languageShort")} • {t("language")}</Text>
-            </TapPressable>
-          </View>
-        </ScrollView>
-
-        <View style={styles.tickerWrap}>
-          <PartnerTicker items={partners} label={t("ourPartners")} />
+          <AnnouncementBar visible={canShowPartnerStrip({ screen: "login" })} />
+          <PartnerStrip items={partners} visible={canShowPartnerStrip({ screen: "login" })} label={t("partnersLabel")} />
         </View>
       </KeyboardAvoidingView>
     </View>
   )
 }
 
-function ModeButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <TapPressable
-      label={label}
-      role="tab"
-      selected={active}
-      onPress={onPress}
-      style={[styles.modeButton, active && styles.modeButtonActive]}
-    >
-      <Text style={[styles.modeText, active && styles.modeTextActive]}>{label}</Text>
-    </TapPressable>
-  )
-}
-
-const styles = createThemedStyles({
-  container: { flex: 1, backgroundColor: colors.background },
+const styles = StyleSheet.create({
+  container: { flex: 1 },
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl, paddingBottom: space.lg },
-  header: { alignItems: "center", marginBottom: space.xxl },
-  brand: { ...typeScale.display, fontWeight: "800", color: colors.textPrimary, letterSpacing: 1 },
-  schoolName: { ...typeScale.label, color: colors.textSecondary, marginTop: space.sm },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: space.xl,
-    ...elevation.overlay,
-  },
-  modeRow: {
+  frame: { flex: 1, width: "100%", maxWidth: control.maxContentWidth, alignSelf: "center" },
+  topBar: {
     flexDirection: "row",
-    backgroundColor: colors.sunken,
-    borderRadius: radius.md,
-    padding: space.xs,
-    marginBottom: space.md + 6,
-  },
-  modeButton: { flex: 1, paddingVertical: space.md, borderRadius: radius.sm + 1, alignItems: "center" },
-  modeButtonActive: { backgroundColor: colors.surface, ...elevation.card },
-  modeText: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary },
-  modeTextActive: { color: colors.textPrimary },
-  fieldLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textPrimary, marginBottom: space.xs, marginTop: space.xs },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md + 2,
-    paddingVertical: space.md,
-    ...typeScale.body,
-    fontWeight: "400",
-    color: colors.textPrimary,
-    marginBottom: space.md,
-  },
-  inputWithAction: { paddingRight: space.huge + space.md },
-  eye: { position: "absolute", right: space.md, top: space.md },
-  eyeText: { ...typeScale.body, fontWeight: "600", color: colors.textSecondary },
-  error: { ...typeScale.caption, fontWeight: "400", color: colors.error, marginBottom: space.sm },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: space.md + 2,
     alignItems: "center",
-    marginTop: space.xs,
+    justifyContent: "space-between",
+    gap: space.md,
+    paddingHorizontal: space.xl,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
   },
-  buttonDim: { opacity: 0.55 },
-  buttonText: { ...typeScale.bodyStrong },
-  changeSchool: { alignItems: "center", marginTop: space.md + 2 },
-  changeSchoolText: { ...typeScale.caption, fontWeight: "400", color: colors.textSecondary, textDecorationLine: "underline" },
-  languageRow: { alignItems: "center", marginTop: space.md + 6, marginBottom: space.sm },
-  languageText: { ...typeScale.caption, color: colors.textSecondary },
-  tickerWrap: { paddingHorizontal: space.lg, paddingBottom: space.md },
+  brand: { flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 1 },
+  mark: {
+    width: control.brandMark,
+    height: control.brandMark,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  markText: { ...typeScale.heading, fontWeight: "800" },
+  wordmark: { ...typeScale.heading, fontWeight: "800", letterSpacing: 1 },
+  scrollContent: { paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.xxxl },
+  headline: { ...typeScale.display, fontWeight: "700" },
+  subhead: { ...typeScale.body, marginTop: space.xs, marginBottom: space.xl },
+  card: { gap: space.xl },
+  modeRow: { alignSelf: "stretch" },
+  eye: { minWidth: control.targetComfortable, minHeight: control.targetComfortable, alignItems: "center", justifyContent: "center" },
+  eyeText: { ...typeScale.label, fontWeight: "700" },
+  submit: { marginTop: space.xs },
+  changeSchool: { marginTop: space.xs },
 })

@@ -1,7 +1,6 @@
 import { Platform, StyleSheet, Text, View } from "react-native"
-import { colors } from "../theme/colors"
-import { type as typeScale, space, radius } from "../theme/tokens"
-import { createThemedStyles } from "../theme/theme"
+import { radius, space, type as typeScale } from "../theme/tokens"
+import { useTheme } from "../theme/theme"
 
 /**
  * Fixed-size single-use backup-code grid.
@@ -11,10 +10,15 @@ import { createThemedStyles } from "../theme/theme"
  * ScrollView would buy nothing and degrade keyboard scroll behaviour).
  */
 export function BackupCodesGrid({ codes }: { codes: string[] }) {
+  const ui = useTheme()
   return (
     <View style={styles.codesGrid}>
       {codes.map((c) => (
-        <Text key={c} selectable style={styles.backupCode}>
+        <Text
+          key={c}
+          selectable
+          style={[styles.backupCode, { color: ui.text, backgroundColor: ui.sunken, borderColor: ui.border }]}
+        >
           {c}
         </Text>
       ))}
@@ -22,18 +26,15 @@ export function BackupCodesGrid({ codes }: { codes: string[] }) {
   )
 }
 
-const styles = createThemedStyles({
+const styles = StyleSheet.create({
   codesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space.sm, marginBottom: space.xs },
   backupCode: {
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
     ...typeScale.caption,
     fontWeight: "700",
-    color: colors.textPrimary,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radius.sm,
     paddingVertical: space.sm,
-    paddingHorizontal: space.md + 2,
+    paddingHorizontal: space.md,
   },
 })

@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from "node:test"
 import assert from "node:assert/strict"
 
-import { fetchRemoteConfig, isVersionAtLeast } from "./config.ts"
+import { defaultAnnouncement, fetchRemoteConfig, isVersionAtLeast, normalizeAnnouncement, pickAnnouncement } from "./config.ts"
 import { setControlCenterUrlOverride } from "../config/app.ts"
 
 const realFetch = globalThis.fetch
@@ -13,6 +13,7 @@ const FALLBACK = {
   maintenance_mode: false,
   message: "",
   features: {},
+  announcement: defaultAnnouncement(),
 }
 
 let calls: { url: string }[] = []
@@ -48,11 +49,56 @@ test("the live config drives version gating, maintenance mode and features", asy
     maintenance_mode: true,
     message: "Back at 18:00",
     features: { chapa: false, push: true },
+    announcement: {
+      enabled: true,
+      text: { en: "Welcome to ZENOVA", am: "እንኳን ደህና መጡ", om: "Baga nagaan dhuftan", ti: "እንቋዕ ደሓን መጻእኩም" },
+    },
   }
   stubFetch(() => json(config))
 
   assert.deepEqual(await fetchRemoteConfig(), config)
   assert.equal(calls[0].url, "https://cc.test/api/v1/public/config")
+})
+
+test("the ZENOVA announcement block is validated: trimmed, capped, known languages only", () => {
+  const ann = normalizeAnnouncement({
+    enabled: true,
+    text: { en: "  Hello  ", am: 5, om: "A".repeat(400), ti: "\u12cd\u12d5", fr: "Bonjour" },
+    url: "https://ignored.example",
+  })
+  assert.equal(ann.enabled, true)
+  assert.equal(ann.text.en, "Hello")
+  assert.equal(ann.text.am, "")
+  assert.equal(ann.text.om.length, 280)
+  assert.equal(ann.text.ti, "\u12cd\u12d5")
+  assert.deepEqual(Object.keys(ann.text).sort(), ["am", "en", "om", "ti"])
+  assert.equal("fr" in ann.text, false)
+  assert.equal("url" in ann, false)
+
+  assert.deepEqual(normalizeAnnouncement(undefined), defaultAnnouncement())
+  assert.equal(normalizeAnnouncement({ enabled: "yes" }).enabled, false)
+  assert.equal(normalizeAnnouncement({ enabled: true, text: ["x"] }).text.en, "")
+})
+
+test("pickAnnouncement follows the active language and falls back to English", () => {
+  const on = normalizeAnnouncement({
+    enabled: true,
+    text: { en: "English line", am: "\u12a0\u121b\u122d\u129b \u1218\u1201\u12dd", om: "", ti: "" },
+  })
+  assert.equal(pickAnnouncement(on, "am"), "\u12a0\u121b\u122d\u129b \u1218\u1201\u12dd")
+  assert.equal(pickAnnouncement(on, "om"), "English line")
+  assert.equal(pickAnnouncement(on, "ti"), "English line")
+  assert.equal(pickAnnouncement(on, "en"), "English line")
+  assert.equal(pickAnnouncement({ ...on, enabled: false }, "en"), null)
+  assert.equal(pickAnnouncement(normalizeAnnouncement({ enabled: true, text: {} }), "en"), null)
+  assert.equal(pickAnnouncement(null, "en"), null)
+})
+
+test("a config without an announcement keeps the bar off", async () => {
+  stubFetch(() => json({ maintenance_mode: false }))
+  const cfg = await fetchRemoteConfig()
+  assert.equal(cfg.announcement.enabled, false)
+  assert.equal(pickAnnouncement(cfg.announcement, "en"), null)
 })
 
 test("a partial config is completed with safe defaults", async () => {

@@ -1,7 +1,18 @@
+/**
+ * One partner entry. The Control Center wire feed may also carry `active`,
+ * `start_at`, `end_at` and `sort_order`; the client validates and filters them
+ * (see `services/partners.ts`) and only keeps display fields afterwards.
+ */
 export interface Partner {
   name: string
   logo?: string | null
   tagline?: string | null
+  description?: string | null
+  url?: string | null
+  active?: boolean
+  start_at?: string | null
+  end_at?: string | null
+  sort_order?: number
 }
 
 /**

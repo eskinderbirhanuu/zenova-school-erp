@@ -224,11 +224,28 @@ export const elevation = {
 
 export type ElevationLevel = keyof typeof elevation
 
-/** fast = feedback, base = state change, slow = entry/overlay. */
+/** fast = feedback, base = state change, slow = entry/overlay, fade = calm partner cross-fade. */
 export const motion = {
   fast: 120,
   base: 180,
   slow: 260,
+  fade: 500,
+} as const
+
+/**
+ * Fixed control sizes from the design bar (2026-12-29): 56-pt inputs, 52-pt
+ * primary/secondary buttons, 48-pt comfortable targets and the 56-pt partner
+ * strip. Screens read these instead of scattering numbers.
+ */
+export const control = {
+  input: 56,
+  button: 52,
+  targetComfortable: 48,
+  partnerStrip: 56,
+  brandMark: 36,
+  segment: 36,
+  listRow: 56,
+  maxContentWidth: 480,
 } as const
 
 /* ---------------------------------------------------------------------------
