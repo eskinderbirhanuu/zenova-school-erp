@@ -1,30 +1,45 @@
-# CAPY STATE (capy/portals-i18n-2026-12-27)
+# CAPY STATE (updated 2026-12-30)
 
-Base: origin/integration/2026-12-26 @ b88db0c. Branch pushed (tip 2f2de67).
+## Branches
 
-TASK 1 — old school login restored: DONE (code + tests; screenshots not produced).
-TASK 2 — team portals: DONE for what the data model supports.
-  Backend: staff.team column (+idempotent ALTER), permission matrix, per-team
-  summary, /team/me, login team gate, owner-only staff API
-  (GET/POST /team/staff, PATCH /team/staff/{id}) with audit rows.
-  CLI: create-team-user --email --team, set-team --email --team.
-  Frontend: /team/<team>/login, /team/<team> (counts + real tables),
-  /team/staff (owner screen). CC backend 197 passed; CC frontend tsc clean.
-  Honest gaps: there is no invoice, ticket or print-job table in the Control
-  Center, so finance shows the licence ledger + 30-day renewals, operations
-  shows the live fleet, sales shows prospects, and printing/support say plainly
-  that nothing records jobs/tickets yet. No Playwright tour per team.
-TASK 3 — am/om (and Tigrinya) everywhere: DONE — all three apps ship
-  en/am/om/ti through pick(COPY, lang). Tigrinya: `ti` in both helpers and
-  switches, mobile cycle en -> am -> om -> ti, ti copy in all 285/285 files
-  (docs/i18n/TIGRINYA.md), REVIEW_TI.csv (3741 rows). Audit budget: frontend 12, control-center 0, mobile-app 0;
-  the 12 are placeholder examples (Abebe/Kebede/Girma, TEACHER, PARENT,
-  STUDENT) and the option names English/Spanish/French/German. School frontend
-  tsc clean, vitest 290/290, next build green; Control Center tsc clean and
-  next build green; mobile-app tsc clean, 438/438, and it now carries its whole
-  Afaan Oromoo dictionary (263 keys) with the language cycle in login and
-  security. scripts/i18n_review_export.mjs exports 3740 am / 3736 om rows to
-  REVIEW_AM.csv / REVIEW_OM.csv for a native speaker. Browser evidence: school
-  login (en/am/om, 1440px; am at 360px) and Control Center login (en/am/om).
-TASK 4 — mobile app: PARTIAL — token fix, tsc clean, 438 tests; no device run.
-TASK 5 — verification: DONE (VERIFICATION.md).
+* `capy/final-2026-12-30` — newest capy line (base `capy/portals-i18n-2026-12-27`
+  @ 3e3b131) + the 2026-12-30 docs/audit/simulation.
+* `integration/capy-licence-2026-12-30` — the same plus the merged
+  `licence-remote/particle1-2026-12-28` line (team tables, reveal/reissue,
+  Cloudflare Worker, heartbeat). **Green.**
+
+## Earlier capy work (still true on both branches)
+
+* TASK 1 old school login restored: DONE (code + tests).
+* TASK 2 team portals (the capy version): superseded on the integration branch
+  by the licence line's real tables (invoices, payments, support_tickets,
+  sales_leads/licence_requests, print_jobs, operations_incidents, developer
+  health). On `capy/final-2026-12-30` alone the old "no table yet" pages remain.
+* TASK 3 am/om/ti everywhere: DONE (285/285 files, docs/i18n/TIGRINYA.md).
+
+## Verified today (2026-12-30)
+
+| check | capy/final-2026-12-30 | integration branch |
+|---|---|---|
+| school backend pytest | 1380 passed, 2 failed, 5 skipped, 2 errors | 1392 passed, 2 failed, 5 skipped |
+| CC backend pytest | 197 passed | 253 passed |
+| school frontend tsc / vitest / build | 0 err / 290 passed / exit 0 | not re-run |
+| CC frontend tsc | n/a | 0 errors |
+| conflict markers | 0 | 0 |
+| alembic heads | one (`b7c9d1e5a2f4`) | one |
+
+The 2 failures are `test_auth_patterns.py` reading UTF-8 Amharic source with the
+Windows default codec (`UnicodeDecodeError: 'charmap'`). Platform-only.
+
+## New documents this round
+
+`BRANCH_MAP.md`, `../INDEX.md`, `CLOUDFLARE_LICENCE_AUDIT.md`,
+`MULTINODE_CC_ARCHITECTURE.md`, `INTEGRATION_NOTES.md`, `FINAL_REPORT.md`,
+`TODO_NEXT.md`, `MUST_DO_BY_OWNER.md`, `EVIDENCE/multinode_sim.log`,
+`scripts/multinode_sim.py`.
+
+## Still open
+
+See `TODO_NEXT.md` (signed statements, replica mode, stale flag, deploy SHA,
+verify cache, Workers Logs). Screenshots were not re-taken (no running stack on
+this machine today).
