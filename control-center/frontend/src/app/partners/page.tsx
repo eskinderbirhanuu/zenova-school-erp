@@ -205,6 +205,7 @@ function PartnersContent() {
   const [partners, setPartners] = useState<Partner[]>([])
   const [showToStudents, setShowToStudents] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [forbidden, setForbidden] = useState(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
@@ -218,7 +219,13 @@ function PartnersContent() {
     if (res && !res.__error) {
       setPartners(res.partners || [])
       setShowToStudents(!!res.show_to_students)
+      setForbidden(false)
     } else {
+      if (res?.status === 403) {
+        setForbidden(true)
+        setCreating(false)
+        setEditing(null)
+      }
       setError(errorDetail(res, tx.loadFailed, tx))
     }
     setLoading(false)
@@ -229,7 +236,7 @@ function PartnersContent() {
   const jsonHeaders = { "Content-Type": "application/json" }
 
   const toggleShowToStudents = async () => {
-    if (busy) return
+    if (busy || loading || forbidden) return
     setBusy(true)
     setError("")
     const next = !showToStudents
@@ -243,12 +250,14 @@ function PartnersContent() {
       setShowToStudents(!!res.show_to_students)
       showToast({ type: "success", title: tx.saved })
     } else {
+      if (res?.status === 403) setForbidden(true)
       setError(errorDetail(res, tx.toggleFailed, tx))
     }
     setBusy(false)
   }
 
   const startCreate = () => {
+    if (loading || forbidden) return
     setCreating(true)
     setEditing(null)
     setForm(EMPTY_FORM)
@@ -256,6 +265,7 @@ function PartnersContent() {
   }
 
   const startEdit = (index: number) => {
+    if (loading || forbidden) return
     setCreating(false)
     setEditing(index)
     setForm(toForm(partners[index]))
@@ -270,7 +280,7 @@ function PartnersContent() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy) return
+    if (busy || forbidden) return
     const body = toBody(form)
     if (!body.name) {
       setError(tx.nameRequired)
@@ -287,13 +297,17 @@ function PartnersContent() {
       cancelForm()
       await load()
     } else {
+      if (res?.status === 403) {
+        setForbidden(true)
+        cancelForm()
+      }
       setError(errorDetail(res, tx.saveFailed, tx))
     }
     setBusy(false)
   }
 
   const remove = async (index: number) => {
-    if (busy) return
+    if (busy || forbidden) return
     if (typeof window !== "undefined" && !window.confirm(tx.removeConfirm)) return
     setBusy(true)
     setError("")
@@ -305,6 +319,7 @@ function PartnersContent() {
       else if (editing !== null && editing > index) setEditing(editing - 1)
       showToast({ type: "success", title: tx.deleted })
     } else {
+      if (res?.status === 403) setForbidden(true)
       setError(errorDetail(res, tx.deleteFailed, tx))
     }
     setBusy(false)
@@ -335,32 +350,34 @@ function PartnersContent() {
       <div className="card">
         <div className="card-body space-y-3">
           <p className="text-body-sm text-slate-500 dark:text-slate-400">{tx.intro}</p>
-          <div className="flex items-start justify-between gap-4 border-t border-slate-200 pt-4 dark:border-slate-700">
-            <div>
-              <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.showToStudents}</p>
-              <p className="text-caption text-slate-500 dark:text-slate-400">{tx.showToStudentsNote}</p>
+          {!forbidden && (
+            <div className="flex items-start justify-between gap-4 border-t border-slate-200 pt-4 dark:border-slate-700">
+              <div>
+                <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.showToStudents}</p>
+                <p className="text-caption text-slate-500 dark:text-slate-400">{tx.showToStudentsNote}</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showToStudents}
+                aria-label={tx.showToStudents}
+                disabled={busy || loading || forbidden}
+                onClick={() => void toggleShowToStudents()}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50
+                  ${showToStudents ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-600"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform
+                    ${showToStudents ? "translate-x-5" : "translate-x-0.5"}`}
+                />
+              </button>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showToStudents}
-              aria-label={tx.showToStudents}
-              disabled={busy || loading}
-              onClick={() => void toggleShowToStudents()}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50
-                ${showToStudents ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-600"}`}
-            >
-              <span
-                aria-hidden="true"
-                className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform
-                  ${showToStudents ? "translate-x-5" : "translate-x-0.5"}`}
-              />
-            </button>
-          </div>
+          )}
         </div>
       </div>
 
-      {(creating || editing !== null) && (
+      {!forbidden && (creating || editing !== null) && (
         <form className="card" onSubmit={submit}>
           <div className="card-header">
             <h2 className="text-h4">{editing !== null ? tx.edit : tx.add}</h2>
@@ -445,65 +462,67 @@ function PartnersContent() {
         </form>
       )}
 
-      <div>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-h4">{tx.list}</h2>
-          {editing === null && !creating && (
-            <button type="button" className="btn btn-primary btn-md" onClick={startCreate} disabled={loading}>
-              {tx.add}
-            </button>
-          )}
-        </div>
-        <div className="card overflow-hidden">
-          {loading ? (
-            <div className="p-8"><div className="skeleton h-24" /></div>
-          ) : partners.length === 0 ? (
-            <div className="empty-state">
-              <Handshake className="empty-state-icon" />
-              <p className="empty-state-title">{tx.empty}</p>
-              <p className="empty-state-desc">{tx.emptyDesc}</p>
-            </div>
-          ) : (
-            <div className="table-container">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>{tx.colOrder}</th>
-                    <th>{tx.colName}</th>
-                    <th>{tx.colTagline}</th>
-                    <th>{tx.colStatus}</th>
-                    <th>{tx.colActions}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {partners.map((p, index) => (
-                    <tr key={`${p.name}-${index}`}>
-                      <td>{p.sort_order ?? 0}</td>
-                      <td className="font-medium">{p.name}</td>
-                      <td className="max-w-xs break-words">{p.tagline || "—"}</td>
-                      <td>
-                        <span className={`badge ${p.active === false ? "badge-neutral" : "badge-success"}`}>
-                          {scheduled(p)}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="flex gap-2">
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(index)} disabled={busy}>
-                            {tx.edit}
-                          </button>
-                          <button type="button" className="btn btn-danger btn-sm" onClick={() => void remove(index)} disabled={busy}>
-                            {tx.delete}
-                          </button>
-                        </div>
-                      </td>
+      {!forbidden && (
+        <div>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-h4">{tx.list}</h2>
+            {editing === null && !creating && (
+              <button type="button" className="btn btn-primary btn-md" onClick={startCreate} disabled={loading || forbidden}>
+                {tx.add}
+              </button>
+            )}
+          </div>
+          <div className="card overflow-hidden">
+            {loading ? (
+              <div className="p-8"><div className="skeleton h-24" /></div>
+            ) : partners.length === 0 ? (
+              <div className="empty-state">
+                <Handshake className="empty-state-icon" />
+                <p className="empty-state-title">{tx.empty}</p>
+                <p className="empty-state-desc">{tx.emptyDesc}</p>
+              </div>
+            ) : (
+              <div className="table-container">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{tx.colOrder}</th>
+                      <th>{tx.colName}</th>
+                      <th>{tx.colTagline}</th>
+                      <th>{tx.colStatus}</th>
+                      <th>{tx.colActions}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {partners.map((p, index) => (
+                      <tr key={`${p.name}-${index}`}>
+                        <td>{p.sort_order ?? 0}</td>
+                        <td className="font-medium">{p.name}</td>
+                        <td className="max-w-xs break-words">{p.tagline || "—"}</td>
+                        <td>
+                          <span className={`badge ${p.active === false ? "badge-neutral" : "badge-success"}`}>
+                            {scheduled(p)}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="flex gap-2">
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(index)} disabled={busy}>
+                              {tx.edit}
+                            </button>
+                            <button type="button" className="btn btn-danger btn-sm" onClick={() => void remove(index)} disabled={busy}>
+                              {tx.delete}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

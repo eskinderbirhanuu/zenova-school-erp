@@ -218,10 +218,9 @@ def _normalise_partner(item: dict[str, Any], *, strict: bool = False) -> dict[st
         if raw is not None and not isinstance(raw, str):
             if strict:
                 raise ValueError(f"{field} must be text")
+            entry[field] = None
             continue
-        cleaned = _clean_text(raw, _PARTNER_LIMITS[field], strict=strict, field=field)
-        if cleaned:
-            entry[field] = cleaned
+        entry[field] = _clean_text(raw, _PARTNER_LIMITS[field], strict=strict, field=field)
     for field in ("logo", "url"):
         raw = item.get(field) if field in item else item.get(field)
         if raw is None or (isinstance(raw, str) and not raw.strip()):

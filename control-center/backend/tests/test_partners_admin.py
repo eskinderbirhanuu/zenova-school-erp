@@ -273,3 +273,44 @@ def test_public_config_serves_a_sanitized_zenova_announcement(env, tmp_path, mon
     cfg_file.write_text("{not json", encoding="utf-8")
     ann = client.get("/api/v1/public/config").json()["announcement"]
     assert ann == {"enabled": False, "text": {"en": "", "am": "", "om": "", "ti": ""}}
+
+
+def test_writing_partners_json_preserves_null_description_and_tagline(env):
+    """Explicit null optional text fields stay `null` in partners.json while staying omitted on the public feed."""
+    client, file, _holder, _db = env
+
+    created = client.post(
+        "/api/v1/partners",
+        json={"name": "Null Desc Partner", "tagline": "Tag", "description": None, "sort_order": 0},
+    )
+    assert created.status_code == 201, created.text
+    stored = json.loads(file.read_text(encoding="utf-8"))
+    saved = next(p for p in stored["partners"] if p["name"] == "Null Desc Partner")
+    assert "description" in saved and saved["description"] is None
+
+    # PUT (e.g. toggling show_to_students) keeps description: null on existing entries.
+    replaced = client.put(
+        "/api/v1/partners",
+        json={
+            "partners": [
+                {"name": "Null Desc Partner", "tagline": None, "description": None, "sort_order": 0},
+            ],
+            "show_to_students": True,
+        },
+    )
+    assert replaced.status_code == 200, replaced.text
+    stored = json.loads(file.read_text(encoding="utf-8"))
+    assert len(stored["partners"]) == 1
+    assert "description" in stored["partners"][0] and stored["partners"][0]["description"] is None
+    assert "tagline" in stored["partners"][0] and stored["partners"][0]["tagline"] is None
+
+    # PATCH setting description then clearing it to null preserves description: null.
+    client.patch("/api/v1/partners/0", json={"description": "Temporary"})
+    cleared = client.patch("/api/v1/partners/0", json={"description": None})
+    assert cleared.status_code == 200, cleared.text
+    stored = json.loads(file.read_text(encoding="utf-8"))
+    assert "description" in stored["partners"][0] and stored["partners"][0]["description"] is None
+
+    # Public feed still omits null optional fields.
+    public = client.get("/api/v1/public/partners").json()
+    assert public["partners"] == [{"name": "Null Desc Partner", "sort_order": 0}]
