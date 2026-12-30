@@ -38,7 +38,7 @@ operations, UI/UX & code quality). Evidence labels: CONFIRMED / CODE-ONLY / SUSP
 > አገልጋይ፣ በፍቃድ ቁጥጥር ላይ ሳይመረኮድ — ከ`ROADMAP.md` እቃ 1–4 በኋላ ተቀባይነት አለው።
 > **የንግድ ልቀት ግን አይደለም።**
 
-**Findings:** 30 total — **5 Critical · 11 High · 12 Medium · 2 Low** (29 CONFIRMED, 1 CODE-ONLY).
+**Findings:** 47 total — **5 Critical · 13 High · 21 Medium · 8 Low** (46 CONFIRMED, 1 CODE-ONLY).
 **Licence/Control-Center cases:** 38 executed → 22 PASS · 9 FAIL · 2 PARTIAL · 5 NOT TESTED.
 
 ---
@@ -52,36 +52,36 @@ separately** — nothing is guessed into a score.
 | Item | Count | Note |
 |---|---|---|
 | Features listed | **131** | 15 modules, feature × role detail in `FEATURE_MATRIX.md` |
-| Done (D) | 37 | executed end-to-end |
-| Partial (P) | 47 | works but incomplete / UI unverified |
-| Broken (B) | 13 | executed and failed |
-| Missing (M) | 7 | capability absent |
-| **Not tested (T)** | **27** | listed in `NOT_TESTED.md`, excluded from the score |
-| Assessed | 104 | 131 − 27 |
-| **Overall completion** | **58.2 %** | (37 + 0.5×47) / 104 = 60.5 / 104 |
+| Done (D) | 49 | executed end-to-end |
+| Partial (P) | 51 | works but incomplete / UI unverified |
+| Broken (B) | 16 | executed and failed |
+| Missing (M) | 10 | capability absent |
+| **Not tested (T)** | **5** | listed in `NOT_TESTED.md`, excluded from the score |
+| Assessed | 126 | 131 − 5 |
+| **Overall completion** | **59.1 %** | (49 + 0.5×51) / 126 = 74.5 / 126 |
 
 | Module | Completion | D | P | B | M | untested |
 |---|---|---|---|---|---|---|
-| Academic | **71 %** | 3 | 4 | 0 | 0 | 3 |
-| Finance | **68 %** | 5 | 5 | 0 | 1 | 2 |
-| Authentication & access | **64 %** | 3 | 3 | 1 | 0 | 2 |
-| HR | **62 %** | 1 | 3 | 0 | 0 | 2 |
-| Licensing & Control Center | **59 %** | 9 | 1 | 6 | 0 | 1 |
-| Localisation | **58 %** | 2 | 3 | 0 | 1 | 0 |
-| Students | **58 %** | 4 | 6 | 0 | 2 | 2 |
-| Mobile app | **50 %** | 1 | 1 | 0 | 1 | 2 |
-| Communications | **50 %** | 0 | 3 | 0 | 0 | 1 |
-| Cafeteria | **50 %** | 0 | 3 | 0 | 0 | 1 |
-| Inventory | **50 %** | 0 | 4 | 0 | 0 | 1 |
-| Library | **50 %** | 0 | 3 | 0 | 0 | 2 |
-| Code quality | **61 %** | 4 | 3 | 2 | 0 | 0 |
-| Operations | **44 %** | 3 | 1 | 4 | 0 | 2 |
 | Clinic | **17 %** | 0 | 1 | 0 | 2 | 0 |
-| Parent portal | **83 %** | 2 | 1 | 0 | 0 | 3 |
-| Student portal | **50 %** | 0 | 2 | 0 | 0 | 3 |
+| Communications | **38 %** | 0 | 3 | 1 | 0 | 0 |
+| HR | **50 %** | 1 | 4 | 1 | 0 | 0 |
+| Student portal | **50 %** | 1 | 3 | 1 | 0 | 0 |
+| Operations | **50 %** | 4 | 1 | 4 | 0 | 1 |
+| Mobile app | **50 %** | 1 | 1 | 0 | 1 | 2 |
+| Students | **54 %** | 4 | 7 | 1 | 2 | 0 |
+| Authentication & access | **56 %** | 3 | 4 | 1 | 0 | 0 |
+| Localisation | **58 %** | 2 | 3 | 0 | 1 | 0 |
+| Licensing & Control Center | **59 %** | 9 | 1 | 6 | 0 | 1 |
+| Code quality | **61 %** | 4 | 3 | 2 | 0 | 0 |
+| Finance | **62 %** | 5 | 6 | 0 | 2 | 0 |
+| Library | **70 %** | 2 | 3 | 0 | 0 | 0 |
+| Inventory | **70 %** | 2 | 3 | 0 | 0 | 0 |
+| Cafeteria | **75 %** | 2 | 2 | 0 | 0 | 0 |
+| Academic | **80 %** | 6 | 4 | 0 | 0 | 0 |
+| Parent portal | **80 %** | 3 | 2 | 0 | 0 | 1 |
 
-በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 131 ባህሪያት ውስጥ 37 ሙሉ በሙሉ ተሠርተዋል፣ 47 በከፊል፣ 12
-ተሰብረዋል፣ 7 አልተሠሩም፤ **27 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **58.2%** ነው።
+በአማርኛ ማስታወሻ፦ ከተዘረዘሩት 131 ባህሪያት ውስጥ 49 ሙሉ በሙሉ ተሠርተዋል፣ 51 በከፊል፣ 16
+ተሰብረዋል፣ 10 አልተሠሩም፤ **5 አልተመረመሩም** (ከውጤቱ ተገልለዋል)። አጠቃላይ ውጤት **59.1%** ነው።
 በዚህ ውስጥ "በከፊል" የተባሉት የጀርባ አገልግሎት መስራታቸው የተረጋገጠ ግን በውስጥ ገጽ (UI) ያልተፈተነ
 ነው፤ "አልተመረመሩም" የተባሉት በዚህ አካባቢ ስለማይቻሉ እንጂ የማይሠሩ ማለት አይደለም።
 
@@ -109,10 +109,14 @@ empty Postgres (54 migrations).
 | 6 | LIC-04 | High | Reactivate leaves the school read-only for up to 30 min | stale Redis `license:status` (TTL 1800 s) |
 | 7 | LIC-05 | High | Heartbeats silently dropped (wrong path) | school posts `/public/schools/heartbeat`, server serves `/heartbeat` → 404 |
 | 8 | UI-01 | High | Tigrinya missing; Amharic on 23 % of pages | 0 / 251 pages with `ti:`; 58 / 251 with `am:` |
-| 9 | DATA-01 | High | No national ID column; no photo upload | model has `photo_url` only; 0 upload endpoints in 441 operations |
-| 10 | P1 | High | No releasable base exists | `main` stale since 2026-08-24; 108 branches; 3 competing `i18n.ts` |
+| 9 | ACAD-01 | High | The teacher cannot enter marks | `POST /exam-results` as TEACHER → **403** `students.create`; as registrar → 200 |
+| 10 | ATT-01 | High | Attendance only recordable 08:00–10:00, no override | bulk POST at 11:08 Addis → **403**; same call with a widened window → 201 |
+| 11 | DATA-01 | High | No national ID column; no photo upload | model has `photo_url` only; 0 upload endpoints in 441 operations |
+| 12 | P1 | High | No releasable base exists | `main` stale since 2026-08-24; 108 branches; 3 competing `i18n.ts` |
 
-Also high and blocking specific promises: **OPS-05** (health/metrics/backlog blind because of an
+Also high and blocking specific promises: **ACAD-01/ATT-01** (above),
+**DATA-03** (deleted students stay visible and searchable), **FIN-01** (payments lose the
+student), **AUTH-01** (a password reset does not end the stolen session), **OPS-05** (health/metrics/backlog blind because of an
 enum mismatch), **SEC-06** (Control Center heartbeat accepts
 anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data),
 **SEC-04** (14 roles read full student PII), **SEC-03** (MFA lockout, no recovery),
@@ -129,8 +133,10 @@ anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data)
 6. **እንደገና ማንቃት (reactivate) ከ30 ደቂቃ በላይ ትምህርት ቤቱ ንባብ-ብቻ ሆኖ ይቆያል።**
 7. **የልብ ምት (heartbeat) ወደ መቆጣጠሪያ ማዕከል አይደርስም** — የመንገድ (path) አለመጣጣም 404።
 8. **ትግርኛ በምንም ገጽ የለም፤ አማርኛ በ23% ገጾች ብቻ።**
-9. **የብሔራዊ መታወቂያ መስክ የለም፤ ፎቶ ማስገቢያ መንገድ የለም።**
-10. **ለልቀት የሚያገለግል የተረጋጋ ቅርንጫፍ የለም** — `main` ከነሐሴ ጀምሮ አልተዘመነም፣ 108 ቅርንጫፎች።
+9. **መምህሩ ውጤት ማስገባት አይችልም** — `/exam-results` ላይ 403፤ ሪጅስትራር ግን 200።
+10. **ክትትል (attendance) ከጠዋቱ 2 እስከ 4 ብቻ ነው የሚያስቀምጥ** — ከዚያ ውጪ 403፤ ማሻሻያ መንገድ የለም።
+11. **የብሔራዊ መታወቂያ መስክ የለም፤ ፎቶ ማስገቢያ መንገድ የለም።**
+12. **ለልቀት የሚያገለግል የተረጋጋ ቅርንጫፍ የለም** — `main` ከነሐሴ ጀምሮ አልተዘመነም፣ 108 ቅርንጫፎች።
 
 ---
 
@@ -157,6 +163,14 @@ anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data)
   `next build` → 9 routes in 6.5 s.
 * **Remote lock from the Control Center works**: CC suspend → school read-only (403);
   release → writes 201; **CC offline → school keeps working** (fail-open).
+* **The end-of-year academic chain now runs end-to-end over HTTP**: class/section/subject →
+  exam → marks → report card (73.0 % / B+, and 91.0 % / A+ after the second exam) → promotion
+  (grade moves, history row) → both parents and students see their own card only.
+* **Attendance, library, inventory and wallet write paths execute**: bulk attendance 201 with
+  duplicate protection, book borrow→return, PO approve→receive (GRN row created), wallet
+  top-up→purchase→overspend-rejected.
+* **Rollback is real**: three `alembic downgrade` steps then `upgrade head` on the seeded
+  database left 123 tables and the data intact.
 * **Parent and student portals work and are correctly scoped**: parent sees its own child's
   invoices/attendance and **not** another student's (verified with a decoy invoice and a decoy
   absence); a parent calling a student-only endpoint gets 404; the student portal shows its own
@@ -169,11 +183,11 @@ anonymous, spoofable reports), **OPS-03** (school admin cannot restore own data)
 | File | Contents |
 |---|---|
 | `SUMMARY.md` | this file — verdict, top 10, completion (EN + AM) |
-| `FINDINGS.md` | 28 findings by severity, with ID, evidence label, file:line, repro, fix, effort |
-| `FEATURE_MATRIX.md` | 125 features × 14 roles, D/P/B/M/T per cell, per-module scores and the arithmetic |
+| `FINDINGS.md` | 47 findings by severity, with ID, evidence label, file:line, repro, fix, effort |
+| `FEATURE_MATRIX.md` | 131 features × 14 roles, D/P/B/M/T per cell, per-module scores and the arithmetic |
 | `LICENSING.md` | flow diagram, 33-case test matrix, holes ranked |
 | `BRANCHES.md` | 108-branch inventory, divergence matrix, duplicate blobs, release base + merge order |
-| `ROADMAP.md` | 18 ordered fixes, each a ready-to-paste agent prompt, with gates and sequencing |
+| `ROADMAP.md` | 23 ordered fixes, each a ready-to-paste agent prompt, with gates and sequencing |
 | `NOT_TESTED.md` | everything not executed, with the reason (and what a follow-up must do first) |
 | `PROGRESS.md` | phase checklist used to run/resume the audit |
 

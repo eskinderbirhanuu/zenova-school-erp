@@ -331,6 +331,62 @@ platform_commission.py:159 -> "Sync Worker: unknown". The >100 backlog alert can
    produces the alert.
 ```
 
+### 20. Let the teacher enter marks (ACAD-01, High)
+```
+Problem: POST /api/v1/exam-results is gated by `students.create`, so the TEACHER role gets
+403 and only ADMIN/REGISTRAR can record a score (reproduced live).
+1. Add Permission.EXAM_RESULT_ENTER to app/core/permissions.py; grant it to TEACHER,
+   REGISTRAR, DIRECTOR, ADMIN; remove the students.create dependency from
+   /exam-results, /exam-results/bulk and /exam-results/import-excel.
+2. Restrict a teacher to the subjects/sections they are assigned (use the existing
+   teacher-subject assignment data) - a teacher must not be able to write marks for another
+   class.
+3. Add a unique constraint on exam_results(exam_id, student_id) with upsert semantics
+   (ACAD-02) and a test that a re-submitted mark updates instead of duplicating.
+4. Test: teacher writes a mark for their own section = 200; for a foreign section = 403;
+   duplicate submission = same row.
+```
+
+### 21. Make attendance recordable all day (ATT-01, High)
+```
+Problem: attendance.py blocks every capture outside settings.attendance_window_start/end
+(08:00-10:00) with HTTP 403 and a half-translated message, so a late or forgotten register can
+never be recorded and there is no override.
+1. Accept a date in the past for backfill (mark it in the audit log), keep the 403 only for a
+   *future* date.
+2. Add Permission.ATTENDANCE_MANAGE (ADMIN, DIRECTOR, REGISTRAR) that bypasses the window.
+3. Return 400/422 with a translated message instead of 403 PERM_001, and move the string to
+   the i18n catalogue (am + ti).
+4. Test: capture outside the window as teacher = 200 (allowed) or 400 with the override hint;
+   capture with ATTENDANCE_MANAGE outside the window = 201; future date = 400.
+```
+
+### 22. Fix the finance data links: student on payments, receipts, refunds (FIN-01/02/03, Medium)
+```
+1. In finance_service.record_payment set student_id = inv.student_id when an invoice is
+   supplied; backfill payments.student_id from invoices; then make it NOT NULL.
+2. Call receipt_service from POST /payments so every payment (cash included) produces a
+   numbered receipt; add GET /payments/{id}/receipt.pdf and a FINANCE receipt list/reprint
+   screen. Receipts.parent_id must become nullable for school-collected payments.
+3. Add POST /payments/{id}/refund and credit notes: reversing journal entry, restore
+   invoice.paid_amount, numbered credit note document; grant to FINANCE.
+4. Tests: pay by cash -> payment.student_id set, receipt row exists, GET /payments?student_id
+   finds it; refund 100 -> invoice balance restored, journal reversed, credit note numbered.
+```
+
+### 23. Soft delete that actually deletes (DATA-03, Medium)
+```
+Problem: DELETE /students/{id} sets deleted_at but every read path ignores it: the student is
+still in GET /students (total unchanged), in search, in GET /students/{id} and /transcript,
+while /report-cards/generate says 404 for the same id.
+1. Add Student.deleted_at.is_(None) to list/get/search/count/export and to the pickers used by
+   other endpoints (or install a global soft-delete filter in the query layer).
+2. Return 404 (not 200) on a deleted student everywhere; exclude them from analytics.
+3. Decide the permission: REGISTRAR gets `students.delete` if deleting is a registrar task,
+   otherwise remove the button from the registrar UI.
+4. Test: delete -> GET 404, list total decreases, search empty, transcript 404.
+```
+
 ## Suggested sequencing (with the audit's evidence)
 
 | Week | Items | Why this order |

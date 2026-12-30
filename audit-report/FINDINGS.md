@@ -24,6 +24,8 @@ No customer data, secrets or personal data appear in this file — only file/lin
 | SEC-03 | High | MFA first-login trap: FINANCE/SUPER_ADMIN locked out with no self-service path | CONFIRMED |
 | SEC-04 | High | Staff roster readable by 14 roles incl. AUDITOR/LIBRARY/CAFETERIA | CONFIRMED |
 | SEC-06 | High | Control Center heartbeat is unauthenticated and trusts the caller | CONFIRMED |
+| ACAD-01 | High | Teachers cannot enter marks (403 — needs `students.create`) | CONFIRMED |
+| ATT-01 | High | Attendance hard-blocked outside 08:00–10:00, no override | CONFIRMED |
 | LIC-07 | Medium | Suspend/revoke reasons leak verbatim to end users | CONFIRMED |
 | LIC-08 | Medium | Licence message states "expired" when only offline grace expired | CONFIRMED |
 | LIC-09 | Medium | `initialize-main` not transactional: 500 after commit → permanent 409 | CONFIRMED |
@@ -34,9 +36,25 @@ No customer data, secrets or personal data appear in this file — only file/lin
 | SEC-05 | Medium | `localhost`/`127.0.0.1` licence URL silently disables remote verification | CODE-ONLY |
 | BUILD-01 | Medium | 12 frontend ESLint errors committed | CONFIRMED |
 | BUILD-02 | Medium | 2 backend + 6 Control-Center test failures | CONFIRMED (env-only: SUSPECTED) |
+| AUTH-01 | Medium | Password reset does not end sessions; no sign-out-everywhere | CONFIRMED |
+| DATA-03 | Medium | "Delete student" reports success, student stays visible | CONFIRMED |
+| FIN-01 | Medium | Payments store `student_id = NULL` | CONFIRMED |
+| FIN-02 | Medium | No receipt for school-collected payments | CONFIRMED |
+| FIN-03 | Medium | No refunds / credit notes for cash payments | CONFIRMED |
+| ACAD-02 | Medium | Duplicate results for the same student and exam | CONFIRMED |
+| ACAD-04 | Medium | Report cards are not snapshots (recompute on every read) | CONFIRMED |
+| ACAD-05 | Medium | Assignments cannot be created (read-only stub) | CONFIRMED |
+| HR-01 | Medium | Payroll requires FINANCE permissions; HR gets 403 | CONFIRMED |
+| HR-02 | Medium | Recruitment is read-only | CONFIRMED |
+| INV-01 | Medium | Purchase orders are not linked to the supplier master | CONFIRMED |
 | UI-03 | Low | Excel import preview is a placeholder string, not a preview | CONFIRMED |
 | UI-04 | Low | Dead-end UX on `/students/count` (404 used by UI code) | CONFIRMED |
 | API-02 | Low | `is_view_only` is nullable with no default → `/auth/me` 500 (bare HTML) | CONFIRMED |
+| AUTH-02 | Low | "Reset link sent" even when no mail transport exists | CONFIRMED |
+| ACAD-03 | Low | Promotion 500s when no academic year is current | CONFIRMED |
+| MSG-01 | Low | Parents cannot send messages (403) | CONFIRMED |
+| COM-01 | Low | Telegram connect 500s off-network; no SMS channel at all | CONFIRMED |
+| VAL-01 | Low | Validator rejection returns 500 instead of 422 | CONFIRMED |
 
 Positive results that must not be lost in the noise are in §3.
 
@@ -330,6 +348,45 @@ Mobile app: `src/i18n/index.tsx` types `Language = "en" | "am"` — no Tigrinya,
   to the header, and record the signer in the heartbeat row.
 * **Effort:** S.
 
+### ACAD-01 — The teacher who teaches the class cannot enter marks  · **High** · CONFIRMED
+
+* **Where:** `backend/app/api/v1/endpoints/academic.py` — marks entry is gated by
+  `DIRECTOR_CREATE` / the `students.create` permission, not by a teaching permission
+  (`app/core/permissions.py`).
+* **Repro (live):** as `teacher@auditschool.com`, `POST /api/v1/exam-results` with
+  `{exam_id, student_id, score}` → **403 "Missing one of: students.create"**. The same body as
+  ADMIN → 200 and as REGISTRAR → 200. `GET /exam-results` as TEACHER → 200 (read is fine).
+* **Expected:** a teacher assigned to the subject/class can write marks for their own students.
+* **Impact:** the person who marks the exam cannot record the result. Every marks sheet has to
+  be re-typed by the registrar or the admin, which is exactly the double-entry the ERP is sold
+  to remove — and the teacher's "enter marks" screen can only ever fail.
+* **Fix:** introduce `EXAM_RESULT_ENTER` (granted to TEACHER for their assigned
+  subject×section, plus REGISTRAR/ADMIN) and use it on `/exam-results`, `/exam-results/bulk`
+  and the Excel import; keep `students.create` out of academic endpoints.
+* **Effort:** S.
+
+### ATT-01 — Attendance can only be recorded between 08:00 and 10:00, and nothing can override it  · **High** · CONFIRMED
+
+* **Where:** `backend/app/api/v1/endpoints/attendance.py:27-32, 90-94`;
+  defaults `attendance_window_start="08:00"`, `attendance_window_end="10:00"` (`config.py:245-246`).
+* **Repro (live):** as TEACHER, `POST /api/v1/attendance/bulk` at 08:08 UTC (11:08 Addis) →
+  **403 PERM_001** `"Attendance can only be marked between 2 ጠዋት and 4 ጠዋት (08:00–10:00
+  Ethiopian time)"`. Restarting the service with `ATTENDANCE_WINDOW_START=00:00
+  ATTENDANCE_WINDOW_END=23:59` → same call **201 `{"created":1,"errors":[]}`` **, and a replay →
+  `201 {"created":0, ... "Attendance already marked for this date"}`.
+* **Expected:** attendance is a per-period, per-day record; a teacher who marks the register at
+  10:15, or a registrar correcting yesterday's register, must be able to. Any time restriction
+  should be a warning or a school-level setting with an admin override — and a 403 permission
+  error is the wrong status for a time-of-day rule.
+* **Impact:** a two-hour daily window (and only for the *current* day, since the date is not
+  part of the check) means any late or forgotten register can never be recorded; attendance
+  reports, absence SMS to parents and the parent portal's "child attendance" then show nothing.
+  The message is also half-translated ("2 ጠዋት … 4 ጠዋት") in an English API.
+* **Fix:** replace the hard block with (a) a configurable window plus an `attendance.manage`
+  override, (b) accept past dates for backfill with an audit entry, (c) 400/422 rather than 403,
+  and (d) move the string into the i18n catalogue.
+* **Effort:** S.
+
 ### LIC-07 — Suspend/revoke reasons leak verbatim to end users  · **Medium** · CONFIRMED
 
 `403 {"detail":"View only mode: changes are disabled (License rejected by license server:
@@ -441,6 +498,252 @@ providers. **SUSPECTED** environment-only — must be confirmed in CI with the r
 being closed. **Fix:** run the suite against the compose stack in CI; mark environment
 dependencies explicitly. **Effort:** S.
 
+### AUTH-01 — A password reset does not end existing sessions, and there is no "sign out everywhere"  · **Medium** · CONFIRMED
+
+* **Where:** `backend/app/api/v1/endpoints/auth.py:633-665` (`reset_password` blacklists only the
+  reset token's own `jti`); no logout-all route exists in the 443-route map
+  (`POST /auth/logout` at `auth.py:534` revokes only the tokens presented in *that* request).
+* **Repro (live):** log in as AUDITOR in two clients → capture the refresh token → complete a
+  reset via `POST /auth/reset-password` (200) → with the *pre-reset* refresh token
+  `POST /auth/refresh` → **200**, and the pre-reset access token still returns 200 on
+  `/auth/me` and `/students`.
+* **Expected:** resetting a password (the only lever available when an account is believed
+  compromised) invalidates every refresh token and access token for that user.
+* **Impact:** "change your password" does nothing to the attacker's session; a stolen refresh
+  token survives indefinitely through rotation. There is also no way for a user to close
+  sessions on other devices — the matrix therefore marks this capability as **Missing**.
+* **Fix:** bump a per-user `token_version` (or delete the `rtf:{user_id}` family in Redis) inside
+  `reset_password` and on password change; add `POST /auth/sessions/revoke-all`; reject tokens
+  whose `tv` claim is stale in `get_current_user`.
+* **Effort:** M.
+
+### DATA-03 — "Delete student" reports success but the student stays fully visible  · **Medium** · CONFIRMED
+
+* **Where:** `students.deleted_at` is set by `DELETE /students/{id}` (`students.py:1081`), but the
+  list/detail queries never filter on it (`students.py` has no `Student.deleted_at.is_(None)`;
+  compare `report_cards.py:98-101`, which *does* filter — hence the inconsistency below).
+* **Repro (live):** create `STU-2026-00017` → ADMIN `DELETE /students/{id}` → **200
+  "Student deleted successfully"** → `GET /students/{id}` → **200**, the record is still in
+  `GET /students` (`total` unchanged at 2018), `GET /students?search=STU-2026-00017` → 1 hit, and
+  `GET /students/{id}/transcript` → 200. The same student's report-card generate → **404
+  "Student not found"**, i.e. two endpoints disagree about whether the student exists.
+  REGISTRAR, who registers students, gets 403 `students.delete`.
+* **Expected:** a deleted student disappears from lists, search, pickers and reports (or the
+  action is a soft "archive" that is clearly labelled and reversible).
+* **Impact:** delete is theatre — PII the school believes removed stays queryable, still appears
+  in totals, and can be picked in any student selector; two different answers to "does this
+  student exist" make the data untrustworthy. GDPR-style erasure requests cannot be honoured.
+* **Fix:** add `deleted_at IS NULL` to every student query (or a global soft-delete filter),
+  exclude deleted rows from counts/analytics, return 404 on detail, and grant the permission to
+  whoever is meant to delete.
+* **Effort:** S.
+
+### FIN-01 — Payments never record which student paid  · **Medium** · CONFIRMED
+
+* **Where:** `app/services/finance_service.py:494` — `Payment(..., student_id=data.student_id, ...)`
+  copies the client field instead of deriving it from the invoice; `PaymentCreate.student_id` is
+  optional and the finance UI does not send it.
+* **Repro (live):** `POST /invoices` (1000.00, student `STU-2026-00016`) → `POST /payments`
+  (1000.00, same invoice) → 200 `PAY-2026-00003` with `"student_id": null`; invoice correctly
+  shows `paid_amount 1000.00 / status paid`, but `GET /payments?student_id=<that student>` →
+  **`[]`**. In the database **all** payments carry `student_id = NULL`, including the seeded
+  `PAY-2026-00001/2`.
+* **Expected:** `payment.student_id` = `invoice.student_id` whenever an invoice is supplied.
+* **Impact:** per-student payment history, receipts and statements can never be produced; any
+  report that joins payments to students silently under-reports (the parent dashboard only looks
+  right because it reads `invoices.paid_amount`).
+* **Fix:** `student_id = inv.student_id if inv else data.student_id`, backfill from
+  `invoices.student_id`, and add a NOT NULL constraint once backfilled.
+* **Effort:** S.
+
+### FIN-02 — A cash payment produces no receipt, and no screen can print one  · **Medium** · CONFIRMED
+
+* **Where:** `Receipt` rows are created only in `app/services/parent_payment_service.py:418`
+  (the Chapa online flow); `POST /payments` never calls it, and the only receipt routes are
+  `/parent-payments/receipts[/{id}/download]` (parent-scoped, `receipts.parent_id` is NOT NULL).
+* **Repro (live):** after the successful 1000.00 cash payment above, `receipts` table has **0**
+  rows for the school; `GET /payments` has no receipt field or PDF link; as FINANCE,
+  `GET /parent-payments/receipts` → 400 "User is not linked to a parent profile".
+* **Expected:** every payment (cash, bank transfer, mobile money) yields a numbered receipt the
+  bursar can print or hand over, and the parent can download.
+* **Impact:** the finance module can compute a balance but cannot issue the document a parent
+  walks away with — receipts exist only for the online gateway that the school may not use.
+* **Fix:** call `receipt_service` from `POST /payments` (receipt linked to the payment, student,
+  and — when known — the parent), add `GET /payments/{id}/receipt.pdf`, and a FINANCE receipt
+  list/reprint screen.
+* **Effort:** M.
+
+### FIN-03 — No refunds or credit notes for money the school actually received  · **Medium** · CONFIRMED
+
+* **Where:** the only refund routes are `/parent-payments/refund/{request,approve,process}` —
+  they need a `payment_id` from the online gateway and a parent profile
+  (`parent_payments.py`). There is no school-side refund, credit note or journal reversal route
+  among the 443 routes.
+* **Repro (live):** FINANCE `POST /parent-payments/refund/request` → 400 "User is not linked to a
+  parent profile"; PARENT refund against a cash payment → 400 "Payment has no associated
+  student" (a direct consequence of FIN-01); no `POST /refunds` or `/credit-notes` exists.
+* **Expected:** the bursar can refund/reverse an over-payment or a withdrawal without touching
+  the gateway, with a credit note document and a reversing journal entry.
+* **Impact:** over-payments and withdrawals have no supported path; staff work around it by
+  editing the ledger by hand, which breaks the audit trail the rest of the module keeps.
+* **Fix:** add `POST /payments/{id}/refund` (+ `credit_notes`) that writes a reversing journal
+  entry, restores `invoice.paid_amount`, and emits a numbered credit note; grant to FINANCE.
+* **Effort:** M.
+
+### ACAD-02 — The same mark can be recorded twice for the same student and exam  · **Medium** · CONFIRMED
+
+* **Where:** `exam_results` has only a primary-key index — no unique `(exam_id, student_id)`
+  (`pg_indexes` on `exam_results` = `exam_results_pkey`, `ix_exam_results_school_id`).
+* **Repro (live):** `POST /exam-results` with 88 for one student/exam → 200; the same call again
+  with 77 → **200**; both rows persist (`88.00` and `77.00`). `/exam-results` then returns two
+  rows for that student and exam, and the report card averages over the exam list.
+* **Expected:** 409 (or an upsert) — one mark per student per exam.
+* **Impact:** a re-submitted mark sheet silently doubles a student's results and skews averages,
+  grades and class rank; the marksheet shows the child twice.
+* **Fix:** unique index on `(exam_id, student_id)` plus upsert semantics in
+  `bulk_create_exam_results`; migrate existing duplicates.
+* **Effort:** S.
+
+### ACAD-04 — A report card is not a snapshot: it re-computes on every view  · **Medium** · CONFIRMED
+
+* **Where:** `report_cards.py:120-155` computes the numbers but stores only
+  `id/school/student/semester/academic_year`; `GET /report-cards/{id}` (`report_cards.py:88+`)
+  recomputes from the *current* exams and marks.
+* **Repro (live):** generate a card (201, `overall_percentage 0`, `subject_grades []` at that
+  moment) → add the exam result → `GET /report-cards/{id}` → `overall_percentage 91.0`,
+  `overall_grade "A+"`, populated `subject_grades`. The stored row never contains a score.
+* **Impact:** a printed/issued report card changes after the fact whenever marks are edited,
+  which makes it useless as a school record and as evidence in a dispute; also, a card generated
+  before the exams exist is silently a 0 % card that later "heals" itself.
+* **Fix:** persist the computed `subject_grades`, `overall_percentage`, `grade`, and the source
+  `exam_ids` on generation; render from the stored snapshot and require an explicit re-generate.
+* **Effort:** M.
+
+### ACAD-05 — Assignments can be read but never created  · **Medium** · CONFIRMED
+
+* **Where:** `GET /assignments` exists; there is no `POST/PUT /assignments` among the 443 routes;
+  the student page `frontend/src/app/(student)/student/assignments/page.tsx` only lists, and no
+  teacher/admin page posts an assignment.
+* **Repro (live):** `GET /assignments` as TEACHER → `{"total":0,"data":[]}`;
+  `POST /assignments` → **405 Method Not Allowed**. No create UI exists in the frontend.
+* **Impact:** the student "Assignments" screen is a permanently empty list; homework tracking is
+  advertised in the nav but cannot be used.
+* **Fix:** add the model/endpoints (create, submit, grade) or remove the screen and nav entry.
+* **Effort:** M.
+
+### HR-01 — HR cannot see payroll; only FINANCE can  · **Medium** · CONFIRMED
+
+* **Where:** `payroll` endpoints are gated by finance permissions —
+  `finance.journal.create` / `finance.reports.view` (error text on the 403 lists exactly those).
+* **Repro (live):** as HR: `GET /payroll-runs` → **403** `Missing one of: finance.journal.create,
+  finance.reports.view`; `POST /payroll-runs` → 403. As FINANCE: `GET` 200, `POST`
+  `{"name","period_start","period_end"}` → 200 `draft`, then `/approve` → 200.
+* **Impact:** the HR module's headline function is invisible to HR; payroll is run by finance or
+  the admin, and the HR screens can only show errors.
+* **Fix:** move payroll to `HR_MANAGE` (with FINANCE keeping approve/read), and split
+  "prepare payslips" from "post the journal".
+* **Effort:** S.
+
+### HR-02 — Recruitment is read-only  · **Medium** · CONFIRMED
+
+* **Where:** `GET /recruitment` exists; the router has no POST/PATCH (405 on POST).
+* **Repro (live):** `GET /recruitment` → `[]`; `POST /recruitment` → **405**.
+* **Impact:** no vacancy or applicant can be created, so the module is an empty screen.
+* **Fix:** implement create/update/status transitions (or drop the nav item).
+* **Effort:** M.
+
+### INV-01 — Purchase orders are not linked to the supplier master  · **Medium** · CONFIRMED
+
+* **Where:** `POST /purchase-orders` accepts `supplier` as free text; `supplier_id` is never set
+  (`PO` schema in `app/schemas/procurement.py`).
+* **Repro (live):** create supplier "Audit Supplier" → `POST /purchase-orders`
+  `{"supplier":"Audit Supplier", "items":[...]}` → 200 `PO-2026-00001` with
+  `"supplier": "Audit Supplier", "supplier_id": null`; `GET /suppliers/{id}/statement` and
+  `GET /purchase-orders/ap-aging` both report **0** because nothing joins on the id.
+* **Impact:** supplier statements, AP aging and supplier-level payments cannot see the POs
+  raised against that supplier, so payables reporting understates what is owed.
+* **Fix:** require `supplier_id` (keep the free-text name as a snapshot), backfill by name, and
+  make AP/statement queries join on it.
+* **Effort:** S.
+
+### AUTH-02 — "Reset link sent" even when no mail transport exists  · **Low** · CONFIRMED
+
+* **Where:** `email_service.send_email` returns `False` immediately when `settings.smtp_host` is
+  empty (`email_service.py:23-24`); `forgot_password` ignores the result
+  (`auth.py:607-621`) and always answers `{"message":"If the email exists, a reset link has been
+  sent"}`.
+* **Repro (live):** `POST /auth/forgot-password` → 200 with that message; the reset token is
+  minted and logged as `PASSWORD_RESET_REQUESTED`, but nothing is delivered (no SMTP in a stock
+  install).
+* **Expected:** at minimum, a visible admin warning/health check when password reset is
+  configured but undeliverable; the token should not be minted if it cannot be sent.
+* **Impact:** a locked-out user is told to check an inbox that will never receive anything, and
+  support has no signal that the channel is dead.
+* **Fix:** surface `smtp_configured` in `/health` and in the settings screen; return a 503/
+  "password reset is not configured" when SMTP is absent, or use the recovery-code flow instead.
+* **Effort:** S.
+
+### ACAD-03 — Promotion returns 500 when no academic year is flagged current  · **Low** · CONFIRMED
+
+* **Where:** `academic.py:565-570` passes `academic_year_id = year.id if year else None` into
+  `academic_service.promote_student`, which inserts `PromotionRecord(academic_year_id=None)`
+  (`academic_service.py:467`) against a NOT NULL column.
+* **Repro (live):** with `academic_years.is_current = false`,
+  `POST /api/v1/promotions {"student_id","to_class_id"}` → **500 Internal Server Error**;
+  `PATCH /api/v1/academic-years/{id}/set-current` → 200 → the same call → **200**. A newly created
+  academic year is *not* current by default (`academic_service.py:26`).
+* **Expected:** 400 "mark an academic year as current first".
+* **Impact:** the end-of-year promotion run fails with an opaque 500 on any database where the
+  current year was never flagged — and nothing on the school side forces that flag.
+* **Fix:** validate and raise a clear 400; set `is_current=True` on the first year created by the
+  setup wizard; wrap the insert in a transaction that rolls back cleanly.
+* **Effort:** S.
+
+### MSG-01 — Parents cannot send a message to staff  · **Low** · CONFIRMED
+
+* **Where:** `POST /messages` is gated by staff permissions (`students.view`,
+  `finance.journal.create`, `hr.manage`, `inventory.manage`, `library.manage`, `cafeteria.pos`).
+* **Repro (live):** as PARENT: `GET /messages` → 200 (empty inbox); `POST /messages` → **403**
+  `Missing one of: students.view, ...`.
+* **Impact:** the parent portal advertises messages but is receive-only; a parent who writes to
+  the school gets a permission error.
+* **Fix:** separate `MESSAGE_SEND_SELF` (any authenticated user, recipients restricted to their
+  child's teachers/school) from staff broadcast permissions.
+* **Effort:** S.
+
+### COM-01 — Telegram/notification channels fail with a 500, and there is no SMS channel at all  · **Low** · CONFIRMED
+
+* **Where:** `POST /telegram/bot/connect` performs a live call to `api.telegram.org` with no
+  timeout/exception handling; `grep` for an SMS provider (`afroms`, `send_sms`) finds only
+  `app/core/notifications.py` (in-app rows).
+* **Repro (live):** `POST /telegram/bot/connect {"bot_token":"123:abc"}` → **500 Internal Server
+  Error** (sandbox has no egress — exactly the state of a school behind a firewall);
+  `GET /telegram/link-status` → `{"linked":false,"telegram_on":false,"bot_available":false}`;
+  no `/sms/*` route exists.
+* **Expected:** 400 with "could not reach Telegram" and a retry hint; SMS via the school's
+  gateway or a documented adapter.
+* **Impact:** the two channels Ethiopian schools actually use to reach parents (SMS, Telegram)
+  are either broken on failure or absent; absence notifications can only land in-app.
+* **Fix:** wrap the Telegram call in a timeout + `CircuitBreaker` (already available) and return
+  502; add an SMS adapter interface with at least one provider.
+* **Effort:** M.
+
+### VAL-01 — A rejected value returns 500 instead of 422  · **Low** · CONFIRMED
+
+* **Where:** the custom handler at `app/main.py:242-256` puts `exc.errors()` straight into a
+  `JSONResponse`; for a `field_validator` failure those errors contain
+  `ctx: {"error": ValueError(...)}`, which is not JSON-serialisable.
+* **Repro (live):** `POST /wallet/{student_id}/transactions {"transaction_type":"credit",
+  "amount":20}` → **500 Internal Server Error** (a valid `"top_up"` → 200; an over-spend →
+  correct 400). Same shape for the reset-password strength validator.
+* **Expected:** 422 with the validator's message, like every other validation error.
+* **Impact:** clients show "internal error" instead of "transaction_type must be one of …", the
+  failure is logged as a server error (noise, false alarms), and every future `raise ValueError`
+  in a validator inherits the bug.
+* **Fix:** `to_jsonable_python(errors)` (or `str()` the ctx values) before building the response;
+  add a test that a validator rejection maps to 422.
+* **Effort:** S.
+
 ### UI-03 — Excel preview is a placeholder  · **Low** · CONFIRMED
 
 `(registrar)/registrar/students/import/page.tsx` shows
@@ -540,7 +843,7 @@ Recorded so the fix list stays honest and nobody "fixes" working code:
 
 ## 3. Severity spread
 
-Critical 5 · High 11 · Medium 12 · Low 2 = **30 findings**
-(within these, 29 CONFIRMED, 1 CODE-ONLY, 2 marked SUSPECTED sub-causes).
+Critical 5 · High 13 · Medium 21 · Low 8 = **47 findings**
+(within these, 46 CONFIRMED, 1 CODE-ONLY, 2 marked SUSPECTED sub-causes).
 One earlier candidate (upgrade-path migrations) was **verified PASS** during the audit and moved
 into §2 rather than being reported as a defect.

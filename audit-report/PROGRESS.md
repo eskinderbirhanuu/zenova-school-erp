@@ -118,6 +118,21 @@ Last update: 2026-12-29.
 - [x] Production builds of both frontends (green)
 - [x] 54 real GETs × 11 roles role/endpoint matrix (`role_probe.json`)
 
+## Round 2 — the "not tested" backlog (this pass)
+- [x] Password reset (forgot 200, token single-use, no SMTP) → AUTH-02; reset does not revoke
+      sessions → AUTH-01
+- [x] Delete student → still visible (DATA-03); ID-card print request (ADMIN 201, REGISTRAR 403)
+- [x] Timetable create/list; attendance bulk 201 (window widened) → ATT-01
+- [x] Exams → marks → report cards (73 %/B+, 91 %/A+) → ACAD-01/02/04 → promotions (ACAD-03)
+- [x] Library borrow/return + library reports; PO → approve → receive (GRN) → INV-01
+- [x] Wallet top-up/payment/overspend; cafeteria product; payroll create+approve → HR-01
+- [x] Recruitment (405) → HR-02; receipts (none) → FIN-02; refunds (none) → FIN-03
+- [x] Parent child results + isolation; student results; assignments (405) → ACAD-05
+- [x] Telegram connect (500) → COM-01; announcements; invalid wallet type → VAL-01
+- [x] Rollback: downgrade -1 ×3 then upgrade head → clean
+- [x] Every one of those was executed as real HTTP against the live instance (12 roles); report
+      updated to 47 findings and 59.1 % completion
+
 ## Deliverables
 - [x] `BRANCHES.md`
 - [x] `FINDINGS.md`

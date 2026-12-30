@@ -40,9 +40,16 @@ was **not** executed, so it is reported as *not tested* rather than assumed work
   warnings; CC: 9 routes, 6.5 s). What remains untested is *serving* the built output behind
   the real reverse proxy and clicking through the rendered pages (no browser).
 * **One-command install on clean Ubuntu** — no root, no Docker, no systemd in the sandbox.
+  `deploy/{install,deploy,e2e-verify}.sh` pass `bash -n` (syntax only); `shellcheck` is not
+  installed, so they were not linted either. Nothing was installed.
+* **Installer-driven update** — the *database* half of update/rollback **was** executed
+  (`alembic downgrade -1` ×3 then `upgrade head`); the script that would orchestrate a release
+  swap was not.
 * **Upgrade-path migrations (43 → 54)** — **now executed and PASS**: `main`-head DB
   (`ab1c2d3e4f50`, seeded) upgraded to `b7c9d1e5a2f4`, data preserved, backend boots
-  (`/health` 200). Still not tested: upgrade *under load* and a rollback (`downgrade`) run.
+  (`/health` 200). A rollback **was** executed: `alembic downgrade -1` three times then `upgrade head`
+  → 123 tables, data intact. Still not tested: upgrade/rollback *under load*, and a downgrade all
+  the way to `base`.
 * **Mobile app on a device/emulator** — `npm ci`, `tsc` (clean) and 438/438 unit tests only.
 
 ## 3. Phase 3 (licensing / Control Center)
@@ -51,6 +58,7 @@ Not tested, with reasons:
 
 | Case | Why |
 |---|---|
+| Multiple CC nodes serving the same schools concurrently | only one CC process was run; a second node proves nothing about failover |
 | Container recreate / image upgrade keeps the licence | no Docker |
 | Multi-node Control Center failover | only a single CC node was run |
 | New PC, hardware change, WSL migration, fingerprint mismatch handling | needs a second physical fingerprint; simulating it would only test my own fixture |
@@ -59,6 +67,7 @@ Not tested, with reasons:
 | Remote lock / unlock **from the CC UI** | the CC **API** path was executed (suspend → school 403, release → 201); the UI was not rendered |
 | Multiple CC nodes + failover | only one CC node |
 | Heartbeat dedupe / purge job and CC dashboards | rows were created and read over the API; the retention job and the UI were not exercised |
+| Issuing/reprinting a card from the Control Center | only the school-side request (`POST /nfc/print-request` 201 for ADMIN, 403 for REGISTRAR) was executed |
 | Licence server restart while the school is running (reconnect behaviour) | covered only implicitly: the authority was killed and restarted, and the school recovered (`LICENSING.md` #17) |
 | Brute-force on the licence key / HMAC replay outside the window | not attempted (rate-limit and replay-window logic read, not fuzzed) |
 | Code-patch bypass (patching `verify_license_file` at runtime) | out of scope for a black-box audit; the `coreval.so` absence test showed licensing still verifies without the native module, which is the closest proxy executed |
@@ -74,12 +83,14 @@ Not tested, with reasons:
 * **Access from outside the LAN** — no public hostname, DNS or TLS terminator in the sandbox.
 * **ID card printing, NFC programming, QR scanning** — no printer, no NFC reader, no camera.
   Only endpoint existence was verified (`/nfc/*` 24 operations, `/qr/*` 5).
-* **Report cards, marks entry, promotion, timetable, full school-year flow** — endpoints exist
-  and were listed, but the flows were not driven end-to-end; the school-year chain is
-  therefore **not** declared working.
-* **Attendance capture** — the write path was only observed returning 403 while the licence
-  was suspended; normal capture was not exercised.
-* **SMS / Telegram / push notifications** — no provider credentials, no device tokens.
+* **Report cards, marks entry, promotion, timetable** — **now executed** (see §4 of
+  `SUMMARY.md`); what is still untested is the *UI* for each and the year-rollover step.
+* **Attendance capture** — **now executed** (bulk 201, duplicate blocked). It had to be run on a
+  second instance with `ATTENDANCE_WINDOW_START=00:00/END=23:59`, because the stock 08:00–10:00
+  window returns 403 (ATT-01); the 403 path itself was reproduced on the default instance.
+* **SMS / Telegram / push notifications** — no provider credentials and no egress. What *was*
+  executed: `POST /telegram/bot/connect` (500 — COM-01), `GET /telegram/link-status`,
+  `GET/POST /announcements`, `GET /notifications`. No message was ever delivered.
 * **Ethiopian calendar correctness** (leap years, Pagume, Geez numerals) — `lib/ethiopian-date.ts`
   exists but no page-by-page verification and no property tests were run.
 * **Amharic/Tigrinya text quality** (translation accuracy, truncation, RTL-like layout
@@ -139,7 +150,16 @@ Not tested, with reasons:
   `docs/SECURITY_FINDINGS.md` that read as previous self-assessments and were treated as
   **claims**, not evidence.
 
-## 8. Things a follow-up audit should do first
+## 8. What changed in the second pass (this round)
+
+28 previously untested features were executed over HTTP against the live instance
+(attendance, marks, report cards, promotion, timetable, library, PO/GRN, wallet, cafeteria
+product, parent results, student results, password reset, delete-student, ID-card request,
+receipts, refunds, recruitment, payroll, telegram, update/rollback). 5 features remain
+untested in total: mobile login, mobile offline behaviour, multi-CC failover, parent access
+from outside the LAN, and one-command install.
+
+## 9. Things a follow-up audit should do first
 
 1. Run the same matrix with **Docker** and a real **Control Center** (unblocks 6 licensing
    cases at once).
