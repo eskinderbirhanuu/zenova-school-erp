@@ -20,6 +20,30 @@ export class SessionExpiredError extends ApiError {
 }
 
 /**
+ * The school's licence stopped covering changes mid-session: the backend answers
+ * `403` with `View only mode: ...` (licence gate in `auth_deps.py`). The session
+ * stays valid and reads keep working, so callers show the read-only state instead
+ * of signing the user out. The app never decides this itself — only the server does.
+ */
+export class SchoolLockedError extends ApiError {
+  detail: string
+  constructor(detail: string) {
+    super(detail || "This school is read-only right now", 403, "LICENCE_LOCKED")
+    this.name = "SchoolLockedError"
+    this.detail = detail
+  }
+}
+
+const VIEW_ONLY = /view only mode/i
+
+/** Maps a failed response onto the most specific error the app can act on. */
+function toApiError(status: number, body: { detail?: unknown; code?: string }): ApiError {
+  const detail = typeof body.detail === "string" ? body.detail : ""
+  if (status === 403 && VIEW_ONLY.test(detail)) return new SchoolLockedError(detail)
+  return new ApiError(detail || `Request failed (${status})`, status, body.code)
+}
+
+/**
  * Authenticated GET with automatic token refresh on 401 (Gap A1).
  * Throws SessionExpiredError when refresh also fails so callers can sign out.
  */
@@ -35,7 +59,15 @@ export async function apiGet<T>(baseUrl: string, path: string): Promise<T> {
     })
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     if (res.status === 401) return null
-    if (!res.ok) throw new ApiError(`Request failed (${res.status})`, res.status)
+    if (!res.ok) {
+      if (res.status === 403) {
+        const errBody = (await res.json().catch(() => ({}))) as { detail?: unknown }
+        if (typeof errBody.detail === "string" && VIEW_ONLY.test(errBody.detail)) {
+          throw new SchoolLockedError(errBody.detail)
+        }
+      }
+      throw new ApiError(`Request failed (${res.status})`, res.status)
+    }
     return res.json() as Promise<T>
   }
 
@@ -140,12 +172,8 @@ async function apiSend<T>(
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
     if (res.status === 401) return null
     if (!res.ok) {
-      const errBody = (await res.json().catch(() => ({}))) as { detail?: string; code?: string }
-      throw new ApiError(
-        typeof errBody.detail === "string" ? errBody.detail : `Request failed (${res.status})`,
-        res.status,
-        errBody.code,
-      )
+      const errBody = (await res.json().catch(() => ({}))) as { detail?: unknown; code?: string }
+      throw toApiError(res.status, errBody)
     }
     return res.json() as Promise<T>
   }
