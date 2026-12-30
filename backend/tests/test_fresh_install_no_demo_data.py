@@ -60,8 +60,15 @@ def test_startup_seeds_currencies_only():
 def test_customer_image_context_excludes_seed_scripts_and_keys():
     dockerignore = (ROOT / "backend" / ".dockerignore").read_text(encoding="utf-8")
     lines = {line.strip() for line in dockerignore.splitlines() if line.strip() and not line.strip().startswith("#")}
-    for needed in ("tests/", "scripts/", "keys/", "*.pem", ".env"):
+    for needed in ("tests/", "keys/", "*.pem", ".env"):
         assert needed in lines, f"backend/.dockerignore must exclude {needed}"
+    # scripts/ is excluded either as a whole directory or as scripts/* with the
+    # break-glass CLI re-included; the seeders must never reach the image.
+    assert "scripts/" in lines or "scripts/*" in lines, "backend/.dockerignore must exclude scripts"
+    if "scripts/*" in lines:
+        assert "!scripts/reset_admin_password.py" in lines
+    else:
+        assert "!scripts/reset_admin_password.py" not in lines
     # The demo seeder lives under backend/scripts and is therefore not copied.
     assert (ROOT / "backend" / "scripts" / "seed_local_demo.py").is_file()
     # The entrypoint runs migrations only; it never seeds.
