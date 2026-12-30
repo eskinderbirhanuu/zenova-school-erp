@@ -50,6 +50,19 @@ const COPY = {
     needLicense: "Eeyyama barbaadduu?", purchaseHere: "Asitti bitadhaa",
     protectedBy: "Eegumsa sadarkaa daldalaatiin eegame", rights: "Mirgi seeraan eegame.",
   },
+  ti: {
+    welcome: "እንቋዕ ናብ ZENOVA ብደሓን መጻእካ", tagline: "መድረኽ ኣስተዳደር ቤት ትምህርቲ ናይ ኢንተርፕራይዝ",
+    activateInstitution: "ትካልካ ኣንቕስቕ እሞ ምድላው ጀምር",
+    activateSystem: "ስርዓትካ ኣንቕስቕ", enterMainKey: "ንምድላው ሂደት ንምጅማር ቁልፊ ዋና ፈቓድካ ኣእቱ",
+    mainLicenseKey: "ቁልፊ ዋና ፈቓድ", formatHint: "ቅርጺ፡ ZNV-XXXXXXXX-XXXXXXXX-XXXXXXXX",
+    validationError: "ጌጋ ምርግጋጽ",
+    validationFailed: "ምርግጋጽ ኣይተዓወተን። ቁልፊ ፈቓድ ኣረጋግጽ እሞ እንደገና ፈትን።",
+    validated: "ፈቓድ ብዓወት ተረጋገጸ!", redirecting: "ናብ ምድላው ይመሓላለፍ ኣሎ...",
+    verifying: "ፈቓድ ይረጋገጽ ኣሎ...", activateSchool: "ቤት ትምህርቲ ኣንቕስቕ",
+    licenseType: "ዓይነት ፈቓድ", maxBranches: "ዝለዓለ ጨንፈራት", unlimited: "ዘይተደረተ", validUntil: "ዚጸንሓሉ ኽሳዕ",
+    needLicense: "ፈቓድ የድልየካ ዶ?", purchaseHere: "ኣብዚ ግዝኣዮ",
+    protectedBy: "ብደረጃ ድርጅታዊ ጸጥታ ዝተሓለወ", rights: "ኩሉ መሰላት ዝተሓለወ እዩ።",
+  },
 }
 
 export default function ActivateLicensePage() {

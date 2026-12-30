@@ -8,15 +8,87 @@ import { CheckCircle2, XCircle, Clock3, ShieldCheck, AlertTriangle } from "lucid
 import { useAttendance, useMyTimetable } from "@/hooks/queries"
 import { FadeInUp } from "@/components/3d/micro-animations"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
 import type { Attendance } from "@/types/api"
 
 type AttendanceRow = Attendance & { student_name?: string }
 
+const COPY = {
+  en: {
+    title: "Attendance Today",
+    schoolWide: "school-wide records",
+    present: "Present",
+    absent: "Absent",
+    late: "Late",
+    excused: "Excused",
+    noAttendance: "No attendance marked yet today",
+    scheduled: "You have {count} class(es) scheduled today.",
+    prompt: "Marking takes a minute and keeps guardians informed.",
+    markAttendance: "Mark attendance",
+    markedOne: "{count} record marked today",
+    markedMany: "{count} records marked today",
+    anotherStatus: " - {count} with another status",
+    yourClasses: "Your classes today",
+    fallbackClass: "Class",
+  },
+  am: {
+    title: "የዛሬ መገኘት",
+    schoolWide: "የትምህርት ቤቱ መዝገቦች",
+    present: "ተገኝቷል",
+    absent: "አልተገኘም",
+    late: "ዘግይቷል",
+    excused: "ተፈቅዶለታል",
+    noAttendance: "ዛሬ እስካሁን መገኘት አልተመዘገበም",
+    scheduled: "ዛሬ {count} ክፍል(ዎች) በመርሃግብር ላይ አሉ።",
+    prompt: "መመዝገብ አንድ ደቂቃ ይወስዳል እና አሳዳጊዎችን ያሳውቃል።",
+    markAttendance: "መገኘት መዝግብ",
+    markedOne: "ዛሬ {count} መዝገብ ተመዝግቧል",
+    markedMany: "ዛሬ {count} መዝገቦች ተመዝግበዋል",
+    anotherStatus: " - {count} በሌላ ሁኔታ",
+    yourClasses: "የዛሬ ክፍሎችዎ",
+    fallbackClass: "ክፍል",
+  },
+  om: {
+    title: "Arganna Har'aa",
+    schoolWide: "galmeewwan mana barumsaa guutuu",
+    present: "Argameera",
+    absent: "Hin argamne",
+    late: "Tureera",
+    excused: "Hayyamameera",
+    noAttendance: "Har'a ammaaf arganni hin galmeeffamne",
+    scheduled: "Har'a kutaa {count} sagantaa keessatti qabda.",
+    prompt: "Galmeessuun daqiiqaa tokko qofa fudhata, eegdotaas beeksisa.",
+    markAttendance: "Argannaa galmeessi",
+    markedOne: "Har'a galmee {count} galmaa'eera",
+    markedMany: "Har'a galmeewwan {count} galmaa'anii jiru",
+    anotherStatus: " - {count} haala biraatiin",
+    yourClasses: "Kutaawwan kee har'aa",
+    fallbackClass: "Kutaa",
+  },
+  ti: {
+    title: "ምርካብ ሎሚ",
+    schoolWide: "ናይ ምሉእ ቤት ትምህርቲ መዝገባት",
+    present: "ተረኺቡ",
+    absent: "ኣይተረኽበን",
+    late: "ደንጊጹ",
+    excused: "ተፈቒድሉ",
+    noAttendance: "ሎሚ ክሳብ ሕጂ ምርካብ ኣይተመዝገበን",
+    scheduled: "ሎሚ {count} ክፍልታት ኣብ መርሃ ግብር ኣለዉ።",
+    prompt: "ምመዝገብ ሓደ ደቒቕ እዩ ዝወስድ፡ ንሓለዉታት እውን የፍልጦም።",
+    markAttendance: "ምርካብ መዝግብ",
+    markedOne: "ሎሚ {count} መዝገብ ተመዝጊቡ",
+    markedMany: "ሎሚ {count} መዝገባት ተመዝጊቦም",
+    anotherStatus: " - {count} ብኻልእ ኩነት",
+    yourClasses: "ናይ ሎሚ ክፍልታትካ",
+    fallbackClass: "ክፍል",
+  },
+}
+
 const STATUS_TILES = [
-  { key: "present", label: "Present", icon: CheckCircle2, className: "bg-success/10 text-success" },
-  { key: "absent", label: "Absent", icon: XCircle, className: "bg-destructive/10 text-destructive" },
-  { key: "late", label: "Late", icon: Clock3, className: "bg-warning/10 text-warning" },
-  { key: "excused", label: "Excused", icon: ShieldCheck, className: "bg-info/10 text-info" },
+  { key: "present", icon: CheckCircle2, className: "bg-success/10 text-success" },
+  { key: "absent", icon: XCircle, className: "bg-destructive/10 text-destructive" },
+  { key: "late", icon: Clock3, className: "bg-warning/10 text-warning" },
+  { key: "excused", icon: ShieldCheck, className: "bg-info/10 text-info" },
 ] as const
 
 /**
@@ -28,6 +100,8 @@ const STATUS_TILES = [
  * instead of showing a fabricated rate.
  */
 export default function ClassAttendanceCard({ delay = 0.4 }: { delay?: number }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const today = new Date().toISOString().slice(0, 10)
   const { data: records, isLoading: loadingRecords } = useAttendance({ date: today })
   const { data: timetable, isLoading: loadingTimetable } = useMyTimetable()
@@ -69,9 +143,9 @@ export default function ClassAttendanceCard({ delay = 0.4 }: { delay?: number })
       <Card shadow="colored">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <CheckCircle2 className="h-4 w-4 text-primary" /> Attendance Today
+            <CheckCircle2 className="h-4 w-4 text-primary" /> {t.title}
           </CardTitle>
-          <CardDescription>{dateLabel} · school-wide records</CardDescription>
+          <CardDescription>{dateLabel} · {t.schoolWide}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {loading ? (
@@ -81,16 +155,16 @@ export default function ClassAttendanceCard({ delay = 0.4 }: { delay?: number })
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
                 <div>
-                  <p className="text-sm font-medium">No attendance marked yet today</p>
+                  <p className="text-sm font-medium">{t.noAttendance}</p>
                   <p className="text-xs text-muted-foreground">
                     {todayClasses.length > 0
-                      ? "You have " + todayClasses.length + " class(es) scheduled today."
-                      : "Marking takes a minute and keeps guardians informed."}
+                      ? t.scheduled.replace("{count}", String(todayClasses.length))
+                      : t.prompt}
                   </p>
                 </div>
               </div>
               <Link href="/teacher/attendance/mark">
-                <Button size="sm">Mark attendance</Button>
+                <Button size="sm">{t.markAttendance}</Button>
               </Link>
             </div>
           ) : (
@@ -104,20 +178,20 @@ export default function ClassAttendanceCard({ delay = 0.4 }: { delay?: number })
                         <Icon className="h-4 w-4" />
                       </div>
                       <p className="text-xl font-semibold tabular-nums">{counts[tile.key]}</p>
-                      <p className="text-xs text-muted-foreground">{tile.label}</p>
+                      <p className="text-xs text-muted-foreground">{t[tile.key]}</p>
                     </div>
                   )
                 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                {marked} record{marked !== 1 ? "s" : ""} marked today
-                {counts.other > 0 ? " - " + counts.other + " with another status" : ""}
+                {(marked === 1 ? t.markedOne : t.markedMany).replace("{count}", String(marked))}
+                {counts.other > 0 ? t.anotherStatus.replace("{count}", String(counts.other)) : ""}
               </p>
             </>
           )}
 
           {!loading && todayClasses.length > 0 && (
-            <p className="text-xs font-medium text-muted-foreground">Your classes today</p>
+            <p className="text-xs font-medium text-muted-foreground">{t.yourClasses}</p>
           )}
           {!loading && todayClasses.length > 0 && (
             <div className="flex flex-wrap gap-2">

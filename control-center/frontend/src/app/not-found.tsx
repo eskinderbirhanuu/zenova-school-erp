@@ -20,6 +20,12 @@ const COPY = {
     body: "Fuulli isin barbaaddan hin jiru yookaan ni socho'eera.",
     back: "Gara Daashboordii deebi'i",
   },
+
+  ti: {
+    title: "ገጽ ኣይተረኽበን",
+    body: "ትደልይዎ ዘለኹም ገጽ የለን ወይ ተመጻብዑ እዩ።",
+    back: "ናብ ዳሽቦርድ ተመለስ",
+  },
 }
 
 export default function NotFound() {

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { Home } from "lucide-react"
 
 import { ErrorPage, errorPageActionClass } from "@/components/ui/error-page"
-import { useLang } from "@/lib/i18n"
+import { pick, useLang } from "@/lib/i18n"
 
 /* Copy in both languages. The language comes from the stored choice (see lib/i18n.ts). */
 const text = {
@@ -26,11 +26,17 @@ const text = {
     body: "Liinkiin sun moofaa ta'uu ykn fuulli sun jijjiirameera ta'a. Daataan keessan irratti rakkoon hin jiru.",
     home: "Gara fuula jalqabaa deemi",
   },
-} as const
+  ti: {
+    code: "404",
+    title: "ነቲ ገጽ ክንረኽቦ ኣይከኣለናን",
+    body: "እቲ ሊንክ ኣረጊት ወይ እቲ ገጽ ተዛዒሉ ክኸውን ይኽእል። ኣብ ሓበሬታኹም ምንም ጸገም የለን።",
+    home: "ናብ መነሻ ኪዱ",
+  },
+}
 
 export default function NotFound() {
   const [lang] = useLang()
-  const t = text[lang]
+  const t = pick(text, lang)
   return (
     <ErrorPage code={t.code} title={t.title} body={t.body} lang={lang}>
       <Link href="/" className={errorPageActionClass.primary}>

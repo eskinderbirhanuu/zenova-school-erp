@@ -55,6 +55,7 @@ const COPY = {
   en: {
     title: "School Details", subtitle: "Identity, licenses, and activity",
     notFound: "School not found", notFoundBody: "It may have been deleted.",
+    notFoundDesc: "This school may have been deleted or the link is incorrect.", loading: "Loading",
     back: "Back to Schools", active: "Active", inactive: "Inactive",
     identity: "School Identity & Contact", domain: "Domain", email: "Email", phone: "Phone",
     location: "Location", address: "Address", reportedVersion: "Reported version",
@@ -67,6 +68,7 @@ const COPY = {
   am: {
     title: "የትምህርት ቤት ዝርዝር", subtitle: "መለያ፣ ፍቃዶችና እንቅስቃሴ",
     notFound: "ትምህርት ቤቱ አልተገኘም", notFoundBody: "ሰርዞ ሊሆን ይችላል።",
+    notFoundDesc: "ይህ ትምህርት ቤት ሰርዞ ሊሆን ወይም አገናኙ የተሳሳተ ሊሆን ይችላል።", loading: "በመጫን ላይ",
     back: "ወደ ትምህርት ቤቶች ተመለስ", active: "ንቁ", inactive: "ያልነቃ",
     identity: "የትምህርት ቤት መለያና ግንኙነት", domain: "ዶሜይን", email: "ኢሜይል", phone: "ስልክ",
     location: "አካባቢ", address: "አድራሻ", reportedVersion: "የተገለጸ ስሪት",
@@ -79,6 +81,7 @@ const COPY = {
   om: {
     title: "Bal'ina Mana Barnootaa", subtitle: "Eenyummaa, eeyyama fi sochii",
     notFound: "Mana barnootaa hin argamne", notFoundBody: "Haqamee ta'uu danda'a.",
+    notFoundDesc: "Mana barnootaa kana haqamee ta'uu yookaan linki dogaa ta'uu danda'a.", loading: "Fe'aa jira",
     back: "Gara Manneen Barnootaa deebi'i", active: "Hojii irra", inactive: "Hojii irra hin jiru",
     identity: "Eenyummaa fi Quunnamtii Mana Barnootaa", domain: "Domeenii", email: "Imeelii", phone: "Bilbila",
     location: "Bakka", address: "Teessoo", reportedVersion: "Fooyya'insa gabaafame",
@@ -87,6 +90,19 @@ const COPY = {
     heartbeats: "Rukkutawwan Dhihoo", noHeartbeats: "Rukkutaan hin jiru",
     noHeartbeatsDesc: "ERP'n mana barnootaa erga dhaabbatee booda fi yeroo toora irra jiru rukkutaa ni erga.",
     time: "Yeroo", version: "Fooyya'insa",
+  },
+  ti: {
+    title: "ዝርዝር ቤት ትምህርቲ", subtitle: "መንነት፣ ፍቓዳትን ንቅስቓስን",
+    notFound: "ቤት ትምህርቲ ኣይተረኽበን", notFoundBody: "ክተወግድ ይኽእል እዩ።",
+    notFoundDesc: "እዚ ቤት ትምህርቲ ክተወግድ ወይ እዚ ሊንክ ጌጋ ክኸውን ይኽእል እዩ።", loading: "ይጽዕን ኣሎ",
+    back: "ናብ ኣብያተ ትምህርቲ ተመለስ", active: "ንጡፍ", inactive: "ንጡፍ ዘይኮነ",
+    identity: "መንነትን ርክብን ቤት ትምህርቲ", domain: "ዶሜይን", email: "ኢመይል", phone: "ቴለፎን",
+    location: "ቦታ", address: "ኣድራሻ", reportedVersion: "ዝተገለጸ ስሪት",
+    registered: "ዝተመዝገበሉ", notes: "ማስታወሻ", licences: "ፍቓዳት",
+    noLicences: "ነዚ ቤት ትምህርቲ ዝተመደበ ፍቓድ የለን።", seats: "ቦታታት", expires: "ዝውዳእ",
+    heartbeats: "ናይ ቀረባ ግዜ ምትታት", noHeartbeats: "ምት የለን",
+    noHeartbeatsDesc: "ናይ ቤት ትምህርቲ ERP ድሕሪ ምትካልን ኣብ መስመር እናሃለወ ብየይዱ ምት ይልእኽ።",
+    time: "ሰዓት", version: "ስሪት",
   },
 }
 
@@ -134,9 +150,9 @@ function SchoolDetailContent() {
       <div className="card">
         <div className="empty-state">
           <Building2 className="empty-state-icon" />
-          <p className="empty-state-title">School not found</p>
-          <p className="empty-state-desc">This school may have been deleted or the link is incorrect.</p>
-          <Link href="/customers" className="btn btn-secondary">Back to Schools</Link>
+          <p className="empty-state-title">{t.notFound}</p>
+          <p className="empty-state-desc">{t.notFoundDesc}</p>
+          <Link href="/customers" className="btn btn-secondary">{t.back}</Link>
         </div>
       </div>
     )
@@ -247,7 +263,7 @@ export default function SchoolDetailPage() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

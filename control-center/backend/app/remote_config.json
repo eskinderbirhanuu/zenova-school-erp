@@ -7,5 +7,14 @@
     "attendance": true,
     "finance": true,
     "library": false
+  },
+  "announcement": {
+    "enabled": false,
+    "text": {
+      "en": "",
+      "am": "",
+      "om": "",
+      "ti": ""
+    }
   }
 }

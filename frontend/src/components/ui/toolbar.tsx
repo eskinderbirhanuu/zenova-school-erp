@@ -4,6 +4,14 @@ import { type ReactNode } from "react"
 import { Search, X } from "lucide-react"
 import { Input } from "./input"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { searchPlaceholder: "Search…", clearSearch: "Clear search" },
+  am: { searchPlaceholder: "ፈልግ…", clearSearch: "ፍለጋን አጽዳ" },
+  om: { searchPlaceholder: "Barbaadi…", clearSearch: "Barbaacha haqi" },
+  ti: { searchPlaceholder: "ድለ…", clearSearch: "ድሌት ኣጽርይ" },
+}
 
 interface SearchInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> {
   value: string
@@ -18,7 +26,10 @@ interface SearchInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEleme
  * control itself always ships a visible icon, a keyboard-reachable clear
  * button and a real accessible name.
  */
-export function SearchInput({ value, onChange, label, placeholder = "Search…", className, ...props }: SearchInputProps) {
+export function SearchInput({ value, onChange, label, placeholder, className, ...props }: SearchInputProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+  const inputPlaceholder = placeholder ?? t.searchPlaceholder
   return (
     <div className={cn("relative", className)}>
       <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -26,8 +37,8 @@ export function SearchInput({ value, onChange, label, placeholder = "Search…",
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={label || placeholder}
+        placeholder={inputPlaceholder}
+        aria-label={label || inputPlaceholder}
         className="h-9 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
         {...props}
       />
@@ -35,7 +46,7 @@ export function SearchInput({ value, onChange, label, placeholder = "Search…",
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Clear search"
+          aria-label={t.clearSearch}
           className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="h-3.5 w-3.5" aria-hidden />

@@ -211,3 +211,65 @@ def test_missing_partner_index_is_404(env):
     client, _file, _holder, _db = env
     assert client.patch("/api/v1/partners/99", json={"tagline": "x"}).status_code == 404
     assert client.delete("/api/v1/partners/99").status_code == 404
+
+
+def test_public_config_serves_a_sanitized_zenova_announcement(env, tmp_path, monkeypatch):
+    """The ZENOVA announcement bar reads /public/config: one short line per
+    language, trimmed and capped, unknown fields dropped, url-free."""
+    from app.api.v1.endpoints import partners as partners_module
+
+    client, _file, _holder, _db = env
+
+    # Default file: the announcement is present and off.
+    body = client.get("/api/v1/public/config").json()
+    assert body["announcement"] == {"enabled": False, "text": {"en": "", "am": "", "om": "", "ti": ""}}
+
+    cfg_file = tmp_path / "remote_config.json"
+    cfg_file.write_text(
+        json.dumps(
+            {
+                "announcement": {
+                    "enabled": True,
+                    "text": {
+                        "en": "  Welcome to ZENOVA  ",
+                        "am": "እንኳን ደህና መጡ",
+                        "om": "Baga nagaan dhuftan",
+                        "ti": "እንቋዕ ደሓን መጻእኩም",
+                        "fr": "Bienvenue",
+                        "de": 42,
+                    },
+                    "url": "http://insecure.example",
+                    "html": "<script>alert(1)</script>",
+                },
+                "message": "",
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(partners_module, "_REMOTE_CONFIG_FILE", cfg_file)
+    res = client.get("/api/v1/public/config")
+    assert res.status_code == 200, res.text
+    ann = res.json()["announcement"]
+    assert ann == {
+        "enabled": True,
+        "text": {
+            "en": "Welcome to ZENOVA",
+            "am": "እንኳን ደህና መጡ",
+            "om": "Baga nagaan dhuftan",
+            "ti": "እንቋዕ ደሓን መጻእኩም",
+        },
+    }
+    assert "url" not in ann and "html" not in ann
+
+    long_text = "A" * 400
+    cfg_file.write_text(
+        json.dumps({"announcement": {"enabled": "yes", "text": {"en": long_text}}}),
+        encoding="utf-8",
+    )
+    ann = client.get("/api/v1/public/config").json()["announcement"]
+    assert ann["enabled"] is False  # only a real boolean true turns it on
+    assert len(ann["text"]["en"]) == 280
+
+    cfg_file.write_text("{not json", encoding="utf-8")
+    ann = client.get("/api/v1/public/config").json()["announcement"]
+    assert ann == {"enabled": False, "text": {"en": "", "am": "", "om": "", "ti": ""}}

@@ -6,6 +6,70 @@ import { CalendarRange, CalendarClock } from "lucide-react"
 import { useAcademicYears, useSemesters } from "@/hooks/queries"
 import { FadeInUp } from "@/components/3d/micro-animations"
 import type { AcademicYear, Semester } from "@/types/api"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    academicCalendar: "Academic Calendar",
+    noYearConfigured: "No academic year configured",
+    noYearBody: "No academic year has been set up for this school yet.",
+    termElapsed: "of the term elapsed",
+    daysRemaining: "days remaining",
+    semesterProgress: "Semester progress",
+    termStarts: "Term starts",
+    termEnds: "Term ends",
+    notSet: "Not set",
+    statusDatesNotSet: "Dates not set",
+    statusUpcoming: "Upcoming",
+    statusCompleted: "Completed",
+    statusInProgress: "In progress",
+  },
+  am: {
+    academicCalendar: "የትምህርት ቀን መቁጠሪያ",
+    noYearConfigured: "የትምህርት ዘመን አልተዋቀረም",
+    noYearBody: "ለዚህ ትምህርት ቤት እስካሁን የትምህርት ዘመን አልተዘጋጀም።",
+    termElapsed: "ከዘመኑ ያለፈ",
+    daysRemaining: "ቀሪ ቀናት",
+    semesterProgress: "የሴሚስተር ሂደት",
+    termStarts: "የዘመን መጀመሪያ",
+    termEnds: "የዘመን መጨረሻ",
+    notSet: "አልተቀመጠም",
+    statusDatesNotSet: "ቀኖች አልተቀመጡም",
+    statusUpcoming: "መጪ",
+    statusCompleted: "ተጠናቋል",
+    statusInProgress: "በሂደት ላይ",
+  },
+  om: {
+    academicCalendar: "Kalaandarii Barnootaa",
+    noYearConfigured: "Waggaan barnootaa hin qindaa'in",
+    noYearBody: "Mana barumsaa kanaaf ammaaf waggaan barnootaa hin qindaa'in.",
+    termElapsed: "yeroo barnootaa keessaa darbe",
+    daysRemaining: "guyyoota hafan",
+    semesterProgress: "Adeemsa simisteerii",
+    termStarts: "Yeroon barnootaa eegala",
+    termEnds: "Yeroon barnootaa xumurama",
+    notSet: "Hin qindaa'in",
+    statusDatesNotSet: "Guyyaan hin qindaa'in",
+    statusUpcoming: "Dhufaa jira",
+    statusCompleted: "Xumurameera",
+    statusInProgress: "Adeemsa irra jira",
+  },
+  ti: {
+    academicCalendar: "ኣካዳሚክ ካላንደር",
+    noYearConfigured: "ዓመት ትምህርቲ ኣይተዋቀረን",
+    noYearBody: "ነዚ ቤት ትምህርቲ ክሳብ ሕጂ ዓመት ትምህርቲ ኣይተዘጋጀን።",
+    termElapsed: "ካብ እዋን ትምህርቲ ዝሓለፈ",
+    daysRemaining: "ዝተረፉ መዓልታት",
+    semesterProgress: "ምዕባለ ሴምስተር",
+    termStarts: "እዋን ትምህርቲ ይጅምር",
+    termEnds: "እዋን ትምህርቲ ይውዳእ",
+    notSet: "ኣይተቐመጠን",
+    statusDatesNotSet: "መዓልታት ኣይተቐመጣን",
+    statusUpcoming: "ዝመጽእ",
+    statusCompleted: "ተወዲኡ",
+    statusInProgress: "ኣብ ሂደት",
+  },
+}
 
 const DAY_MS = 86_400_000
 
@@ -47,9 +111,9 @@ function pickSemester(semesters: Semester[], yearId: string, now: Date): Semeste
   return scoped[scoped.length - 1]
 }
 
-function formatDay(value?: string | null): string {
+function formatDay(value: string | null | undefined, notSet: string): string {
   const d = parseDate(value)
-  return d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Not set"
+  return d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : notSet
 }
 
 /**
@@ -58,6 +122,8 @@ function formatDay(value?: string | null): string {
  * the school has not configured its dates.
  */
 export default function SchoolYearProgressCard({ delay = 0.35 }: { delay?: number }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: years, isLoading: loadingYears } = useAcademicYears()
 
   const now = useMemo(() => new Date(), [])
@@ -78,7 +144,12 @@ export default function SchoolYearProgressCard({ delay = 0.35 }: { delay?: numbe
   const elapsed = start && end ? Math.min(Math.max(daysBetween(start, now), 0), totalDays) : 0
   const pct = totalDays > 0 ? Math.round((elapsed / totalDays) * 100) : 0
   const daysLeft = end ? Math.max(daysBetween(now, end), 0) : 0
-  const status = !start || !end ? "Dates not set" : now < start ? "Upcoming" : now > end ? "Completed" : "In progress"
+  const status = !start || !end ? "notSet" : now < start ? "upcoming" : now > end ? "completed" : "inProgress"
+  const statusLabel =
+    status === "notSet" ? t.statusDatesNotSet
+    : status === "upcoming" ? t.statusUpcoming
+    : status === "completed" ? t.statusCompleted
+    : t.statusInProgress
 
   if (loadingYears || loadingSemesters) {
     return (
@@ -86,7 +157,7 @@ export default function SchoolYearProgressCard({ delay = 0.35 }: { delay?: numbe
         <Card shadow="colored">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <CalendarRange className="h-4 w-4 text-primary" /> Academic Calendar
+              <CalendarRange className="h-4 w-4 text-primary" /> {t.academicCalendar}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -102,31 +173,31 @@ export default function SchoolYearProgressCard({ delay = 0.35 }: { delay?: numbe
       <Card shadow="colored">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <CalendarRange className="h-4 w-4 text-primary" /> Academic Calendar
+            <CalendarRange className="h-4 w-4 text-primary" /> {t.academicCalendar}
           </CardTitle>
           <CardDescription>
-            {year ? year.name : "No academic year configured"}
+            {year ? year.name : t.noYearConfigured}
             {semester ? ` — ${semester.name}` : ""}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {!year ? (
             <p className="text-sm text-muted-foreground">
-              No academic year has been set up for this school yet.
+              {t.noYearBody}
             </p>
           ) : (
             <>
               <div className="flex items-end justify-between">
                 <div>
                   <p className="text-3xl font-bold tabular-nums">{pct}%</p>
-                  <p className="text-xs text-muted-foreground">of the term elapsed</p>
+                  <p className="text-xs text-muted-foreground">{t.termElapsed}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-2xl font-semibold tabular-nums text-primary">
-                    {status === "In progress" ? daysLeft : "—"}
+                    {status === "inProgress" ? daysLeft : "—"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {status === "In progress" ? "days remaining" : status}
+                    {status === "inProgress" ? t.daysRemaining : statusLabel}
                   </p>
                 </div>
               </div>
@@ -136,7 +207,7 @@ export default function SchoolYearProgressCard({ delay = 0.35 }: { delay?: numbe
                 aria-valuenow={pct}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Semester progress"
+                aria-label={t.semesterProgress}
               >
                 <div
                   className="h-full rounded-full bg-primary transition-all duration-700 ease-out"
@@ -147,15 +218,15 @@ export default function SchoolYearProgressCard({ delay = 0.35 }: { delay?: numbe
                 <div className="flex items-center gap-2">
                   <CalendarClock className="h-4 w-4 text-muted-foreground" />
                   <div>
-                    <p className="text-xs text-muted-foreground">Term starts</p>
-                    <p className="font-medium">{formatDay(semester?.start_date)}</p>
+                    <p className="text-xs text-muted-foreground">{t.termStarts}</p>
+                    <p className="font-medium">{formatDay(semester?.start_date, t.notSet)}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <CalendarClock className="h-4 w-4 text-muted-foreground" />
                   <div>
-                    <p className="text-xs text-muted-foreground">Term ends</p>
-                    <p className="font-medium">{formatDay(semester?.end_date)}</p>
+                    <p className="text-xs text-muted-foreground">{t.termEnds}</p>
+                    <p className="font-medium">{formatDay(semester?.end_date, t.notSet)}</p>
                   </div>
                 </div>
               </div>

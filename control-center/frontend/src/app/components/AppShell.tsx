@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation"
 import { Sidebar } from "./Sidebar"
 import { TopBar } from "./Header"
 import { useAuth } from "@/app/hooks/useAuth"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { loading: "Loading" },
+  am: { loading: "በመጫን ላይ" },
+  om: { loading: "Fe'aa jira" },
+  ti: { loading: "ይጽዓን ኣሎ" },
+}
 
 /**
  * Authenticated application shell: sidebar + top bar + page content.
@@ -44,6 +52,8 @@ function ShellChrome({
   const { token, ready, logout } = useAuth()
   const router = useRouter()
   const [collapsed, setCollapsed] = useState(false)
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
 
   useEffect(() => {
     if (ready && !token) router.replace("/")
@@ -64,7 +74,7 @@ function ShellChrome({
   if (!ready) {
     return (
       <div className="shell-loader flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

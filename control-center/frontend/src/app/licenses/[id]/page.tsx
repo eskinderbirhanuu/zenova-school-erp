@@ -50,7 +50,7 @@ const COPY = {
     lastValidated: "Last validated", revoked: "Revoked", notes: "Notes",
     lifecycle: "Lifecycle Actions", activate: "Activate", activateTitle: "License activated",
     activateBody: "Validation is enabled again.",
-    expiredNote: "{t.expiredNote}",
+    expiredNote: "This licence is past its expiry date, so the school cannot validate it. Renew to set a new expiry date.",
     suspend: "Suspend License", suspendTitle: "Suspend license?",
     suspendBody: "Suspension stops validation for this school immediately (propagated to the license server). You can re-activate later.",
     suspended: "License suspended", notified: "The license server was notified.",
@@ -66,6 +66,9 @@ const COPY = {
     auditHistory: "License Audit History", noAudit: "No audit events",
     noAuditDesc: "State changes for this license appear here, newest first.",
     time: "Time", action: "Action", detail: "Detail",
+    renewExtend: "Renew / Extend Expiry",
+    stateNote: "All state changes are recorded in the Control Center audit log and propagated to the license server, which is the validation authority.",
+    seats: "{n} seats", schoolFallback: "School #{id}", loading: "Loading",
   },
   am: {
     title: "የፍቃድ ዝርዝር", subtitle: "ሁኔታ፣ የሕይወት ዑደት እርምጃዎችና የኦዲት ታሪክ",
@@ -91,6 +94,9 @@ const COPY = {
     auditHistory: "የፍቃድ ኦዲት ታሪክ", noAudit: "የኦዲት ክስተት የለም",
     noAuditDesc: "የዚህ ፍቃድ ሁኔታ ለውጦች እዚህ ይታያሉ፤ አዲሱ መጀመሪያ።",
     time: "ሰዓት", action: "እርምጃ", detail: "ዝርዝር",
+    renewExtend: "አድስ / ማብቂያ ያራዝሙ",
+    stateNote: "ሁሉም የሁኔታ ለውጦች በቁጥጥር ማዕከል ኦዲት መዝገብ ውስጥ ይመዘገባሉ እና ወደ ፍቃድ አገልጋዩ ይላካሉ፤ እሱም የማረጋገጫ ባለስልጣን ነው።",
+    seats: "{n} ወንበሮች", schoolFallback: "ትምህርት ቤት #{id}", loading: "በመጫን ላይ",
   },
   om: {
     title: "Bal'ina Eeyyamaa", subtitle: "Haala, gochawwan jireenyaa fi seenaa odiitii",
@@ -116,6 +122,38 @@ const COPY = {
     auditHistory: "Seenaa Odiitii Eeyyamaa", noAudit: "Taatteen odiitii hin jiru",
     noAuditDesc: "Jijjiiramni haala eeyyama kanaa asitti mul'ata, haaraan dursa.",
     time: "Yeroo", action: "Gocha", detail: "Bal'ina",
+    renewExtend: "Haaromsi / Dhumaa dheeressi",
+    stateNote: "Jijjiiramni haala hunda galmee odiitii Giddu-gala To'annoo keessatti galmeeffamee gara seervara eeyyamaatti ergama; isaantu aangoo mirkaneessaa dha.",
+    seats: "Teessuma {n}", schoolFallback: "Mana barnootaa #{id}", loading: "Fe'aa jira",
+  },
+
+  ti: {
+    title: "ዝርዝር ፍቓድ", subtitle: "ኩነታት፣ ተግባራት ዑደት ህይወትን ታሪኽ ኦዲትን",
+    notFound: "ፍቓድ ኣይተረኽበን", notFoundBody: "እዚ ፍቓድ ተጠፊኡ ክኸውን ይኽእል ወይ ሊንኩ ቅኑዕ ኣይኮነን።",
+    back: "ናብ ፍቓዳት ተመለስ", details: "ዝርዝር ፍቓድ",
+    school: "ቤት ትምህርቲ", issued: "ዝተውሃበ", activated: "ዝተነቒሐ", expires: "ዝውዳእ",
+    lastValidated: "ናይ መወዳእታ ምርግጋጽ", revoked: "ዝተሰረዘ", notes: "መተሓሳሰቢ",
+    lifecycle: "ተግባራት ዑደት ህይወት", activate: "ኣነቓቕሕ", activateTitle: "ፍቓድ ተነቒሑ",
+    activateBody: "ምርግጋጽ እንደገና ተኸፊቱ።",
+    expiredNote: "እዚ ፍቓድ ዕለት መወዳእታኡ ሓሊፉ፣ ስለዚ ቤት ትምህርቲ ክረጋግጾ ኣይክእልን። ሓድሽ ዕለት መወዳእታ ንምውሳን ኣሓድስ።",
+    suspend: "ፍቓድ ኣገድፍ", suspendTitle: "ፍቓድ ክግደፍ?",
+    suspendBody: "ምግዳፍ ንዚ ቤት ትምህርቲ ምርግጋጽ ብቕድሚ የግድፍ (ናብ ኣገልጋሊ ፍቓድ ይመሓላለፍ)። ድሕሪ ግዜ መሊስኩም ክተነቓቕሕዎ ትኽእሉ።",
+    suspended: "ፍቓድ ተገዲፉ", notified: "ኣገልጋሊ ፍቓድ ተሓቢሩ።",
+    revoke: "ፍቓድ ስረዝ", revokeTitle: "ፍቓድ ክስረዝ?",
+    revokeBody: "ምስራዝ ቀዋሚ እዩ ክሕወስ ኣይከኣልን። ቤት ትምህርቲ ብቕድሚ መእተዊኡ ክጠፍኦ እዩ፣ ኣገልጋሊ ፍቓድ እውን መፍትሕ ክነጽጎ እዩ።",
+    revokeConfirm: "ንሓዋሩ ስረዝ", revokedTitle: "ፍቓድ ተሰሪዙ",
+    operationFailed: "ክንውን ፈሺሉ", serverUnreachable: "ኣገልጋሊ ፍቓድ ክበጽሖ ኣይከኣልን ይኸውን።",
+    renewalFailed: "ምሕዳስ ፈሺሉ", renewalFailedBody: "ዕለት መወዳእታን ርክብ ኣገልጋልን ኣረጋግጹ።",
+    renewed: "ፍቓድ ተሓዲሱ", newExpiry: "ሓድሽ መወዳእታ: {date}",
+    renew: "ኣሓድስ", renewedButton: "ፍቓድ ኣሓድስ", renewTitle: "ፍቓድ ኣሓድስ",
+    renewDesc: "ህሉው መወዳእታ: {date}። ዝተወዳኡ ፍቓዳት ብምሕዳስ ይነቓቕሑ።",
+    newExpiryDate: "ሓድሽ ዕለት መወዳእታ", cancel: "ሰርዝ",
+    auditHistory: "ታሪኽ ኦዲት ፍቓድ", noAudit: "ክስተት ኦዲት የለን",
+    noAuditDesc: "ለውጥታት ኩነታት ናዚ ፍቓድ ኣብዚ ይርአዩ፣ ዝሓደሱ ቀዳማይ።",
+    time: "ሰዓት", action: "ተግባር", detail: "ዝርዝር",
+    renewExtend: "ኣሓድስ / መወዳእታ ኣርዝም",
+    stateNote: "ኩሎም ለውጥታት ኩነታት ኣብ መዝገብ ኦዲት ማእከል ቁጥጥር ይመዝገቡ፣ ናብ ኣገልጋሊ ፍቓድ ይመሓላለፉ፣ ንሱ ድማ ባለስልጣን ምርግጋጽ እዩ።",
+    seats: "{n} ቦታታት", schoolFallback: "ቤት ትምህርቲ #{id}", loading: "ይጽዕን",
   },
 }
 
@@ -221,7 +259,7 @@ function LicenseDetailContent() {
           <div>
             <h1 className="break-all text-h3 font-mono">{maskLicenseKey(license.license_key)}</h1>
             <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">
-              <span className="capitalize">{license.license_type}</span> · <span className="capitalize">{license.plan}</span> · {license.seats} seats
+              <span className="capitalize">{license.license_type}</span> · <span className="capitalize">{license.plan}</span> · {t.seats.replace("{n}", String(license.seats))}
             </p>
           </div>
           <span className={`status-badge ${statusOk ? `status-${eff}` : "status-inactive"}`}>{eff}</span>
@@ -235,7 +273,7 @@ function LicenseDetailContent() {
             <dl className="space-y-3 text-body-sm">
               <Row label={t.school}>
                 <Link href={`/customers/${license.customer_id}`} className="text-brand-600 hover:text-brand-700 dark:text-brand-400">
-                  {customerName || `School #${license.customer_id}`}
+                  {customerName || t.schoolFallback.replace("{id}", String(license.customer_id))}
                 </Link>
               </Row>
               <Row label={t.issued}>{license.issued_at ? new Date(license.issued_at).toLocaleString() : "—"}</Row>
@@ -258,7 +296,7 @@ function LicenseDetailContent() {
             )}
             {eff === "expired" && (
               <p className="text-body-sm text-slate-600 dark:text-slate-400">
-                This licence is past its expiry date, so the school cannot validate it. Renew to set a new expiry date.
+                {t.expiredNote}
               </p>
             )}
             {eff === "active" && (
@@ -270,7 +308,7 @@ function LicenseDetailContent() {
               >{t.suspend}</button>
             )}
             <button className="btn btn-secondary w-full" onClick={() => { setRenewDate(""); setShowRenew(true) }}>
-              Renew / Extend Expiry
+              {t.renewExtend}
             </button>
             {license.status !== "revoked" && (
               <button
@@ -281,7 +319,7 @@ function LicenseDetailContent() {
               >{t.revoke}</button>
             )}
             <p className="pt-2 text-caption text-slate-500 dark:text-slate-400">
-              All state changes are recorded in the Control Center audit log and propagated to the license server, which is the validation authority.
+              {t.stateNote}
             </p>
           </div>
         </div>
@@ -377,7 +415,7 @@ export default function LicenseDetailPage() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

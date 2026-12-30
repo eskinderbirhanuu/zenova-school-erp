@@ -7,6 +7,14 @@ import { Button } from "./button"
 import { Card } from "./card"
 import { PageHeader } from "./page-header"
 import { ErrorState } from "./error-state"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { back: "Back", cancel: "Cancel", save: "Save", saving: "Saving…" },
+  am: { back: "ተመለስ", cancel: "ሰርዝ", save: "አስቀምጥ", saving: "በማስቀመጥ ላይ…" },
+  om: { back: "Deebi'i", cancel: "Haqi", save: "Olkaa'i", saving: "Olkaa'aa jira…" },
+  ti: { back: "ተመለስ", cancel: "ሰርዝ", save: "ኣቐምጥ", saving: "ይቐምጽ ኣሎ…" },
+}
 
 interface GenericFormCardProps {
   title: string
@@ -40,11 +48,13 @@ export function GenericFormCard({
   backHref,
   onSubmit,
   loading,
-  saveLabel = "Save",
+  saveLabel,
   error,
   secondaryActions,
   children,
 }: GenericFormCardProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <div className="space-y-5">
       <PageHeader
@@ -56,7 +66,7 @@ export function GenericFormCard({
               <Button asChild variant="ghost" size="sm">
                 <Link href={backHref}>
                   <ArrowLeft aria-hidden />
-                  Back
+                  {t.back}
                 </Link>
               </Button>
             )}
@@ -81,13 +91,13 @@ export function GenericFormCard({
           <div className="sticky bottom-0 z-10 mt-5 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-border bg-card/95 px-4 py-3 backdrop-blur-sm">
             {backHref && (
               <Button asChild type="button" variant="outline">
-                <Link href={backHref}>Cancel</Link>
+                <Link href={backHref}>{t.cancel}</Link>
               </Button>
             )}
             {secondaryActions}
             <Button type="submit" loading={loading}>
               {!loading && <Save aria-hidden />}
-              {loading ? "Saving…" : saveLabel}
+              {loading ? t.saving : (saveLabel ?? t.save)}
             </Button>
           </div>
         )}

@@ -46,3 +46,10 @@ Status: **PARTIAL** — first screen, login, home, UI kit, partner strip, school
 - `om`: 87 more keys (167 total); review rows appended to `docs/i18n/REVIEW_OM.csv`.
 - Control Center web: `control-center/frontend/src/app/partners/page.tsx` (list, add/edit, delete, active, schedule status, `show_to_students` switch via PUT) + Sidebar entry + en/am/om copy; typecheck clean; not run in a browser.
 - Full mobile suite after these changes: 482 pass / 0 fail; tsc (app + tests) exit 0; `audit-design.mjs --strict` 0 findings.
+
+## Later pass 2026-12-30 — merge with `capy/final-2026-12-30` + ZENOVA announcement bar
+- Merged `origin/capy/final-2026-12-30` (184 commits: Tigrinya on frontend/CC/mobile, full base `om`, docs). Conflicts: i18n dictionary, LoginScreen, SecurityScreen, ethiopicFont, REVIEW_AM/OM — details in DECISIONS D12.
+- Languages on redesigned screens: `en`, `am`, `om` (capy full dictionary), `ti` (capy partial + 22 redesign keys added here, NEEDS_REVIEW). `LanguageSwitch` has 4 options.
+- ZENOVA announcement bar (DECISIONS D13): CC `/api/v1/public/config` → `announcement {enabled, text{en,am,om,ti}}` (sanitized, default off); mobile `AnnouncementBar` above the partner strip on school-select/login/home; 24 h hide; hidden with keyboard; nothing renders when off/empty. Default `remote_config.json` ships it off with empty text.
+- Numbers: mobile `tsc` (app + tests) 0; `audit-design --strict` 0; mobile tests **490/490**; CC backend **213 passed**; CC frontend `tsc` 0; school frontend `tsc` 0.
+- Still open: portal bodies (legacy base styles), `/partners` 403 controls remain enabled, `partners.json` write drops `description: null`, on-device checks BLOCKED.

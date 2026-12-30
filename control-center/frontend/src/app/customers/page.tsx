@@ -42,6 +42,8 @@ const COPY = {
     standard: "Standard", premium: "Premium", enterprise: "Enterprise",
     noSchools: "No schools found. Add your first school to get started.",
     registeredSchools: "{n} registered schools",
+    codeCol: "Code", typeCol: "Type", active: "Active", inactive: "Inactive",
+    deleteSchoolAria: "Delete {name}", loading: "Loading",
   },
   am: {
     title: "ትምህርት ቤቶች", subtitle: "የተመዘገቡ ትምህርት ቤቶችና የፍቃድ ሁኔታቸው",
@@ -72,6 +74,8 @@ const COPY = {
     standard: "መደበኛ", premium: "ፕሪሚየም", enterprise: "ኢንተርፕራይዝ",
     noSchools: "ትምህርት ቤት አልተገኘም። ለመጀመር የመጀመሪያውን ትምህርት ቤት ያክሉ።",
     registeredSchools: "{n} የተመዘገቡ ትምህርት ቤቶች",
+    codeCol: "ኮድ", typeCol: "ዓይነት", active: "ንቁ", inactive: "ያልነቃ",
+    deleteSchoolAria: "ትምህርት ቤት ሰርዝ {name}", loading: "በመጫን ላይ",
   },
   om: {
     title: "Manneen Barnootaa", subtitle: "Manneen barnootaa galmaa'anii fi haala eeyyama isaanii",
@@ -102,6 +106,41 @@ const COPY = {
     standard: "Idilee", premium: "Pireemiyemii", enterprise: "Intarpriizee",
     noSchools: "Mana barnootaa hin argamne. Jalqabuuf mana barnootaa keessan jalqabaa dabalaa.",
     registeredSchools: "Manneen barnootaa {n} galmaa'anii jiru",
+    codeCol: "Koodii", typeCol: "Gosa", active: "Hojii irra", inactive: "Hojii irra hin jiru",
+    deleteSchoolAria: "Mana barnootaa haqi {name}", loading: "Fe'aa jira",
+  },
+
+  ti: {
+    title: "ኣብያተ ትምህርቲ", subtitle: "ዝተመዝገቡ ኣብያተ ትምህርቲን ኩነታት ፍቓዶምን",
+    name: "ስም ቤት ትምህርቲ", domain: "ዶሜይን", email: "ኢመይል", phone: "ስልኪ", code: "ኮድ ቤት ትምህርቲ",
+    type: "ዓይነት ቤት ትምህርቲ", country: "ሃገር", city: "ከተማ", address: "ኣድራሻ", notes: "መተሓሳሰቢ",
+    main: "ቀንዲ", branch: "ጨንፈር", demo: "ማሳያ", trial: "ፈተነ",
+    loadFailed: "ኣብያተ ትምህርቲ ክጽዕኑ ኣይተኻእለን", checkServer: "ኣገልጋሊ ማእከል ቁጥጥር ኣረጋግጹ።",
+    nameEmailRequired: "ስም ቤት ትምህርቲን ቅኑዕ ኢመይልን ኣድላዪ እዩ።",
+    expiryRequired: "ዕለት መወዳእታ ፍቓድ ኣድላዪ እዩ።",
+    createFailed: "ቤት ትምህርቲ ክፍጠር ኣይተኻእለን።", createLicenseFailed: "ቤት ትምህርቲ ምስ ፍቓድ ክፍጠር ኣይተኻእለን።",
+    created: "ቤት ትምህርቲ ተፈጢሩ", createdBody: "{name} ተመዝጊቡ።",
+    createdWithLicense: "ቤት ትምህርቲ ምስ ፍቓድ ተፈጢሩ",
+    createdWithLicenseBody: "መፍትሕ ፍቓድ ንምትካል ንቤት ትምህርቲ ኣካፍልዎ።",
+    deleteTitle: "ቤት ትምህርቲ ክጠፍእ?",
+    deleteBody: 'እዚ ነ"{name}" ንሓዋሩ ይጥፍኦ። ፍቓድ ዘለዎም ኣብያተ ትምህርቲ ክጠፍኡ ኣይከኣሉን — መጀመርታ ፍቓዳቶም ሰርዙ፣ ወይስ ቤት ትምህርቲ ኣቋርጽዎ።',
+    deleteFailed: "ምጥፋእ ፈሺሉ", deleteFailedBody: "ቤት ትምህርቲ ክጠፍእ ኣይተኻእለን።",
+    deleted: "ቤት ትምህርቲ ተጠፊኡ", deletedBody: "{name} ተወጊዱ።",
+    delete: "ኣጥፍእ", updateFailed: "ምሕዳስ ፈሺሉ", updateFailedBody: "ኩነታት ቤት ትምህርቲ ክቕየር ኣይተኻእለን።",
+    deactivated: "ቤት ትምህርቲ ተቛሪጹ", activated: "ቤት ትምህርቲ ተነቒሑ",
+    school: "ቤት ትምህርቲ", version: "ስሪት", lastSeen: "ናይ መወዳእታ ምልከታ", licence: "ፍቓድ", status: "ኩነታት",
+    deactivate: "ኣቋርጽ", activate: "ኣነቓቕሕ",
+    addSchool: "ቤት ትምህርቲ ወስኽ", createSchoolLicense: "ቤት ትምህርቲ + ፍቓድ ፍጠር",
+    addSchoolTitle: "ቤት ትምህርቲ ወስኽ (ብዘይ ፍቓድ)", createSchoolTitle: "ቤት ትምህርቲ ፍጠር + ፍቓድ ኣፍልጥ",
+    saveSchool: "ቤት ትምህርቲ ኣቐምጥ", creating: "ይፈጥር ኣሎ…", saving: "ይዕቅብ ኣሎ…", cancel: "ሰርዝ",
+    licenseType: "ዓይነት ፍቓድ", plan: "ውጥን", seats: "ቦታታት", expires: "ዝውዳእ",
+    licenseIssued: "ፍቓድ ተውሂቡ", dismiss: "ዕጸው", optionalNotes: "ኣማራጺ መተሓሳሰቢ",
+    monthly: "ወርሓዊ", yearly: "ዓመታዊ", lifetime: "ናይ ዕድሜ ልክኒ",
+    standard: "ማዕረ", premium: "ፕሪሚየም", enterprise: "ኢንተርፕራይዝ",
+    noSchools: "ቤት ትምህርቲ ኣይተረኽበን። ንምጅማር መጀመርታ ቤት ትምህርትኩም ወስኹ።",
+    registeredSchools: "{n} ዝተመዝገቡ ኣብያተ ትምህርቲ",
+    codeCol: "ኮድ", typeCol: "ዓይነት", active: "ንቑሕ", inactive: "ዘይንቑሕ",
+    deleteSchoolAria: "{name} ኣጥፍእ", loading: "ይጽዕን",
   },
 }
 
@@ -237,7 +276,7 @@ function CustomersContent() {
   const createSchoolWithLicense = async () => {
     setFormError("")
     if (!form.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) {
-      setFormError("School name and a valid email are required."); return
+      setFormError(t.nameEmailRequired); return
     }
     if (!licenseForm.expires_at) { setFormError(t.expiryRequired); return }
     setSaving(true)
@@ -293,14 +332,14 @@ function CustomersContent() {
     },
     { key: "domain", header: t.domain, sortable: true },
     { key: "email", header: t.email },
-    { key: "school_code", header: "Code", render: (row) => <span className="font-mono text-xs">{row.school_code || "—"}</span> },
-    { key: "school_type", header: "Type", sortable: true, render: (row) => <span className="capitalize">{row.school_type}</span> },
+    { key: "school_code", header: t.codeCol, render: (row) => <span className="font-mono text-xs">{row.school_code || "—"}</span> },
+    { key: "school_type", header: t.typeCol, sortable: true, render: (row) => <span className="capitalize">{row.school_type}</span> },
     { key: "version", header: t.version },
     { key: "last_seen_at", header: t.lastSeen, render: (row) => <LastSeen at={row.last_seen_at} dot /> },
     { key: "license_status", header: t.licence, render: (row) => <LicenseBadge status={row.license_status} /> },
     {
       key: "is_active", header: t.status, sortable: true,
-      render: (row) => <span className={`status-badge ${row.is_active ? "status-active" : "status-inactive"}`}>{row.is_active ? "Active" : "Inactive"}</span>,
+      render: (row) => <span className={`status-badge ${row.is_active ? "status-active" : "status-inactive"}`}>{row.is_active ? t.active : t.inactive}</span>,
     },
     {
       key: "actions", header: "", sortable: false, align: "right",
@@ -309,7 +348,7 @@ function CustomersContent() {
           <button onClick={() => toggleActive(row)} className="btn btn-ghost btn-sm">
             {row.is_active ? t.deactivate : t.activate}
           </button>
-          <button onClick={() => deleteSchool(row)} className="btn btn-ghost btn-sm text-error-600 hover:text-error-700" aria-label={`Delete ${row.name}`}>
+          <button onClick={() => deleteSchool(row)} className="btn btn-ghost btn-sm text-error-600 hover:text-error-700" aria-label={t.deleteSchoolAria.replace("{name}", row.name)}>
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
@@ -367,14 +406,14 @@ function CustomersContent() {
               <div>
                 <label className="form-label" htmlFor="lf-type">{t.licenseType}</label>
                 <select id="lf-type" className="form-input" value={licenseForm.license_type} onChange={e => setLicenseForm({ ...licenseForm, license_type: e.target.value })}>
-                  <option value="main">Main</option><option value="branch">Branch</option><option value="trial">Trial</option>
-                  <option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="lifetime">Lifetime</option>
+                  <option value="main">{t.main}</option><option value="branch">{t.branch}</option><option value="trial">{t.trial}</option>
+                  <option value="monthly">{t.monthly}</option><option value="yearly">{t.yearly}</option><option value="lifetime">{t.lifetime}</option>
                 </select>
               </div>
               <div>
                 <label className="form-label" htmlFor="lf-plan">{t.plan}</label>
                 <select id="lf-plan" className="form-input" value={licenseForm.plan} onChange={e => setLicenseForm({ ...licenseForm, plan: e.target.value })}>
-                  <option value="standard">Standard</option><option value="premium">Premium</option><option value="enterprise">Enterprise</option>
+                  <option value="standard">{t.standard}</option><option value="premium">{t.premium}</option><option value="enterprise">{t.enterprise}</option>
                 </select>
               </div>
               <div>
@@ -395,7 +434,7 @@ function CustomersContent() {
               <button className="btn btn-primary" onClick={createSchoolWithLicense} disabled={saving}>
                 {saving ? t.creating : t.createSchoolLicense}
               </button>
-              <button className="btn btn-secondary" onClick={() => setShowLicenseForm(false)} disabled={saving}>Cancel</button>
+              <button className="btn btn-secondary" onClick={() => setShowLicenseForm(false)} disabled={saving}>{t.cancel}</button>
             </div>
           </div>
         </div>
@@ -427,7 +466,7 @@ export default function CustomersPage() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

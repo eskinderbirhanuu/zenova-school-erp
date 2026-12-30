@@ -8,6 +8,38 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useMe } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { getApiUrl, getWsUrl } from "@/lib/runtime-config"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    cantOpen: "Notification can't be opened",
+    noPermission: "You don't have permission to view this student record.",
+    notificationsAria: "Notifications",
+    noNew: "No new notifications",
+    read: "Read",
+  },
+  am: {
+    cantOpen: "ማሳወቂያውን መክፈት አይቻልም",
+    noPermission: "ይህን የተማሪ መዝገብ ለማየት ፈቃድ የለዎትም።",
+    notificationsAria: "ማሳወቂያዎች",
+    noNew: "አዲስ ማሳወቂያ የለም",
+    read: "ተነቧል",
+  },
+  om: {
+    cantOpen: "Beeksisni hin banamne",
+    noPermission: "Galmee barataa kana ilaaluuf eeyyama hin qabdu.",
+    notificationsAria: "Beeksisoota",
+    noNew: "Beeksisni haaraan hin jiru",
+    read: "Dubbifame",
+  },
+  ti: {
+    cantOpen: "ማሳወቕቲ መኽፈት ኣይከኣልን",
+    noPermission: "ነዚ መዝገብ ተምሃራይ ንምርኣይ ፍቓድ የብልካን።",
+    notificationsAria: "ማሳወቕትታት",
+    noNew: "ሓዱሽ ማሳወቕቲ የለን",
+    read: "ተነቢቡ",
+  },
+}
 
 // Roles that may open a student record from a notification. Everyone else (a
 // parent, for example) is told plainly instead of being bounced by the router.
@@ -27,6 +59,8 @@ const csrfHeaders = () => ({
 
 export function NotificationBell() {
   const router = useRouter()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [notifications, setNotifications] = useState<any[]>([])
   const wsRef = useRef<WebSocket | null>(null)
   const { data: user } = useMe()
@@ -81,8 +115,8 @@ export function NotificationBell() {
       const role = String((user as { role?: string } | undefined)?.role || "").toUpperCase()
       if (!STUDENT_RECORD_ROLES.includes(role)) {
         toast({
-          title: "Notification can't be opened",
-          description: "You don't have permission to view this student record.",
+          title: t.cantOpen,
+          description: t.noPermission,
         })
         return
       }
@@ -93,7 +127,7 @@ export function NotificationBell() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+        <Button variant="ghost" size="icon" className="relative" aria-label={t.notificationsAria}>
           <Bell className="h-5 w-5" />
           {unread > 0 && (
             <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
@@ -103,13 +137,13 @@ export function NotificationBell() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
-        {notifications.length === 0 && <DropdownMenuItem className="text-muted-foreground">No new notifications</DropdownMenuItem>}
+        {notifications.length === 0 && <DropdownMenuItem className="text-muted-foreground">{t.noNew}</DropdownMenuItem>}
         {notifications.map((n: any) => (
           <DropdownMenuItem key={n.id} className="flex flex-col items-start gap-1 py-2" onClick={() => openNotification(n)}>
             <span className="flex w-full items-center justify-between gap-2">
               <span className="font-medium text-sm">{n.title}</span>
               {n.is_read && (
-                <span aria-label="Read" title="Read">
+                <span aria-label={t.read} title={t.read}>
                   <Check className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                 </span>
               )}

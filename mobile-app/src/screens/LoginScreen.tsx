@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import { login } from "../services/auth"
 import { canShowPartnerStrip, fetchPartnerFeedData } from "../services/partners"
+import { AnnouncementBar } from "../components/AnnouncementBar"
 import { PartnerStrip } from "../components/PartnerTicker"
 import { TapPressable } from "../components/ui/pressable"
 import { Card } from "../components/ui/card"
@@ -184,6 +185,7 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
             </Card>
           </ScrollView>
 
+          <AnnouncementBar visible={canShowPartnerStrip({ screen: "login" })} />
           <PartnerStrip items={partners} visible={canShowPartnerStrip({ screen: "login" })} label={t("partnersLabel")} />
         </View>
       </KeyboardAvoidingView>

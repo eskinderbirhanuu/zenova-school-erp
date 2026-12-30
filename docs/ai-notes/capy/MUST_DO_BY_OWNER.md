@@ -1,32 +1,19 @@
-# MUST_DO_BY_OWNER
+# MUST_DO_BY_OWNER — 2026-12-30
 
-## 1. Secrets to rotate (names only)
-`DB_PASSWORD`, `REDIS_PASSWORD`, `SECRET_KEY`, `MASTER_SETUP_KEY` — committed in
-`docs/ai-engineering/CURRENT_STATUS.md` (lines 139-145), so they are in the git
-history of several branches. Rotate on the school server and the Control Center,
-then update each `.env` (mode 600) and `docker compose up -d`.
-
-## 2. Review the translations before shipping
-`docs/i18n/REVIEW_AM.csv` and `docs/i18n/REVIEW_OM.csv` list the copy that was
-translated in this pass (login, 404, offline). A native speaker must approve
-every row. The remaining UI strings are still English — see `docs/i18n/AUDIT.md`
-for the exact count per file.
-
-## 3. Commands only the owner can run
-```bash
-# build the Control Center frontend (only tsc was run in this pass)
-cd control-center/frontend && npm run build
-
-# mobile app on a machine with an emulator/phone
-cd mobile-app && npm ci && npx expo export && npx expo start
-```
-
-## 4. BLOCKED in this pass
-- No emulator/phone: the mobile device flows (per-role login, offline, licence
-  message, token expiry) are **not verified** — unit tests and typecheck are.
-- No running Control Center: the `/team/<team>` pages were never opened in a
-  browser; the endpoints are covered by the FastAPI tests only.
-- Full Amharic and Afaan Oromoo translation is **not finished** (2875 frontend +
-  296 Control Center + 7 mobile strings).
-- B1–B6 known product bugs, the first-login flow, `systemd-analyze`, the
-  pg_dump SQL restore and gitleaks were not checked in this pass.
+1. **Rotate `SYNC_SECRET`** (Worker secret + U's `.env`). Anyone holding it can
+   rewrite the whole `licences` table through `/api/v1/licence-sync`.
+2. **Delete the merged `capy/*` branches** (96 of them are ancestors of
+   `capy/portals-i18n-2026-12-27`, list in `BRANCH_MAP.md`). Nothing was deleted
+   by the AI. Keep `main`, `licence-remote/particle1-2026-12-28`,
+   `integration/capy-licence-2026-12-30`, `capy/final-2026-12-30`,
+   `freebuff/*`, `mobile-ui/*`, `arena/*`, `review/*`.
+3. **Cloudflare dashboard screenshots still needed**: account members / 2FA /
+   recovery method, and the secrets list (names only). Everything else in the
+   audit is already sourced.
+4. **Buy an own domain** (or Workers Paid, $5/month, before ~500 schools) and
+   put it first in `ZENOVA_AUTHORITY_URLS`, keeping the workers.dev host as the
+   second entry.
+5. **One primary rule**: document which Control Center machine is the writer.
+   Never run the 5-minute D1 sync on a second machine.
+6. **Give the school 1 / school 2 images the new tag** if not already done
+   (`zenova/backend:lr-20261229` was shipped and verified on 2026-12-29).

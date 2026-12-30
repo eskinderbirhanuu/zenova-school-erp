@@ -55,6 +55,16 @@ const COPY = {
     errVerify: "Verification failed.",
     totpHint: "Required after you enroll an authenticator app. Leave empty at first login.",
     footer: "Authorized administrators only. All actions are audited.",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    signedInAs: "Signed in as",
+    passwordRule: "At least 12 characters. Use three of: lowercase letters, uppercase letters, digits, symbols.",
+    qrAlt: "QR code for authenticator setup",
+    manualKey: "Manual setup key",
+    accountInfo: "Account: {email} · Time-based · 6 digits · 30 seconds",
+    copied: "Copied",
+    copyAllCodes: "Copy all codes",
+    continueDashboard: "Continue to dashboard",
   },
   am: {
     title: "ZENOVA የቁጥጥር ማዕከል",
@@ -103,6 +113,16 @@ const COPY = {
     errVerify: "ማረጋገጫ አልተሳካም።",
     totpHint: "የአረጋጋጭ መተግበሪያ ካዋቀሩ በኋላ ያስፈልጋል። ለመጀመሪያ ጊዜ ሲገቡ ባዶ ይተዉት።",
     footer: "የተፈቀደላቸው አስተዳዳሪዎች ብቻ። ሁሉም እርምጃ በኦዲት ይመዘገባል።",
+    showPassword: "የይለፍ ቃል አሳይ",
+    hidePassword: "የይለፍ ቃል ደብቅ",
+    signedInAs: "የገቡበት መለያ፦",
+    passwordRule: "ቢያንስ 12 ቁምፊዎች። ከእነዚህ ሦስቱን ይጠቀሙ፦ ትንንሽ ፊደላት፣ ትልልቅ ፊደላት፣ ቁጥሮች፣ ምልክቶች።",
+    qrAlt: "ለአረጋጋጭ ማዋቀር QR ኮድ",
+    manualKey: "የእጅ ማዋቀሪያ ቁልፍ",
+    accountInfo: "መዝገብ፦ {email} · በጊዜ ላይ የተመሠረተ · 6 አሃዝ · 30 ሰከንድ",
+    copied: "ተቀድቷል",
+    copyAllCodes: "ሁሉንም ኮዶች ቅዳ",
+    continueDashboard: "ወደ ዳሽቦርድ ይቀጥሉ",
   },
   om: {
     title: "ZENOVA Giddu-gala To'annoo",
@@ -151,6 +171,74 @@ const COPY = {
     errVerify: "Mirkaneessuun hin milkoofne.",
     totpHint: "App mirkaneessaa erga qindeessitanii booda barbaachisa. Yeroo jalqabaaf yoo seenan duwwaa dhiisaa.",
     footer: "Bulchitoota eeyyamaniif qofa. Gochawwan hundi ni galmeeffamu.",
+    showPassword: "Jecha darbii agarsiisi",
+    hidePassword: "Jecha darbii dhoksi",
+    signedInAs: "Akka seenani jirtu:",
+    passwordRule: "Yoo xiqqaate 12 qubee. Kana keessaa sadii fayyadami: qubee xixiqqaa, qubee gurguddaa, lakkoofsota, mallattoowwan.",
+    qrAlt: "Koodii QR qindaa'ina mirkaneessaa",
+    manualKey: "Furtuu qindaa'inaa harkaa",
+    accountInfo: "Herrega: {email} · Yeroo irratti hundaa'e · Lakkoofsa 6 · Sekondii 30",
+    copied: "Koppiifame",
+    copyAllCodes: "Koodota hunda koppii godhi",
+    continueDashboard: "Daashboordii itti fufi",
+  },
+  ti: {
+    title: "ZENOVA ማእከል ቁጽጽር",
+    tagline: "ንትምህርት ቤታት፣ ንፍቓዳትን ንክትትልን ማእከላዊ ኣስተዳደር",
+    email: "ኢመይል",
+    password: "ቃል ምስጢር",
+    totp: "ኮድ መተግበሪያ ምርግጋጽ (6 ኣሃዝ)",
+    recovery: "ኮድ ምልላስ",
+    useRecovery: "ኣብ ክንድኡ ኮድ ምልላስ ተጠቐም",
+    useAuthenticator: "ኣብ ክንድኡ ኮድ ኣረጋጋጺ ተጠቐም",
+    signIn: "እተው",
+    signingIn: "ይኣቱ ኣሎ…",
+    signedIn: "ኣትዩ ኣሎ",
+    signedInBody: "እንቋዕ ናብ ZENOVA ማእከል ቁጽጽር ብደሓን መጻእካ።",
+    newPasswordTitle: "ሓድሽ ቃል ምስጢር ኣቕምጥ",
+    newPasswordSub: "ማእከል ቁጽጽር ቅድሚ ምጥቃምካ እቲ ናይ ሓደ ግዜ ቃል ምስጢርካ ክቕየር ኣለዎ።",
+    newPassword: "ሓድሽ ቃል ምስጢር",
+    confirmPassword: "ሓድሽ ቃል ምስጢር ኣረጋግጽ",
+    newPasswordHint: "እንገደ ብዙሕ 12 ፊደላት",
+    savePassword: "ቃል ምስጢር ኣቐምጥን ቀጽልን",
+    saving: "ይቕምጥ ኣሎ…",
+    mfaTitle: "መተግበሪያ ኣረጋጋጺኻ ኣዳልው",
+    mfaSub: "ንሰራሕተኛታት ማእከል ቁጽጽር ክልተ-ደረጃ እተወ እዩ ዘድልይ።",
+    mfaStep1: "ኣብ ስልክኻ መተግበሪያ ኣረጋጋጺ ጽዓን (Google Authenticator፣ Microsoft Authenticator፣ Authy ወይ ካልእ ተመሳሳሊ)።",
+    mfaStep2: "ነዚ ኮድ QR ብመተግበሪያ ስካን ግበሮ።",
+    mfaStep3: "ክትስካን እንተዘይከኣለካ እቲ ቁልፊ ኣዋቃሪ ብኢድ ኣእቱ።",
+    mfaStep4: "እቲ መተግበሪያ ኣብ ታሕቲ ዝሕብሮ 6 ኣሃዝ ኮድ ኣእቱ።",
+    enrollCode: "6 ኣሃዝ ኮድ ካብ መተግበሪያኻ",
+    enableMfa: "ኣረጋግጽን MFA ኣኽፍትን",
+    codesTitle: "ኮዳት ምልላስካ ኣቐምጥ",
+    codesSub: "እዞም ኮዳት ሓንሳብ ጥራይ ይራእዩ። ስልክኻ እንተጠፊኡ ነፍሲ ወከፍ ኮድ ሓንሳብ ከስእለካ ይኽእል።",
+    codesSaved: "ነዞም ኮዳት ምልላስ ኣብ ውሑስ ቦታ ኣቕሚጠ ኣለኹ (ኣስተዳዳሪ ቃል ምስጢር ወይ ዝተሓተመ ወረቐት)።",
+    verifyTitle: "ክልተ-ደረጃ ምርግጋጽ",
+    verifySub: "እተወ ንምዝዛም ካብ መተግበሪያ ኣረጋጋጺኻ ዝመጸ ኮድ ኣእቱ።",
+    verify: "ኣረጋግጽን እተውን",
+    verifying: "የረጋግጽ ኣሎ…",
+    errMfaSetup: "ምድላው ኣረጋጋጺ ክጅምር ኣይከኣለን።",
+    errRequired: "ኢመይልን ቃል ምስጢርን የድልዩ።",
+    errRecovery: "ካብ ኮዳት ምልላስካ ሓደ ኣእቱ።",
+    errLogin: "ምእታው ኣይተዓወተን።",
+    errMismatch: "እቶም ክልተ ሓደሽቲ ቃላት ምስጢር ኣይመሳሰሉን።",
+    errChangePassword: "ቃል ምስጢር ምቕያር ኣይከኣለን።",
+    errTotp: "ካብ መተግበሪያ ኣረጋጋጺኻ እቲ 6 ኣሃዝ ኮድ ኣእቱ።",
+    errEnableMfa: "MFA ምኽፋት ኣይከኣለን።",
+    errCodesSaved: "ንምቕጻል እቶም ኮዳት ምልላስ ከም ዘቐምጥካ ኣረጋግጽ።",
+    errVerify: "ምርግጋጽ ኣይተዓወተን።",
+    totpHint: "መተግበሪያ ኣረጋጋጺ ድሕሪ ምድላውካ የድሊ። ኣብ ቀዳመይቲ እተወ ጥራው ግደፎ።",
+    footer: "ተፈቀድቲ ኣመሓደርቲ ጥራይ። ኩሉ ተግባር ይመዝገብ።",
+    showPassword: "ቃል ምስጢር ኣርኢ",
+    hidePassword: "ቃል ምስጢር ሕበእ",
+    signedInAs: "ከምዚ ኣትዩ ኣሎ፦",
+    passwordRule: "እንገደ ብዙሕ 12 ፊደላት። ካብዚ ሰለስተ ተጠቐም፦ ንኣሽቱ ፊደላት፣ ዓበይቲ ፊደላት፣ ቁጽርታት፣ ምልክታት።",
+    qrAlt: "ኮድ QR ንምድላው ኣረጋጋጺ",
+    manualKey: "ብኢድ ቁልፊ ኣዋቃሪ",
+    accountInfo: "ሕሳብ፦ {email} · ብግዜ ዝተመስረተ · 6 ኣሃዞት · 30 ካልኢት",
+    copied: "ተቐዲሑ",
+    copyAllCodes: "ኩሎም ኮዳት ቅዳሕ",
+    continueDashboard: "ናብ ዳሽቦርድ ቀጽል",
   },
 }
 
@@ -418,7 +506,7 @@ export function LoginScreen() {
                       type="button"
                       onClick={() => setShowPassword(s => !s)}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={showPassword ? t.hidePassword : t.showPassword}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -496,7 +584,7 @@ export function LoginScreen() {
             <form onSubmit={handleChangePassword} noValidate>
               <div className="space-y-4">
                 <p className="text-body-sm text-slate-600 dark:text-slate-300">
-                  Signed in as <span className="font-medium text-slate-900 dark:text-white">{email}</span>
+                  {t.signedInAs} <span className="font-medium text-slate-900 dark:text-white">{email}</span>
                 </p>
                 <div>
                   <label htmlFor="new-password" className="form-label">
@@ -513,7 +601,7 @@ export function LoginScreen() {
                     required
                   />
                   <p className="mt-1 text-caption text-slate-500 dark:text-slate-400">
-                    At least 12 characters. Use three of: lowercase letters, uppercase letters, digits, symbols.
+                    {t.passwordRule}
                   </p>
                 </div>
                 <div>
@@ -564,7 +652,7 @@ export function LoginScreen() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={qrSrc}
-                  alt="QR code for authenticator setup"
+                  alt={t.qrAlt}
                   width={220}
                   height={220}
                   className="rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700"
@@ -575,13 +663,13 @@ export function LoginScreen() {
             {mfa && (
               <div className="mb-4 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
                 <p className="text-caption font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Manual setup key
+                  {t.manualKey}
                 </p>
                 <p id="mfa-setup-key" className="mt-1 break-all font-mono text-body-sm text-slate-900 dark:text-white">
                   {mfa.secret}
                 </p>
                 <p className="mt-1 text-caption text-slate-500 dark:text-slate-400">
-                  Account: {email} · Time-based · 6 digits · 30 seconds
+                  {t.accountInfo.replace("{email}", email)}
                 </p>
               </div>
             )}
@@ -634,7 +722,7 @@ export function LoginScreen() {
               onClick={copyCodes}
               className="btn btn-secondary mb-4 w-full"
             >
-              {copied ? <><Check className="mr-2 h-4 w-4" /> Copied</> : <><Copy className="mr-2 h-4 w-4" /> Copy all codes</>}
+              {copied ? <><Check className="mr-2 h-4 w-4" /> {t.copied}</> : <><Copy className="mr-2 h-4 w-4" /> {t.copyAllCodes}</>}
             </button>
 
             <label className="mb-4 flex items-start gap-2 text-body-sm text-slate-700 dark:text-slate-200">
@@ -655,7 +743,7 @@ export function LoginScreen() {
               className="btn btn-primary w-full"
               onClick={handleFinishRecovery}
             >
-              Continue to dashboard
+              {t.continueDashboard}
             </button>
           </div>
         </div>

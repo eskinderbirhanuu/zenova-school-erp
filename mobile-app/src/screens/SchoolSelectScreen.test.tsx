@@ -213,12 +213,14 @@ test("staff entry opens the ZENOVA staff sign-in", async () => {
   assert.equal(staffCalls, 1)
 })
 
-test("the language switch changes the first screen copy (am, om, back to en)", async () => {
+test("the language switch changes the first screen copy (am, om, ti, back to en)", async () => {
   const harness = await mount()
   await press(harness, "አማርኛ")
   assert.ok(harness.text().includes("ትምህርት ቤትዎን ያግኙ"), harness.text())
   await press(harness, "Afaan Oromoo")
-  assert.ok(harness.text().includes("Mana barnoota keessan argadhaa"), harness.text())
+  assert.ok(harness.text().includes("Mana barumsaa kee barbaadi"), harness.text())
+  await press(harness, "ትግርኛ")
+  assert.ok(harness.text().includes("ቤት ትምህርትኻ ርኸብ"), harness.text())
   await press(harness, "English")
   assert.ok(harness.text().includes("Find your school"))
 })

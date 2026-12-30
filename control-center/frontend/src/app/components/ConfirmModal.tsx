@@ -3,6 +3,14 @@
 import { useState, useCallback, useId } from "react"
 import { X, CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react"
 import { useDialogA11y } from "../hooks/useDialogA11y"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { confirm: "Confirm", cancel: "Cancel", processing: "Processing…" },
+  am: { confirm: "አረጋግጥ", cancel: "ሰርዝ", processing: "በመሰራት ላይ…" },
+  om: { confirm: "Mirkaneessi", cancel: "Haquu", processing: "Hojii irra jira…" },
+  ti: { confirm: "ኣረጋግጽ", cancel: "ሰርዝ", processing: "ኣብ ስራሕ ላይ…" },
+}
 
 interface ConfirmModalProps {
   isOpen: boolean
@@ -22,11 +30,13 @@ export function ConfirmModal({
   onConfirm,
   title,
   message,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
+  confirmText,
+  cancelText,
   variant = "danger",
   loading = false,
 }: ConfirmModalProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const titleId = useId()
   const descId = useId()
   const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose)
@@ -92,7 +102,7 @@ export function ConfirmModal({
             disabled={loading}
             className="btn btn-secondary"
           >
-            {cancelText}
+            {cancelText ?? t.cancel}
           </button>
           <button
             onClick={() => { onConfirm(); onClose(); }}
@@ -105,9 +115,9 @@ export function ConfirmModal({
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Processing…
+                {t.processing}
               </>
-            ) : confirmText}
+            ) : confirmText ?? t.confirm}
           </button>
         </div>
       </div>
@@ -116,6 +126,8 @@ export function ConfirmModal({
 }
 
 export function useConfirm() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [state, setState] = useState<{
     isOpen: boolean
     title: string
@@ -147,10 +159,10 @@ export function useConfirm() {
       message,
       onConfirm,
       variant: options?.variant || "danger",
-      confirmText: options?.confirmText || "Confirm",
-      cancelText: options?.cancelText || "Cancel",
+      confirmText: options?.confirmText || t.confirm,
+      cancelText: options?.cancelText || t.cancel,
     })
-  }, [])
+  }, [t])
 
   const close = useCallback(() => {
     setState(prev => ({ ...prev, isOpen: false }))

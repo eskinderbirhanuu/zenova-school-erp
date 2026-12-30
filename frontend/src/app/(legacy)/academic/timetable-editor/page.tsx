@@ -92,6 +92,33 @@ const COPY = {
       Thursday: "Kamiisa", Friday: "Jimaata", Saturday: "Sanbata",
     },
   },
+  ti: {
+    title: "ኣስተካካይ ሰዓት ትምህርቲ",
+    allClasses: "ኩሎም ክፍልታት",
+    cancel: "ሰርዝ",
+    addEntry: "መዝገብ ወስኽ",
+    newEntry: "ሓድሽ መዝገብ ሰዓት ትምህርቲ",
+    classLabel: "ክፍሊ",
+    sectionLabel: "ምድብ",
+    subjectIdPlaceholder: "መለለዪ ትምህርቲ",
+    roomPlaceholder: "ክፍሊ ቁጽሪ",
+    add: "ወስኽ",
+    timetable: "ሰዓት ትምህርቲ",
+    colDay: "መዓልቲ",
+    colClass: "ክፍሊ",
+    colSection: "ምድብ",
+    colSubject: "ትምህርቲ",
+    colStart: "መጀመሪያ",
+    colEnd: "መወዳእታ",
+    colRoom: "ክፍሊ ቁጽሪ",
+    noEntries: "መዝገባት የለዉን",
+    entryAdded: "መዝገብ ተወሲኹ",
+    failed: "ኣይተዓወተን",
+    days: {
+      Monday: "ሰኑይ", Tuesday: "ሰሉስ", Wednesday: "ረቡዕ",
+      Thursday: "ሓሙስ", Friday: "ዓርቢ", Saturday: "ቀዳም",
+    },
+  },
 }
 
 export default function TimetableEditorPage() {

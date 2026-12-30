@@ -7,6 +7,66 @@ import { ListToolbar, SegmentToggle } from "./toolbar"
 import { DataTable, type Column } from "./data-table"
 import { Pagination } from "./pagination"
 import { PageHeader, type Crumb } from "./page-header"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    searchPlaceholder: "Search…",
+    record: "record",
+    records: "records",
+    exportLabel: "Export",
+    exportTitle: "Export {title}",
+    newLabel: "New",
+    searchTitle: "Search {title}",
+    timePeriod: "Time period",
+    noTitle: "No {title} yet",
+    emptyCreate: "Create the first record to get started, or clear your filters to widen the search.",
+    emptyNoCreate: "Clear your filters to widen the search, or check back once records exist.",
+    create: "Create",
+  },
+  am: {
+    searchPlaceholder: "ፈልግ...",
+    record: "መዝገብ",
+    records: "መዝገቦች",
+    exportLabel: "ላክ",
+    exportTitle: "{title} ላክ",
+    newLabel: "አዲስ",
+    searchTitle: "{title} ፈልግ",
+    timePeriod: "የጊዜ ጊዜ",
+    noTitle: "እስካሁን {title} የለም",
+    emptyCreate: "ለመጀመር የመጀመሪያውን መዝገብ ይፍጠሩ፣ ወይም ፍለጋውን ለማስፋት ማጣሪያዎችን ያጽዱ።",
+    emptyNoCreate: "ፍለጋውን ለማስፋት ማጣሪያዎችን ያጽዱ፣ ወይም መዝገቦች ሲኖሩ እንደገና ይመልከቱ።",
+    create: "ፍጠር",
+  },
+  om: {
+    searchPlaceholder: "Barbaadi…",
+    record: "galmee",
+    records: "galmeewwan",
+    exportLabel: "Ala baasi",
+    exportTitle: "{title} ala baasi",
+    newLabel: "Haaraa",
+    searchTitle: "{title} barbaadi",
+    timePeriod: "Yeroo",
+    noTitle: "Ammaaf {title} hin jiru",
+    emptyCreate: "Jalqabuuf galmee jalqabaa uumi, yookaan barbaaduu bal'isuuf filtaroota kee haqi.",
+    emptyNoCreate: "Barbaaduu bal'isuuf filtaroota kee haqi, yookaan galmeewwan yeroo jiran irra deebi'ii ilaali.",
+    create: "Uumi",
+  },
+  ti: {
+    searchPlaceholder: "ድለ…",
+    record: "መዝገብ",
+    records: "መዝገባት",
+    exportLabel: "ኣውጽእ",
+    exportTitle: "{title} ኣውጽእ",
+    newLabel: "ሓድሽ",
+    searchTitle: "{title} ድለ",
+    timePeriod: "ግዜ",
+    noTitle: "ክሳብ ሕጂ {title} የለን",
+    emptyCreate: "ንምጅማር ቀዳማይ መዝገብ ፍጠሩ፣ ወይ ድሌቱን ንምስፋሕ መጻረዪታትኩም ኣጽርዩ።",
+    emptyNoCreate: "ድሌቱን ንምስፋሕ መጻረዪታትኩም ኣጽርዩ፣ ወይ መዝገባት ምስ ተረኽቡ እንደገና ተመልከቱ።",
+    create: "ፍጠር",
+  },
+}
 
 interface GenericListPageProps<T> {
   title: string
@@ -78,7 +138,7 @@ export function GenericListPage<T>({
   loading,
   error,
   onRetry,
-  searchPlaceholder = "Search…",
+  searchPlaceholder,
   onSearch,
   onRowClick,
   onCreateLabel,
@@ -105,6 +165,8 @@ export function GenericListPage<T>({
   defaultPageSize = 25,
   serverPagination,
 }: GenericListPageProps<T>) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [searchInput, setSearchInput] = useState("")
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(defaultPageSize)
@@ -152,7 +214,7 @@ export function GenericListPage<T>({
         meta={
           totalItems != null && !loading && !error ? (
             <p className="tnum text-caption text-muted-foreground">
-              {totalItems.toLocaleString()} {totalItems === 1 ? "record" : "records"}
+              {totalItems.toLocaleString()} {totalItems === 1 ? t.record : t.records}
             </p>
           ) : null
         }
@@ -162,14 +224,14 @@ export function GenericListPage<T>({
             {onExport && (
               <Button variant="outline" size="sm" onClick={onExport}>
                 <Download aria-hidden />
-                <span className="hidden sm:inline">Export</span>
-                <span className="sr-only sm:hidden">Export {title}</span>
+                <span className="hidden sm:inline">{t.exportLabel}</span>
+                <span className="sr-only sm:hidden">{t.exportTitle.replace("{title}", title)}</span>
               </Button>
             )}
             {onCreateClick && (
               <Button size="sm" onClick={onCreateClick}>
                 <Plus aria-hidden />
-                {onCreateLabel || "New"}
+                {onCreateLabel || t.newLabel}
               </Button>
             )}
           </>
@@ -183,8 +245,8 @@ export function GenericListPage<T>({
               ? {
                   value: searchInput,
                   onChange: handleSearch,
-                  placeholder: searchPlaceholder,
-                  label: `Search ${title}`,
+                  placeholder: searchPlaceholder ?? t.searchPlaceholder,
+                  label: t.searchTitle.replace("{title}", title),
                 }
               : undefined
           }
@@ -193,7 +255,7 @@ export function GenericListPage<T>({
               {extraFilters}
               {periods && onPeriodChange && selectedPeriod && (
                 <SegmentToggle
-                  label="Time period"
+                  label={t.timePeriod}
                   value={selectedPeriod}
                   onChange={onPeriodChange}
                   options={periods.map((p) => ({ label: p.label, value: p.value }))}
@@ -219,15 +281,13 @@ export function GenericListPage<T>({
           loading={loading}
           error={error}
           onRetry={onRetry}
-          emptyTitle={emptyTitle || `No ${title.toLowerCase()} yet`}
+          emptyTitle={emptyTitle || t.noTitle.replace("{title}", title.toLowerCase())}
           emptyDescription={
             emptyDescription ||
-            (onCreateClick
-              ? "Create the first record to get started, or clear your filters to widen the search."
-              : "Clear your filters to widen the search, or check back once records exist.")
+            (onCreateClick ? t.emptyCreate : t.emptyNoCreate)
           }
           emptyAction={
-            emptyAction ?? (onCreateClick ? { label: onCreateLabel || "Create", onClick: onCreateClick } : undefined)
+            emptyAction ?? (onCreateClick ? { label: onCreateLabel || t.create, onClick: onCreateClick } : undefined)
           }
           className="rounded-none border-0 shadow-none"
         />
@@ -239,7 +299,7 @@ export function GenericListPage<T>({
             total={total}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}
-            itemLabel="records"
+            itemLabel={t.records}
           />
         )}
       </section>

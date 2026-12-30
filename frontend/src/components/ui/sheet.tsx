@@ -4,6 +4,14 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: { closePanel: "Close panel" },
+  am: { closePanel: "ፓነል ዝጋ" },
+  om: { closePanel: "Paanaalii cufi" },
+  ti: { closePanel: "ፓነል ዕጸው" },
+}
 
 /**
  * Sheet — edge-anchored panel for mobile navigation, detail drill-downs and
@@ -23,6 +31,8 @@ const SheetContent = React.forwardRef<
     hideTitle?: boolean
   }
 >(({ className, children, side = "right", title, description, hideTitle, ...props }, ref) => {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const sideClasses = {
     right: "inset-y-0 right-0 h-full w-full max-w-sm border-l data-[state=open]:animate-slide-in-right",
     left: "inset-y-0 left-0 h-full w-full max-w-xs border-r data-[state=open]:animate-slide-in-right",
@@ -54,7 +64,7 @@ const SheetContent = React.forwardRef<
           </div>
           <DialogPrimitive.Close className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <X className="h-4 w-4" aria-hidden />
-            <span className="sr-only">Close panel</span>
+            <span className="sr-only">{t.closePanel}</span>
           </DialogPrimitive.Close>
         </div>
         <div className="flex-1 overflow-y-auto p-4">{children}</div>

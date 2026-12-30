@@ -25,6 +25,7 @@ const COPY = {
     missingRequired: "Missing required fields",
     missingRequiredBody: "First name, last name, and gender are required",
     updated: "Student updated", failed: "Failed", checkFields: "Check fields and try again",
+    select: "Select {label}",
   },
   am: {
     heading: "ተማሪ አስተካክል", loading: "በመጫን ላይ…", notFound: "ተማሪው አልተገኘም።",
@@ -40,6 +41,7 @@ const COPY = {
     missingRequired: "አስፈላጊ መስኮች ጎድለዋል",
     missingRequiredBody: "የመጀመሪያ ስም፣ የአያት ስምና ጾታ ያስፈልጋሉ",
     updated: "ተማሪው ተዘምኗል", failed: "አልተሳካም", checkFields: "መስኮቹን አረጋግጠው እንደገና ይሞክሩ",
+    select: "{label} ይምረጡ",
   },
   om: {
     heading: "Barataa Gulaali", loading: "Fe'aa jira…", notFound: "Barataan hin argamne.",
@@ -55,6 +57,23 @@ const COPY = {
     missingRequired: "Dirreewwan barbaachisoo hin guutamne",
     missingRequiredBody: "Maqaa jalqabaa, maqaa akaakayyuu fi saala barbaachisu",
     updated: "Barataan haaromfameera", failed: "Hin milkoofne", checkFields: "Dirreewwan ilaalaatii irra deebi'ii yaalaa",
+    select: "{label} filadhu",
+  },
+  ti: {
+    heading: "ተማሪ ኣስተካክል", loading: "ይጽዓን ኣሎ…", notFound: "ተማሪ ኣይተረኽበን።",
+    personal: "ውልቃዊ ሓበሬታ", academic: "ትምህርታዊ ሓበሬታ", health: "ጥዕናዊ ሓበሬታ",
+    firstName: "ቀዳማይ ስም", middleName: "ኣቦ ስም", lastName: "ኣቦ ኣቦ ስም", gender: "ጾታ",
+    male: "ተባዕታይ", female: "ኣንስታይ", dob: "ዕለት ልደት", nationality: "ዜግነት",
+    bloodGroup: "ዓይነት ደም", emergency: "ናይ ህጹጽ ኩነታት መራኸቢ", address: "ኣድራሻ",
+    grade: "ደረጃ / ክፍሊ", section: "ምድብ", stream: "ዓይነት ትምህርቲ",
+    natural: "ተፈጥሮ ሳይንስ", social: "ማሕበራዊ ሳይንስ", language: "ቋንቋ", vocational: "ሞያዊ",
+    medical: "ሕክምናዊ መዝገብ", medicalHint: "ኣለርጂ፡ ሕዱና ሕማማት፡ መድሃኒታት እወቕ.",
+    addressHint: "ምሉእ ኣድራሻ", emergencyHint: "+251 9xx xxx xxx", nationalityHint: "ኢትዮጵያዊ",
+    cancel: "ሰርዝ", saving: "ይዓቕብ ኣሎ…", save: "ለውጥታት ዓቅብ",
+    missingRequired: "ኣድለይቲ መስኮች ጎዲሎም",
+    missingRequiredBody: "ቀዳማይ ስም፡ ኣቦ ኣቦ ስምን ጾታን ኣድለዩ",
+    updated: "ተማሪ ተሓዲሱ", failed: "ኣይተዓወተን", checkFields: "መስኮች ተመልከት እሞ ደግምካ ፈትን",
+    select: "{label} ምረጽ",
   },
 }
 import Link from "next/link"
@@ -77,6 +96,8 @@ function SectionCard({ icon: Icon, title, children, className = "" }: { icon: an
 }
 
 function Field({ label, name, type = "text", required, placeholder, options, form, handleChange }: any) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <div className="space-y-1.5">
       <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label} {required && <span className="text-red-400">*</span>}</label>
@@ -89,7 +110,7 @@ function Field({ label, name, type = "text", required, placeholder, options, for
             focus:ring-2 focus:ring-primary/40 focus:border-primary/50 transition-all duration-200 cursor-pointer"
           required={required}
         >
-          <option value="">Select {label}</option>
+          <option value="">{t.select.replace("{label}", label)}</option>
           {options?.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : type === "textarea" ? (

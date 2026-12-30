@@ -3,6 +3,26 @@
 import { createContext, useContext, useCallback, useState, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { authService } from "./api"
+import { pick, readStoredLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    passkeyFailed: "Passkey authentication failed",
+    providerRequired: "useAuth must be used within AuthProvider",
+  },
+  am: {
+    passkeyFailed: "በPasskey መግባት አልተሳካም",
+    providerRequired: "useAuth በAuthProvider ውስጥ መጠቀም አለበት",
+  },
+  om: {
+    passkeyFailed: "Passkey'n seenuun hin milkoofne",
+    providerRequired: "useAuth AuthProvider keessatti fayyadamuu qaba",
+  },
+  ti: {
+    passkeyFailed: "ብPasskey ምእታው ኣይተሳኸየን",
+    providerRequired: "useAuth ኣብ ውሽጢ AuthProvider ክጥቀመሉ ኣለዎ",
+  },
+}
 
 export interface User {
   id: string
@@ -141,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const passkeyLogin = async () => {
     const { authenticateWithPasskey } = await import("@/lib/webauthn")
     const result = await authenticateWithPasskey()
-    if (!result.access_token) throw new Error("Passkey authentication failed")
+    if (!result.access_token) throw new Error(pick(COPY, readStoredLang()).passkeyFailed)
     const meRes = await authService.me()
     const normalized = normalizeUser(meRes.data)
     queryClient.setQueryData(AUTH_QUERY_KEY, normalized)
@@ -225,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext)
-  if (!context) throw new Error("useAuth must be used within AuthProvider")
+  if (!context) throw new Error(pick(COPY, readStoredLang()).providerRequired)
   return context
 }
 

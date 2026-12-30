@@ -7,11 +7,12 @@ import { useCallback, useSyncExternalStore } from "react"
  * never data or routes. Stored on the device, so a vendor who prefers Amharic
  * or Afaan Oromoo keeps it across sessions.
  */
-export type Lang = "en" | "am" | "om"
+export type Lang = "en" | "am" | "om" | "ti"
 export const LANGS: { id: Lang; label: string; hint: string }[] = [
   { id: "en", label: "English", hint: "English" },
   { id: "am", label: "አማርኛ", hint: "Amharic" },
   { id: "om", label: "Afaan Oromoo", hint: "Afaan Oromoo" },
+  { id: "ti", label: "ትግርኛ", hint: "Tigrinya" },
 ]
 
 export const LANG_KEY = "zenova-cc-lang"
@@ -19,7 +20,7 @@ const LANG_EVENT = "zenova-cc-lang-change"
 export const DEFAULT_LANG: Lang = "en"
 
 export function isLang(value: string | null | undefined): value is Lang {
-  return value === "en" || value === "am" || value === "om"
+  return value === "en" || value === "am" || value === "om" || value === "ti"
 }
 
 export function readStoredLang(): Lang {

@@ -5,8 +5,66 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { ClipboardList, Search, Loader2 } from "lucide-react"
 import { useAuditLogs } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Audit Logs",
+    search: "Search",
+    searchPlaceholder: "Search logs...",
+    loading: "Loading...",
+    logSingular: "log",
+    logPlural: "logs",
+    noRecords: "No records found",
+    action: "Action",
+    user: "User",
+    resource: "Resource",
+    timestamp: "Timestamp",
+  },
+  am: {
+    heading: "ኦዲት መዝገቦች",
+    search: "ፈልግ",
+    searchPlaceholder: "መዝገቦችን ፈልግ...",
+    loading: "በመጫን ላይ...",
+    logSingular: "መዝገብ",
+    logPlural: "መዝገቦች",
+    noRecords: "ምንም መዝገብ አልተገኘም",
+    action: "ተግባር",
+    user: "ተጠቃሚ",
+    resource: "ሀብት",
+    timestamp: "ጊዜ",
+  },
+  om: {
+    heading: "Galmeewwan Oditii",
+    search: "Barbaadi",
+    searchPlaceholder: "Galmeewwan barbaadi...",
+    loading: "Fe'aa jira...",
+    logSingular: "galmee",
+    logPlural: "galmeewwan",
+    noRecords: "Galmeen hin argamne",
+    action: "Gocha",
+    user: "Fayyadamaa",
+    resource: "Qabeenya",
+    timestamp: "Mallattoo yeroo",
+  },
+  ti: {
+    heading: "መዝገባት ኦዲት",
+    search: "ድለ",
+    searchPlaceholder: "መዝገባት ድለ...",
+    loading: "ይጽዓን ኣሎ...",
+    logSingular: "መዝገብ",
+    logPlural: "መዝገባት",
+    noRecords: "ዝተረኽበ መዝገብ የለን",
+    action: "ተግባር",
+    user: "ተጠቃሚ",
+    resource: "ሃብቲ",
+    timestamp: "ግዜ",
+  },
+}
 
 export default function DirectorAudit() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [search, setSearch] = useState("")
   const { data: logsData, isLoading: loading } = useAuditLogs({ limit: 50 })
   const logs = Array.isArray(logsData) ? logsData : ((logsData as any)?.logs || [])
@@ -17,35 +75,35 @@ export default function DirectorAudit() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Audit Logs</h1>
+        <h1 className="text-3xl font-bold">{t.heading}</h1>
       </div>
       <div className="flex gap-4 items-end max-w-xs">
         <div className="flex flex-col gap-1.5 flex-1">
-          <label className="text-sm font-medium">Search</label>
+          <label className="text-sm font-medium">{t.search}</label>
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search logs..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+            <Input placeholder={t.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
           </div>
         </div>
       </div>
       <Card>
-        <CardHeader><CardTitle className="text-lg">{loading ? "Loading..." : `${filtered.length} log${filtered.length !== 1 ? "s" : ""}`}</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-lg">{loading ? t.loading : `${filtered.length} ${filtered.length !== 1 ? t.logPlural : t.logSingular}`}</CardTitle></CardHeader>
         <CardContent className="p-0">
           {loading ? (
             <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center py-12">
               <ClipboardList className="h-10 w-10 text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No records found</p>
+              <p className="text-muted-foreground">{t.noRecords}</p>
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-4 font-medium">Action</th>
-                  <th className="p-4 font-medium">User</th>
-                  <th className="p-4 font-medium">Resource</th>
-                  <th className="p-4 font-medium">Timestamp</th>
+                  <th className="p-4 font-medium">{t.action}</th>
+                  <th className="p-4 font-medium">{t.user}</th>
+                  <th className="p-4 font-medium">{t.resource}</th>
+                  <th className="p-4 font-medium">{t.timestamp}</th>
                 </tr>
               </thead>
               <tbody>

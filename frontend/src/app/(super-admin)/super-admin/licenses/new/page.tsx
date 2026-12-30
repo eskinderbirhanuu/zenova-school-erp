@@ -61,6 +61,22 @@ const COPY = {
     validUntilLabel: "Hanga Guyyaa:", notSelected: "Hin filatne", notSet: "Hin qophaa'ne",
     generating: "Uumaa jira...", createFailed: "Eeyyama uumuu hin dandeenye",
   },
+  ti: {
+    generateLicense: "ፈቃድ ፍጠር",
+    successTitle: "ፈቃድ ብዓወት ተፈጢሩ",
+    licenseKeyFor: "ቁልፊ ፈቃድ ን{school}",
+    backToLicenses: "ናብ ፈቃዳት ተመለስ", copyKey: "ቁልፊ ቅዳሕ", back: "ተመለስ",
+    licenseDetails: "ዝርዝር ፈቃድ", licenseDetailsDesc: "ንቤት ትምህርቲ ሓድሽ ቁልፊ ፈቃድ ፍጠር",
+    licenseType: "ዓይነት ፈቃድ", main: "ቀንዲ", branch: "ጨንፈር",
+    school: "ቤት ትምህርቲ", loadingSchools: "ኣብያተ ትምህርቲ ይጽዓኑ ኣለዉ...", selectSchool: "ቤት ትምህርቲ ምረጽ...",
+    loading: "ይጽዓን ኣሎ...", noSchools: "ኣብያተ ትምህርቲ ኣይተረኽቡን",
+    validUntil: "ክሳብ ዝቕንየሉ", notes: "መዘክርታት", notesPlaceholder: "ኣማራጺ መዘክርታት...",
+    generatedKey: "ዝተፈጥረ ቁልፊ", generatedKeyDesc: "እዚ ቁልፊ ክስዕል ከለኹም ይፍጠር",
+    regenerate: "እንደገና ፍጠር", copy: "ቅዳሕ",
+    licenseSummary: "ማጠቃለያ ፈቃድ", typeLabel: "ዓይነት፦", schoolLabel: "ቤት ትምህርቲ፦",
+    validUntilLabel: "ክሳብ ዝቕንየሉ፦", notSelected: "ኣይተመረጸን", notSet: "ኣይተቐመጠን",
+    generating: "ይፈጥር ኣሎ...", createFailed: "ፈቃድ ምፍጣር ኣይተኻእለን",
+  },
 }
 
 function generateLicenseKey() {

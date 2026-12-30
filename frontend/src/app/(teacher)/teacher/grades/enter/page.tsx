@@ -11,10 +11,112 @@ import { useMyProfile, useMySubjects, useExams } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { Loader2, ArrowLeft, Save, AlertCircle } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    failedLoad: "Failed to load students",
+    noScores: "No scores entered",
+    saved: "Saved {count} grades successfully",
+    failedSave: "Failed to save grades",
+    enterGrades: "Enter Grades",
+    studentsCount: "{count} students",
+    allHaveGrades: "All students have grades",
+    allHaveGradesDesc: "Every student in this class already has a score for this exam.",
+    backToSelection: "Back to selection",
+    studentScores: "Student Scores",
+    scorePlaceholder: "Score",
+    cancel: "Cancel",
+    saveGrades: "Save {count} Grades",
+    gradeEntry: "Grade Entry",
+    gradeEntryDesc: "Select a subject and exam to enter scores",
+    selectExam: "Select Exam",
+    subject: "Subject",
+    chooseSubject: "Choose a subject...",
+    exam: "Exam",
+    chooseExam: "Choose an exam...",
+    maxLabel: "max: {max}",
+    loadStudents: "Load Students",
+  },
+  am: {
+    failedLoad: "ተማሪዎችን መጫን አልተሳካም",
+    noScores: "ምንም ውጤት አልገባም",
+    saved: "{count} ውጤቶች በተሳካ ሁኔታ ተቀምጠዋል",
+    failedSave: "ውጤቶችን ማስቀመጥ አልተሳካም",
+    enterGrades: "ውጤቶችን አስገባ",
+    studentsCount: "{count} ተማሪዎች",
+    allHaveGrades: "ሁሉም ተማሪዎች ውጤት አላቸው",
+    allHaveGradesDesc: "በዚህ ክፍል ውስጥ ያሉ ሁሉም ተማሪዎች ለዚህ ፈተና ውጤት አላቸው።",
+    backToSelection: "ወደ ምርጫ ተመለስ",
+    studentScores: "የተማሪዎች ውጤቶች",
+    scorePlaceholder: "ውጤት",
+    cancel: "ሰርዝ",
+    saveGrades: "{count} ውጤቶችን አስቀምጥ",
+    gradeEntry: "ውጤት ማስገባት",
+    gradeEntryDesc: "ውጤቶችን ለማስገባት ትምህርት አይነት እና ፈተና ይምረጡ",
+    selectExam: "ፈተና ምረጥ",
+    subject: "ትምህርት አይነት",
+    chooseSubject: "ትምህርት አይነት ይምረጡ...",
+    exam: "ፈተና",
+    chooseExam: "ፈተና ይምረጡ...",
+    maxLabel: "ከፍተኛ: {max}",
+    loadStudents: "ተማሪዎችን ጫን",
+  },
+  om: {
+    failedLoad: "Barattoota fe'uu hin dandeenye",
+    noScores: "Qabxiin hin galin",
+    saved: "Qabxiilee {count} milkaa'inaan olkaa'aman",
+    failedSave: "Qabxiilee olkaa'uu hin dandeenye",
+    enterGrades: "Qabxiilee Galchi",
+    studentsCount: "Barattoota {count}",
+    allHaveGrades: "Barattoonni hundi qabxii qabu",
+    allHaveGradesDesc: "Barattoonni kutaa kanaa hundi qormaata kanaaf qabxii duraan qabu.",
+    backToSelection: "Gara filannootti deebi'i",
+    studentScores: "Qabxiilee Barattootaa",
+    scorePlaceholder: "Qabxii",
+    cancel: "Haqi",
+    saveGrades: "Qabxiilee {count} Olkaa'i",
+    gradeEntry: "Qabxii Galchuu",
+    gradeEntryDesc: "Qabxii galchuuf barnoota fi qormaata filadhaa",
+    selectExam: "Qormaata Filadhu",
+    subject: "Barnoota",
+    chooseSubject: "Barnoota filadhu...",
+    exam: "Qormaata",
+    chooseExam: "Qormaata filadhu...",
+    maxLabel: "ol'aanaa: {max}",
+    loadStudents: "Barattoota Fe'i",
+  },
+  ti: {
+    failedLoad: "ተማሃሮ ምጽዓን ኣይተኻእለን",
+    noScores: "ዝእተወ ነጥቢ የለን",
+    saved: "{count} ውጤታት ብዓወት ተዓቂቦም",
+    failedSave: "ውጤታት ምዕቃብ ኣይተኻእለን",
+    enterGrades: "ውጤታት ኣእቱ",
+    studentsCount: "{count} ተማሃሮ",
+    allHaveGrades: "ኩሎም ተማሃሮ ውጤት ኣለዎም",
+    allHaveGradesDesc: "ኣብዚ ክፍሊ ዘለዉ ኩሎም ተማሃሮ ንዚ ፈተና ውጤት ኣለዎም።",
+    backToSelection: "ናብ ምምራጽ ተመለስ",
+    studentScores: "ናይ ተማሃሮ ነጥብታት",
+    scorePlaceholder: "ነጥቢ",
+    cancel: "ሰርዝ",
+    saveGrades: "{count} ውጤታት ዓቅብ",
+    gradeEntry: "ውጤት ምእታው",
+    gradeEntryDesc: "ውጤት ንምእታው ትምህርቲን ፈተናን ምረጽ",
+    selectExam: "ፈተና ምረጽ",
+    subject: "ትምህርቲ",
+    chooseSubject: "ትምህርቲ ምረጽ...",
+    exam: "ፈተና",
+    chooseExam: "ፈተና ምረጽ...",
+    maxLabel: "ዝለዓለ: {max}",
+    loadStudents: "ተማሃሮ ጽዓን",
+  },
+}
 
 interface Student { id: string; student_id: string; full_name: string }
 
 export default function GradeEntryPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState<"select" | "enter">("select")
 
@@ -53,11 +155,11 @@ export default function GradeEntryPage() {
       setScores(initialScores)
       setStep("enter")
     } catch {
-      toast({ title: "Failed to load students", variant: "destructive" })
+      toast({ title: t.failedLoad, variant: "destructive" })
     } finally {
       setLoadingStudents(false)
     }
-  }, [selectedExam, exams])
+  }, [selectedExam, exams, t])
 
   const handleSubmit = async () => {
     if (!selectedExam) return
@@ -71,20 +173,20 @@ export default function GradeEntryPage() {
       }))
 
     if (results.length === 0) {
-      toast({ title: "No scores entered", variant: "destructive" })
+      toast({ title: t.noScores, variant: "destructive" })
       setSubmitting(false)
       return
     }
 
     try {
       await academicService.examResults.bulkCreate(results as any)
-      toast({ title: `Saved ${results.length} grades successfully` })
+      toast({ title: t.saved.replace("{count}", String(results.length)) })
       setStep("select")
       setSelectedExam("")
       setScores({})
       setStudents([])
     } catch (err: any) {
-      toast({ title: err.response?.data?.detail || "Failed to save grades", variant: "destructive" })
+      toast({ title: err.response?.data?.detail || t.failedSave, variant: "destructive" })
     } finally {
       setSubmitting(false)
     }
@@ -106,8 +208,8 @@ export default function GradeEntryPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <PageHeader
-            title="Enter Grades"
-            description={`${students.length} students • ${exams.find((e: any) => e.id === selectedExam)?.name || ""}`}
+            title={t.enterGrades}
+            description={`${t.studentsCount.replace("{count}", String(students.length))} • ${exams.find((e: any) => e.id === selectedExam)?.name || ""}`}
           />
         </div>
 
@@ -115,15 +217,15 @@ export default function GradeEntryPage() {
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12 text-center">
               <AlertCircle className="h-10 w-10 text-muted-foreground mb-3" />
-              <p className="text-lg font-medium">All students have grades</p>
-              <p className="text-sm text-muted-foreground mt-1">Every student in this class already has a score for this exam.</p>
-              <Button variant="outline" className="mt-4" onClick={() => setStep("select")}>Back to selection</Button>
+              <p className="text-lg font-medium">{t.allHaveGrades}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t.allHaveGradesDesc}</p>
+              <Button variant="outline" className="mt-4" onClick={() => setStep("select")}>{t.backToSelection}</Button>
             </CardContent>
           </Card>
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle>Student Scores</CardTitle>
+              <CardTitle>{t.studentScores}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -137,7 +239,7 @@ export default function GradeEntryPage() {
                       min="0"
                       max={exams.find((e: any) => e.id === selectedExam)?.max_score || 100}
                       step="0.5"
-                      placeholder="Score"
+                      placeholder={t.scorePlaceholder}
                       className="w-24 h-9 text-sm text-right tabular-nums"
                       value={scores[s.id] || ""}
                       onChange={e => setScores(prev => ({ ...prev, [s.id]: e.target.value }))}
@@ -165,10 +267,10 @@ export default function GradeEntryPage() {
 
         {students.length > 0 && (
           <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setStep("select")}>Cancel</Button>
+            <Button variant="outline" onClick={() => setStep("select")}>{t.cancel}</Button>
             <Button onClick={handleSubmit} disabled={submitting}>
               {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="mr-2 h-4 w-4" />}
-              Save {students.filter((s: any) => scores[s.id] && scores[s.id].trim() !== "").length} Grades
+              {t.saveGrades.replace("{count}", String(students.filter((s: any) => scores[s.id] && scores[s.id].trim() !== "").length))}
             </Button>
           </div>
         )}
@@ -178,18 +280,18 @@ export default function GradeEntryPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Grade Entry" description="Select a subject and exam to enter scores" />
+      <PageHeader title={t.gradeEntry} description={t.gradeEntryDesc} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Select Exam</CardTitle>
+          <CardTitle>{t.selectExam}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Subject</Label>
+            <Label>{t.subject}</Label>
             <Select value={selectedSubject} onValueChange={setSelectedSubject}>
               <SelectTrigger>
-                <SelectValue placeholder="Choose a subject..." />
+                <SelectValue placeholder={t.chooseSubject} />
               </SelectTrigger>
               <SelectContent>
                 {subjects.map((s: any) => (
@@ -201,15 +303,15 @@ export default function GradeEntryPage() {
 
           {selectedSubject && (
             <div className="space-y-2">
-              <Label>Exam</Label>
+              <Label>{t.exam}</Label>
               <Select value={selectedExam} onValueChange={setSelectedExam}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choose an exam..." />
+                  <SelectValue placeholder={t.chooseExam} />
                 </SelectTrigger>
                 <SelectContent>
                   {exams.map((e: any) => (
                     <SelectItem key={e.id} value={e.id}>
-                      {e.name} (max: {e.max_score})
+                      {e.name} ({t.maxLabel.replace("{max}", String(e.max_score))})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -219,7 +321,7 @@ export default function GradeEntryPage() {
 
           {selectedExam && (
             <Button onClick={handleLoadStudents} className="w-full">
-              Load Students
+              {t.loadStudents}
             </Button>
           )}
         </CardContent>

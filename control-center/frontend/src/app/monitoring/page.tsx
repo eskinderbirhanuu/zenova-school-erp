@@ -16,6 +16,10 @@ const COPY = {
     serviceHealth: "Service Health", schools: "Registered Schools", activeLicenses: "Active Licenses",
     school: "School", code: "Code", version: "Version", lastSeen: "Last Seen", licence: "Licence", status: "Status",
     active: "Active", inactive: "Inactive", ok: "OK",
+    loading: "Loading", pageSubtitle: "Service health, connectivity, and school heartbeats",
+    schoolsReported: "Schools & Reported Versions", noSchools: "No schools yet",
+    noSchoolsDesc: "Schools report heartbeats and versions after installation.",
+    demoActive: " (active)", demoInactive: " (inactive)",
   },
   am: {
     title: "ክትትል", subtitle: "የአገልግሎት ጤናና የትምህርት ቤቶች ግንኙነት",
@@ -27,6 +31,10 @@ const COPY = {
     serviceHealth: "የአገልግሎት ጤና", schools: "የተመዘገቡ ትምህርት ቤቶች", activeLicenses: "ንቁ ፍቃዶች",
     school: "ትምህርት ቤት", code: "ኮድ", version: "ስሪት", lastSeen: "የመጨረሻ ንክኪ", licence: "ፍቃድ", status: "ሁኔታ",
     active: "ንቁ", inactive: "ያልነቃ", ok: "ጥሩ",
+    loading: "በመጫን ላይ", pageSubtitle: "የአገልግሎት ጤና፣ ግንኙነትና የትምህርት ቤቶች የልብ ምት",
+    schoolsReported: "ትምህርት ቤቶችና የተዘገቡ ስሪቶች", noSchools: "እስካሁን ትምህርት ቤት የለም",
+    noSchoolsDesc: "ትምህርት ቤቶች ከተተከሉ በኋላ የልብ ምትና ስሪቶችን ይዘግባሉ።",
+    demoActive: " (ንቁ)", demoInactive: " (ያልነቃ)",
   },
   om: {
     title: "Hordoffii", subtitle: "Fayyaa tajaajilaa fi walitti hidhamiinsa manneen barnootaa",
@@ -38,6 +46,26 @@ const COPY = {
     serviceHealth: "Fayyaa Tajaajilaa", schools: "Manneen Barnootaa Galmaa'an", activeLicenses: "Eeyyama Hojii Irra Jiran",
     school: "Mana Barnootaa", code: "Koodii", version: "Fooyya'insa", lastSeen: "Nyaata dhumaa", licence: "Eeyyama", status: "Haala",
     active: "Hojii irra", inactive: "Hojii irra hin jiru", ok: "Gaarii",
+    loading: "Fe'aa jira", pageSubtitle: "Fayyaa tajaajilaa, walitti hidhamiinsa fi dhirsa manneen barnootaa",
+    schoolsReported: "Manneen Barnootaa fi Fooyya'insa Gabaafaman", noSchools: "Ammaaf mana barnootaa hin jiru",
+    noSchoolsDesc: "Manneen barnootaa erga dhaabbatanii booda dhirsa fi fooyya'insa gabaasu.",
+    demoActive: " (hojii irra)", demoInactive: " (hojii irra hin jiru)",
+  },
+
+  ti: {
+    title: "ቁጥጥር", subtitle: "ጥዕና ኣገልግሎትን ርክብ ኣብያተ ትምህርትን",
+    healthFailed: "ምርመራ ጥዕና ፈሺሉ", noResponse: "ኣገልጋሊ ማእከል ቁጥጥር መልሲ ኣይሃበን።",
+    backend: "ባክኤንድ ማእከል ቁጥጥር", database: "ዳታቤዝ", licenseServer: "ኣገልጋሊ ፍቓድ",
+    demo: "ኣካባቢ ማሳያ", checking: "ይምርምር ኣሎ…", responding: "API ይምልሽ ኣሎ", unreachable: "ዘይብጻሕ",
+    notSeeded: "ኣይተዘርኤን — backend/scripts/seed_local_demo.py ኣጻውዕ", authenticated: "ተረጋጊጹ",
+    onlineWindow: "ኣብ መስመር (ኣብ ዝሓለፈ {h} ሰዓት)", reachable: "ይበጽሕ", down: "ወዲቑ",
+    serviceHealth: "ጥዕና ኣገልግሎት", schools: "ዝተመዝገቡ ኣብያተ ትምህርቲ", activeLicenses: "ንቑሓት ፍቓዳት",
+    school: "ቤት ትምህርቲ", code: "ኮድ", version: "ስሪት", lastSeen: "ናይ መወዳእታ ምልከታ", licence: "ፍቓድ", status: "ኩነታት",
+    active: "ንቑሕ", inactive: "ዘይንቑሕ", ok: "ጽቡቕ",
+    loading: "ይጽዕን", pageSubtitle: "ጥዕና ኣገልግሎት፣ ርክብን ልበ-ምት ኣብያተ ትምህርትን",
+    schoolsReported: "ኣብያተ ትምህርትን ዝተገለጹ ስሪታትን", noSchools: "ክሳብ ሕጂ ቤት ትምህርቲ የለን",
+    noSchoolsDesc: "ኣብያተ ትምህርቲ ድሕሪ ምትካል ልበ-ምትን ስሪታትን ይገልጹ።",
+    demoActive: " (ንቑሕ)", demoInactive: " (ዘይንቑሕ)",
   },
 }
 import { LoginScreen } from "../components/LoginScreen"
@@ -105,7 +133,7 @@ function MonitoringContent() {
       label: t.demo, icon: Wifi,
       ok: health?.demo?.configured ?? false,
       detail: health?.demo?.configured
-        ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? " (active)" : " (inactive)"}`
+        ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? t.demoActive : t.demoInactive}`
         : t.notSeeded,
     },
   ]
@@ -113,8 +141,8 @@ function MonitoringContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-h3">Monitoring</h1>
-        <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">Service health, connectivity, and school heartbeats</p>
+        <h1 className="text-h3">{t.title}</h1>
+        <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">{t.pageSubtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -154,7 +182,7 @@ function MonitoringContent() {
       </div>
 
       <div className="card overflow-hidden">
-        <div className="card-header"><h2 className="text-h4">Schools & Reported Versions</h2></div>
+        <div className="card-header"><h2 className="text-h4">{t.schoolsReported}</h2></div>
         {/* Presence and licence come from the school's own heartbeat: a school
             that stops reporting reads as offline instead of frozen at "Active". */}
         {loading ? (
@@ -162,8 +190,8 @@ function MonitoringContent() {
         ) : customers.length === 0 ? (
           <div className="empty-state">
             <Server className="empty-state-icon" />
-            <p className="empty-state-title">No schools yet</p>
-            <p className="empty-state-desc">Schools report heartbeats and versions after installation.</p>
+            <p className="empty-state-title">{t.noSchools}</p>
+            <p className="empty-state-desc">{t.noSchoolsDesc}</p>
           </div>
         ) : (
           <div className="table-container">
@@ -202,7 +230,7 @@ export default function MonitoringPage() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

@@ -2,8 +2,38 @@
 
 import { useState, useEffect } from "react"
 import { Download } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Install ZENOVA",
+    tagline: "Get the best experience with our app",
+    install: "Install",
+    notNow: "Not now",
+  },
+  am: {
+    title: "ZENOVA ይጫኑ",
+    tagline: "ከመተግበሪያችን የተሻለ ተሞክሮ ያግኙ",
+    install: "ጫን",
+    notNow: "አሁን አይደለም",
+  },
+  om: {
+    title: "ZENOVA Fe'i",
+    tagline: "Muuxannoo gaarii app keenyaa argadhaa",
+    install: "Fe'i",
+    notNow: "Amma hin barbaadu",
+  },
+  ti: {
+    title: "ZENOVA ጫን",
+    tagline: "በቲ ኣፕሊኬሽንና ዝበለጸ ተመክሮ ርኸብ",
+    install: "ጫን",
+    notNow: "ሕጂ ኣይኮንን",
+  },
+}
 
 export function PWAInstallPrompt() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [deferredPrompt, setDeferredPrompt] = useState<Event | null>(null)
   const [show, setShow] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -41,9 +71,9 @@ export function PWAInstallPrompt() {
             <Download className="w-5 h-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-semibold text-white">Install ZENOVA</h3>
+            <h3 className="text-sm font-semibold text-white">{t.title}</h3>
             <p className="text-xs text-white/60 mt-0.5">
-              Get the best experience with our app
+              {t.tagline}
             </p>
           </div>
         </div>
@@ -52,13 +82,13 @@ export function PWAInstallPrompt() {
             onClick={handleInstall}
             className="flex-1 text-xs font-medium px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:from-indigo-400 hover:to-purple-500 transition-all"
           >
-            Install
+            {t.install}
           </button>
           <button
             onClick={handleDismiss}
             className="text-xs px-3 py-1.5 rounded-lg text-white/50 hover:text-white/80 hover:bg-white/5 transition-all"
           >
-            Not now
+            {t.notNow}
           </button>
         </div>
       </div>

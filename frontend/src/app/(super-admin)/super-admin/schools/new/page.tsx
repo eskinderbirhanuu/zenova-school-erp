@@ -67,6 +67,24 @@ const COPY = {
     licenseHint: "Eeyyamni kun yeroo uumamu ofumaan mana barumsaa kanaaf kennama.",
     cancel: "Haqi", creating: "Uumaa jira...", createSchool: "Mana Barumsaa & Eeyyama Uumi",
   },
+  ti: {
+    failedCreateSchool: "ቤት ትምህርቲ ምፍጣር ኣይተሳነየን",
+    newSchool: "ሓድሽ ቤት ትምህርቲ",
+    createdSuccess: "ቤት ትምህርቲ ብዓወት ተፈጥሩ",
+    registeredWithKey: "{name} ብፍቓድ ቁልፊ {key} ተመዝጊቡ",
+    backToSchools: "ንኣብያተ ትምህርቲ ተመለስ", viewSchool: "ቤት ትምህርቲ ርአ", back: "ተመለስ",
+    schoolDetails: "ዝርዝር ቤት ትምህርቲ",
+    schoolDetailsDesc: "ሓድሽ ቤት ትምህርቲ መዝግብ እሞ ፍቓድ ቁልፊ ፍጠር",
+    schoolName: "ስም ቤት ትምህርቲ", schoolNamePlaceholder: "ንኣብነት: Springfield Elementary",
+    schoolCode: "ኮድ ቤት ትምህርቲ", schoolCodePlaceholder: "ንኣብነት: SPR001",
+    address: "ኣድራሻ", addressPlaceholder: "ምሉእ ኣድራሻ",
+    phone: "ስልኪ", phonePlaceholder: "ቁጽሪ ስልኪ",
+    email: "ኢመይል", website: "ወብሳይት", logoUrl: "URL ሎጎ",
+    maxBranches: "ዝለዓለ ጨናፍር", licenseKey: "ፍቓድ ቁልፊ",
+    regenerate: "እንደገና ፍጠር",
+    licenseHint: "እዚ ፍቓድ ምስተፈጥረ ብዘይ ጣጕራ ኣብቲ ቤት ትምህርቲ ክምደብ እዩ።",
+    cancel: "ሰርዝ", creating: "ይፈጥር ኣሎ...", createSchool: "ቤት ትምህርቲን ፍቓድን ፍጠር",
+  },
 }
 
 function generateLicenseKey() {

@@ -45,6 +45,20 @@ const COPY = {
     recordPayment: "Record payment", amount: "Amount", method: "Method", paymentDate: "Payment date",
     reference: "Reference (optional)", referenceHint: "e.g. cheque #4521",
     cash: "Cash", bank: "Bank transfer", cheque: "Cheque", mobile: "Mobile money",
+    created: "Created {po}", orderStatus: "Order {status}",
+    receivedToast: "Received {po}", stockUpdated: "Stock updated (status: {status})",
+    paymentRecorded: "Payment {number} recorded",
+    paymentPosted: "{amount} to supplier — AP journal entry posted",
+    submit: "Submit", approve: "Approve", paySupplier: "Pay supplier",
+    item: "Item", onHand: "On hand", min: "Min", suggestedQty: "Suggested qty",
+    lineTotal: "Line total", estimatedTotal: "Estimated total:",
+    none: "— none —", nonStock: "— non-stock —", descriptionPlaceholder: "Description",
+    addLine: "Add line", ordered: "Ordered", received: "Received",
+    nonStockInline: "(non-stock)", cancelOrder: "Cancel order",
+    unitsOutstanding: "{count} units outstanding", payableBalance: "Payable balance:",
+    totalLabel: "Total:", supplierPayments: "Supplier payments", goodsReceipts: "Goods receipts",
+    je: "JE {number}", approved: "approved", pendingApproval: "pending approval",
+    printGrn: "Print GRN",
   },
   am: {
     title: "ግዢዎች", description: "የግዢ ትዕዛዞች ከዝርዝር እቃዎች፣ ማጽደቆችና ከመጋዘን መቀበያ ጋር",
@@ -70,6 +84,20 @@ const COPY = {
     recordPayment: "ክፍያ መዝግብ", amount: "መጠን", method: "ዘዴ", paymentDate: "የክፍያ ቀን",
     reference: "ማጣቀሻ (አማራጭ)", referenceHint: "ለምሳሌ፦ ቼክ #4521",
     cash: "ጥሬ ገንዘብ", bank: "የባንክ ዝውውር", cheque: "ቼክ", mobile: "የሞባይል ገንዘብ",
+    created: "ተፈጠረ {po}", orderStatus: "ትዕዛዝ {status}",
+    receivedToast: "{po} ተቀብሏል", stockUpdated: "ክምችት ተዘምኗል (ሁኔታ፦ {status})",
+    paymentRecorded: "ክፍያ {number} ተመዝግቧል",
+    paymentPosted: "{amount} ለአቅራቢ — የ AP ጁርናል ግቤት ተመዝግቧል",
+    submit: "አስገባ", approve: "አጽድቅ", paySupplier: "አቅራቢን ክፈል",
+    item: "እቃ", onHand: "በክምችት ያለ", min: "አነስተኛ", suggestedQty: "የተጠቆመ መጠን",
+    lineTotal: "የመስመር ድምር", estimatedTotal: "የተገመተ ጠቅላላ፦",
+    none: "— የለም —", nonStock: "— ከክምችት ውጭ —", descriptionPlaceholder: "መግለጫ",
+    addLine: "መስመር ጨምር", ordered: "የታዘዘ", received: "የተቀበለ",
+    nonStockInline: "(ከክምችት ውጭ)", cancelOrder: "ትዕዛዝ ሰርዝ",
+    unitsOutstanding: "{count} አሃዶች ቀርተዋል", payableBalance: "ቀሪ ዕዳ፦",
+    totalLabel: "ጠቅላላ፦", supplierPayments: "የአቅራቢ ክፍያዎች", goodsReceipts: "የዕቃ መቀበያዎች",
+    je: "JE {number}", approved: "ተፅድቋል", pendingApproval: "ማጽደቅ በመጠበቅ ላይ",
+    printGrn: "GRN አትም",
   },
   om: {
     title: "Bittaa", description: "Ajajawwan bittaa meeshaalee, hayyamoota fi fudhannaa kuusaatiin",
@@ -95,6 +123,59 @@ const COPY = {
     recordPayment: "Kaffaltii galmeessi", amount: "Baay'ina", method: "Mala", paymentDate: "Guyyaa kaffaltii",
     reference: "Wabii (filannoo)", referenceHint: "fkn. chekii #4521",
     cash: "Maallaqa harkaa", bank: "Dabarsa baankii", cheque: "Chekii", mobile: "Maallaqa mobaayilaa",
+    created: "{po} uumameera", orderStatus: "Ajaja {status}",
+    receivedToast: "{po} fudhatameera", stockUpdated: "Kuusaa haaromfameera (haala: {status})",
+    paymentRecorded: "Kaffaltii {number} galmeeffameera",
+    paymentPosted: "{amount} dhiyeessaaf — galmeen joornaalii AP galmeeffameera",
+    submit: "Dhiyeessi", approve: "Hayyami", paySupplier: "Dhiyeessaa kaffali",
+    item: "Meeshaa", onHand: "Harkatti jiru", min: "Xiqqaa", suggestedQty: "Baay'ina yaadame",
+    lineTotal: "Waliigala sararaa", estimatedTotal: "Waliigala tilmaamame:",
+    none: "— hin jiru —", nonStock: "— kuusaa ala —", descriptionPlaceholder: "Ibsa",
+    addLine: "Sarara dabali", ordered: "Ajajame", received: "Fudhatame",
+    nonStockInline: "(kuusaa ala)", cancelOrder: "Ajaja haqi",
+    unitsOutstanding: "{count} yuunitii hafu", payableBalance: "Baqii kaffalamu:",
+    totalLabel: "Waliigala:", supplierPayments: "Kaffaltiiwwan dhiyeessaa", goodsReceipts: "Fudhannaa meeshaalee",
+    je: "JE {number}", approved: "hayyamameera", pendingApproval: "hayyama eegaa jira",
+    printGrn: "GRN maxxansi",
+  },
+  ti: {
+    title: "ግዢታት", description: "ትእዛዛት ግዢ ምስ እቃታት መስርዕ፣ ምጽዳቕን መቐበሊ ክምችትን",
+    poNumber: "ቁጽሪ PO", supplier: "ኣቕረብቲ", expected: "ትጽቢት", lines: "መስርዓት", total: "ጠቕላላ", status: "ኩነታት",
+    searchPlaceholder: "ብቁጽሪ PO ወይ ብኣቕረብቲ ድለ...", newPo: "ሓድሽ PO",
+    noOrders: "ትእዛዛት ግዢ የለዉን", reorder: "ምኽሪ እንደገና ምእዛዝ", close: "ዕጾ",
+    suggestionsNote: "እቃታት ካብ ትሑት ክምችቶም ንታሕቲ ዝወረዱ፣ ኣብ ክፉት ትእዛዝ ዘለዉ ሸምር እዩ ዝስሓፍ። ብዝሕኡ ክምችት ክሳብ ክልተ ዕጽፊ ትሑት ክምችት ብናይ መወዳእታ ዋጋ ግዢ ይምላእ።",
+    noSupplier: "ኣቕረብቲ ኣይተሓሓዘን — ቅድሚ ምፍጣር ሓደ ሕረይ", draftPo: "ረቂቕ PO", allStatuses: "ኩሎም ኩነታት",
+    newOrder: "ሓድሽ ትእዛዝ ግዢ", supplierName: "ስም ኣቕረብቲ", supplierHint: "ንኣብነት፡ Addis Office Supplies",
+    supplierRecord: "መዝገብ ኣቕረብቲ (ኣማራጺ)", linkSupplier: "ኣቕረብቲ ኣሓሕዝ", expectedDate: "ትጽቢት ዕለት",
+    lineItems: "እቃታት መስርዕ", inventoryItem: "እቃ ክምችት", qty: "ብዝሒ", unitCost: "ዋጋ ኣሃድ",
+    removeLine: "መስርዕ ኣልግስ", createOrder: "ትእዛዝ ፍጠር", cancel: "ሰርዝ",
+    supplierRequired: "ኣቕረብቲ የድሊ",
+    lineInvalid: "ነፍሲ ወከፍ መስርዕ መግለጺ፣ ብዝሒ > 0 እውን ዋጋ ኣሃድ የድሊ",
+    createFailed: "ትእዛዝ ግዢ ምፍጣር ኣይተዓወተን", statusFailed: "ኩነታት ምሕዳስ ኣይተዓወተን",
+    receiveFailed: "መቐበል ኣይተዓወተን", paymentFailed: "ክፍሊት ኣይተዓወተን",
+    receiveTitle: "{po} ተቐበል",
+    receiveDesc: "መቐበል ተረፍ ብዝሒ ናብ ክምችት ይውስኽ፣ ምንቅስቓስ ኣእታ ክምችት ይመዝግብ እሞ ደረሰኝ መቐበሊ እቃ ይፈጥር። እዚ ኣይተመለስን።",
+    receiveStock: "ክምችት ተቐበል", conditionNotes: "ዘክር ኩነታት (ኣማራጺ፣ ኣብ ደረሰኝ መቐበሊ ይቕመጥ)",
+    conditionHint: "ንኣብነት፡ 5 ሳጹናት ተሰቢሮም መጺኦም፣ ሓደ ካርቶን ጎዲሉ…",
+    payTitle: "ንኣቕረብቲ ክፈል — {po}",
+    payDesc: "ቀሪ ተኸፋሊ: {amount}። ሚዛናዊ Dr Accounts Payable / Cr Cash ኣእታ መዝገብ ይመዝገብ።",
+    recordPayment: "ክፍሊት መዝግብ", amount: "መጠን", method: "ኣገባብ", paymentDate: "ዕለት ክፍሊት",
+    reference: "መወከሲ (ኣማራጺ)", referenceHint: "ንኣብነት፡ ቼክ #4521",
+    cash: "ጥሬ ገንዘብ", bank: "ዝውውር ባንክ", cheque: "ቼክ", mobile: "ገንዘብ ሞባይል",
+    created: "{po} ተፈጢሩ", orderStatus: "ትእዛዝ {status}",
+    receivedToast: "{po} ተቐቢሉ", stockUpdated: "ክምችት ተሓዲሱ (ኩነታት: {status})",
+    paymentRecorded: "ክፍሊት {number} ተመዝጊቡ",
+    paymentPosted: "{amount} ንኣቕረብቲ — ኣእታ መዝገብ AP ተመዝጊቡ",
+    submit: "ኣቕርብ", approve: "ኣጽድቕ", paySupplier: "ንኣቕረብቲ ክፈል",
+    item: "እቃ", onHand: "ኣብ ኢድ", min: "ትሑት", suggestedQty: "ዝተመከረ ብዝሒ",
+    lineTotal: "ጠቕላላ መስርዕ", estimatedTotal: "ተገምቲ ጠቕላላ:",
+    none: "— የለን —", nonStock: "— ዘይክምችት —", descriptionPlaceholder: "መግለጺ",
+    addLine: "መስርዕ ደምር", ordered: "ተኣዚዙ", received: "ተቐቢሉ",
+    nonStockInline: "(ዘይክምችት)", cancelOrder: "ትእዛዝ ሰርዝ",
+    unitsOutstanding: "{count} ኣሃዳት ተሪፉ", payableBalance: "ቀሪ ተኸፋሊ:",
+    totalLabel: "ጠቕላላ:", supplierPayments: "ክፍሊት ኣቕረብቲ", goodsReceipts: "ደረሰኝ መቐበሊ እቃ",
+    je: "JE {number}", approved: "ጸዲቑ", pendingApproval: "ምጽዳቕ ኣብ ምጽባይ",
+    printGrn: "GRN ሕተም",
   },
 }
 
@@ -203,7 +284,7 @@ export default function InventoryPurchasesPage() {
         expected_date: expectedDate || null,
         items: payloadLines,
       })
-      toast({ title: `Created ${created.po_number}` })
+      toast({ title: t.created.replace("{po}", created.po_number) })
       setSupplier(""); setSupplierId(""); setExpectedDate(""); setLines([{ ...EMPTY_LINE }])
       setShowForm(false)
       setSelectedId(created.id)
@@ -215,7 +296,7 @@ export default function InventoryPurchasesPage() {
   const handleStatus = async (id: string, status: "submitted" | "approved" | "cancelled") => {
     try {
       await statusMutation.mutateAsync({ id, status })
-      toast({ title: `Order ${status}` })
+      toast({ title: t.orderStatus.replace("{status}", status) })
     } catch (e: any) {
       toast({ title: t.statusFailed, description: e?.response?.data?.detail, variant: "destructive" })
     }
@@ -225,7 +306,7 @@ export default function InventoryPurchasesPage() {
     if (!receiveTarget) return
     try {
       const po = await receiveMutation.mutateAsync({ id: receiveTarget.id, notes: receiveNotes.trim() || undefined })
-      toast({ title: `Received ${po.po_number}`, description: `Stock updated (status: ${po.status})` })
+      toast({ title: t.receivedToast.replace("{po}", po.po_number), description: t.stockUpdated.replace("{status}", po.status) })
       setReceiveTarget(null)
       setReceiveNotes("")
     } catch (e: any) {
@@ -252,7 +333,7 @@ export default function InventoryPurchasesPage() {
         payment_date: payDate || new Date().toISOString().slice(0, 10),
         ...(payRef.trim() ? { reference: payRef.trim() } : {}),
       })
-      toast({ title: `Payment ${payment.payment_number} recorded`, description: `${formatCurrency(payment.amount)} to supplier — AP journal entry posted` })
+      toast({ title: t.paymentRecorded.replace("{number}", payment.payment_number), description: t.paymentPosted.replace("{amount}", formatCurrency(payment.amount)) })
       setPayTarget(null)
       setPayAmount(""); setPayRef("")
     } catch (e: any) {
@@ -263,16 +344,16 @@ export default function InventoryPurchasesPage() {
   /** Lifecycle actions available for a PO in its current status. */
   const actionsFor = (p: { id: string; po_number: string; status: string; total_amount?: number | null; items: any[]; payments?: { amount: number }[] }) => {
     if (p.status === "draft")
-      return <Button size="sm" variant="outline" disabled={statusMutation.isPending} onClick={() => handleStatus(p.id, "submitted")}><Send className="mr-1 h-4 w-4" />Submit</Button>
+      return <Button size="sm" variant="outline" disabled={statusMutation.isPending} onClick={() => handleStatus(p.id, "submitted")}><Send className="mr-1 h-4 w-4" />{t.submit}</Button>
     if (p.status === "submitted")
-      return <Button size="sm" variant="outline" disabled={statusMutation.isPending} onClick={() => handleStatus(p.id, "approved")}><CheckCircle2 className="mr-1 h-4 w-4" />Approve</Button>
+      return <Button size="sm" variant="outline" disabled={statusMutation.isPending} onClick={() => handleStatus(p.id, "approved")}><CheckCircle2 className="mr-1 h-4 w-4" />{t.approve}</Button>
     if (p.status === "approved" || p.status === "partial")
-      return <Button size="sm" disabled={receiveMutation.isPending} onClick={() => setReceiveTarget({ id: p.id, poNumber: p.po_number })}><PackageCheck className="mr-1 h-4 w-4" />Receive stock</Button>
+      return <Button size="sm" disabled={receiveMutation.isPending} onClick={() => setReceiveTarget({ id: p.id, poNumber: p.po_number })}><PackageCheck className="mr-1 h-4 w-4" />{t.receiveStock}</Button>
     if ((p.status === "received" || p.status === "partial") && payableBalance(p) > 0)
       return (
         <Button size="sm" variant="outline" disabled={payMutation.isPending}
           onClick={() => { setPayTarget({ id: p.id, poNumber: p.po_number, balance: payableBalance(p) }); setPayAmount(payableBalance(p).toFixed(2)); setPayDate(new Date().toISOString().slice(0, 10)) }}>
-          <Banknote className="mr-1 h-4 w-4" />Pay supplier
+          <Banknote className="mr-1 h-4 w-4" />{t.paySupplier}
         </Button>
       )
     return null
@@ -346,12 +427,12 @@ export default function InventoryPurchasesPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-muted-foreground">
-                      <th className="py-1.5 font-medium">Item</th>
-                      <th className="py-1.5 font-medium">On hand</th>
-                      <th className="py-1.5 font-medium">Min</th>
-                      <th className="py-1.5 font-medium">Suggested qty</th>
-                      <th className="py-1.5 font-medium">Unit cost</th>
-                      <th className="py-1.5 text-right font-medium">Line total</th>
+                      <th className="py-1.5 font-medium">{t.item}</th>
+                      <th className="py-1.5 font-medium">{t.onHand}</th>
+                      <th className="py-1.5 font-medium">{t.min}</th>
+                      <th className="py-1.5 font-medium">{t.suggestedQty}</th>
+                      <th className="py-1.5 font-medium">{t.unitCost}</th>
+                      <th className="py-1.5 text-right font-medium">{t.lineTotal}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -368,7 +449,7 @@ export default function InventoryPurchasesPage() {
                   </tbody>
                 </table>
                 <div className="mt-2 text-right text-sm">
-                  Estimated total: <span className="font-mono font-semibold">{formatCurrency(g.estimated_total)}</span>
+                  {t.estimatedTotal} <span className="font-mono font-semibold">{formatCurrency(g.estimated_total)}</span>
                 </div>
               </div>
             ))}
@@ -390,7 +471,7 @@ export default function InventoryPurchasesPage() {
                 <Select value={supplierId || "none"} onValueChange={(v) => setSupplierId(v === "none" ? "" : v)}>
                   <SelectTrigger><SelectValue placeholder={t.linkSupplier} /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">— none —</SelectItem>
+                    <SelectItem value="none">{t.none}</SelectItem>
                     {(suppliers || []).map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
@@ -415,11 +496,11 @@ export default function InventoryPurchasesPage() {
                   >
                     <SelectTrigger><SelectValue placeholder={t.inventoryItem} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">— non-stock —</SelectItem>
+                      <SelectItem value="none">{t.nonStock}</SelectItem>
                       {(items || []).map((i: any) => <SelectItem key={i.id} value={i.id}>{i.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Input placeholder="Description" value={l.description} onChange={(e) => setLine(idx, { description: e.target.value })} className="sm:col-span-1" />
+                  <Input placeholder={t.descriptionPlaceholder} value={l.description} onChange={(e) => setLine(idx, { description: e.target.value })} className="sm:col-span-1" />
                   <Input type="number" min="0" step="0.01" placeholder={t.qty} value={l.quantity} onChange={(e) => setLine(idx, { quantity: e.target.value })} />
                   <Input type="number" min="0" step="0.01" placeholder={t.unitCost} value={l.unit_cost} onChange={(e) => setLine(idx, { unit_cost: e.target.value })} />
                   <span className="font-mono text-sm leading-9">
@@ -431,7 +512,7 @@ export default function InventoryPurchasesPage() {
                 </div>
               ))}
               <Button variant="outline" size="sm" onClick={() => setLines([...lines, { ...EMPTY_LINE }])}>
-                <Plus className="mr-1 h-4 w-4" />Add line
+                <Plus className="mr-1 h-4 w-4" />{t.addLine}
               </Button>
             </div>
 
@@ -455,17 +536,17 @@ export default function InventoryPurchasesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-2 font-medium">Item</th>
-                  <th className="py-2 font-medium">Ordered</th>
-                  <th className="py-2 font-medium">Received</th>
-                  <th className="py-2 font-medium">Unit cost</th>
-                  <th className="py-2 text-right font-medium">Line total</th>
+                  <th className="py-2 font-medium">{t.item}</th>
+                  <th className="py-2 font-medium">{t.ordered}</th>
+                  <th className="py-2 font-medium">{t.received}</th>
+                  <th className="py-2 font-medium">{t.unitCost}</th>
+                  <th className="py-2 text-right font-medium">{t.lineTotal}</th>
                 </tr>
               </thead>
               <tbody>
                 {selected.items.map((l) => (
                   <tr key={l.id} className="border-b last:border-0">
-                    <td className="py-2">{l.description}{!l.item_id && <span className="ml-1 text-xs text-muted-foreground">(non-stock)</span>}</td>
+                    <td className="py-2">{l.description}{!l.item_id && <span className="ml-1 text-xs text-muted-foreground">{t.nonStockInline}</span>}</td>
                     <td className="py-2">{toNumber(l.quantity)}</td>
                     <td className="py-2">{toNumber(l.quantity_received)}</td>
                     <td className="py-2 font-mono">{formatCurrency(l.unit_cost)}</td>
@@ -479,26 +560,26 @@ export default function InventoryPurchasesPage() {
                 {actionsFor(selected)}
                 {(selected.status === "draft" || selected.status === "submitted" || selected.status === "approved") && (
                   <Button size="sm" variant="ghost" disabled={statusMutation.isPending} onClick={() => handleStatus(selected.id, "cancelled")}>
-                    <XCircle className="mr-1 h-4 w-4" />Cancel order
+                    <XCircle className="mr-1 h-4 w-4" />{t.cancelOrder}
                   </Button>
                 )}
               </div>
               <div className="text-sm text-muted-foreground">
                 {outstanding(selected) > 0 && selected.status !== "draft" && selected.status !== "submitted" && (
-                  <span className="mr-4">{outstanding(selected)} units outstanding</span>
+                  <span className="mr-4">{t.unitsOutstanding.replace("{count}", String(outstanding(selected)))}</span>
                 )}
                 {(selected.status === "received" || selected.status === "partial") && (
                   <span className="mr-4">
-                    Payable balance: <span className="font-mono font-semibold text-foreground">{formatCurrency(payableBalance(selected))}</span>
+                    {t.payableBalance} <span className="font-mono font-semibold text-foreground">{formatCurrency(payableBalance(selected))}</span>
                   </span>
                 )}
-                <span className="font-mono font-semibold text-foreground">Total: {formatCurrency(selected.total_amount ?? 0)}</span>
+                <span className="font-mono font-semibold text-foreground">{t.totalLabel} {formatCurrency(selected.total_amount ?? 0)}</span>
               </div>
             </div>
 
             {(selected.payments || []).length > 0 && (
               <div className="space-y-2 border-t pt-4">
-                <p className="text-sm font-medium">Supplier payments</p>
+                <p className="text-sm font-medium">{t.supplierPayments}</p>
                 {(selected.payments || []).map((pm) => (
                   <div key={pm.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
                     <span className="font-mono text-xs font-medium">{pm.payment_number}</span>
@@ -511,18 +592,18 @@ export default function InventoryPurchasesPage() {
 
             {(selected.receipts || []).length > 0 && (
               <div className="space-y-2 border-t pt-4">
-                <p className="text-sm font-medium">Goods receipts</p>
+                <p className="text-sm font-medium">{t.goodsReceipts}</p>
                 {(selected.receipts || []).map((r) => (
                   <div key={r.id} className="rounded-lg border p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-medium">
                         {r.gr_number}
                         {r.journal_entry_number && (
-                          <span className="ml-2 text-muted-foreground">JE {r.journal_entry_number}</span>
+                          <span className="ml-2 text-muted-foreground">{t.je.replace("{number}", String(r.journal_entry_number))}</span>
                         )}
                         {r.journal_entry_number && (r.journal_entry_approved
-                          ? <Badge variant="success" size="micro" className="ml-2">approved</Badge>
-                          : <Badge variant="warning" size="micro" className="ml-2">pending approval</Badge>)}
+                          ? <Badge variant="success" size="micro" className="ml-2">{t.approved}</Badge>
+                          : <Badge variant="warning" size="micro" className="ml-2">{t.pendingApproval}</Badge>)}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
@@ -531,7 +612,7 @@ export default function InventoryPurchasesPage() {
                     {r.notes && <p className="mt-1 text-muted-foreground">“{r.notes}”</p>}
                     <a href={`/inventory/purchases/${selected.id}/grn/${r.id}`}
                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-                      <Printer className="h-3 w-3" />Print GRN
+                      <Printer className="h-3 w-3" />{t.printGrn}
                     </a>
                     <p className="mt-1">
                       {r.lines.map((l) => `${l.description} × ${toNumber(l.quantity)}`).join(", ")}

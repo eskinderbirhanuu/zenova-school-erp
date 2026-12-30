@@ -80,6 +80,25 @@ const COPY = {
     recentActivity: "Sochii Dhiyoo", recentActivityDesc: "Ta'oota odiitii waltajjii dhiyoo",
     action: "Gochaa", resource: "Qabeenya", time: "Yeroo", user: "Fayyadamaa",
   },
+  ti: {
+    missionControl: "መቆጻጸሪ ዕላማ",
+    missionDesc: "ሃፈሻዊ ትሕዝቶ ናይ መድረኽ፣ ጥዕና ስርዓትን ቀንድን ኣመልካኽቲ ኣፈጻጽማን ብሃደ እይታ።",
+    addSchool: "ወስዝ ቤት ትምህርቲ", newLicense: "ሃድር ፍቃድ",
+    totalSchools: "ጠቅላላ ኣብያተ ትምህርቲ", activeSchools: "ንጡፋታት ኣብያተ ትምህርቲ", licenses: "ፍቃዳት",
+    activeCount: "{count} ንጡፍ", platformUsers: "ተጠቀምቲ መድረኽ",
+    revenueMtd: "ኣታዊ ናይዚ ወርሒ", transactionsMtd: "ግብይታት ናይዚ ወርሒ",
+    paidFees: "ዝተዽፈሉ ክፍሊታት", invoicedFees: "ደረሰኝ ዝተፈጠረሎም ክፍሊታት", pendingFees: "ኣብ ምጭባይ ዘለዉ ክፍሊታት", pipelineTotal: "ጠቅላላ መስመረ ክፍሊት",
+    schoolGrowth: "ዕቤት ኣብያተ ትምህርቲ", schoolGrowthDesc: "ብወርሒ ዝተመዝገቡ ኣብያተ ትምህርቲ (ዝሃለፉ 12 ኣዋርሕ)", schools: "ኣብያተ ትምህርቲ",
+    revenueTrend: "ኣንፈት ኣታዊ", revenueTrendDesc: "ብወርሒ ዝተዽፈሉ ናይ መድረኽ ክፍሊታት (ዝሃለፉ 12 ኣዋርሕ)", revenue: "ኣታዊ",
+    platformFeePipeline: "መስመረ ክፍሊት መድረኽ",
+    commissionStatus: "ኩነታት ኮሚሽን ናይዚ ወርሒ ({month}) ብደረጃ",
+    pipelineSummary: "ጠቅላላ መስመረ {total} ኣብ {count} ግብይታት ናይዚ ወርሒ።",
+    paid: "ተዽፊሉ", invoiced: "ደረሰኝ ተፈጢሩ", pending: "ኣብ ምጭባይ",
+    alertCenter: "ማዕከል መጠንቀቅታ", alertDesc: "ናይ ኣብያተ ትምህርቲ ሰርቨራት ልዕሊ 24 ሰዓት ዝሕረት ዘለዉም",
+    alertEmpty: "ኩሎም ኣብያተ ትምህርቲ ብእዋኑ ኣራጅጾም ኣለው",
+    recentActivity: "ናይ ቀረባ እዋን ተግባር", recentActivityDesc: "እተን ናይ መወዳእታ ናይ መድረኽ ፍጻመታት ኦዲት",
+    action: "ተግባር", resource: "ሃብቲ", time: "እዋን", user: "ተጠቃሚ",
+  },
 }
 
 const formatNumber = (n: number) =>

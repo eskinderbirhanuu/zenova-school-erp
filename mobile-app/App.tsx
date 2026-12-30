@@ -14,7 +14,7 @@ import {
   setStoredSchoolUrl,
 } from "./src/services/storage"
 import { getStoredStaffToken, staffLogout, verifyStaffToken } from "./src/services/staff"
-import { fetchRemoteConfig, isVersionAtLeast, type RemoteConfig } from "./src/services/config"
+import { fallbackConfig, fetchRemoteConfig, isVersionAtLeast, type RemoteConfig } from "./src/services/config"
 import { defaultTheme, themeFromBranding, type SchoolTheme } from "./src/theme/colors"
 import { APP_VERSION } from "./src/config/app"
 import type { ResolvedSchool } from "./src/services/resolve"
@@ -54,13 +54,7 @@ type Stage =
   | "staffDashboard"
 type Portal = "parent" | "student" | "announcements" | "teacher" | "notifications" | "security"
 
-const DEFAULT_CONFIG: RemoteConfig = {
-  minimum_version: "1.0.0",
-  recommended_version: "1.0.0",
-  maintenance_mode: false,
-  message: "",
-  features: {},
-}
+const DEFAULT_CONFIG: RemoteConfig = fallbackConfig()
 
 export default function App() {
   return (

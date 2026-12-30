@@ -2,70 +2,27 @@
 
 | app | files scanned | files with English text | untranslated strings |
 |-----|---------------|-------------------------|----------------------|
-| frontend | 420 | 244 | 1610 |
-| control-center | 25 | 17 | 98 |
-| mobile-app | 31 | 6 | 7 |
+| frontend | 420 | 5 | 12 |
+| control-center | 25 | 0 | 0 |
+| mobile-app | 31 | 0 | 0 |
 
 ## frontend — top 25 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `frontend/src/app/(inventory)/inventory/purchases/page.tsx` | 28 | yes |
-| `frontend/src/app/(admin)/admin/directors/new/page.tsx` | 16 | no |
-| `frontend/src/app/(admin)/admin/students/[studentId]/transcript/page.tsx` | 16 | no |
-| `frontend/src/app/(auditor)/audit/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(cafeteria)/cafeteria/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(corporate)/corporate/nfc-scan/page.tsx` | 16 | no |
-| `frontend/src/app/(director)/director/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(director)/director/finance/page.tsx` | 16 | no |
-| `frontend/src/app/(installer)/installer/super-admin/page.tsx` | 16 | no |
-| `frontend/src/app/(inventory)/inventory/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(legacy)/procurement/page.tsx` | 16 | no |
-| `frontend/src/app/(library)/library/dashboard/page.tsx` | 16 | no |
-| `frontend/src/app/(parent)/parent/notifications/page.tsx` | 16 | no |
-| `frontend/src/app/(super-admin)/super-admin/backups/page.tsx` | 16 | no |
-| `frontend/src/components/students/student-id-card-preview.tsx` | 16 | no |
-| `frontend/src/components/students/student-import-workflow.tsx` | 16 | no |
-| `frontend/src/app/(admin)/admin/password-recovery/page.tsx` | 15 | no |
-| `frontend/src/app/(admin)/admin/report-cards/page.tsx` | 15 | no |
-| `frontend/src/app/(corporate)/corporate/employees/page.tsx` | 15 | no |
-| `frontend/src/app/(corporate)/corporate/employees/[id]/page.tsx` | 15 | no |
-| `frontend/src/app/(inventory)/inventory/items/page.tsx` | 15 | no |
-| `frontend/src/app/(legacy)/academic/subjects/page.tsx` | 15 | no |
-| `frontend/src/app/(public)/activate/reset-password/page.tsx` | 15 | no |
-| `frontend/src/app/(public)/privacy/page.tsx` | 15 | no |
-| `frontend/src/app/(registrar)/registrar/dashboard/page.tsx` | 15 | no |
+| `frontend/src/app/(super-admin)/super-admin/settings/page.tsx` | 4 | yes |
+| `frontend/src/app/(registrar)/registrar/students/new/page.tsx` | 3 | yes |
+| `frontend/src/app/(registrar)/registrar/students/[id]/edit/page.tsx` | 3 | yes |
+| `frontend/src/app/(admin)/admin/announcements/page.tsx` | 1 | yes |
+| `frontend/src/components/parent/parent-dashboard-view.tsx` | 1 | yes |
 
 ## control-center — top 25 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `control-center/frontend/src/app/customers/page.tsx` | 14 | yes |
-| `control-center/frontend/src/app/updates/page.tsx` | 11 | yes |
-| `control-center/frontend/src/app/components/LoginScreen.tsx` | 10 | yes |
-| `control-center/frontend/src/app/components/Sidebar.tsx` | 9 | yes |
-| `control-center/frontend/src/app/components/Header.tsx` | 8 | yes |
-| `control-center/frontend/src/app/settings/page.tsx` | 8 | yes |
-| `control-center/frontend/src/app/monitoring/page.tsx` | 7 | yes |
-| `control-center/frontend/src/app/customers/[id]/page.tsx` | 5 | yes |
-| `control-center/frontend/src/app/licenses/[id]/page.tsx` | 5 | yes |
-| `control-center/frontend/src/app/page.tsx` | 5 | yes |
-| `control-center/frontend/src/app/licenses/page.tsx` | 4 | yes |
-| `control-center/frontend/src/app/components/Breadcrumb.tsx` | 3 | no |
-| `control-center/frontend/src/app/components/DataTable.tsx` | 3 | yes |
-| `control-center/frontend/src/app/components/AppShell.tsx` | 2 | no |
-| `control-center/frontend/src/app/components/LanguageSwitch.tsx` | 2 | yes |
-| `control-center/frontend/src/app/components/ConfirmModal.tsx` | 1 | no |
-| `control-center/frontend/src/app/team/staff/page.tsx` | 1 | yes |
 
 ## mobile-app — top 25 files
 
 | file | strings | uses i18n helper |
 |------|---------|-------------------|
-| `mobile-app/src/screens/QrScanScreen.test.tsx` | 2 | yes |
-| `mobile-app/src/screens/AnnouncementsScreen.test.tsx` | 1 | yes |
-| `mobile-app/src/screens/NotificationsScreen.test.tsx` | 1 | yes |
-| `mobile-app/src/screens/ParentPortal.test.tsx` | 1 | yes |
-| `mobile-app/src/screens/QrScanScreen.tsx` | 1 | yes |
-| `mobile-app/src/screens/StudentPortal.test.tsx` | 1 | yes |
 

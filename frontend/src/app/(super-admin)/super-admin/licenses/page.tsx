@@ -10,11 +10,105 @@ import { Key, KeyRound, Copy, AlertTriangle, ShieldCheck, Plus } from "lucide-re
 import { useLicenses, useSchoolList } from "@/hooks/queries"
 import { timeAgo } from "@/lib/time-ago"
 import { toast } from "@/hooks/use-toast"
+import { pick, useLang } from "@/lib/i18n"
 
 const EXPIRY_WARN_DAYS = 30
 
+const COPY = {
+  en: {
+    totalLicenses: "Total Licenses",
+    active: "Active",
+    expiring: "Expiring (≤{days}d)",
+    licenseKeys: "License Keys",
+    licenseKeysDesc: "Manage all license keys across schools",
+    key: "Key",
+    school: "School",
+    type: "Type",
+    validUntil: "Valid Until",
+    status: "Status",
+    expired: "Expired",
+    daysLeft: "{days}d left",
+    copied: "License key copied",
+    clickToCopy: "Click to copy",
+    searchPlaceholder: "Search by key, school, or type...",
+    createLicense: "Create License",
+    noLicenses: "No licenses found",
+    noMatch: 'No licenses match "{search}".',
+    emptyDesc: "Generate the first license key to onboard a school.",
+    filteredBy: "Filtered by school: {school}",
+  },
+  am: {
+    totalLicenses: "ጠቅላላ ፈቃዶች",
+    active: "ንቁ",
+    expiring: "የሚያበቃ (≤{days} ቀናት)",
+    licenseKeys: "የፈቃድ ቁልፎች",
+    licenseKeysDesc: "በሁሉም ትምህርት ቤቶች ያሉ የፈቃድ ቁልፎችን ያስተዳድሩ",
+    key: "ቁልፍ",
+    school: "ትምህርት ቤት",
+    type: "ዓይነት",
+    validUntil: "የሚያበቃበት",
+    status: "ሁኔታ",
+    expired: "ጊዜው አልፏል",
+    daysLeft: "{days} ቀናት ቀርተዋል",
+    copied: "የፈቃድ ቁልፍ ተቀድቷል",
+    clickToCopy: "ለመቅዳት ጠቅ ያድርጉ",
+    searchPlaceholder: "በቁልፍ፣ በትምህርት ቤት ወይም በዓይነት ፈልግ...",
+    createLicense: "ፈቃድ ፍጠር",
+    noLicenses: "ምንም ፈቃድ አልተገኘም",
+    noMatch: '"{search}" ጋር የሚዛመድ ፈቃድ የለም።',
+    emptyDesc: "ትምህርት ቤት ለማስገባት የመጀመሪያውን የፈቃድ ቁልፍ ይፍጠሩ።",
+    filteredBy: "በትምህርት ቤት ተጣርቷል: {school}",
+  },
+  om: {
+    totalLicenses: "Eeyyamawwan Waliigalaa",
+    active: "Socho'aa",
+    expiring: "Kan xumuramaa jiru (≤{days} guyyaa)",
+    licenseKeys: "Furtuu Eeyyamaa",
+    licenseKeysDesc: "Furtuu eeyyamaa mana barumsaa hunda bulchi",
+    key: "Furtuu",
+    school: "Mana barumsaa",
+    type: "Gosa",
+    validUntil: "Hanga Guyyoota",
+    status: "Haala",
+    expired: "Yeroon darbeera",
+    daysLeft: "{days} guyyaa hafe",
+    copied: "Furtuun eeyyamaa koppii ta'eera",
+    clickToCopy: "Koppii gochuuf tuqi",
+    searchPlaceholder: "Furtuu, mana barumsaa yookaan gosaan barbaadi...",
+    createLicense: "Eeyyama Uumi",
+    noLicenses: "Eeyyamni hin argamne",
+    noMatch: '"{search}" waliin kan walsimu eeyyamni hin jiru.',
+    emptyDesc: "Mana barumsaa galchuuf furtuu eeyyamaa duraa uumi.",
+    filteredBy: "Mana barumsaatiin calaqqifame: {school}",
+  },
+  ti: {
+    totalLicenses: "ጠቅላላ ፈቃዳት",
+    active: "ንጡፍ",
+    expiring: "ዝውዳእ (≤{days} መዓልቲ)",
+    licenseKeys: "ቁልፍታት ፈቃድ",
+    licenseKeysDesc: "ኣብ ኩሎም ኣብያተ ትምህርቲ ዘለዉ ቁልፍታት ፈቃድ ኣማሓድር",
+    key: "ቁልፊ",
+    school: "ቤት ትምህርቲ",
+    type: "ዓይነት",
+    validUntil: "ክሳብ ዝቕንየሉ",
+    status: "ኩነታት",
+    expired: "ወይሉ",
+    daysLeft: "{days} መዓልቲ ተሪፉ",
+    copied: "ቁልፊ ፈቃድ ተቐዲሑ",
+    clickToCopy: "ንምቅዳሕ ጠውቕ",
+    searchPlaceholder: "ብቁልፊ፣ ብቤት ትምህርቲ ወይ ብዓይነት ድለ...",
+    createLicense: "ፈቃድ ፍጠር",
+    noLicenses: "ፈቃዳት ኣይተረኽቡን",
+    noMatch: 'ምስ "{search}" ዝሰማማዕ ፈቃድ የለን።',
+    emptyDesc: "ንቤት ትምህርቲ ንምስጋር ነቲ ቀዳማይ ቁልፊ ፈቃድ ፍጠር።",
+    filteredBy: "ብቤት ትምህርቲ ተጻሪዩ: {school}",
+  },
+}
+
 function LicensesInner() {
   const router = useRouter()
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const searchParams = useSearchParams()
   const schoolParam = searchParams.get("school") || ""
   const [search, setSearch] = useState(schoolParam)
@@ -48,23 +142,23 @@ function LicensesInner() {
   const expiryMeta = (validUntil: string | null | undefined) => {
     if (!validUntil) return { label: "—", variant: "neutral" as const }
     const days = Math.floor((new Date(validUntil).getTime() - Date.now()) / 86_400_000)
-    if (days < 0) return { label: "Expired", variant: "destructive" as const }
-    if (days <= EXPIRY_WARN_DAYS) return { label: `${days}d left`, variant: "warning" as const }
+    if (days < 0) return { label: t.expired, variant: "destructive" as const }
+    if (days <= EXPIRY_WARN_DAYS) return { label: t.daysLeft.replace("{days}", String(days)), variant: "warning" as const }
     return { label: new Date(validUntil).toLocaleDateString(), variant: "neutral" as const }
   }
 
   const copyKey = (key: string) => {
     navigator.clipboard?.writeText(key).catch(() => {})
-    toast({ title: "License key copied" })
+    toast({ title: t.copied })
   }
 
   return (
     <div className="space-y-5">
       <div className="grid gap-4 md:grid-cols-3">
-        <KPICard title="Total Licenses" value={all.length} icon={Key} />
-        <KPICard title="Active" value={activeCount} icon={ShieldCheck} />
+        <KPICard title={t.totalLicenses} value={all.length} icon={Key} />
+        <KPICard title={t.active} value={activeCount} icon={ShieldCheck} />
         <KPICard
-          title={`Expiring (≤${EXPIRY_WARN_DAYS}d)`}
+          title={t.expiring.replace("{days}", String(EXPIRY_WARN_DAYS))}
           value={expiringCount}
           icon={AlertTriangle}
           iconColor={expiringCount > 0 ? "text-amber-600" : undefined}
@@ -72,31 +166,31 @@ function LicensesInner() {
       </div>
 
       <GenericListPage
-        title="License Keys"
-        description="Manage all license keys across schools"
+        title={t.licenseKeys}
+        description={t.licenseKeysDesc}
         columns={[
           {
             key: "key",
-            header: "Key",
+            header: t.key,
             render: (l: any) => (
               <button
                 className="inline-flex items-center gap-1.5 font-mono text-xs hover:text-primary"
                 onClick={(e) => { e.stopPropagation(); copyKey(l.key) }}
-                title="Click to copy"
+                title={t.clickToCopy}
               >
                 {l.key} <Copy className="h-3 w-3 opacity-50" aria-hidden="true" />
               </button>
             ),
           },
-          { key: "school", header: "School", render: (l: any) => <span className="text-sm">{schoolName(l.school_id)}</span> },
+          { key: "school", header: t.school, render: (l: any) => <span className="text-sm">{schoolName(l.school_id)}</span> },
           {
             key: "type",
-            header: "Type",
+            header: t.type,
             render: (l: any) => <TokenBadge variant="info" mono>{l.license_type}</TokenBadge>,
           },
           {
             key: "valid",
-            header: "Valid Until",
+            header: t.validUntil,
             render: (l: any) => {
               const m = expiryMeta(l.valid_until)
               return <TokenBadge variant={m.variant}>{m.label}</TokenBadge>
@@ -104,7 +198,7 @@ function LicensesInner() {
           },
           {
             key: "status",
-            header: "Status",
+            header: t.status,
             render: (l: any) => (
               <StatusBadge
                 status={l.status === "active" ? "active" : l.status === "suspended" ? "inactive" : "warning"}
@@ -115,16 +209,16 @@ function LicensesInner() {
         data={licenses}
         keyExtractor={(l: any) => l.id}
         loading={isLoading}
-        searchPlaceholder="Search by key, school, or type..."
+        searchPlaceholder={t.searchPlaceholder}
         onSearch={setSearch}
-        onCreateLabel="Create License"
+        onCreateLabel={t.createLicense}
         onCreateClick={() => router.push("/super-admin/licenses/new")}
-        emptyTitle="No licenses found"
-        emptyDescription={search ? `No licenses match "${search}".` : "Generate the first license key to onboard a school."}
+        emptyTitle={t.noLicenses}
+        emptyDescription={search ? t.noMatch.replace("{search}", search) : t.emptyDesc}
         extraFilters={
           schoolParam ? (
             <TokenBadge variant="info">
-              Filtered by school: {schoolParam}
+              {t.filteredBy.replace("{school}", schoolParam)}
             </TokenBadge>
           ) : undefined
         }

@@ -50,7 +50,7 @@ function stripComments(src) {
  * from its opening key to the brace that closes it, counting nested braces.
  */
 function stripLocaleBlocks(text) {
-  const re = /(^|\n)([ \t]*)(en|am|om):[ \t]*\{/g
+  const re = /(^|\n)([ \t]*)(en|am|om|ti):[ \t]*\{/g
   let out = ""
   let last = 0
   let m
@@ -88,6 +88,26 @@ function stripLocaleBlocks(text) {
 
 const LETTERS = /[A-Za-z]{3,}/
 const CODE_LIKE = /[{}()=;<>]|=>|\b(const|let|var|function|return|import|export)\b/
+// TypeScript generics (React.ComponentPropsWithoutRef<typeof X>, VariantProps<...>)
+// look like a JSX text node to the >text< scan; they are types, not copy.
+const TYPE_LIKE =
+  /PropsWithoutRef|ComponentProps|VariantProps|typeof\s|ReactNode|Promise\b|\b(void|string|number|boolean)\b|\w+\?:|Set</
+// Things that are never translated: the brand, e-mail addresses, serial
+// examples (SCH-0001, ZNV-XXXX, STU-001), and single ALL-CAPS tokens such as
+// MATH / UUID / CSV / ESC which are values, not sentences.
+const BRAND = /ZENOVA|Zenova|DESFire|MIFARE|Chapa/
+const NOT_COPY = [
+  /@/, // e-mail address as a placeholder example
+  /^[\u00a9\s\d]+ZENOVA/i, // © 2026 ZENOVA footer
+  /^[A-Z0-9][A-Z0-9_-]*$/, // single code token
+  /^[A-Z]{2,5}-\d[\w-]*$/, // SCH-0001
+  /^[A-Z]{2,4}-X{3,}/, // ZNV-XXXX-XXXX
+  /^[A-Z]{2,4}\d{3}$/, // ZNV001
+  /^[~#/.a-z!?]/, // paths and fragments like !m.is_read ?
+  /^(GET|POST|PUT|PATCH|DELETE)\s+\//, // endpoint hints
+  /\|\||&#10;|&nbsp;|\?\s*$/, // code fragments caught by the JSX text scan
+  /^(Africa|America|Asia|Europe|Australia|Pacific)\//, // timezone identifiers
+]
 
 function findStrings(src) {
   const text = stripLocaleBlocks(stripComments(src))
@@ -99,8 +119,9 @@ function findStrings(src) {
   while ((m = jsxText.exec(text))) {
     const value = m[1].trim()
     if (!value || value.length < 3) continue
-    if (!LETTERS.test(value) || CODE_LIKE.test(value)) continue
+    if (!LETTERS.test(value) || CODE_LIKE.test(value) || TYPE_LIKE.test(value)) continue
     if (/^[\d\s.,:%+\-/]+$/.test(value)) continue
+    if (BRAND.test(value) || NOT_COPY.some((re) => re.test(value))) continue
     found.push(value)
   }
 
@@ -110,6 +131,7 @@ function findStrings(src) {
     while ((m = re.exec(text))) {
       const value = m[1]
       if (!LETTERS.test(value) || value.startsWith("http")) continue
+      if (BRAND.test(value) || NOT_COPY.some((re) => re.test(value))) continue
       found.push(value)
     }
   }

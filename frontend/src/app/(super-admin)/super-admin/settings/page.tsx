@@ -71,6 +71,26 @@ const COPY = {
     saveGeneral: "Qindaa'ina Waliigalaa Olkaa'i", saveSecurity: "Qindaa'ina Nageenyaa Olkaa'i",
     saveNotif: "Qindaa'ina Beeksisaa Olkaa'i", saveData: "Qindaa'ina Deetaa Olkaa'i",
   },
+  ti: {
+    tabGeneral: "ጠቕላላ", tabSecurity: "ድሕነት", tabNotifications: "ማሳወቂያታት", tabData: "ዳታ",
+    title: "ቅጥዒታት ስርዓን", description: "ዓለማዊ ምርጫታት ስርዓን ኣዋቅር",
+    settings: "ቅጥዒታት {tab}", settingsDesc: "ንመድረኽ ምርጫታት {tab} ኣዋቅር",
+    systemName: "ስም ስርዓን", timezone: "ክልል ሰዓት", defaultLanguage: "ንቡር ቋንቋ",
+    maintenance: "ኩነታት ጥገና", enabled: "ተኸፊቱ", disabled: "ተዓጽዩ",
+    minPassword: "ትሑት ንውሓት መሕለፊ ቃል", sessionTimeout: "ውዕል ክፍለ-ግዜ (ደቒቕ)",
+    maxLogin: "ዝለዓለ ፈተነታት እቶት", twoFactor: "ክልተ-ዓቕሚ መረጋገጺ",
+    smtpHost: "ኣስተናጋጅ SMTP", smtpPort: "ወደብ SMTP", fromEmail: "ኢመይል መላኢ",
+    smtpUser: "ስም ተጠቃሚ SMTP", smtpPassword: "መሕለፊ ቃል SMTP",
+    backupFrequency: "ድግግሞሽ ቅዳሕ", logRetention: "ምሕዛእ መዝገብ (መዓልታት)",
+    maxUpload: "ዝለዓለ ዓቐን ጽዓን (MB)",
+    hourly: "ብሰዓት", daily: "ብመዓልቲ", weekly: "ብሰሙን", monthly: "ብወርሒ",
+    saved: "ቅጥዒታት ተዓቂቡ", generalSaved: "ጠቕላላ ቅጥዒታት ብዓወት ተሓዲሱ።",
+    securitySaved: "ቅጥዒታት ድሕነት ብዓወት ተሓዲሱ።",
+    notifSaved: "ቅጥዒታት ማሳወቂያ ብዓወት ተሓዲሱ።",
+    dataSaved: "ቅጥዒታት ዳታ ብዓወት ተሓዲሱ።",
+    saveGeneral: "ጠቕላላ ቅጥዒታት ኣቕምጥ", saveSecurity: "ቅጥዒታት ድሕነት ኣቕምጥ",
+    saveNotif: "ቅጥዒታት ማሳወቂያ ኣቕምጥ", saveData: "ቅጥዒታት ዳታ ኣቕምጥ",
+  },
 }
 
 const tabs = ["General", "Security", "Notifications", "Data"]
@@ -163,7 +183,7 @@ export default function SuperAdminSettings() {
                   >
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${security.twoFactor ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
-                  <span className="text-sm text-muted-foreground">{security.twoFactor ? "Enabled" : "Disabled"}</span>
+                  <span className="text-sm text-muted-foreground">{security.twoFactor ? t.enabled : t.disabled}</span>
                 </div>
               </div>
             </div>

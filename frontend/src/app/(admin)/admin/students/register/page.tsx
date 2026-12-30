@@ -73,6 +73,28 @@ const COPY = {
     needParent: "Maatii haaraa uumuuf maqaa fi bilbilli maatii barbaachisu",
     failed: "Galmeessuun hin milkoofne",
   },
+  ti: {
+    title: "ኣዲስ ተምሃራይ ምዝጋብ", subtitle: "ኣዲስ ተምሃራይ ኣብዚ ቤት ትምህርቲ ኣመዝግቡ።",
+    stepDetails: "ዝርዝር ተምሃራይ", stepClass: "ምምዳብ ክፍሊ", stepParent: "ወላዲን ምርግጋጽን",
+    firstName: "ቀዳማይ ስም", middleName: "ስም ኣቦ", lastName: "ስም ኣያት", gender: "ጾታ",
+    male: "ተባዕታይ", female: "ኣንስተይቲ", dob: "ዕለት ልደት", bloodGroup: "ዓይነት ደም",
+    address: "ኣድራሻ", nationality: "ዜግነት", emergency: "ቅድመ-ሓደጋ ርክብ",
+    medical: "ሕክምናዊ መተዳደሪያ", classGrade: "ክፍሊ (ደረጃ)", section: "ምድብ",
+    academicYear: "ዓመት ትምህርቲ", select: "ምረጹ", selectClass: "ክፍሊ ምረጹ",
+    noSection: "ምድብ የለን", selectYear: "ዓመት ምረጹ",
+    parentSection: "ወላዲ / ሓላፊ", linkExisting: "ዘሎ ወላዲ ኣራኽቡ",
+    createNew: "ሓድሽ ወላዲ ፍጠሩ", skip: "ዘልሉ",
+    searchParents: "ዘለዉ ወላዲታት ብስም ወይ ብተሌፎን ድለዩ", searchHint: "ብስም ወይ ብተሌፎን ድለዩ...",
+    search: "ድለዩ", noParentLater: "ወላዲ ድሕሪኡ ካብ መግለጺ ተምሃራይ ክኣስር ይኽእል።",
+    relationship: "ዝምድና", fullName: "ምሉእ ስም", phone: "ተሌፎን", phone2: "ተሌፎን 2",
+    occupation: "ሞያ",
+    father: "ኣቦ", mother: "ኣደ", guardian: "ሓላፊ", other: "ካልእ",
+    back: "ተመለሱ", next: "ቀጽሉ", register: "ኣመዝግቡ", saving: "ይዕቅብ ኣሎ...",
+    needNameDob: "ቀዳማይ ስም፣ ስም ኣያትን ዕለት ልደትን ኣድለዩ",
+    needClass: "በጃኹም ክፍሊ ምረጹ",
+    needParent: "ሓድሽ ወላዲ ንምፍጣር ስምን ተሌፎን ወላድን ኣድለዩ",
+    failed: "ምዝጋብ ኣይተዓወተን",
+  },
 }
 
 export default function StudentRegistrationPage() {

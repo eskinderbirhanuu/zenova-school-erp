@@ -5,6 +5,38 @@ import { FadeInUp } from "@/components/3d/micro-animations"
 import { DollarSign } from "lucide-react"
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import type { WidgetProps } from "../types"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Revenue vs Expenses",
+    description: "Monthly financial performance",
+    empty: "No revenue data yet",
+    revenue: "Revenue",
+    expenses: "Expenses",
+  },
+  am: {
+    title: "ገቢ እና ወጪ",
+    description: "ወርሃዊ የፋይናንስ አፈጻጸም",
+    empty: "እስካሁን የገቢ መረጃ የለም",
+    revenue: "ገቢ",
+    expenses: "ወጪ",
+  },
+  om: {
+    title: "Galii fi Baasii",
+    description: "Raawwii faayinaansii ji'aa",
+    empty: "Daataan galii hin jiru",
+    revenue: "Galii",
+    expenses: "Baasii",
+  },
+  ti: {
+    title: "ኣታዊ ምስ ወጻኢታት",
+    description: "ወርሃዊ ኣፈጻጽማ ፋይናንስ",
+    empty: "ክሳብ ሕጂ ናይ ኣታዊ ዳታ የለን",
+    revenue: "ኣታዊ",
+    expenses: "ወጻኢታት",
+  },
+}
 
 interface RevenueChartWidgetProps extends WidgetProps {
   data?: { month: string; revenue: number; expenses: number }[]
@@ -17,10 +49,15 @@ interface RevenueChartWidgetProps extends WidgetProps {
 
 export default function RevenueChartWidget({
   data,
-  title = "Revenue vs Expenses",
-  description = "Monthly financial performance",
-  seriesNames = ["Revenue", "Expenses"],
+  title,
+  description,
+  seriesNames,
 }: RevenueChartWidgetProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+  const resolvedTitle = title ?? t.title
+  const resolvedDescription = description ?? t.description
+  const resolvedSeries: [string, string] = seriesNames ?? [t.revenue, t.expenses]
   // No mock fallback: an empty series renders an explicit empty state rather
   // than fabricated revenue/expense figures.
   const chartData = data ?? []
@@ -30,14 +67,14 @@ export default function RevenueChartWidget({
       <Card shadow="colored">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <DollarSign className="h-4 w-4 text-primary" /> {title}
+            <DollarSign className="h-4 w-4 text-primary" /> {resolvedTitle}
           </CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardDescription>{resolvedDescription}</CardDescription>
         </CardHeader>
         <CardContent>
           {chartData.length === 0 ? (
             <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
-              No revenue data yet
+              {t.empty}
             </div>
           ) : (
           <div className="h-72">
@@ -47,8 +84,8 @@ export default function RevenueChartWidget({
                 <XAxis dataKey="month" className="text-xs" tick={{ fontSize: 12 }} />
                 <YAxis className="text-xs" tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.15)" name={seriesNames[0]} strokeWidth={2} />
-                <Area type="monotone" dataKey="expenses" stroke="hsl(var(--destructive))" fill="hsl(var(--destructive) / 0.08)" name={seriesNames[1]} strokeWidth={2} />
+                <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.15)" name={resolvedSeries[0]} strokeWidth={2} />
+                <Area type="monotone" dataKey="expenses" stroke="hsl(var(--destructive))" fill="hsl(var(--destructive) / 0.08)" name={resolvedSeries[1]} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

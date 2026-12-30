@@ -6,6 +6,7 @@ import { Card } from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
 import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { Icon } from "../components/ui/icon"
+import { AnnouncementBar } from "../components/AnnouncementBar"
 import { PartnerStrip } from "../components/PartnerTicker"
 import { APP_VERSION } from "../config/app"
 import type { Partner } from "../config/partners"
@@ -228,6 +229,7 @@ export default function HomeScreen({
             {actionRow}
             {versionNote}
           </ScrollView>
+          <AnnouncementBar visible={stripVisible} />
           <PartnerStrip items={partners} visible={stripVisible} label={t("partnersLabel")} />
         </View>
       </View>
@@ -287,6 +289,7 @@ export default function HomeScreen({
             </>
           }
         />
+        <AnnouncementBar visible={stripVisible} />
         <PartnerStrip items={partners} visible={stripVisible} label={t("partnersLabel")} />
       </View>
     </View>

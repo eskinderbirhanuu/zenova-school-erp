@@ -8,8 +8,82 @@ import { useBooks, useStudents, useBorrowBook } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { toNumber } from "@/lib/currency"
 import { BookOpen, BookUp, Search, User } from "lucide-react"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    heading: "Borrow Book",
+    selectStudent: "Select Student",
+    searchStudent: "Search by name or ID...",
+    noStudents: "No students found",
+    selectBook: "Select Book",
+    searchBook: "Search by title or author...",
+    out: "Out",
+    noBooks: "No books found",
+    dueDate: "Due Date:",
+    borrowing: "Borrowing...",
+    borrow: "Borrow Book",
+    selectBoth: "Please select a student and a book",
+    noCopies: "No copies of this book are available",
+    borrowed: "Book borrowed successfully",
+    borrowFailed: "Failed to borrow book",
+  },
+  am: {
+    heading: "መጽሐፍ መዋስ",
+    selectStudent: "ተማሪ ይምረጡ",
+    searchStudent: "በስም ወይም በመታወቂያ ፈልግ...",
+    noStudents: "ተማሪዎች አልተገኙም",
+    selectBook: "መጽሐፍ ይምረጡ",
+    searchBook: "በርዕስ ወይም በደራሲ ፈልግ...",
+    out: "አልቀረም",
+    noBooks: "መጽሐፎች አልተገኙም",
+    dueDate: "የመመለሻ ቀን፡",
+    borrowing: "በመዋስ ላይ...",
+    borrow: "መጽሐፍ ውሰድ",
+    selectBoth: "እባክዎ ተማሪና መጽሐፍ ይምረጡ",
+    noCopies: "የዚህ መጽሐፍ ቅጂዎች አልቀሩም",
+    borrowed: "መጽሐፉ በተሳካ ሁኔታ ተወስዷል",
+    borrowFailed: "መጽሐፍ መዋስ አልተሳካም",
+  },
+  om: {
+    heading: "Kitaaba Liqeeffachuu",
+    selectStudent: "Barataa Filadhu",
+    searchStudent: "Maqaa yookaan ID'n barbaadi...",
+    noStudents: "Barattoota hin argamne",
+    selectBook: "Kitaaba Filadhu",
+    searchBook: "Mata-duree yookaan barreessaan barbaadi...",
+    out: "Dhumee",
+    noBooks: "Kitaabota hin argamne",
+    dueDate: "Guyyaa Deebii:",
+    borrowing: "Liqeeffachaa jira...",
+    borrow: "Kitaaba Liqeeffadhu",
+    selectBoth: "Maaloo barataa fi kitaaba filadhaa",
+    noCopies: "Koppii kitaabaa kanaa hin jiru",
+    borrowed: "Kitaabni milkaa'inaan liqeeffameera",
+    borrowFailed: "Kitaaba liqeeffachuu hin dandeenye",
+  },
+  ti: {
+    heading: "መጽሓፍ ምልቃፍ",
+    selectStudent: "ተምሃራይ ምረጽ",
+    searchStudent: "ብስም ወይም ብመለለዪ ድለ...",
+    noStudents: "ተምሃሮ ኣይተረኽቡን",
+    selectBook: "መጽሓፍ ምረጽ",
+    searchBook: "ብኣርእስቲ ወይም ብደራሲ ድለ...",
+    out: "ኣይተረፈን",
+    noBooks: "መጻሕፍቲ ኣይተረኽቡን",
+    dueDate: "መዓልቲ መመላስ:",
+    borrowing: "ይልቃፍ ኣሎ...",
+    borrow: "መጽሓፍ ልቀፍ",
+    selectBoth: "በጃኹም ተምሃራይን መጽሓፍን ምረጹ",
+    noCopies: "ካበዚ መጽሓፍ ቅዳሓት ኣይተረፈን",
+    borrowed: "መጽሓፍ ብዓወት ተልቒፉ",
+    borrowFailed: "መጽሓፍ ምልቃፍ ኣይተዓወተን",
+  },
+}
 
 export default function LibraryBorrowPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [studentSearch, setStudentSearch] = useState("")
   const [bookSearch, setBookSearch] = useState("")
   const [selectedStudent, setSelectedStudent] = useState<any>(null)
@@ -36,12 +110,12 @@ export default function LibraryBorrowPage() {
 
   const handleBorrow = async () => {
     if (!selectedStudent || !selectedBook) {
-      toast({ title: "Please select a student and a book", variant: "destructive" })
+      toast({ title: t.selectBoth, variant: "destructive" })
       return
     }
     // §10.33: no available copy → warn before the API rejects with "No copies available".
     if (toNumber(selectedBook.available_quantity) < 1) {
-      toast({ title: "No copies of this book are available", variant: "destructive" })
+      toast({ title: t.noCopies, variant: "destructive" })
       return
     }
     setBorrowing(true)
@@ -54,13 +128,13 @@ export default function LibraryBorrowPage() {
         borrower_id: selectedStudent.id,
         due_date: dueDate,
       })
-      toast({ title: "Book borrowed successfully" })
+      toast({ title: t.borrowed })
       setSelectedStudent(null)
       setSelectedBook(null)
       setStudentSearch("")
       setBookSearch("")
     } catch (e: any) {
-      toast({ title: "Failed to borrow book", description: e?.response?.data?.detail || undefined, variant: "destructive" })
+      toast({ title: t.borrowFailed, description: e?.response?.data?.detail || undefined, variant: "destructive" })
     } finally {
       setBorrowing(false)
     }
@@ -69,16 +143,16 @@ export default function LibraryBorrowPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Borrow Book</h1>
+        <h1 className="text-3xl font-bold">{t.heading}</h1>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Select Student</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t.selectStudent}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-2">
               <Search className="h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search by name or ID..." value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} />
+              <Input placeholder={t.searchStudent} value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} />
             </div>
             {selectedStudent && (
               <div className="rounded-lg border bg-muted/50 p-3">
@@ -98,18 +172,18 @@ export default function LibraryBorrowPage() {
                     {s.first_name} {s.last_name} <span className="text-xs text-muted-foreground">({s.student_id})</span>
                   </button>
                 ))}
-                {filteredStudents.length === 0 && <p className="text-xs text-muted-foreground">No students found</p>}
+                {filteredStudents.length === 0 && <p className="text-xs text-muted-foreground">{t.noStudents}</p>}
               </div>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Select Book</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t.selectBook}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-2">
               <Search className="h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search by title or author..." value={bookSearch} onChange={(e) => setBookSearch(e.target.value)} />
+              <Input placeholder={t.searchBook} value={bookSearch} onChange={(e) => setBookSearch(e.target.value)} />
             </div>
             {selectedBook && (
               <div className="rounded-lg border bg-muted/50 p-3">
@@ -128,11 +202,11 @@ export default function LibraryBorrowPage() {
                     <BookOpen className="mr-2 inline h-3 w-3" />
                     {b.title} <span className="text-xs text-muted-foreground">({b.author || "—"})</span>
                     {toNumber(b.available_quantity) < 1 && (
-                      <span className="ml-2 rounded-full bg-red-100 px-1.5 py-0.5 text-xs text-red-700">Out</span>
+                      <span className="ml-2 rounded-full bg-red-100 px-1.5 py-0.5 text-xs text-red-700">{t.out}</span>
                     )}
                   </button>
                 ))}
-                {filteredBooks.length === 0 && <p className="text-xs text-muted-foreground">No books found</p>}
+                {filteredBooks.length === 0 && <p className="text-xs text-muted-foreground">{t.noBooks}</p>}
               </div>
             )}
           </CardContent>
@@ -141,12 +215,12 @@ export default function LibraryBorrowPage() {
 
       <div className="flex items-center justify-center gap-4">
         <div className="flex items-center gap-2">
-          <label className="text-sm text-gray-600">Due Date:</label>
+          <label className="text-sm text-gray-600">{t.dueDate}</label>
           <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}
             className="px-3 py-2 border rounded-lg text-sm" />
         </div>
         <Button size="lg" onClick={handleBorrow} disabled={!selectedStudent || !selectedBook || borrowing}>
-          <BookUp className="mr-2 h-5 w-5" />{borrowing ? "Borrowing..." : "Borrow Book"}
+          <BookUp className="mr-2 h-5 w-5" />{borrowing ? t.borrowing : t.borrow}
         </Button>
       </div>
     </div>

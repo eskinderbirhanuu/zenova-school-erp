@@ -17,3 +17,9 @@
 - Wrote FINAL_REPORT.md, TODO_NEXT.md, MUST_DO_BY_OWNER.md, STATE.md (rewritten), docs/ui/mobile-2026-12-29/REVIEW.md.
 
 - Second pass (2026-12-29): redesigned MFA, UpdateRequired, StaffLogin, StaffDashboard, PortalScreen, Announcements, Notifications, Security, QrScan, BackupCodesGrid; `om` 80 to 167 keys; Control Center `/partners` page + Sidebar; full mobile suite 482/482, tsc 0, audit 0; CC frontend tsc 0.
+
+## 2026-12-30
+- Read the newest capy line on git (`capy/final-2026-12-30`, `integration/capy-licence-2026-12-30`, `capy/i18n-ti-mobile`): 184 commits after `ba462ec` — Tigrinya for frontend/CC/mobile, full base `om`, docs/audit/simulation.
+- Merged `origin/capy/final-2026-12-30` into `mobile-ui/freebuff-2026-12-29`; 6 conflicts resolved (i18n dictionary, LoginScreen, SecurityScreen, ethiopicFont, REVIEW_AM.csv, REVIEW_OM.csv). `LanguageSwitch` now has 4 options (አማ | EN | OM | ትግ); 22 redesign keys added to `en/am/om/ti`; 22 `ti` rows appended to `docs/i18n/REVIEW_TI.csv` (NEEDS_REVIEW).
+- Added ZENOVA's own announcement bar (D13): CC `/public/config` announcement block + `remote_config.json` default, mobile `AnnouncementBar` above the partner strip on school-select/login/home, config helpers, tests (`AnnouncementBar.test.tsx`, `config.test.ts` +3), CC test `test_public_config_serves_a_sanitized_zenova_announcement`.
+- Checks: mobile `tsc` (app + tests) 0; `audit-design --strict` 0 findings; mobile suite **490 pass / 0 fail**; CC backend suite **213 passed**; CC frontend `tsc` 0; school frontend `tsc` 0.

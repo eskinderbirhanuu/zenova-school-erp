@@ -22,6 +22,110 @@ import ClassAttendanceCard from "@/components/dashboard/class-attendance-card"
 import UpcomingExamsCard from "@/components/dashboard/upcoming-exams-card"
 import SchoolYearProgressCard from "@/components/dashboard/school-year-progress-card"
 import MyRosterCard from "@/components/dashboard/my-roster-card"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Dashboard",
+    description: "Your classes, schedule, and student progress at a glance.",
+    classes: "Classes",
+    sections: "Sections",
+    upcomingExams: "Upcoming Exams",
+    todaysSchedule: "Today's Schedule",
+    weeklyOverview: "Weekly Overview",
+    weeklyOverviewDesc: "Your class schedule distribution",
+    classDistribution: "Class Distribution",
+    classDistributionDesc: "Classes per day of the week",
+    classesSeries: "Classes",
+    ungradedSubmissions: "Ungraded Submissions",
+    ungradedDesc: "{total} submissions pending across {classes} classes",
+    allCaughtUp: "All caught up \u2014 nothing waiting to be graded.",
+    submissionOne: "submission",
+    submissionMany: "submissions",
+    todaysTimeline: "Today's Timeline",
+    todaysTimelineDesc: "Your class schedule for today",
+    unnamedExam: "Unnamed exam",
+    pending: "Pending",
+    overdue: "Overdue",
+    today: "Today",
+    weekDays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  },
+  am: {
+    title: "ዳሽቦርድ",
+    description: "ክፍሎችዎን፣ የጊዜ ሰሌዳዎን እና የተማሪዎችን እድገት በአንድ እይታ ይመልከቱ።",
+    classes: "ክፍሎች",
+    sections: "ክፍልፍሎች",
+    upcomingExams: "መጪ ፈተናዎች",
+    todaysSchedule: "የዛሬ የጊዜ ሰሌዳ",
+    weeklyOverview: "ሳምንታዊ አጠቃላይ እይታ",
+    weeklyOverviewDesc: "የክፍል መርሐግብርዎ ስርጭት",
+    classDistribution: "የክፍል ስርጭት",
+    classDistributionDesc: "በሳምንቱ የእያንዳንዱ ቀን ክፍሎች",
+    classesSeries: "ክፍሎች",
+    ungradedSubmissions: "ያልተመዘገቡ ማቅረቦች",
+    ungradedDesc: "{total} ማቅረቦች በ{classes} ክፍሎች ላይ በመጠባበቅ ላይ",
+    allCaughtUp: "ሁሉም ተጠናቅቋል \u2014 ለመመዝገብ የቀረ ነገር የለም።",
+    submissionOne: "ማቅረብ",
+    submissionMany: "ማቅረቦች",
+    todaysTimeline: "የዛሬ የጊዜ ቅደም ተከተል",
+    todaysTimelineDesc: "የዛሬ የክፍል መርሐግብርዎ",
+    unnamedExam: "ስም ያልተሰጠው ፈተና",
+    pending: "በመጠባበቅ ላይ",
+    overdue: "ጊዜው ያለፈ",
+    today: "ዛሬ",
+    weekDays: ["እሑድ", "ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "ዓርብ", "ቅዳሜ"],
+  },
+  om: {
+    title: "Daashboordii",
+    description: "Kutaa keessan, sagantaa keessan, fi guddina barattootaa kallattiin argadhaa.",
+    classes: "Kutaalee",
+    sections: "Kutaa Xiqqaa",
+    upcomingExams: "Qormaata Dhufaa",
+    todaysSchedule: "Sagantaa Har'aa",
+    weeklyOverview: "Ilaalcha Torbanii",
+    weeklyOverviewDesc: "Raabsa sagantaa kutaa keessan",
+    classDistribution: "Raabsa Kutaa",
+    classDistributionDesc: "Kutaalee guyyaa torbanii tokkoon tokkoon",
+    classesSeries: "Kutaalee",
+    ungradedSubmissions: "Dhiyeessii Hin Qabxeeffamne",
+    ungradedDesc: "Dhiyeessiin {total} kutaa {classes} keessatti eegaa jira",
+    allCaughtUp: "Hundi xumurameera \u2014 qabxiidhaan deebi'uuf homi hin jiru.",
+    submissionOne: "dhiyeessii",
+    submissionMany: "dhiyeessiiwwan",
+    todaysTimeline: "Yeroo Har'aa",
+    todaysTimelineDesc: "Sagantaa kutaa keessan kan har'aa",
+    unnamedExam: "Qormaata maqaa hin qabne",
+    pending: "Eegaa",
+    overdue: "Yeroon Darbee",
+    today: "Har'a",
+    weekDays: ["Dilbata", "Wiixata", "Qibxata", "Roobii", "Kamiisa", "Jimaata", "Sanbata"],
+  },
+  ti: {
+    title: "ዳሽቦርድ",
+    description: "ክፍልታትካ፣ መርሃቅካን ዕቤት ተማሃሮን ብሃደ እይታ።",
+    classes: "ክፍልታት",
+    sections: "ንኡሳን ክፍልታት",
+    upcomingExams: "መጻእቲ ፈተናታት",
+    todaysSchedule: "መርሃቅ ሎሚ",
+    weeklyOverview: "ሰሙናዊ ሃፈሻዊ ትሕዝቶ",
+    weeklyOverviewDesc: "ምንጭር መርሃቅ ክፍልታትካ",
+    classDistribution: "ምንጭር ክፍልታት",
+    classDistributionDesc: "ክፍልታት ብመዓልቲ ሰሙን",
+    classesSeries: "ክፍልታት",
+    ungradedSubmissions: "ዘይተመዝዜ ዝቀረቡ",
+    ungradedDesc: "{total} ዝቀረቡ ኣብ {classes} ክፍልታት ኣብ ምጭባይ ኣለው",
+    allCaughtUp: "ኩሉ ተወዲዑ — ንምመዝዝ ዝተረፈ የለን።",
+    submissionOne: "ዝቀረበ",
+    submissionMany: "ዝቀረቡ",
+    todaysTimeline: "ቅደም ተክተል እዋን ሎሚ",
+    todaysTimelineDesc: "መርሃቅ ክፍልታትካ ናይ ሎሚ",
+    unnamedExam: "ዘይተሰየመ ፈተና",
+    pending: "ኣብ ምጭባይ",
+    overdue: "ጊዜኡ ዝሃለፈ",
+    today: "ሎሚ",
+    weekDays: ["እሁድ", "ሰኑይ", "ሰሉስ", "ረቡዕ", "ሓሙስ", "ዓርቢ", "ቀዳም"],
+  },
+}
 
 interface TimetableSlot {
   time: string
@@ -39,11 +143,10 @@ interface UngradedItem {
   dueDate: string
 }
 
-function computeClassDistribution(slots: TimetableSlot[]): { day: string; classes: number }[] {
+function computeClassDistribution(slots: TimetableSlot[], days: readonly string[]): { day: string; classes: number }[] {
   // Real weekly load — counts the teacher's actual timetable entries per
   // day_of_week (audit T3/C1 rule: nothing is synthesized). Days with no
   // entries show 0 and empty slots simply don't count.
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   const today = new Date().getDay()
   const result: { day: string; classes: number }[] = []
   for (let i = 0; i < 5; i++) {
@@ -70,6 +173,8 @@ function computeWeeklySlots(entries: any[]): TimetableSlot[] {
 type SlotStatus = "past" | "now" | "future"
 
 export default function TeacherDashboard() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const [classes, setClasses] = useState<number | string>("—")
   const [sections, setSections] = useState<number | string>("—")
   const [exams, setExams] = useState<number | string>("—")
@@ -103,7 +208,7 @@ export default function TeacherDashboard() {
 
     const slots = computeWeeklySlots(myTimetableData || [])
     setTimetableSlots(slots)
-    setClassDist(computeClassDistribution(slots))
+    setClassDist(computeClassDistribution(slots, t.weekDays))
 
     const results = examResultsData || []
     // §10.32: honest ungraded workload — group real ungraded results by
@@ -121,6 +226,7 @@ export default function TeacherDashboard() {
     }))
     setUngradedItems(ug)
     setInitialized(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, initialized, classesData, sectionsData, examsData, myTimetableData, examResultsData])
 
   const activeTimetable = timetableSlots
@@ -181,8 +287,8 @@ export default function TeacherDashboard() {
       header={
         <FadeInUp>
           <PageHeader
-            title="Dashboard"
-            description="Your classes, schedule, and student progress at a glance."
+            title={t.title}
+            description={t.description}
           />
         </FadeInUp>
       }
@@ -194,10 +300,10 @@ export default function TeacherDashboard() {
           />
           <StaggerContainer>
             <div className="grid gap-4 min-[500px]:grid-cols-2 2xl:grid-cols-4">
-              <StaggerItem><KPICard title="Classes" value={classes} icon={BookOpen} sparklineData={[3, 4, 3, 5, 4, 6, 5]} /></StaggerItem>
-              <StaggerItem><KPICard title="Sections" value={sections} icon={LayoutGrid} sparklineData={[2, 2, 3, 3, 4, 3, 4]} /></StaggerItem>
-              <StaggerItem><KPICard title="Upcoming Exams" value={exams} icon={CalendarCheck} accentColor="bg-amber-500" sparklineData={[1, 2, 2, 3, 3, 5, 4]} /></StaggerItem>
-              <StaggerItem><KPICard title="Today's Schedule" value={schedule} icon={Clock} sparklineData={[4, 4, 5, 4, 4, 4, 4]} /></StaggerItem>
+              <StaggerItem><KPICard title={t.classes} value={classes} icon={BookOpen} sparklineData={[3, 4, 3, 5, 4, 6, 5]} /></StaggerItem>
+              <StaggerItem><KPICard title={t.sections} value={sections} icon={LayoutGrid} sparklineData={[2, 2, 3, 3, 4, 3, 4]} /></StaggerItem>
+              <StaggerItem><KPICard title={t.upcomingExams} value={exams} icon={CalendarCheck} accentColor="bg-amber-500" sparklineData={[1, 2, 2, 3, 3, 5, 4]} /></StaggerItem>
+              <StaggerItem><KPICard title={t.todaysSchedule} value={schedule} icon={Clock} sparklineData={[4, 4, 5, 4, 4, 4, 4]} /></StaggerItem>
             </div>
           </StaggerContainer>
         </div>,
@@ -205,24 +311,24 @@ export default function TeacherDashboard() {
           <ClassAttendanceCard delay={0.22} />
           <UpcomingExamsCard delay={0.26} />
         </ChartsGrid>,
-        <FadeInUp delay={0.2} key="weekly-section"><SectionHeader title="Weekly Overview" description="Your class schedule distribution" /></FadeInUp>,
+        <FadeInUp delay={0.2} key="weekly-section"><SectionHeader title={t.weeklyOverview} description={t.weeklyOverviewDesc} /></FadeInUp>,
         <ChartsGrid key="weekly" className="grid gap-6 lg:grid-cols-2 xl:grid-cols-[1.2fr_1.8fr]">
-          <BarChartCard title="Class Distribution" description="Classes per day of the week" data={displayClassDist} xKey="day" dataKey="classes" name="Classes" delay={0.3} icon={BarChart3} />
+          <BarChartCard title={t.classDistribution} description={t.classDistributionDesc} data={displayClassDist} xKey="day" dataKey="classes" name={t.classesSeries} delay={0.3} icon={BarChart3} />
           <FadeInUp delay={0.4} className="h-full">
             <Card shadow="default" className="h-full">
-              <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FileText className="h-4 w-4 text-primary" /> Ungraded Submissions</CardTitle><CardDescription>{totalUngraded} submissions pending across {displayUngraded.length} classes</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2 text-base"><FileText className="h-4 w-4 text-primary" /> {t.ungradedSubmissions}</CardTitle><CardDescription>{t.ungradedDesc.replace("{total}", String(totalUngraded)).replace("{classes}", String(displayUngraded.length))}</CardDescription></CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {displayUngraded.length === 0 && (
-                    <p className="text-sm text-muted-foreground">All caught up — nothing waiting to be graded.</p>
+                    <p className="text-sm text-muted-foreground">{t.allCaughtUp}</p>
                   )}
                   {displayUngraded.map((item, i) => (
                     <div key={i} className={cn("flex items-center gap-3 rounded-xl border p-3 transition-colors", item.dueDate === "Overdue" ? "border-destructive/30 bg-destructive-subtle/50" : "border-border/50")}>
                       <div className={cn("flex items-center justify-center h-10 w-10 rounded-xl shrink-0", item.dueDate === "Overdue" ? "bg-destructive/10 text-destructive" : item.dueDate === "Today" ? "bg-warning/10 text-warning" : "bg-info/10 text-info")}>
                         <ClipboardCheck className="h-5 w-5" />
                       </div>
-                      <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{item.subject}</p><p className="text-xs text-muted-foreground">{item.submissions} submission{item.submissions !== 1 ? "s" : ""}</p></div>
-                      <StatusBadge status={item.dueDate} variant={item.dueDate === "Overdue" ? "destructive" : item.dueDate === "Today" ? "warning" : "info"} />
+                      <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{item.subject === "Unnamed exam" ? t.unnamedExam : item.subject}</p><p className="text-xs text-muted-foreground">{item.submissions} {item.submissions !== 1 ? t.submissionMany : t.submissionOne}</p></div>
+                      <StatusBadge status={item.dueDate === "Pending" ? t.pending : item.dueDate === "Overdue" ? t.overdue : item.dueDate === "Today" ? t.today : item.dueDate} variant={item.dueDate === "Overdue" ? "destructive" : item.dueDate === "Today" ? "warning" : "info"} />
                     </div>
                   ))}
                 </div>
@@ -230,7 +336,7 @@ export default function TeacherDashboard() {
             </Card>
           </FadeInUp>
         </ChartsGrid>,
-        <TimelineCard title="Today's Timeline" description="Your class schedule for today" events={timelineEvents} key="timeline" />,
+        <TimelineCard title={t.todaysTimeline} description={t.todaysTimelineDesc} events={timelineEvents} key="timeline" />,
         <ChartsGrid key="context" className="grid gap-6 lg:grid-cols-2">
           <SchoolYearProgressCard delay={0.6} />
           <MyRosterCard delay={0.65} />

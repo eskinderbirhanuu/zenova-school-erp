@@ -3,6 +3,46 @@
 import { ArrowUpCircle, Info } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { useUpdateStatus } from "@/hooks/queries"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    unreachablePrefix: "Could not check for updates: {message}. Your school keeps running on",
+    unreachableSuffix: ".",
+    latestAvailable: "ZENOVA {version} is available",
+    requiredSuffix: " — required",
+    runsPrefix: "This server runs",
+    runsSuffix: ". Updates are installed by your IT operator: back up the database, run migrations, deploy, then verify the health checks — with a rollback if anything fails.",
+    packageSize: "Package size: {size} MB",
+  },
+  am: {
+    unreachablePrefix: "ዝማኔዎችን ማረጋገጥ አልተቻለም፦ {message}። ትምህርት ቤትዎ በ",
+    unreachableSuffix: " ላይ መስራቱን ይቀጥላል።",
+    latestAvailable: "ZENOVA {version} ይገኛል",
+    requiredSuffix: " — አስፈላጊ",
+    runsPrefix: "ይህ አገልጋይ",
+    runsSuffix: "ን ያሰራል። ዝማኔዎች የሚጫኑት በእርስዎ IT ኦፕሬተር ነው፦ ዳታቤዙን ያስቀምጡ፣ ማይግሬሽኖችን ያስኪዱ፣ ያሰማሩ፣ ከዚያ የጤና ምርመራዎችን ያረጋግጡ — ማንኛውም ነገር ካልተሳካ ወደ ኋላ ይመልሱ።",
+    packageSize: "የጥቅል መጠን፦ {size} MB",
+  },
+  om: {
+    unreachablePrefix: "Haaromsa mirkaneessuun hin danda'amne: {message}. Manneen barnootaa keessan itti fufaaniif",
+    unreachableSuffix: " irratti.",
+    latestAvailable: "ZENOVA {version} ni argama",
+    requiredSuffix: " — barbaachisa",
+    runsPrefix: "Kaadimni kun",
+    runsSuffix: "tiin hojjeta. Haaromsi IT ooperaator keessaniin ni kaa'ama: kuusaa deetaa duubatti deebisaa, migrations fiigsiisaa, maxxansaa, sana booda qorannoo fayyaa mirkaneessaa — waan tokko yoo badde deebii duubaa godhaa.",
+    packageSize: "Guddina paakejii: {size} MB",
+  },
+  ti: {
+    unreachablePrefix: "ንምሕዳስ ምፍታሽ ኣይከኣለን፦ {message}። ቤት ትምህርትካ ኣብ",
+    unreachableSuffix: " ይቕጽል።",
+    latestAvailable: "ZENOVA {version} ይርከብ",
+    requiredSuffix: " — ኣድላዪ",
+    runsPrefix: "እዚ ሰርቨር",
+    runsSuffix: " ይሰርሕ። ምሕዳሳት ብኦፕሬተር IT ይጽዓኑ፦ ዳታቤዝ ኣቐምጥ፣ ማይግሬሽን ኣስኪድ፣ ኣቀማምጥ፣ ደሓር መርመራታት ጥዕና ኣረጋግጽ — ዝኾነ ነገር እንተ ኣልቀወ ንድሕሪት ተመለስ።",
+    packageSize: "ዓቐን ፓኬጅ፦ {size} MB",
+  },
+}
 
 /**
  * Deployment freshness notice for school admins.
@@ -14,6 +54,8 @@ import { useUpdateStatus } from "@/hooks/queries"
  * release — so it cannot become noise on a settings page.
  */
 export function UpdateBanner() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data, isError } = useUpdateStatus()
 
   if (isError || !data) return null
@@ -27,8 +69,8 @@ export function UpdateBanner() {
           <CardContent className="flex items-start gap-3 pt-6 text-sm text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Could not check for updates: {data.message}. Your school keeps running on{" "}
-              <span className="font-mono">{data.current_version}</span>.
+              {t.unreachablePrefix.replace("{message}", data.message)}{" "}
+              <span className="font-mono">{data.current_version}</span>{t.unreachableSuffix}
             </span>
           </CardContent>
         </Card>
@@ -44,20 +86,18 @@ export function UpdateBanner() {
           <ArrowUpCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
           <div className="flex-1 space-y-1">
             <p className="text-sm font-medium">
-              ZENOVA {data.latest_version} is available
-              {data.is_mandatory ? " — required" : ""}
+              {t.latestAvailable.replace("{version}", data.latest_version ?? "")}
+              {data.is_mandatory ? t.requiredSuffix : ""}
             </p>
             <p className="text-sm text-muted-foreground">
-              This server runs <span className="font-mono">{data.current_version}</span>. Updates are
-              installed by your IT operator: back up the database, run migrations, deploy, then verify
-              the health checks — with a rollback if anything fails.
+              {t.runsPrefix} <span className="font-mono">{data.current_version}</span>{t.runsSuffix}
             </p>
             {data.changelog ? (
               <p className="whitespace-pre-line text-sm text-muted-foreground">{data.changelog}</p>
             ) : null}
             {data.file_size ? (
               <p className="text-xs text-muted-foreground">
-                Package size: {(data.file_size / (1024 * 1024)).toFixed(1)} MB
+                {t.packageSize.replace("{size}", (data.file_size / (1024 * 1024)).toFixed(1))}
               </p>
             ) : null}
           </div>

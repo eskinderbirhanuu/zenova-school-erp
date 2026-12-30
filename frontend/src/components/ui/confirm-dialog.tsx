@@ -14,6 +14,30 @@ import { Button } from "./button"
 import { Input } from "./input"
 import { Label } from "./label"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    confirm: "Confirm",
+    cancel: "Cancel",
+    typeToConfirm: "Type {phrase} to confirm",
+  },
+  am: {
+    confirm: "አረጋግጥ",
+    cancel: "ሰርዝ",
+    typeToConfirm: "ለማረጋገጥ {phrase} ይተይቡ",
+  },
+  om: {
+    confirm: "Mirkaneessi",
+    cancel: "Haqi",
+    typeToConfirm: "Mirkaneessuuf {phrase} barreessi",
+  },
+  ti: {
+    confirm: "ኣረጋግጽ",
+    cancel: "ሰርዝ",
+    typeToConfirm: "ንምርግጋጽ {phrase} ጻሕፍ",
+  },
+}
 
 interface ConfirmDialogProps {
   open: boolean
@@ -40,13 +64,18 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   variant = "default",
   confirmPhrase,
   children,
 }: ConfirmDialogProps) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
+  const resolvedConfirmLabel = confirmLabel ?? t.confirm
+  const resolvedCancelLabel = cancelLabel ?? t.cancel
+  const [phraseBefore, phraseAfter = ""] = t.typeToConfirm.split("{phrase}")
   const [typed, setTyped] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -92,7 +121,7 @@ export function ConfirmDialog({
         {confirmPhrase && (
           <div className="space-y-1.5">
             <Label htmlFor="confirm-phrase" className="text-caption">
-              Type <span className="font-mono font-semibold">{confirmPhrase}</span> to confirm
+              {phraseBefore}<span className="font-mono font-semibold">{confirmPhrase}</span>{phraseAfter}
             </Label>
             <Input
               id="confirm-phrase"
@@ -106,7 +135,7 @@ export function ConfirmDialog({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={busy}>
-            {cancelLabel}
+            {resolvedCancelLabel}
           </Button>
           <Button
             variant={variant === "destructive" ? "destructive" : "default"}
@@ -114,7 +143,7 @@ export function ConfirmDialog({
             loading={busy}
             disabled={!phraseOk}
           >
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

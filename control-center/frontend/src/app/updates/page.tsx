@@ -20,6 +20,11 @@ const COPY = {
     downloading: "Downloading…", mandatory: "Mandatory", optional: "Optional", date: "Date",
     packageFile: "Package file", upload: "Upload", uploading: "Uploading…",
     noUpdates: "No updates uploaded yet.",
+    pageSubtitle: "Upload and manage ERP versions distributed to schools",
+    uploadTitle: "Upload New Version", minVersionLabel: "Min version",
+    mandatoryUpdate: "Mandatory update", changelog: "Changelog",
+    changelogPlaceholder: "What changed in this version?", serverStatus: "Server returned {status}.",
+    loading: "Loading",
   },
   am: {
     title: "ዝማኔዎች", subtitle: "የ ERP ስሪት አስተዳደርና ስርጭት",
@@ -31,6 +36,11 @@ const COPY = {
     downloading: "በማውረድ ላይ…", mandatory: "አስገዳጅ", optional: "አማራጭ", date: "ቀን",
     packageFile: "የጥቅል ፋይል", upload: "ጫን", uploading: "በመጫን ላይ…",
     noUpdates: "እስካሁን ዝማኔ አልተጫነም።",
+    pageSubtitle: "ለትምህርት ቤቶች የሚሰራጩ የ ERP ስሪቶችን ይጫኑና ያስተዳድሩ",
+    uploadTitle: "አዲስ ስሪት ጫን", minVersionLabel: "አነስተኛ ስሪት",
+    mandatoryUpdate: "አስገዳጅ ዝማኔ", changelog: "የለውጥ መዝገብ",
+    changelogPlaceholder: "በዚህ ስሪት ምን ተለወጠ?", serverStatus: "አገልጋዩ {status} መለሰ።",
+    loading: "በመጫን ላይ",
   },
   om: {
     title: "Haaromsa", subtitle: "Bulchiinsa fooyya'insa ERP fi raabsa",
@@ -42,6 +52,27 @@ const COPY = {
     downloading: "Buusaa jira…", mandatory: "Dirqama", optional: "Filannoo", date: "Guyyaa",
     packageFile: "Faayilii paakejii", upload: "Olkaa'i", uploading: "Olkaa'aa jira…",
     noUpdates: "Ammaaf haaromsi hin olkaa'amne.",
+    pageSubtitle: "Fooyya'insa ERP manneen barnootaatti raabsamu olkaa'ii fi bulchi",
+    uploadTitle: "Fooyya'insa Haaraa Olkaa'i", minVersionLabel: "Fooyya'insa xiqqaa",
+    mandatoryUpdate: "Haaromsa dirqamaa", changelog: "Galmee jijjiiramaa",
+    changelogPlaceholder: "Fooyya'insa kana keessatti maaltu jijjiirame?", serverStatus: "Seervarri {status} deebise.",
+    loading: "Fe'aa jira",
+  },
+  ti: {
+    title: "ምዕባለታት", subtitle: "ምሕዳርን ስርጭትን ናይ ERP ቅዳሕ",
+    downloadFailed: "ምውራድ ኣይተዓወተን", networkError: "ስህተት መርበብ።",
+    loadFailed: "ምዕባለታት ክጽዓኑ ኣይከኣለን", checkServer: "ኣገልጋሊ ቤት ቁጽጽር ኣረጋግጽ።",
+    uploadFailed: "ምጽዓን ኣይተዓወተን", checkFile: "ፋይል ኣረጋግጽ እሞ እንደገና ፈትን።",
+    uploaded: "ምዕባለ ተጸዕነ", uploadedBody: "እዚ ሓድሽ ቅዳሕ ንቤት ትምህርቲ ይርከብ።",
+    version: "ቅዳሕ", minVersion: "ትሑት ቅዳሕ", size: "ዓቐን", download: "ኣውርድ",
+    downloading: "ይውርድ ኣሎ…", mandatory: "ግዴታ", optional: "ኣማራጺ", date: "ዕለት",
+    packageFile: "ፋይል ፓኬጅ", upload: "ጽዓን", uploading: "ይጽዕን ኣሎ…",
+    noUpdates: "ክሳብ ሕጂ ዝተጸዕነ ምዕባለ የለን።",
+    pageSubtitle: "ቅዳሓት ERP ንቤት ትምህርቲ ዝርከቡ ጽዓንን ኣመሓድርን",
+    uploadTitle: "ሓድሽ ቅዳሕ ጽዓን", minVersionLabel: "ትሑት ቅዳሕ",
+    mandatoryUpdate: "ግዴታ ምዕባለ", changelog: "መዝገብ ለውጢ",
+    changelogPlaceholder: "ኣብዚ ቅዳሕ እዚ እንታይ ተቐይሩ?", serverStatus: "ኣገልጋሊ {status} መለሰ።",
+    loading: "ይጽዕን ኣሎ",
   },
 }
 
@@ -72,7 +103,7 @@ function UpdatesContent() {
         headers: { Authorization: `Bearer ${getStoredToken()}` },
       })
       if (!res.ok) {
-        showToast({ type: "error", title: t.downloadFailed, message: `Server returned ${res.status}.` })
+        showToast({ type: "error", title: t.downloadFailed, message: t.serverStatus.replace("{status}", String(res.status)) })
         return
       }
       const blob = await res.blob()
@@ -147,31 +178,31 @@ function UpdatesContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-h3">Updates</h1>
-        <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">Upload and manage ERP versions distributed to schools</p>
+        <h1 className="text-h3">{t.title}</h1>
+        <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">{t.pageSubtitle}</p>
       </div>
 
       <div className="card">
-        <div className="card-header"><h2 className="text-h4 flex items-center gap-2"><Upload className="h-4 w-4 text-brand-600" /> Upload New Version</h2></div>
+        <div className="card-header"><h2 className="text-h4 flex items-center gap-2"><Upload className="h-4 w-4 text-brand-600" /> {t.uploadTitle}</h2></div>
         <div className="card-body">
           <form onSubmit={upload} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="form-label" htmlFor="up-version">Version <span className="text-error-500" aria-hidden="true">*</span></label>
+                <label className="form-label" htmlFor="up-version">{t.version} <span className="text-error-500" aria-hidden="true">*</span></label>
                 <input id="up-version" name="version" className="form-input" placeholder="1.1.0" required />
               </div>
               <div>
-                <label className="form-label" htmlFor="up-min">Min version</label>
+                <label className="form-label" htmlFor="up-min">{t.minVersionLabel}</label>
                 <input id="up-min" name="min_version" className="form-input" placeholder="0.0.0" defaultValue="0.0.0" />
               </div>
               <label className="flex items-end gap-2 pb-2 text-body-sm text-slate-700 dark:text-slate-300">
                 <input type="checkbox" name="is_mandatory" value="true" className="h-4 w-4 rounded border-slate-300" />
-                Mandatory update
+                {t.mandatoryUpdate}
               </label>
             </div>
             <div>
-              <label className="form-label" htmlFor="up-changelog">Changelog</label>
-              <textarea id="up-changelog" name="changelog" className="form-input" placeholder="What changed in this version?" rows={3} />
+              <label className="form-label" htmlFor="up-changelog">{t.changelog}</label>
+              <textarea id="up-changelog" name="changelog" className="form-input" placeholder={t.changelogPlaceholder} rows={3} />
             </div>
             <div>
               <label className="form-label" htmlFor="up-file">{t.packageFile} <span className="text-error-500" aria-hidden="true">*</span></label>
@@ -203,7 +234,7 @@ export default function UpdatesPage() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

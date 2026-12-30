@@ -29,6 +29,10 @@ const COPY = {
     errGeneric: "Something went wrong",
     hintYear: "e.g. 2025-2026", hintGrade: "Grade 1", hintCode: "G1", hintSection: "A",
     hintSubject: "Mathematics", hintSubjectCode: "MATH", hintName: "John Doe", hintEmail: "john@school.com",
+    addSectionFor: "+ Section for {name}", addSubjectFor: "+ Subject for {name}",
+    classFallback: "Class {n}", classLabel: "Class",
+    emptySections: "Click above to add sections to your classes.",
+    emptySubjects: "Click above to add subjects to your classes.",
   },
   am: {
     stepAcademic: "የትምህርት ዓመት", stepClasses: "ክፍሎች", stepSections: "ምድቦች",
@@ -52,6 +56,10 @@ const COPY = {
     errGeneric: "የሆነ ችግር ተፈጥሯል",
     hintYear: "ለምሳሌ 2025-2026", hintGrade: "ደረጃ 1", hintCode: "G1", hintSection: "ሀ",
     hintSubject: "ሒሳብ", hintSubjectCode: "MATH", hintName: "ጆን ዶ", hintEmail: "john@school.com",
+    addSectionFor: "+ ለ{name} ምድብ", addSubjectFor: "+ ለ{name} ትምህርት",
+    classFallback: "ክፍል {n}", classLabel: "ክፍል",
+    emptySections: "ለክፍሎችዎ ምድቦችን ለመጨመር ከላይ ይጫኑ።",
+    emptySubjects: "ለክፍሎችዎ ትምህርቶችን ለመጨመር ከላይ ይጫኑ።",
   },
   om: {
     stepAcademic: "Waggaa Barnootaa", stepClasses: "Kutaalee", stepSections: "Ramaddii",
@@ -75,6 +83,37 @@ const COPY = {
     errGeneric: "Rakkoon tokko uumameera",
     hintYear: "fkn. 2025-2026", hintGrade: "Kutaa 1", hintCode: "G1", hintSection: "A",
     hintSubject: "Herrega", hintSubjectCode: "MATH", hintName: "John Doe", hintEmail: "john@school.com",
+    addSectionFor: "+ Ramaddii {name} tiif", addSubjectFor: "+ Barnoota {name} tiif",
+    classFallback: "Kutaa {n}", classLabel: "Kutaa",
+    emptySections: "Ramaddii kutaalee keessaniif dabaluuf olitti tuqaa.",
+    emptySubjects: "Barnoota kutaalee keessaniif dabaluuf olitti tuqaa.",
+  },
+  ti: {
+    stepAcademic: "ዓመት ትምህርቲ", stepClasses: "ክፍልታት", stepSections: "ምድባት",
+    stepSubjects: "ትምህርታት", stepTeachers: "መምህራን", stepDone: "ተወዲኡ!",
+    title: "ማዋቀሪ ቤት ትምህርቲ", subtitle: "ንቤት ትምህርትኹም ኣዘጋጅብና። ነዚ ዝስዕቡ ደረጃታት ተከተሉ።",
+    complete: "ማዋቀር ተወዲኡ!",
+    completeBody: "ቤት ትምህርትኹም ሕጂ ተዋቒሩ ኣሎ። ድሕርዚ ተወሳኺ ክፍልታት፣ ትምህርታትን መምህራንን ክትውስኹ ትኽእሉ።",
+    goDashboard: "ናብ ዳሽቦርድ ኪድ",
+    academicYear: "ዓመት ትምህርቲ", yearName: "ስም ዓመት", startDate: "ዕለት መጀመርታ", endDate: "ዕለት መወዳእታ",
+    classes: "ክፍልታት (ደረጃታት)", name: "ስም", code: "ኮድ", addClass: "+ ክፍሊ ወስኽ",
+    sections: "ምድባት", sectionName: "ስም ምድብ", capacity: "ዓቅሚ",
+    subjects: "ትምህርታት", subjectName: "ስም ትምህርቲ",
+    teachers: "መምህራን", teacher: "መምህር {n}", fullName: "ምሉእ ስም", email: "ኢመይል", phone: "ስልኪ",
+    password: "መሕለፊ ቃል", assignSubject: "ትምህርቲ መድብ", addTeacher: "+ መምህር ወስኽ", remove: "✕ ኣልዕል",
+    back: "ተመለስ", next: "ቀጽል", saving: "ይቕመጥ ኣሎ...",
+    errAcademic: "በጃኹም ኩሎም መስኮታት ዓመት ትምህርቲ ምልኡ",
+    errClasses: "በጃኹም ኩሎም መስኮታት ክፍሊ ምልኡ",
+    errSections: "በጃኹም ኩሎም ኣስማት ምድብ ምልኡ",
+    errSubjects: "በጃኹም ኩሎም መስኮታት ትምህርቲ ምልኡ",
+    errTeachers: "በጃኹም ስም፣ ኢመይልን ስልክን መምህር ምልኡ",
+    errGeneric: "ገለ ጌጋ ተፈጢሩ",
+    hintYear: "ኣብነት 2025-2026", hintGrade: "ደረጃ 1", hintCode: "G1", hintSection: "ሀ",
+    hintSubject: "ሒሳብ", hintSubjectCode: "MATH", hintName: "ጆን ዶ", hintEmail: "john@school.com",
+    addSectionFor: "+ ምድብ ን{name}", addSubjectFor: "+ ትምህርቲ ን{name}",
+    classFallback: "ክፍሊ {n}", classLabel: "ክፍሊ",
+    emptySections: "ንክፍልታትኩም ምድባት ንምውሳኽ ኣብ ላዕሊ ጠውቑ።",
+    emptySubjects: "ንክፍልታትኩም ትምህርታት ንምውሳኽ ኣብ ላዕሊ ጠውቑ።",
   },
 }
 
@@ -205,17 +244,17 @@ export default function SetupWizardPage() {
         setCreatedSubjectIds(ids)
         setTeachers(ids.length > 0 ? [{ full_name: "", email: "", phone: "", password: "changeme123", subjectIndex: 0 }] : [])
       } else if (step === 4) {
-        const invalid = teachers.find((t: any) => !t.full_name || !t.email || !t.phone)
+        const invalid = teachers.find((teacher: any) => !teacher.full_name || !teacher.email || !teacher.phone)
         if (invalid) { setError(t.errTeachers); setSaving(false); return }
-        for (const t of teachers) {
+        for (const teacher of teachers) {
           const res = await teacherService.create({
-            full_name: t.full_name,
-            email: t.email,
-            phone: t.phone,
-            password: t.password,
+            full_name: teacher.full_name,
+            email: teacher.email,
+            phone: teacher.phone,
+            password: teacher.password,
           } as any)
           const teacherId = res.data.id
-          const subjectId = createdSubjectIds[t.subjectIndex]
+          const subjectId = createdSubjectIds[teacher.subjectIndex]
           if (subjectId) {
             await teacherService.assignSubjects(teacherId, [subjectId])
           }
@@ -382,19 +421,19 @@ export default function SetupWizardPage() {
                       onClick={() => addSection(ci)}
                       className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
                     >
-                      + Section for {classes[ci]?.name || `Class ${ci + 1}`}
+                      {t.addSectionFor.replace("{name}", classes[ci]?.name || t.classFallback.replace("{n}", String(ci + 1)))}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="space-y-3">
                 {sections.length === 0 && (
-                  <p className="text-gray-500 text-sm">Click above to add sections to your classes.</p>
+                  <p className="text-gray-500 text-sm">{t.emptySections}</p>
                 )}
                 {sections.map((s, i) => (
                   <div key={i} className="flex gap-3 items-end border-b pb-3">
                     <div className="w-40">
-                      <span className="block text-xs text-gray-500 mb-1">Class</span>
+                      <span className="block text-xs text-gray-500 mb-1">{t.classLabel}</span>
                       <p className="text-sm text-gray-800 py-2">{classes[s.classIndex]?.name}</p>
                     </div>
                     <div className="flex-1">
@@ -441,19 +480,19 @@ export default function SetupWizardPage() {
                       onClick={() => addSubject(ci)}
                       className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
                     >
-                      + Subject for {classes[ci]?.name || `Class ${ci + 1}`}
+                      {t.addSubjectFor.replace("{name}", classes[ci]?.name || t.classFallback.replace("{n}", String(ci + 1)))}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="space-y-3">
                 {subjects.length === 0 && (
-                  <p className="text-gray-500 text-sm">Click above to add subjects to your classes.</p>
+                  <p className="text-gray-500 text-sm">{t.emptySubjects}</p>
                 )}
                 {subjects.map((s, i) => (
                   <div key={i} className="flex gap-3 items-end border-b pb-3">
                     <div className="w-36">
-                      <span className="block text-xs text-gray-500 mb-1">Class</span>
+                      <span className="block text-xs text-gray-500 mb-1">{t.classLabel}</span>
                       <p className="text-sm text-gray-800 py-2">{classes[s.classIndex]?.name}</p>
                     </div>
                     <div className="flex-1">
@@ -468,7 +507,7 @@ export default function SetupWizardPage() {
                       />
                     </div>
                     <div className="w-24">
-                      <label htmlFor={`setup-subject-${i}-code`} className="block text-xs text-gray-500 mb-1">Code</label>
+                      <label htmlFor={`setup-subject-${i}-code`} className="block text-xs text-gray-500 mb-1">{t.code}</label>
                       <input
                         id={`setup-subject-${i}-code`}
                         type="text"

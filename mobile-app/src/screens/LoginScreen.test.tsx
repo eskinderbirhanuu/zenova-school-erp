@@ -106,12 +106,14 @@ test("the password show/hide toggle and Change school work", async () => {
   assert.equal(changed, 1)
 })
 
-test("the language switch translates the sign-in copy", async () => {
+test("the language switch translates the sign-in copy (am, om, ti, en)", async () => {
   const harness = await mount()
   await press(harness, "አማርኛ")
   assert.ok(harness.text().includes("ወደ ውስጥ ግባ"), harness.text())
   await press(harness, "Afaan Oromoo")
-  assert.ok(harness.text().includes("Seenaa"), harness.text())
+  assert.ok(harness.text().includes("Seeni"), harness.text())
+  await press(harness, "ትግርኛ")
+  assert.ok(harness.text().includes("እተወይ"), harness.text())
   await press(harness, "English")
   assert.ok(harness.text().includes("Sign in to Omega Academy"))
 })

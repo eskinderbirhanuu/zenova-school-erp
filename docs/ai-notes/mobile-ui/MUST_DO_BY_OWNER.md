@@ -8,3 +8,8 @@ Things only the owner can do or decide:
 4. **Native review of translations** — Oromo strings for the redesigned screens (80 keys, list in `docs/i18n/REVIEW_OM.csv`, rows `mobile.*`) and the Amharic additions (`REVIEW_AM.csv`). 205 older keys still fall back to English in Oromo until translated.
 5. **Control Center web page for partners** — the backend CRUD + audit exists, the web page does not (see `TODO_NEXT.md` #2). Owner/admin and the sales team can use the API in the meantime.
 6. **Remaining screens** — MFAScreen, UpdateRequired, StaffLogin, StaffDashboard, portals, Notifications, Announcements, Security, QR scan still use the previous design (unchanged behaviour, audit 0). Decide if they should be redesigned in a follow-up (plan in `TODO_NEXT.md` #1).
+
+## Added 2026-12-30
+7. **ZENOVA announcement text** — the bar at the bottom of the app is built but ships **off** (`control-center/backend/app/remote_config.json`: `announcement.enabled=false`, empty `text`). Write the line in `en`, `am`, `om`, `ti`, set `enabled: true`, restart/redeploy the Control Center. The app picks the active language, falls back to English, and shows nothing when off.
+8. **Tigrinya review** — the 22 mobile redesign keys were translated into `ti` in this pass; rows are in `docs/i18n/REVIEW_TI.csv` (NEEDS_REVIEW). A native speaker should confirm them.
+9. **Partner page gaps (unchanged)** — a non-authorized team (e.g. finance) still sees an enabled "Add partner" button and the show-to-students switch after the 403 message; and any write to `partners.json` drops `"description": null` keys. Server-side authorization is correct; the UI polish is open in `TODO_NEXT.md`.

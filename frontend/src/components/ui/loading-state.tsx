@@ -1,6 +1,32 @@
+"use client"
+
 import { Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { pick, useLang } from "@/lib/i18n"
 import { Skeleton } from "./skeleton"
+
+const COPY = {
+  en: {
+    loading: "Loading",
+    loadingEllipsis: "Loading…",
+    loadingData: "Loading data…",
+  },
+  am: {
+    loading: "በመጫን ላይ",
+    loadingEllipsis: "በመጫን ላይ...",
+    loadingData: "መረጃ በመጫን ላይ...",
+  },
+  om: {
+    loading: "Fe'aa jira",
+    loadingEllipsis: "Fe'aa jira…",
+    loadingData: "Daataa fe'aa jira…",
+  },
+  ti: {
+    loading: "ይጽዕን ኣሎ",
+    loadingEllipsis: "ይጽዕን ኣሎ…",
+    loadingData: "ዳታ ይጽዕን ኣሎ…",
+  },
+}
 
 /**
  * Loading states.
@@ -11,18 +37,20 @@ import { Skeleton } from "./skeleton"
  */
 
 /** Inline spinner for buttons/badges inside an already-rendered region. */
-export function InlineSpinner({ className, label = "Loading" }: { className?: string; label?: string }) {
+export function InlineSpinner({ className, label }: { className?: string; label?: string }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <span role="status" aria-live="polite" className={cn("inline-flex items-center gap-2 text-muted-foreground", className)}>
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? t.loading}</span>
     </span>
   )
 }
 
 /** Centred spinner for a full route or panel that has no known layout yet. */
 export function LoadingState({
-  label = "Loading…",
+  label,
   className,
   minHeight = "16rem",
 }: {
@@ -30,6 +58,8 @@ export function LoadingState({
   className?: string
   minHeight?: string
 }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <div
       role="status"
@@ -38,7 +68,7 @@ export function LoadingState({
       className={cn("flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-card", className)}
     >
       <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden />
-      <p className="text-caption text-muted-foreground">{label}</p>
+      <p className="text-caption text-muted-foreground">{label ?? t.loadingEllipsis}</p>
     </div>
   )
 }
@@ -53,6 +83,8 @@ export function TableSkeleton({
   columns?: number
   className?: string
 }) {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   return (
     <div className={cn("rounded-lg border border-border bg-card", className)} aria-hidden="true">
       <div className="flex items-center gap-4 border-b border-border bg-muted/40 px-4 py-3">
@@ -67,7 +99,7 @@ export function TableSkeleton({
           ))}
         </div>
       ))}
-      <span className="sr-only">Loading data…</span>
+      <span className="sr-only">{t.loadingData}</span>
     </div>
   )
 }

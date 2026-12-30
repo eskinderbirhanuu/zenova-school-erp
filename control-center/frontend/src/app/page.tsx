@@ -51,6 +51,11 @@ const COPY = {
     domain: "Domain",
     code: "Code",
     version: "Version",
+    loading: "Loading",
+    recentActivity: "Recent Administrative Activity",
+    noActivity: "No activity yet",
+    noActivityDesc: "Administrative actions (school changes, license state changes) appear here.",
+    demoActive: " (active)", demoInactive: " (inactive)",
   },
   am: {
     dashboard: "ዳሽቦርድ",
@@ -88,6 +93,11 @@ const COPY = {
     domain: "ዶሜይን",
     code: "ኮድ",
     version: "ስሪት",
+    loading: "በመጫን ላይ",
+    recentActivity: "የቅርብ ጊዜ የአስተዳደር እንቅስቃሴ",
+    noActivity: "እስካሁን እንቅስቃሴ የለም",
+    noActivityDesc: "የአስተዳደር እርምጃዎች (የትምህርት ቤት ለውጦች፣ የፍቃድ ሁኔታ ለውጦች) እዚህ ይታያሉ።",
+    demoActive: " (ንቁ)", demoInactive: " (ያልነቃ)",
   },
   om: {
     dashboard: "Daashboordii",
@@ -125,6 +135,54 @@ const COPY = {
     domain: "Domeenii",
     code: "Koodii",
     version: "Fooyya'insa",
+    loading: "Fe'aa jira",
+    recentActivity: "Sochii Bulchiinsaa Dhihoo",
+    noActivity: "Ammaaf sochiin hin jiru",
+    noActivityDesc: "Gochawwan bulchiinsaa (jijjiirama mana barnootaa, jijjiirama haala eeyyamaa) asitti mul'atu.",
+    demoActive: " (hojii irra)", demoInactive: " (hojii irra hin jiru)",
+  },
+
+  ti: {
+    dashboard: "ዳሽቦርድ",
+    dashboardSub: "ZENOVA ማእከል ቁጥጥር — ኣብያተ ትምህርቲ፣ ፍቓዳትን ቁጥጥርን",
+    schools: "ዝተመዝገቡ ኣብያተ ትምህርቲ",
+    activeLicenses: "ንቑሓት ፍቓዳት",
+    expiring: "ኣብ 30 መዓልቲ ዝውዳኡ",
+    onlineWindow: "ኣብ መስመር (ኣብ ዝሓለፈ {h} ሰዓት)",
+    serviceHealth: "ጥዕና ኣገልግሎት",
+    backend: "ባክኤንድ ማእከል ቁጥጥር",
+    database: "ዳታቤዝ",
+    licenseServer: "ኣገልጋሊ ፍቓድ",
+    demo: "ኣካባቢ ማሳያ",
+    checking: "ይምርምር ኣሎ…",
+    responding: "API ይምልሽ ኣሎ",
+    unreachable: "ዘይብጻሕ",
+    notSeeded: "ኣይተዘርኤን",
+    ok: "ጽቡቕ",
+    down: "ወዲቑ",
+    licenseStatus: "ኩነታት ፍቓድ",
+    noLicenses: "ክሳብ ሕጂ ፍቓድ ኣይተውሃበን።",
+    trialSchools: "ናይ ፈተነ / ተጻዊሩ ዘሎ ኣብያተ ትምህርቲ",
+    expiringTitle: "ዝውዳኡ ፍቓዳት",
+    noExpiring: "ኣብ ዝመጹ 30 መዓልቲ ዝውዳእ ንቑሕ ፍቓድ የለን።",
+    manageSchools: "ኣብያተ ትምህርቲ ኣስተዳድሩ",
+    manageLicenses: "ፍቓዳት ኣስተዳድሩ",
+    monitoring: "ቁጥጥር",
+    recentSchools: "ናይ ቀረባ እዋን ኣብያተ ትምህርቲ",
+    noSchools: "ክሳብ ሕጂ ዝተመዝገበ ቤት ትምህርቲ የለን። ንመጀመርታ ቤት ትምህርትኩም ካብ ገጽ ኣብያተ ትምህርቲ ወስኹ።",
+    loadFailed: "ፍቓዳት ክጽዕኑ ኣይተኻእለን",
+    loadFailedBody: "ኣገልጋሊ ማእከል ቁጥጥር ኣረጋግጹ።",
+    dbFailed: "ምርመራ ጥዕና ዳታቤዝ ፈሺሉ።",
+    licenseUnreachable: "ኣገልጋሊ ፍቓድ ኣይብጻሕን — ምርግጋጽ ፍቓድ ናብ ከባቢያዊ ምርመራ ይምለስ።",
+    school: "ቤት ትምህርቲ",
+    domain: "ዶሜይን",
+    code: "ኮድ",
+    version: "ስሪት",
+    loading: "ይጽዕን",
+    recentActivity: "ናይ ቀረባ እዋን ናይ ኣስተዳደር ንጥፈት",
+    noActivity: "ክሳብ ሕጂ ንጥፈት የለን",
+    noActivityDesc: "ናይ ኣስተዳደር ተግባራት (ለውጥታት ቤት ትምህርቲ፣ ለውጥታት ኩነታት ፍቓድ) ኣብዚ ይርአዩ።",
+    demoActive: " (ንቑሕ)", demoInactive: " (ዘይንቑሕ)",
   },
 }
 
@@ -284,7 +342,7 @@ function DashboardContent() {
             <HealthRow
               label={t.demo}
               ok={health?.demo?.configured ?? false}
-              detail={health?.demo?.configured ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? " (active)" : " (inactive)"}` : t.notSeeded}
+              detail={health?.demo?.configured ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? t.demoActive : t.demoInactive}` : t.notSeeded}
             />
           </div>
         </div>
@@ -377,15 +435,15 @@ function DashboardContent() {
 
       {/* Recent audit activity */}
       <div>
-        <h2 className="text-h4 mb-3">Recent Administrative Activity</h2>
+        <h2 className="text-h4 mb-3">{t.recentActivity}</h2>
         <div className="card overflow-hidden">
           {loading ? (
             <div className="p-8"><div className="skeleton h-16" /></div>
           ) : audit.length === 0 ? (
             <div className="empty-state">
               <ShieldCheck className="empty-state-icon" />
-              <p className="empty-state-title">No activity yet</p>
-              <p className="empty-state-desc">Administrative actions (school changes, license state changes) appear here.</p>
+              <p className="empty-state-title">{t.noActivity}</p>
+              <p className="empty-state-desc">{t.noActivityDesc}</p>
             </div>
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -438,7 +496,7 @@ export default function Home() {
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label="Loading" />
+        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
       </div>
     )
   }

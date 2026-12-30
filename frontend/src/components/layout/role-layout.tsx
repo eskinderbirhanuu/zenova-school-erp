@@ -28,6 +28,15 @@ const SHELL_COPY = {
     openPalette: "Open command palette",
     navMenu: "Navigation menu",
     controlCenter: "Control Center",
+    breadcrumb: "Breadcrumb",
+    sectionLabel: "{name} section",
+    commandPalette: "Command palette",
+    searchPages: "Search pages",
+    searchPagesPlaceholder: "Search pages...",
+    noPagesFound: "No pages found for \u201c{query}\u201d",
+    navigate: "Navigate",
+    open: "Open",
+    close: "Close",
   },
   am: {
     skip: "ወደ ዋናው ይዘት ዝለል",
@@ -41,6 +50,15 @@ const SHELL_COPY = {
     openPalette: "የፍለጋ መስኮት ክፈት",
     navMenu: "የአሰሳ ምናሌ",
     controlCenter: "የመቆጣጠሪያ ማዕከል",
+    breadcrumb: "የመንገድ አሰሳ",
+    sectionLabel: "የ{name} ክፍል",
+    commandPalette: "የትዕዛዝ መስኮት",
+    searchPages: "ገጾችን ፈልግ",
+    searchPagesPlaceholder: "ገጾችን ፈልግ...",
+    noPagesFound: "ለ\u201c{query}\u201d ገጽ አልተገኘም",
+    navigate: "አሰሳ",
+    open: "ክፈት",
+    close: "ዝጋ",
   },
   om: {
     skip: "Gara qabiyyee ijoo darbi",
@@ -54,6 +72,37 @@ const SHELL_COPY = {
     openPalette: "Dirree barbaachaa bani",
     navMenu: "Menu naannessuu",
     controlCenter: "Giddu-gala To'annoo",
+    breadcrumb: "Adeemsa karaa",
+    sectionLabel: "Kutaa {name}",
+    commandPalette: "Dirree ajajaa",
+    searchPages: "Fuula barbaadi",
+    searchPagesPlaceholder: "Fuula barbaadi...",
+    noPagesFound: "Fuulli \u201c{query}\u201d hin argamne",
+    navigate: "Naanna'i",
+    open: "Bani",
+    close: "Cufi",
+  },
+  ti: {
+    skip: "ናብ ቀንዲ ትሕዝቶ ዝለል",
+    mainNav: "ቀንዲ ዝርዝር",
+    signOut: "ውጻእ",
+    openNav: "ዝርዝር ክፈት",
+    closeNav: "ዝርዝር ዕጸው",
+    expand: "ጎናዊ ኣሞላ ኣስፍሕ",
+    collapse: "ጎናዊ ኣሞላ ኣጽብብ",
+    search: "ድለ",
+    openPalette: "ናይ ትእዛዝ መስኮት ክፈት",
+    navMenu: "ዝርዝር መምርሒ",
+    controlCenter: "ማእከል መቆጻጸሪ",
+    breadcrumb: "መምርሒ መገዲ",
+    sectionLabel: "ክፍሊ {name}",
+    commandPalette: "ናይ ትእዛዝ መስኮት",
+    searchPages: "ገጻት ድለ",
+    searchPagesPlaceholder: "ገጻት ድለ...",
+    noPagesFound: "ን“{query}” ዝኾነ ገጽ ኣይተረኽበን",
+    navigate: "ምምርሓት",
+    open: "ክፈት",
+    close: "ዕጸው",
   },
 } as const
 type ShellCopy = Record<keyof (typeof SHELL_COPY)["en"], string>
@@ -81,6 +130,8 @@ function SkipLink({ label }: { label: string }) {
 }
 
 function SidebarNav({ items, pathname, onNavigate, collapsed, navLabel }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean; navLabel: string }) {
+  const [lang] = useLang()
+  const t: ShellCopy = pick(SHELL_COPY, lang)
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() =>
     new Set(items.map((s: any) => s.section))
   )
@@ -107,7 +158,7 @@ function SidebarNav({ items, pathname, onNavigate, collapsed, navLabel }: { item
                 collapsed && "justify-center px-0"
               )}
               aria-expanded={isExpanded}
-              aria-label={`${section.section} section`}
+              aria-label={t.sectionLabel.replace("{name}", section.section)}
             >
               {!collapsed && (
                 <>
@@ -150,9 +201,11 @@ function SidebarNav({ items, pathname, onNavigate, collapsed, navLabel }: { item
 }
 
 function Breadcrumbs({ pathname }: { pathname: string }) {
+  const [lang] = useLang()
+  const t: ShellCopy = pick(SHELL_COPY, lang)
   const segments = pathname.split("/").filter(Boolean)
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-muted-foreground">
+    <nav aria-label={t.breadcrumb} className="flex items-center gap-1 text-sm text-muted-foreground">
       <ol className="flex items-center gap-1" itemScope itemType="https://schema.org/BreadcrumbList">
         {segments.map((seg, i) => (
           <li
@@ -426,6 +479,8 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
 }
 
 function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose: () => void; accent: RoleAccent }) {
+  const [lang] = useLang()
+  const t: ShellCopy = pick(SHELL_COPY, lang)
   const [query, setQuery] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
@@ -471,7 +526,7 @@ function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label={t.commandPalette}
         className="relative z-10 w-full max-w-lg rounded-2xl border bg-card shadow-2xl overflow-hidden"
       >
         <div className="flex items-center border-b px-4">
@@ -480,10 +535,10 @@ function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose
             ref={inputRef}
             type="text"
             className="flex-1 h-12 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground"
-            placeholder="Search pages..."
+            placeholder={t.searchPagesPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search pages"
+            aria-label={t.searchPages}
           />
           <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
             ESC
@@ -511,13 +566,13 @@ function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose
           </ul>
         ) : (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-            No pages found for &ldquo;{query}&rdquo;
+            {t.noPagesFound.replace("{query}", query)}
           </div>
         )}
         <div className="border-t px-4 py-2 flex items-center gap-4 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↑↓</kbd> Navigate</span>
-          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↵</kbd> Open</span>
-          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">ESC</kbd> Close</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↑↓</kbd> {t.navigate}</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↵</kbd> {t.open}</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">ESC</kbd> {t.close}</span>
         </div>
       </div>
     </div>

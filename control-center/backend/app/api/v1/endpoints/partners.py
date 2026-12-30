@@ -79,7 +79,28 @@ _DEFAULT_REMOTE_CONFIG: dict[str, Any] = {
     "maintenance_mode": False,
     "message": "",
     "features": {},
+    "announcement": {"enabled": False, "text": {"en": "", "am": "", "om": "", "ti": ""}},
 }
+
+# The ZENOVA announcement bar at the bottom of the mobile app (separate from the
+# partner strip). One short line per language; the app picks the active one and
+# falls back to English. Text is trimmed and capped; unknown fields are dropped.
+_ANNOUNCEMENT_LANGS = ("en", "am", "om", "ti")
+_ANNOUNCEMENT_MAX = 280
+
+
+def _sanitize_announcement(raw: Any) -> dict[str, Any]:
+    enabled = False
+    text: dict[str, str] = {lang: "" for lang in _ANNOUNCEMENT_LANGS}
+    if isinstance(raw, dict):
+        enabled = raw.get("enabled") is True
+        source = raw.get("text")
+        if isinstance(source, dict):
+            for lang in _ANNOUNCEMENT_LANGS:
+                value = source.get(lang)
+                if isinstance(value, str):
+                    text[lang] = value.strip()[:_ANNOUNCEMENT_MAX]
+    return {"enabled": enabled, "text": text}
 
 
 # ─── Partner feed (public read + team-managed CRUD) ────────────────────────
@@ -507,6 +528,7 @@ def remote_config() -> dict[str, Any]:
         "maintenance_mode": bool(cfg.get("maintenance_mode", False)),
         "message": cfg.get("message", ""),
         "features": cfg.get("features", {}) if isinstance(cfg.get("features"), dict) else {},
+        "announcement": _sanitize_announcement(cfg.get("announcement")),
     }
 
 

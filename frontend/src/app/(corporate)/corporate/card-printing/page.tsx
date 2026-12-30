@@ -61,6 +61,22 @@ const COPY = {
     colRequested: "Gaafatame", colActions: "Gochoota", noRequests: "Gaaffiiwwan maxxansaa hin jiran",
     approve: "Hayyami", reject: "Didi", markPrinted: "Maxxanfame Mallattaa'i", reprint: "Irra deebi'ii Maxxansi",
   },
+  ti: {
+    title: "ህትመት ካርድ", description: "ናይ NFC ካርድ ጥያቄታት ህትመት ኣመሓድር",
+    newPrintRequest: "ሓድሽ ጥያቄ ህትመት", refRequired: "መለያ ማጣቀሻ የድለ",
+    printCreated: "ጥያቄ ህትመት ተፈጢሩ", failed: "ኣይተዓወተን",
+    requestApproved: "ጥያቄ ተፈቒዱ", requestPrinted: "ተሓቲሙ ተባሂሉ ተምልክቱ", requestRejected: "ጥያቄ ተኸልኪሉ",
+    actionFailed: "ተግባር ኣይተዓወተን", pdfFailed: "PDF ምውራድ ኣይተዓወተን",
+    cardType: "ዓይነት ካርድ", student: "ተማሃራይ", staff: "ሰራሕተኛ", parent: "ወላድ", employee: "ሰራሕተኛ ድርጅት",
+    referenceId: "መለያ ማጣቀሻ *", refPlaceholder: "መለያ ተማሃራይ/ሰራሕተኛ/ወላድ/ሰራሕተኛ",
+    notes: "ማስታወሻታት", notesPlaceholder: "ኣማራጺ ማስታወሻታት",
+    submitting: "ይልእኽ ኣሎ...", submitRequest: "ጥያቄ ስደድ", cancel: "ሰርዝ",
+    printRequests: "ጥያቄታት ህትመት", allStatus: "ኩሉ ኩነታት",
+    statusPending: "ኣብ መጽበት", statusApproved: "ተፈቒዱ", statusPrinted: "ተሓቲሙ", statusRejected: "ተኸልኪሉ",
+    colCardType: "ዓይነት ካርድ", colReference: "ማጣቀሻ", colStatus: "ኩነታት",
+    colRequested: "ተሓቲቱ", colActions: "ተግባራት", noRequests: "ጥያቄታት ህትመት የለን",
+    approve: "ፍቐድ", reject: "ክልከል", markPrinted: "ተሓቲሙ ምልክት ግበር", reprint: "ደጊም ህትመት",
+  },
 }
 
 export default function CardPrintingPage() {

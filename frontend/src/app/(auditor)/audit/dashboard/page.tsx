@@ -14,6 +14,114 @@ import FeedCard from "@/components/dashboard/feed-card"
 import PlaceholderCard from "@/components/dashboard/placeholder-card"
 import QuickActionsWidget from "@/components/dashboard/widgets/quick-actions-widget"
 import ChartsGrid from "@/components/dashboard/charts-grid"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    title: "Compliance Hub",
+    description: "Audit logs, security events, and compliance monitoring.",
+    auditLogs: "Audit Logs",
+    securityEvents: "Security Events",
+    failedActions: "Failed Actions",
+    usersInLog: "Users in Log",
+    analytics: "Audit Analytics",
+    analyticsDesc: "Activity distribution and trends",
+    activityByType: "Activity by Type",
+    activityByTypeDesc: "Audit events grouped by category",
+    events: "Events",
+    recentActivity: "Recent Activity",
+    recentActivityDesc: "Latest audit events",
+    complianceStatus: "Compliance Status",
+    complianceStatusDesc: "Current compliance overview",
+    quickActions: "Quick Actions",
+    quickActionsDesc: "Common audit tasks",
+    viewLogs: "View Logs",
+    generateReport: "Generate Report",
+    securityCheck: "Security Check",
+    justNow: "just now",
+    minAgo: "{mins} min ago",
+    hourAgo: "{hours} hour ago",
+    hoursAgo: "{hours} hours ago",
+  },
+  am: {
+    title: "የተገዥነት ማዕከል",
+    description: "የኦዲት መዝገቦች፣ የደህንነት ክስተቶች እና የተገዥነት ክትትል።",
+    auditLogs: "የኦዲት መዝገቦች",
+    securityEvents: "የደህንነት ክስተቶች",
+    failedActions: "ያልተሳኩ እርምጃዎች",
+    usersInLog: "በመዝገቡ ውስጥ ያሉ ተጠቃሚዎች",
+    analytics: "የኦዲት ትንተና",
+    analyticsDesc: "የእንቅስቃሴ ስርጭት እና አዝማሚያዎች",
+    activityByType: "በዓይነት የተከፋፈለ እንቅስቃሴ",
+    activityByTypeDesc: "በምድብ የተሰበሰቡ የኦዲት ክስተቶች",
+    events: "ክስተቶች",
+    recentActivity: "የቅርብ እንቅስቃሴ",
+    recentActivityDesc: "የቅርብ ጊዜ የኦዲት ክስተቶች",
+    complianceStatus: "የተገዥነት ሁኔታ",
+    complianceStatusDesc: "አሁን ያለው የተገዥነት አጠቃላይ እይታ",
+    quickActions: "ፈጣን እርምጃዎች",
+    quickActionsDesc: "የተለመዱ የኦዲት ተግባራት",
+    viewLogs: "መዝገቦችን ይመልከቱ",
+    generateReport: "ሪፖርት ፍጠር",
+    securityCheck: "የደህንነት ምርመራ",
+    justNow: "አሁን",
+    minAgo: "ከ{mins} ደቂቃ በፊት",
+    hourAgo: "ከ{hours} ሰዓት በፊት",
+    hoursAgo: "ከ{hours} ሰዓት በፊት",
+  },
+  om: {
+    title: "Giddu-gala Kabajaa",
+    description: "Galmeewwan odiitii, taateewwan nageenyaa fi hordoffii kabajaa.",
+    auditLogs: "Galmeewwan Odiitii",
+    securityEvents: "Taateewwan Nageenyaa",
+    failedActions: "Gochawwan Hin Milkoofne",
+    usersInLog: "Fayyadamtoota Galmee Keessaa",
+    analytics: "Xiinxala Odiitii",
+    analyticsDesc: "Raabsa sochii fi sadarkaa",
+    activityByType: "Sochii Gosaan",
+    activityByTypeDesc: "Taateewwan odiitii ramaddiin walitti qabaman",
+    events: "Taateewwan",
+    recentActivity: "Sochii Dhiyoo",
+    recentActivityDesc: "Taateewwan odiitii dhiyoo",
+    complianceStatus: "Haala Kabajaa",
+    complianceStatusDesc: "Ilaalcha waliigalaa kabajaa ammaa",
+    quickActions: "Gochawwan Ariifataan",
+    quickActionsDesc: "Hojiiwwan odiitii baramaa",
+    viewLogs: "Galmeewwan Ilaali",
+    generateReport: "Gabaasa Uumi",
+    securityCheck: "Sakatta'a Nageenyaa",
+    justNow: "amma",
+    minAgo: "daqiiqaa {mins} dura",
+    hourAgo: "sa'aatii {hours} dura",
+    hoursAgo: "sa'aatii {hours} dura",
+  },
+  ti: {
+    title: "ማእከል ተገዝኦት",
+    description: "መዝገብታት ኦዲት፣ ኹነታት ጸጥታን ክትትል ተገዝኦትን።",
+    auditLogs: "መዝገብታት ኦዲት",
+    securityEvents: "ኹነታት ጸጥታ",
+    failedActions: "ዘይተዓወቱ ተግባራት",
+    usersInLog: "ተጠቀምቲ ኣብ መዝገብ",
+    analytics: "ትንተና ኦዲት",
+    analyticsDesc: "ስርጭት ንጥፈታትን ኣንድራታትን",
+    activityByType: "ንጥፈታት ብዓይነት",
+    activityByTypeDesc: "ናይ ኦዲት ኹነታት ብምድብ ዝተኣከቡ",
+    events: "ኹነታት",
+    recentActivity: "ቀረባ ንጥፈታት",
+    recentActivityDesc: "ናይ ቀረባ እዋን ናይ ኦዲት ኹነታት",
+    complianceStatus: "ኩነታት ተገዝኦት",
+    complianceStatusDesc: "ህሉው ሓፈሻዊ ትርኢት ተገዝኦት",
+    quickActions: "ቅልጡፍ ተግባራት",
+    quickActionsDesc: "ዝልመዱ ናይ ኦዲት ዕማማት",
+    viewLogs: "መዝገብታት ርአ",
+    generateReport: "ሪፖርት ፍጠር",
+    securityCheck: "ምርመራ ጸጥታ",
+    justNow: "ሕጂ",
+    minAgo: "ቅድሚ {mins} ደቓይቕ",
+    hourAgo: "ቅድሚ {hours} ሰዓት",
+    hoursAgo: "ቅድሚ {hours} ሰዓት",
+  },
+}
 
 interface AuditEntry {
   action: string; table_name?: string; user_id?: string; details?: string; created_at: string
@@ -27,17 +135,19 @@ function badgeForAction(action: string): "success" | "warning" | "info" | "purpl
   return "info"
 }
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, t: typeof COPY.en): string {
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return ""
   const mins = Math.floor((Date.now() - then) / 60000)
-  if (mins < 1) return "just now"
-  if (mins < 60) return `${mins} min ago`
+  if (mins < 1) return t.justNow
+  if (mins < 60) return t.minAgo.replace("{mins}", String(mins))
   const hours = Math.floor(mins / 60)
-  return `${hours} hour${hours > 1 ? "s" : ""} ago`
+  return (hours === 1 ? t.hourAgo : t.hoursAgo).replace("{hours}", String(hours))
 }
 
 export default function AuditorDashboard() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: rawLogs, isLoading } = useAuditLogs({ limit: 100 })
 
   const data = useMemo(() => {
@@ -69,35 +179,35 @@ export default function AuditorDashboard() {
     <DashboardShell
       header={
         <FadeInUp>
-          <PageHeader title="Compliance Hub" description="Audit logs, security events, and compliance monitoring." />
+          <PageHeader title={t.title} description={t.description} />
         </FadeInUp>
       }
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Audit Logs" value={data?.totalLogs ?? 0} icon={ClipboardList} /></StaggerItem>
-            <StaggerItem><KPICard title="Security Events" value={data?.securityEvents ?? 0} icon={Shield} iconColor="text-success" /></StaggerItem>
-            <StaggerItem><KPICard title="Failed Actions" value={data?.failedEvents ?? 0} icon={AlertTriangle} /></StaggerItem>
-            <StaggerItem><KPICard title="Users in Log" value={data?.uniqueUsers ?? 0} icon={Eye} /></StaggerItem>
+            <StaggerItem><KPICard title={t.auditLogs} value={data?.totalLogs ?? 0} icon={ClipboardList} /></StaggerItem>
+            <StaggerItem><KPICard title={t.securityEvents} value={data?.securityEvents ?? 0} icon={Shield} iconColor="text-success" /></StaggerItem>
+            <StaggerItem><KPICard title={t.failedActions} value={data?.failedEvents ?? 0} icon={AlertTriangle} /></StaggerItem>
+            <StaggerItem><KPICard title={t.usersInLog} value={data?.uniqueUsers ?? 0} icon={Eye} /></StaggerItem>
           </div>
         </StaggerContainer>,
-        <FadeInUp delay={0.2} key="section"><SectionHeader title="Audit Analytics" description="Activity distribution and trends" /></FadeInUp>,
+        <FadeInUp delay={0.2} key="section"><SectionHeader title={t.analytics} description={t.analyticsDesc} /></FadeInUp>,
         <ChartsGrid key="charts">
           <BarChartCard
-            title="Activity by Type"
-            description="Audit events grouped by category"
+            title={t.activityByType}
+            description={t.activityByTypeDesc}
             data={data?.auditTypes ?? []}
             xKey="type"
             dataKey="count"
-            name="Events"
+            name={t.events}
             delay={0.3}
           />
           <FeedCard
-            title="Recent Activity"
-            description="Latest audit events"
+            title={t.recentActivity}
+            description={t.recentActivityDesc}
             items={(data?.recent ?? []).map((a: any) => ({
               label: `${a.action}${a.table_name ? ` - ${a.table_name}` : ""}`,
-              time: timeAgo(a.created_at),
+              time: timeAgo(a.created_at, t),
               detail: a.user_id || undefined,
               badge: { text: a.action, variant: badgeForAction(a.action) },
             }))}
@@ -106,16 +216,16 @@ export default function AuditorDashboard() {
           />
         </ChartsGrid>,
         <ChartsGrid key="more">
-          <PlaceholderCard title="Compliance Status" description="Current compliance overview" icon={CheckCircle} />
+          <PlaceholderCard title={t.complianceStatus} description={t.complianceStatusDesc} icon={CheckCircle} />
           <QuickActionsWidget
             widgetId="audit-quick-actions"
-            title="Quick Actions"
-            description="Common audit tasks"
+            title={t.quickActions}
+            description={t.quickActionsDesc}
             icon={Eye}
             links={[
-              { href: "/audit/logs", label: "View Logs", icon: Eye },
-              { href: "/audit/reports", label: "Generate Report", icon: Download },
-              { href: "/audit/security", label: "Security Check", icon: Shield },
+              { href: "/audit/logs", label: t.viewLogs, icon: Eye },
+              { href: "/audit/reports", label: t.generateReport, icon: Download },
+              { href: "/audit/security", label: t.securityCheck, icon: Shield },
             ]}
           />
         </ChartsGrid>,

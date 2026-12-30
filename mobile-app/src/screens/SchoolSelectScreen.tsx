@@ -29,6 +29,7 @@ import { ListRow } from "../components/ui/list-row"
 import { Badge } from "../components/ui/badge"
 import { BottomSheet } from "../components/ui/bottom-sheet"
 import { Icon } from "../components/ui/icon"
+import { AnnouncementBar } from "../components/AnnouncementBar"
 import { PartnerStrip } from "../components/PartnerTicker"
 import { SchoolQrScanner } from "../components/school-qr-scanner"
 
@@ -318,6 +319,7 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
             }
           />
 
+          <AnnouncementBar visible={stripVisible} />
           <PartnerStrip items={partners} visible={stripVisible} label={t("partnersLabel")} />
         </View>
       </KeyboardAvoidingView>

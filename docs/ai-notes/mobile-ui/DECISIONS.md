@@ -39,3 +39,19 @@ RN `Animated` opacity cross-fade (250 ms out + 500 ms in = `motion.fade`), 8000 
 
 ## D11 — Screenshots: BEFORE from a base worktree, AFTER from a fresh server
 The dev server started at base (port 24123) kept serving the cached base bundle after the files changed. BEFORE screenshots were therefore taken from a detached worktree at `f1e70d8` (base mobile-app code) on port 24125; AFTER screenshots from a newly started server (port 24127) in the redesign worktree. AFTER uses one-shot language switching through the visible `አማ | EN | OM` tabs (aria-labels `አማርኛ`/`English`/`Afaan Oromoo`).
+
+## D12 — Merge `capy/final-2026-12-30` into the redesign branch (2026-12-30)
+The capy line (184 commits after `ba462ec`) brings Tigrinya (`ti`) across frontend, Control Center and the mobile i18n dictionary, plus the full base `om` dictionary (all 285 keys), the `ti` language plumbing (`Language = "en" | "am" | "om" | "ti"`, `ethiopicFont` for `am`+`ti`) and docs. It was merged into `mobile-ui/freebuff-2026-12-29` instead of cherry-picking, so the app ships both the redesign and the new language in one line.
+Conflict resolution:
+- `mobile-app/src/i18n/index.tsx`: took the capy dictionary (full `om`, partial `ti`, `t` falls back to `en`) and inserted the 22 keys added by the redesign (`findSchoolHelper` … `partnerSheetHint`) into `en`, `am`, `om` and `ti` (Tigrinya rows are NEEDS_REVIEW in `docs/i18n/REVIEW_TI.csv`).
+- `LoginScreen.tsx`, `SecurityScreen.tsx`: kept the redesigned versions; the language switch is the shared `LanguageSwitch` (now 4 options: አማ | EN | OM | ትግ) and Security uses it instead of a local radio row.
+- `ethiopicFont.ts`: took the capy version (`ti` also gets the Ethiopic family).
+- `docs/i18n/REVIEW_AM.csv`, `REVIEW_OM.csv`: kept both row sets (ours first, then capy's).
+- `LanguageSwitch.tsx`: added `{ value: "ti", label: "ትግ", accessibilityLabel: "ትግርኛ" }`.
+
+## D13 — ZENOVA's own announcement bar at the bottom (2026-12-30)
+A quiet ZENOVA announcement above the partner strip, separate from partner ads:
+- Control Center `remote_config.json` gains `announcement: {enabled, text: {en, am, om, ti}}`; `GET /api/v1/public/config` returns it sanitized (`enabled` only when real boolean `true`, each text trimmed and capped at 280 chars, unknown keys/url/html dropped, default off with empty text). No new endpoint: the file stays the store, like `message`/maintenance today.
+- Mobile `services/config.ts`: `AnnouncementConfig`, `normalizeAnnouncement()`, `pickAnnouncement(config, language)` (language line, English fallback, `null` when off/empty), `fallbackConfig()`.
+- `components/AnnouncementBar.tsx`: reads the remote config itself (or the `announcement` test prop), shows `ZENOVA` badge + one line (2 lines max) + hide control (`Hide for today`), no motion, no link, hides while the keyboard is open, hides for 24 h via kv `zenova.announcement.hiddenUntil`; `visible` uses the same gate as the partner strip (`canShowPartnerStrip`) so it appears on school-select, login and home (parents/teachers/staff; students only when `show_to_students`), never on MFA/password/QR/payment/receipt/licence screens.
+- Default `remote_config.json` ships `enabled: false` with empty text — nothing renders until the ZENOVA team writes a line and turns it on.

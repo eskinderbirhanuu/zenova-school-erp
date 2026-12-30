@@ -95,6 +95,33 @@ const COPY = {
       employee: { label: "Kaardii Hojjetaa ZENOVA", audience: "Hojjetaa", tagline: "Sadarkaa korporeetii — hojjettoota ZENOVA fi iddoowwan korporeetii" },
     },
   },
+  ti: {
+    title: "ምታም ካርድ",
+    subtitle: "ናይ ማዕከል መቆጻጸሪ ጥራይ ምፍራይ ካርድ — ኣብያተ ትምህርቲ ይሓትታ፣ ZENOVA ይጸድቕን ይሓትምን",
+    pending: "ኣብ ምጽባይ", approved: "ተጸዲቑ", printed: "ተሓቲሙ", rejected: "ተኸልኪሉ", all: "ኩሉ",
+    designsTitle: "ንድፊታት ካርድ ብዓይነት ተጠቃሚ",
+    designsDesc: "ኩሉ ዝሕተም ካርድ ንድፊ ደረጃኡ ይስዕብ — ኣብያተ ትምህርቲ ብምምሕዳር ንድፊ ካርድ ንሓደ ሓደ ቤት ትምህርቲ ሕብሪ ክቕይሩ ይኽእሉ፤ PDF እዚ ጥራይ ይፍረይ።",
+    queueTitle: "ሰልፍ ምታም",
+    queueDesc: "ናይ ካርድ PDF ብማዕከል መቆጻጸሪ ጥራይ ይፍረይ — ኣገልጋያት ቤት ትምህርቲ ቀጥታ ክሓትሙ ኣይኽእሉን።",
+    noRequests: "ሕቶታት ምታም የለን",
+    noRequestsHint: "ኣብያተ ትምህርቲ ካብ ጣቢያ NFC ናይ ሬጅስትራር ሕቶታት ምታም ካርድ የቕርቡ፤ ንምጽዳቕ ኣብዚ ይርአዩ።",
+    colCardType: "ዓይነት ካርድ", colSchool: "ቤት ትምህርቲ", colReference: "መወከሲ", colNotes: "መዘክርታት",
+    colStatus: "ኩነታት", colRequested: "ተሓቲቱ", colActions: "ተግባራት",
+    approve: "ኣጽድቕ", reject: "ኣኽልክል", cardPdf: "PDF ካርድ", markPrinted: "ተሓቲሙ ምልክት ግበር",
+    markPrintedTitle: "ብኣካል ከምዝተሓተመ ምልክት ግበር", cardQrPreview: "ቅድመ ትርኢት QR ካርድ",
+    toastApprovedTitle: "ምታም ተጸዲቑ", toastApprovedDesc: "ናይ ካርድ PDF ሕጂ ንምውራድን ንምታምን ዝግጁ እዩ።",
+    toastRejectedTitle: "ምታም ተኸልኪሉ", toastRejectedDesc: "ሕቶ ምታም ተኸልኪሉ።",
+    toastPrintedTitle: "ተሓቲሙ ተብሎ ምልክት ተገይሩ", toastPrintedDesc: "እቲ ሕቶ ናብ መዝገብ ዝተሓተሙ ተንቀሳቒሱ።",
+    toastPdfTitle: "PDF ካርድ ወሪዱ", toastPdfDesc: "ናብ መሓትሚ ካርድ ስደዶ።",
+    toastDownloadFailed: "ምውራድ ኣይተኻእለን",
+    toastError: "ጌጋ",
+    designs: {
+      student: { label: "ካርድ ተማሃራይ", audience: "ተማሃራይ", tagline: "ደረጃ ተማሃራይ — ቤተ መጻሕፍቲ፣ ካፊቴሪያ፣ ምግባእ" },
+      parent: { label: "ካርድ ወላዲ", audience: "ወላዲ", tagline: "ደረጃ ሓላፊ — ፍቓድ ምውሳድን ቦርሳን" },
+      staff: { label: "ካርድ መምህር / ሰራሕተኛ", audience: "ሰራሕተኛ", tagline: "ደረጃ ሰራሕተኛ — ክፍልታት ሰራሕተኛን ልዑል መእተውን" },
+      employee: { label: "ካርድ ሰራሕተኛ ZENOVA", audience: "ሰራሕተኛ", tagline: "ደረጃ ኩባንያ — ሰራሕተኛታት ZENOVAን ቦታታት ኩባንያን" },
+    },
+  },
 }
 
 const CARD_TYPES = ["student", "staff", "parent", "employee"] as const

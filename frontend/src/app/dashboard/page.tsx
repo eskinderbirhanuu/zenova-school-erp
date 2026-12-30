@@ -16,8 +16,78 @@ import ChartsGrid from "@/components/dashboard/charts-grid"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
 import AreaChartCard from "@/components/dashboard/area-chart-card"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
+import { pick, useLang } from "@/lib/i18n"
+
+const COPY = {
+  en: {
+    dashboard: "Dashboard",
+    students: "Students",
+    revenue: "Revenue",
+    teachers: "Teachers",
+    attendance: "Attendance",
+    inventory: "Inventory",
+    books: "Books",
+    orders: "Orders",
+    financialTrend: "Financial Trend",
+    financialTrendDesc: "Monthly debits and credits",
+    debits: "Debits",
+    credits: "Credits",
+    moduleDistribution: "Module Distribution",
+    moduleDistributionDesc: "Entity counts across modules",
+  },
+  am: {
+    dashboard: "ዳሽቦርድ",
+    students: "ተማሪዎች",
+    revenue: "ገቢ",
+    teachers: "መምህራን",
+    attendance: "መገኘት",
+    inventory: "ንብረት ክምችት",
+    books: "መጽሐፍት",
+    orders: "ትዕዛዞች",
+    financialTrend: "የፋይናንስ አዝማሚያ",
+    financialTrendDesc: "ወርሃዊ ዴቢቶች እና ክሬዲቶች",
+    debits: "ዴቢቶች",
+    credits: "ክሬዲቶች",
+    moduleDistribution: "የሞጁሎች ስርጭት",
+    moduleDistributionDesc: "በሞጁሎች ውስጥ የመረጃ ብዛት",
+  },
+  om: {
+    dashboard: "Daashboordii",
+    students: "Barattoota",
+    revenue: "Galii",
+    teachers: "Barsiisota",
+    attendance: "Argannaa",
+    inventory: "Kuusaa qabeenyaa",
+    books: "Kitaabilee",
+    orders: "Ajajoota",
+    financialTrend: "Adeemsa Faayinaansii",
+    financialTrendDesc: "Deebii fi ergaa ji'aan",
+    debits: "Deebii",
+    credits: "Kireedii",
+    moduleDistribution: "Ramsa Moduulotaa",
+    moduleDistributionDesc: "Baay'ina qabeenyaa moduulota keessatti",
+  },
+  ti: {
+    dashboard: "ዳሽቦርድ",
+    students: "ተማሃሮ",
+    revenue: "ኣታዊ",
+    teachers: "መምህራን",
+    attendance: "ቅርቦ",
+    inventory: "ክምብት ንብረት",
+    books: "መጻሕፍቲ",
+    orders: "ትእዛዛታት",
+    financialTrend: "ኣንፈት ፋይናንስ",
+    financialTrendDesc: "ወርሓዊ ዴቢታትን ክሬዲታትን",
+    debits: "ዴቢታት",
+    credits: "ክሬዲታት",
+    moduleDistribution: "ምንጭር ሞጁላት",
+    moduleDistributionDesc: "ቁጽሪ ኣካላት ኣብ ሞጁላት",
+  },
+}
 
 export default function DashboardPage() {
+  const [lang] = useLang()
+  const t = pick(COPY, lang)
   const { data: students } = useStudents()
   const { data: trialBalance } = useTrialBalance()
   const { data: journalEntries } = useJournalEntries({ limit: 100 })
@@ -49,51 +119,51 @@ export default function DashboardPage() {
   }, [journalEntries])
 
   const moduleData = useMemo(() => [
-    { name: "Students", value: Math.max(stats.students, 1) },
-    { name: "Teachers", value: Math.max(stats.teachers, 1) },
-    { name: "Inventory", value: Math.max(stats.inventory, 1) },
-    { name: "Books", value: Math.max(stats.books, 1) },
-    { name: "Orders", value: Math.max(stats.orders, 1) },
-  ], [stats])
+    { name: t.students, value: Math.max(stats.students, 1) },
+    { name: t.teachers, value: Math.max(stats.teachers, 1) },
+    { name: t.inventory, value: Math.max(stats.inventory, 1) },
+    { name: t.books, value: Math.max(stats.books, 1) },
+    { name: t.orders, value: Math.max(stats.orders, 1) },
+  ], [stats, t])
 
   return (
     <DashboardShell
       header={
         <FadeInUp>
           <PageHeader
-            title="Dashboard"
-            description={new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+            title={t.dashboard}
+            description={new Date().toLocaleDateString(lang === "am" ? "am-ET" : lang === "om" ? "om-ET" : lang === "ti" ? "ti-ET" : "en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
           />
         </FadeInUp>
       }
       widgets={[
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StaggerItem><KPICard title="Students" value={stats.students} icon={Users} /></StaggerItem>
-            <StaggerItem><KPICard title="Revenue" value={formatCurrency(stats.revenue)} icon={DollarSign} /></StaggerItem>
-            <StaggerItem><KPICard title="Teachers" value={stats.teachers} icon={GraduationCap} /></StaggerItem>
-            <StaggerItem><KPICard title="Attendance" value={stats.attendance} icon={UserCheck} /></StaggerItem>
-            <StaggerItem><KPICard title="Inventory" value={stats.inventory} icon={ShoppingCart} /></StaggerItem>
-            <StaggerItem><KPICard title="Books" value={stats.books} icon={BookOpen} /></StaggerItem>
-            <StaggerItem><KPICard title="Orders" value={stats.orders} icon={Activity} /></StaggerItem>
+            <StaggerItem><KPICard title={t.students} value={stats.students} icon={Users} /></StaggerItem>
+            <StaggerItem><KPICard title={t.revenue} value={formatCurrency(stats.revenue)} icon={DollarSign} /></StaggerItem>
+            <StaggerItem><KPICard title={t.teachers} value={stats.teachers} icon={GraduationCap} /></StaggerItem>
+            <StaggerItem><KPICard title={t.attendance} value={stats.attendance} icon={UserCheck} /></StaggerItem>
+            <StaggerItem><KPICard title={t.inventory} value={stats.inventory} icon={ShoppingCart} /></StaggerItem>
+            <StaggerItem><KPICard title={t.books} value={stats.books} icon={BookOpen} /></StaggerItem>
+            <StaggerItem><KPICard title={t.orders} value={stats.orders} icon={Activity} /></StaggerItem>
           </div>
         </StaggerContainer>,
         <ChartsGrid key="charts">
           <AreaChartCard
-            title="Financial Trend"
-            description="Monthly debits and credits"
+            title={t.financialTrend}
+            description={t.financialTrendDesc}
             data={journalData}
             xKey="month"
             series={[
-              { dataKey: "debits", name: "Debits", color: "hsl(var(--chart-1))" },
-              { dataKey: "credits", name: "Credits", color: "hsl(var(--chart-2))" },
+              { dataKey: "debits", name: t.debits, color: "hsl(var(--chart-1))" },
+              { dataKey: "credits", name: t.credits, color: "hsl(var(--chart-2))" },
             ]}
             icon={TrendingUp}
             height={300}
           />
           <BarChartCard
-            title="Module Distribution"
-            description="Entity counts across modules"
+            title={t.moduleDistribution}
+            description={t.moduleDistributionDesc}
             data={moduleData}
             xKey="name"
             dataKey="value"

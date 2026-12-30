@@ -6,12 +6,13 @@ interface LanguageSwitchProps {
   style?: StyleProp<ViewStyle>
 }
 
-// Endonyms: the same three labels in every language, so a speaker recognises
+// Endonyms: the same four labels in every language, so a speaker recognises
 // their own language before they can read the app.
 export const LANGUAGE_OPTIONS: SegmentedOption<Language>[] = [
   { value: "am", label: "አማ", accessibilityLabel: "አማርኛ" },
   { value: "en", label: "EN", accessibilityLabel: "English" },
   { value: "om", label: "OM", accessibilityLabel: "Afaan Oromoo" },
+  { value: "ti", label: "ትግ", accessibilityLabel: "ትግርኛ" },
 ]
 
 /**
