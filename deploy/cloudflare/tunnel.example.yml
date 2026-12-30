@@ -1,0 +1,24 @@
+# Cloudflare Tunnel for the ZENOVA public licence authority (machine U).
+#
+# Copy to ~/zenova-deploy/cloudflare/tunnel.yml on U, replace the two
+# placeholders, and run:
+#   cloudflared tunnel --config ~/zenova-deploy/cloudflare/tunnel.yml run
+#
+# No port forwarding and no inbound firewall rule is needed: cloudflared makes
+# an outbound connection to Cloudflare, so it works behind CGNAT.
+#
+# The tunnel points ONLY at the allow-listed public front door
+# (deploy/caddy/Caddyfile.public, port 8088). It must never point at the
+# Control Center UI (cc-frontend:3001), the Control Center API (cc-backend:8001)
+# or the licence server admin API (license-server:8000) directly.
+
+tunnel: <TUNNEL_ID_FROM_cloudflared_tunnel_create>
+credentials-file: /home/john/.cloudflared/<TUNNEL_ID_FROM_cloudflared_tunnel_create>.json
+
+ingress:
+  # The public licence authority name. Must match CC_PUBLIC_HOST in
+  # deploy/names.env and the ZENOVA_AUTHORITY_URLS entry on every school.
+  - hostname: control.<your-domain>
+    service: http://localhost:8088
+  # Anything else arriving on the tunnel is refused.
+  - service: http_status:404

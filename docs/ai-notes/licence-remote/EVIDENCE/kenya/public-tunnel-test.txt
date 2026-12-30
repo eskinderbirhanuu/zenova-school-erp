@@ -1,0 +1,23 @@
+# Public licence-authority test (Cloudflare quick tunnel -> U:8088)
+date: 2026-12-28T14:19:31Z
+
+## GET /api/v1/license/ping
+$ curl -s https://exercise-remains-reality-prix.trycloudflare.com/api/v1/license/ping
+{"status":"ok"}
+
+## GET /api/v1/admin/schools (must be hidden)
+$ curl -o /dev/null -w '%{http_code}' https://exercise-remains-reality-prix.trycloudflare.com/api/v1/admin/schools
+404
+
+## GET / (Control Center UI, must be hidden)
+404
+
+## POST /api/v1/license/school-verify without HMAC (must be refused)
+{"detail":"School token or X-HMAC-Signature required"}
+
+## Response headers
+Content-Type: text/plain; charset=utf-8
+Server: cloudflare
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+x-frame-options: DENY

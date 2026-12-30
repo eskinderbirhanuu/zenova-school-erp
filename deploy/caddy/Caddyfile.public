@@ -1,0 +1,82 @@
+# Public (internet) licence-authority front door — machine U.
+#
+# This listener is the ONLY thing the Cloudflare Tunnel points at. It answers
+# the handful of routes a school server calls to verify a licence, and returns
+# 404 for everything else, so the Control Center UI, team portals, the licence
+# admin API, the database, Redis and the Docker socket are never reachable
+# from the internet even though the tunnel terminates in this stack.
+#
+# Names/TLS: Cloudflare terminates HTTPS on the public name (control.<domain>)
+# and forwards plain HTTP here over the tunnel. The school therefore sees a
+# certificate it trusts everywhere with no custom CA install.
+#
+# Allow-list (keep in sync with PUBLIC_LICENCE_PATHS in
+# docs/ai-notes/licence-remote/ROOT_CAUSES.md and backend tests):
+#   GET  /api/v1/license/ping
+#   POST /api/v1/license/school-verify
+#   POST /api/v1/heartbeat
+#   POST /api/v1/licenses/validate-public   (Control Center authority)
+
+{
+	auto_https off
+	admin off
+}
+
+:8088 {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Licence/heartbeat bodies are a few hundred bytes. Anything bigger is a
+	# probe or an attack, so refuse it before it reaches the application.
+	request_body {
+		max_size 16KB
+	}
+
+	@licence_ping {
+		method GET
+		path /api/v1/license/ping
+	}
+
+	@licence_verify {
+		method POST
+		path /api/v1/license/school-verify
+	}
+
+	@heartbeat {
+		method POST
+		path /api/v1/heartbeat
+	}
+
+	@cc_validate {
+		method POST
+		path /api/v1/licenses/validate-public
+	}
+
+	handle @licence_ping {
+		reverse_proxy license-server:8000
+	}
+
+	handle @licence_verify {
+		reverse_proxy license-server:8000
+	}
+
+	handle @heartbeat {
+		reverse_proxy license-server:8000
+	}
+
+	handle @cc_validate {
+		reverse_proxy cc-backend:8001
+	}
+
+	# Everything else: no such resource. Do not leak whether it exists or not.
+	handle {
+		respond "Not found" 404
+	}
+}

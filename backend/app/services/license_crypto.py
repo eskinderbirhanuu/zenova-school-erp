@@ -986,6 +986,10 @@ def validate_license_at_startup(db: Session) -> dict:
                 "valid": True,
                 **restrict_flags_for_features(features),
                 "features": features if isinstance(features, dict) else {},
+                # Which authority answered and when — the school's licence page
+                # shows this so an operator can see "online via <url>".
+                "authority_url": str(cloud_result.get("authority_url") or ""),
+                "checked_at": datetime.now(UTC).isoformat(),
                 "message": "License is valid (cloud verified)",
             }
         # H1: a POLICY rejection (suspended/revoked/expired/not found) must never

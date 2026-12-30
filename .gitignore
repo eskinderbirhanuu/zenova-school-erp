@@ -120,3 +120,16 @@ license-server/*.sqlite
 # Local backups & runtime data (never commit)
 backend/app/data/
 backend/data/
+
+# ── Review 2026-12-27 hardening ────────────────────────────────────────
+# Widen the secret patterns the merge left too narrow: `.env` matched only the
+# bare name and `*.env`, not `.env.production` / `.env.vps` / `.env.backup`.
+.env.*
+!.env.example
+# Keys and certificates must never be tracked (licence signing key, TLS keys).
+*.pem
+*.key
+*.p12
+*.pfx
+# Owner-only notes that name machines, ports and credentials.
+OWNER_*

@@ -200,6 +200,8 @@ def get_license_status(
         max_users=license_record.max_users,
         days_remaining=days_remaining,
         is_expired=is_expired,
+        authority_url=str(cached.get("authority_url") or ""),
+        checked_at=str(cached.get("checked_at") or ""),
     )
 
 
