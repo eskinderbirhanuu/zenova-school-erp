@@ -18,3 +18,13 @@
   Merged tree: backend 1392 passed / 2 failed (same platform ones) / 5 skipped,
   CC backend 253 passed, CC frontend tsc clean.
 * 09:45 Docs written and pushed.
+
+## 2026-12-30 (later) — mobile school-select screen
+
+The owner still saw the old "Enter School ID / Local server address / Resolve
+school / manual address" screen: that screen is fixed only on
+`mobile-ui/freebuff-2026-12-29` (new `SchoolSelectScreen`, the old fields moved
+into the "Advanced settings" sheet). Merged that line into
+`integration/capy-licence-2026-12-30` (0 conflicts, head `ab97a572e`).
+Checks on the merged tree: mobile `npm test` **490 passed**, `tsc --noEmit`
+clean.
