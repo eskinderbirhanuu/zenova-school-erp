@@ -64,12 +64,12 @@ separately** — nothing is guessed into a score.
 |---|---|---|---|---|---|---|
 | Clinic | **17 %** | 0 | 1 | 0 | 2 | 0 |
 | Communications | **38 %** | 0 | 3 | 1 | 0 | 0 |
-| HR | **50 %** | 1 | 4 | 1 | 0 | 0 |
+| HR | **50 %** | 1 | 4 | 0 | 1 | 0 |
 | Student portal | **50 %** | 1 | 3 | 1 | 0 | 0 |
 | Operations | **50 %** | 4 | 1 | 4 | 0 | 1 |
 | Mobile app | **50 %** | 1 | 1 | 0 | 1 | 2 |
 | Students | **54 %** | 4 | 7 | 1 | 2 | 0 |
-| Authentication & access | **56 %** | 3 | 4 | 1 | 0 | 0 |
+| Authentication & access | **56 %** | 3 | 4 | 1 | 1 | 0 |
 | Localisation | **58 %** | 2 | 3 | 0 | 1 | 0 |
 | Licensing & Control Center | **59 %** | 9 | 1 | 6 | 0 | 1 |
 | Code quality | **61 %** | 4 | 3 | 2 | 0 | 0 |
