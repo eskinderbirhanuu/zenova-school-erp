@@ -76,4 +76,6 @@ Branches pushed: `capy/final-2026-12-30` and `integration/capy-licence-2026-12-3
 
 ## SHAs
 
-Filled by the push at the end of the session; see `STATE.md`.
+* `capy/final-2026-12-30` — `3ef9e537f` (verified with `git ls-remote`).
+* `integration/capy-licence-2026-12-30` — `7db47a90e` (verified with `git ls-remote`).
+* `licence-remote/particle1-2026-12-28` was **not** touched (still `54cc921a5`).
