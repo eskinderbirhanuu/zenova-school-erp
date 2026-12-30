@@ -1,6 +1,8 @@
 import uuid
 import secrets
 import logging
+from datetime import datetime, timezone
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -146,34 +148,232 @@ class LicenseVerifyResponse(BaseModel):
     school_code: str | None = None
 
 
-@router.post("/installer/verify-license", response_model=LicenseVerifyResponse)
-def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(get_db)):
-    """Verify a license key for school setup. 
-    If ZENOVA_LICENSE_SERVER is configured, verifies against Control Center.
-    Otherwise, validates locally."""
-    license_server_url = settings.license_server_url
-    
-    # If license server is configured and not localhost, try remote verification first
-    if license_server_url and "localhost" not in license_server_url and "127.0.0.1" not in license_server_url:
+def _authority_base() -> str:
+    """Configured license-authority base URL, or "" when none is configured.
+
+    Loopback URLs are dev setups with no authority to ask, matching the
+    behaviour the installer has always had.
+    """
+    url = (settings.license_server_url or "").strip().rstrip("/")
+    if not url or "localhost" in url or "127.0.0.1" in url:
+        return ""
+    return url
+
+
+def _normalise_remote(body: dict) -> dict:
+    """Unify the authority response shapes into one dict.
+
+    The canonical contract (org backend / standalone license-server) spells
+    expiry ``valid_until`` and seats ``max_users``; the Control Center's
+    validate-public contract spells them ``expires_at`` / ``seats`` (plan
+    instead of license_type). Callers only care about the facts.
+    """
+    result = dict(body)
+    if not result.get("license_type") and result.get("plan"):
+        result["license_type"] = result["plan"]
+    if not result.get("valid_until") and result.get("expires_at"):
+        result["valid_until"] = result["expires_at"]
+    if result.get("max_users") is None and result.get("seats") is not None:
+        result["max_users"] = result["seats"]
+    if not result.get("school_code") and result.get("code"):
+        result["school_code"] = result["code"]
+    return result
+
+
+def _remote_verify_license(license_key: str, school_code: str = "") -> dict | None:
+    """Ask the configured license authority whether ``license_key`` is valid.
+
+    Tries the canonical contract first — ``POST /api/v1/license/school-verify``
+    (org-mode ZENOVA backend or the standalone license-server, the same
+    contract the runtime validator in ``license_crypto`` uses) — then the
+    Control Center contract (``POST /api/v1/licenses/validate-public``).
+
+    Returns a normalised dict when an authority answered (even with
+    ``valid: False`` — that is an authoritative rejection), or ``None`` when
+    no authority is configured or none could be reached. Callers must treat
+    ``None`` as a transport failure, never as a validation decision.
+
+    The canonical payload deliberately sends ``machine_fingerprint: None``:
+    the standalone license-server binds the fingerprint on first verify, and
+    the browser installer has no real fingerprint to offer yet.
+    """
+    base = _authority_base()
+    if not base:
+        return None
+
+    attempts = (
+        (
+            f"{base}/api/v1/license/school-verify",
+            {
+                "key": license_key,
+                "machine_fingerprint": None,
+                "tpm_sealed": None,
+                "environment": None,
+            },
+        ),
+        (
+            f"{base}/api/v1/licenses/validate-public",
+            {
+                "license_key": license_key,
+                "school_id": school_code or "",
+                "domain": school_code or "",
+            },
+        ),
+    )
+
+    last_status = ""
+    for url, payload in attempts:
         try:
             with httpx.Client(timeout=10.0) as client:
-                response = client.post(
-                    f"{license_server_url.rstrip('/')}/api/v1/licenses/validate-public",
-                    json={
-                        "license_key": data.license_key,
-                        "school_id": data.school_id or data.school_code or "",
-                        "domain": data.school_id or data.school_code or "",
-                    },
-                    timeout=10.0,
-                )
-                if response.status_code == 200:
-                    return LicenseVerifyResponse(**response.json())
-        except Exception as e:
-            logger.warning(f"Remote license verification failed, falling back to local: {e}")
-    
+                response = client.post(url, json=payload, timeout=10.0)
+        except Exception as exc:
+            # Transport failure: the next contract lives on the same host.
+            logger.warning("License authority unreachable at %s (%s)", url, type(exc).__name__)
+            return None
+
+        if response.status_code == 200:
+            try:
+                body = response.json()
+            except ValueError:
+                last_status = f"{url}: invalid JSON"
+                continue
+            if isinstance(body, dict):
+                return _normalise_remote(body)
+            last_status = f"{url}: unexpected response shape"
+            continue
+
+        # 404 = this deployment does not serve that contract — try the next.
+        last_status = f"{url}: HTTP {response.status_code}"
+        logger.debug("License authority contract unavailable at %s: HTTP %s", url, response.status_code)
+
+    logger.warning(
+        "No license authority contract answered at %s (%s). LICENSE_SERVER_URL "
+        "must point at an org-mode ZENOVA server or a license-server serving "
+        "POST /api/v1/license/school-verify.",
+        base,
+        last_status or "no response",
+    )
+    return None
+
+
+def _provision_from_authority(db: Session, school_code: str, license_key: str):
+    """Create the school and license rows for a key issued by the authority.
+
+    On a fresh install neither row exists in this database yet — the school
+    was registered and licensed on the authority, and this server is given
+    only its school code and licence key. Ask the authority for the license
+    facts (type, expiry, seats, school name) and write the two rows before
+    the normal install steps run.
+
+    Returns ``(school, message, http_status)``; ``school`` is None when the
+    installation must stop, and ``message``/``http_status`` say why. Rows are
+    flushed, not committed — the caller writes the identity and admin account
+    in the same transaction, so a later failure leaves no orphan rows.
+    """
+    remote = _remote_verify_license(license_key, school_code)
+    if remote is None:
+        return None, (
+            "Licence authority unreachable. Check LICENSE_SERVER_URL on this server "
+            "(it must serve POST /api/v1/license/school-verify) and its network access."
+        ), status.HTTP_503_SERVICE_UNAVAILABLE
+    if not remote.get("valid"):
+        return None, remote.get("message") or "License validation failed", status.HTTP_400_BAD_REQUEST
+
+    remote_type = (remote.get("license_type") or "").strip().lower()
+    if remote_type and remote_type != LicenseType.MAIN.value:
+        return None, "Not a MAIN license", status.HTTP_400_BAD_REQUEST
+
+    remote_code = (remote.get("school_code") or "").strip()
+    if remote_code and remote_code.lower() != school_code.strip().lower():
+        return None, "License does not belong to this school", status.HTTP_400_BAD_REQUEST
+
+    school = db.query(School).filter(
+        (School.id == school_code) | (School.code == school_code),
+        School.deleted_at.is_(None)
+    ).first()
+    if not school:
+        school = School(
+            id=str(uuid.uuid4()),
+            name=((remote.get("school_name") or "").strip() or school_code.strip()),
+            code=school_code.strip(),
+            is_setup_complete=False,
+        )
+        db.add(school)
+        db.flush()
+
+    lic = db.query(License).filter(License.key == license_key).first()
+    if lic and lic.status in (LicenseStatus.SUSPENDED, LicenseStatus.REVOKED, LicenseStatus.EXPIRED):
+        return None, f"License has been {lic.status.value}", status.HTTP_400_BAD_REQUEST
+    if not lic:
+        parsed_until = None
+        valid_until = remote.get("valid_until")
+        if valid_until:
+            try:
+                parsed_until = datetime.fromisoformat(str(valid_until).replace("Z", "+00:00"))
+            except ValueError:
+                logger.warning("Authority returned an unparseable valid_until: %r", valid_until)
+        max_users = remote.get("max_users")
+        lic = License(
+            key=license_key,
+            license_type=LicenseType.MAIN,
+            status=LicenseStatus.ACTIVE,
+            school_id=school.id,
+            valid_from=datetime.now(timezone.utc),
+            valid_until=parsed_until,
+            max_users=int(max_users) if isinstance(max_users, (int, float)) else None,
+        )
+        db.add(lic)
+    elif not lic.school_id:
+        lic.school_id = school.id
+    db.flush()
+    return school, "", status.HTTP_200_OK
+
+
+@router.post("/installer/verify-license", response_model=LicenseVerifyResponse)
+def installer_verify_license(data: LicenseVerifyRequest, db: Session = Depends(get_db)):
+    """Verify a license key for school setup.
+
+    Asks the configured license authority first (canonical
+    ``license/school-verify`` contract, then the Control Center contract);
+    when no authority is configured or none answers, validates against the
+    local license table (pre-seeded installs). If an authority is configured
+    but unreachable and the local table does not know the key either, the
+    failure is reported as an authority problem instead of a misleading
+    "key not found".
+    """
+    school_code = data.school_code or data.school_id or ""
+    remote = _remote_verify_license(data.license_key, school_code)
+    if remote is not None:
+        if remote.get("valid") and remote.get("school_code") \
+                and str(remote["school_code"]).lower() != school_code.lower():
+            return LicenseVerifyResponse(
+                valid=False,
+                message="License does not belong to this school",
+            )
+        return LicenseVerifyResponse(
+            valid=bool(remote.get("valid")),
+            license_type=remote.get("license_type"),
+            status=remote.get("status"),
+            valid_until=remote.get("valid_until"),
+            max_users=remote.get("max_users"),
+            message=remote.get("message") or (
+                "License is valid" if remote.get("valid") else "License validation failed"
+            ),
+            school_name=remote.get("school_name"),
+            school_code=remote.get("school_code"),
+        )
+
     # Fallback to local verification
     result = license_service.verify_license(db, data.license_key)
     if not result["valid"]:
+        if _authority_base():
+            return LicenseVerifyResponse(
+                valid=False,
+                message=(
+                    "Licence authority unreachable. Check LICENSE_SERVER_URL on this server "
+                    "(it must serve POST /api/v1/license/school-verify) and its network access."
+                ),
+            )
         return LicenseVerifyResponse(
             valid=False,
             message=result.get("message", "License validation failed"),
@@ -272,12 +472,18 @@ def installer_init_main(data: InitializeMainRequest, db: Session = Depends(get_d
         (School.id == data.school_id) | (School.code == data.school_id),
         School.deleted_at.is_(None)
     ).first()
-    if not school:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
 
     result = license_service.verify_license(db, data.main_license)
-    if not result["valid"]:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="License validation failed")
+    if not school or not result["valid"]:
+        # Fresh install: the school and license rows do not exist in this
+        # database yet (or the key is unknown locally). Ask the authority
+        # that issued the key and provision the missing rows from its answer;
+        # pre-seeded installs keep the purely local path above unchanged.
+        school, provision_message, provision_status = _provision_from_authority(
+            db, data.school_id, data.main_license
+        )
+        if school is None:
+            raise HTTPException(status_code=provision_status, detail=provision_message)
 
     lic = db.query(License).filter(License.key == data.main_license).first()
     if lic and lic.license_type != LicenseType.MAIN:

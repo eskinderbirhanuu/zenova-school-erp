@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # ZENOVA School Server — One-Command Installer
-# Usage: curl -fsSL https://zenova.example/install.sh | sudo bash
-#   or:  sudo bash install.sh [--domain <ip|host>] [--images <dir>] [--registry <url>] [--version <tag>]
+# Usage: sudo bash install.sh [--domain <ip|host>] [--images <dir>] [--registry <url>]
+#                             [--version <tag>] [--license-server <url>] [--sync-secret <value>]
+#   or:  curl -fsSL https://zenova.example/install.sh | sudo bash   (embedded fallback compose)
+#
+# Generated config lives in /opt/zenova/.env.vps (mode 600). Compose reads it
+# only via --env-file, so every `docker compose` call below passes it
+# explicitly — running compose without --env-file .env.vps will fail on the
+# ${DB_PASSWORD:?required} interpolations.
 
 set -euo pipefail
 
@@ -9,6 +15,8 @@ MODE="school"
 DOMAIN=""
 IMAGES_DIR=""
 REGISTRY=""
+LICENSE_SERVER_CLI=""
+SYNC_SECRET_CLI=""
 VERSION="${ZENOVA_VERSION:-latest}"
 SKIP_DOCKER_INSTALL=false
 SKIP_SSL=false
@@ -19,19 +27,25 @@ while [[ $# -gt 0 ]]; do
     --images) IMAGES_DIR="$2"; shift 2 ;;
     --registry) REGISTRY="$2"; shift 2 ;;
     --version) VERSION="$2"; shift 2 ;;
+    --license-server) LICENSE_SERVER_CLI="$2"; shift 2 ;;
+    --sync-secret) SYNC_SECRET_CLI="$2"; shift 2 ;;
     --skip-docker) SKIP_DOCKER_INSTALL=true; shift ;;
     --skip-ssl) SKIP_SSL=true; shift ;;
     -h|--help)
       cat <<EOF
 Usage: $0 [options]
 Options:
-  --domain <ip|host>    Public domain or IP (default: auto-detect public IP)
-  --images <dir>        Directory containing pre-built zenova-*.tar.gz images
-  --registry <url>      Docker registry to pull from (e.g. docker.io/zenova)
-  --version <tag>       Image tag (default: latest)
-  --skip-docker         Skip Docker/Compose installation (assume already installed)
-  --skip-ssl            Skip SSL certificate generation (for LAN-only)
-  -h, --help            Show this help
+  --domain <ip|host>      Public domain or IP (default: auto-detect public IP)
+  --images <dir>          Directory containing pre-built zenova-*.tar.gz images
+  --registry <url>        Docker registry to pull from (e.g. docker.io/zenova)
+  --version <tag>         Image tag (default: latest)
+  --license-server <url>  License authority URL (default: \$ZENOVA_LICENSE_SERVER or render default).
+                          Must serve POST /api/v1/license/school-verify (org backend or license-server).
+  --sync-secret <value>   Shared secret with the authority (default: generated — must then be
+                          copied to the authority's HEARTBEAT_SECRET).
+  --skip-docker           Skip Docker/Compose installation (assume already installed)
+  --skip-ssl              Skip SSL certificate generation (for LAN-only)
+  -h, --help              Show this help
 EOF
       exit 0
       ;;
@@ -43,8 +57,39 @@ log() { echo -e "\033[1;34m[$(date +%H:%M:%S)]\033[0m $*"; }
 warn() { echo -e "\033[1;33m[WARN]\033[0m $*" >&2; }
 die() { echo -e "\033[1;31m[ERROR]\033[0m $*" >&2; exit 1; }
 
+# Resolve the directory this script (and the repo compose/nginx files) lives
+# in BEFORE we cd to /opt/zenova — the copy-from-repo steps below depend on it.
+# Empty when piped via curl (no file on disk) — then the embedded fallbacks apply.
+SCRIPT_DIR=""
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
+
 # Must run as root
 [[ $EUID -eq 0 ]] || die "Run as root: sudo bash $0"
+
+# Machine role guard: this installer belongs on a SCHOOL server only. The
+# owner marks the host:  echo S | sudo tee /etc/zenova-role
+# (Refusing to run on unmarked/wrong-role hosts prevents installing a school
+# stack on the org/control machines.)
+ROLE_FILE=""
+if [[ -r /etc/zenova-role ]]; then
+  ROLE_FILE=/etc/zenova-role
+elif [[ -n "${HOME:-}" && -r "$HOME/.zenova-role" ]]; then
+  ROLE_FILE="$HOME/.zenova-role"
+fi
+ROLE_NOW=""
+[[ -n "$ROLE_FILE" ]] && ROLE_NOW="$(tr -d '[:space:]' < "$ROLE_FILE" | head -c 8)"
+log "Host role marker: ${ROLE_NOW:-none} (school server requires 'S')"
+if [[ "$ROLE_NOW" != "S" ]]; then
+  if [[ -z "$ROLE_NOW" && "${ZENOVA_ALLOW_UNMARKED:-0}" == "1" ]]; then
+    warn "No machine role marker; continuing because ZENOVA_ALLOW_UNMARKED=1 (test/CI only)"
+  elif [[ -z "$ROLE_NOW" ]]; then
+    die "No machine role marker. Mark this school server first: echo S | sudo tee /etc/zenova-role"
+  else
+    die "Refused: this installer is for the SCHOOL server (role S); this host is marked '$ROLE_NOW'."
+  fi
+fi
 
 log "ZENOVA School Server Installer — $(date)"
 
@@ -106,6 +151,20 @@ if [[ ! -f "$ENV_FILE" ]]; then
   SECRET_KEY=$(openssl rand -base64 48 | tr -d /=+)
   MASTER_KEY=$(openssl rand -base64 48 | tr -d /=+)
 
+  # License authority: canonical contract (org backend / license-server).
+  LICENSE_SERVER_VALUE="${LICENSE_SERVER_CLI:-${ZENOVA_LICENSE_SERVER:-https://zenova-license-server-8kzq.onrender.com}}"
+
+  # Shared secret with the authority (heartbeat/sync HMAC). Prefer the
+  # operator-supplied value (--sync-secret); otherwise generate one and say
+  # so loudly — it must be copied to the authority or heartbeats are rejected.
+  SYNC_SECRET_VALUE="${SYNC_SECRET_CLI:-${SYNC_SECRET:-}}"
+  if [[ -z "$SYNC_SECRET_VALUE" ]]; then
+    SYNC_SECRET_VALUE=$(openssl rand -base64 32 | tr -d /=+)
+    warn "Generated a random SYNC_SECRET (written to $ENV_FILE)."
+    warn "Set the SAME value as HEARTBEAT_SECRET on the license authority,"
+    warn "or re-run a fresh install with --sync-secret '<shared-secret>'."
+  fi
+
   cat > "$ENV_FILE" <<EOF
 DOMAIN=$DOMAIN
 DOMAIN_URL=https://$DOMAIN
@@ -119,10 +178,13 @@ REDIS_PASSWORD=$REDIS_PASS
 SECRET_KEY=$SECRET_KEY
 
 ZENOVA_LICENSE_KEY=
-ZENOVA_LICENSE_SERVER=https://zenova-license-server-8kzq.onrender.com
+ZENOVA_LICENSE_SERVER=$LICENSE_SERVER_VALUE
 SCHOOL_ID=
 
 MASTER_SETUP_KEY=$MASTER_KEY
+
+SYNC_SECRET=$SYNC_SECRET_VALUE
+HEARTBEAT_SECRET=$SYNC_SECRET_VALUE
 
 ZENOVA_VERSION=$VERSION
 ZENOVA_API_URL=http://backend:8000/api/v1
@@ -131,27 +193,37 @@ EOF
   chmod 600 "$ENV_FILE"
   log "  Generated secure passwords (saved to $ENV_FILE)"
 else
-  log "Using existing $ENV_FILE"
+  log "Using existing $ENV_FILE (flags --license-server/--sync-secret only apply to a fresh file)"
 fi
 
-# SSL certificate
+# Compose helper — ALWAYS --env-file: compose does not read .env.vps by default.
+COMPOSE_FILE="$INSTALL_DIR/docker-compose.vps.yml"
+compose() { docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
+
+# SSL certificate (self-signed, with SAN so modern browsers accept the name)
 if [[ "$SKIP_SSL" == false && ! -f "$INSTALL_DIR/ssl/fullchain.pem" ]]; then
   log "Generating self-signed SSL certificate for $DOMAIN"
+  SAN="DNS:$DOMAIN"
+  if [[ "$DOMAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    SAN="IP:$DOMAIN,DNS:$DOMAIN"
+  fi
   docker run --rm -v "$INSTALL_DIR/ssl:/certs" alpine:3.20 sh -c "
     apk add -q openssl
     openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
       -keyout /certs/privkey.pem -out /certs/fullchain.pem \
-      -subj '/CN=$DOMAIN/O=ZENOVA/C=ET' 2>/dev/null
+      -subj '/CN=$DOMAIN/O=ZENOVA/C=ET' \
+      -addext 'subjectAltName=$SAN' 2>/dev/null
   "
 fi
 
-# Copy compose file if not present
-COMPOSE_FILE="$INSTALL_DIR/docker-compose.vps.yml"
+# Copy compose file if not present — from the repo checkout this script ran
+# from (SCRIPT_DIR), else the embedded fallback below.
 if [[ ! -f "$COMPOSE_FILE" ]]; then
-  # Try to copy from repo if we're in one, else create minimal
-  if [[ -f "docker-compose.vps.yml" ]]; then
-    cp docker-compose.vps.yml "$COMPOSE_FILE"
+  if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/docker-compose.vps.yml" ]]; then
+    cp "$SCRIPT_DIR/docker-compose.vps.yml" "$COMPOSE_FILE"
+    log "Copied docker-compose.vps.yml from $SCRIPT_DIR"
   else
+    warn "Repo compose file not found — writing embedded fallback compose"
     cat > "$COMPOSE_FILE" <<'EOF'
 services:
   db:
@@ -182,10 +254,16 @@ services:
     expose: ["8000"]
     environment:
       DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379/0"
+      ENVIRONMENT: production
       SECRET_KEY: ${SECRET_KEY}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
-      ZENOVA_LICENSE_SERVER: ${ZENOVA_LICENSE_SERVER}
-      ZENOVA_API_URL: ${ZENOVA_API_URL}
+      LICENSE_SERVER_URL: ${ZENOVA_LICENSE_SERVER}
+      ZENOVA_LICENSE_KEY: ${ZENOVA_LICENSE_KEY:-}
+      SCHOOL_ID: ${SCHOOL_ID:-}
+      MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
+      SYNC_SECRET: ${SYNC_SECRET:-}
+      ALLOWED_ORIGINS: "https://${DOMAIN},http://localhost:3000"
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -213,22 +291,35 @@ services:
     environment:
       DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
       SECRET_KEY: ${SECRET_KEY}
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379/0"
       REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SYNC_SECRET: ${SYNC_SECRET:-}
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
     restart: unless-stopped
 
   backup-worker:
-    image: zenova/backend:${ZENOVA_VERSION:-latest}
-    command: ["python", "-m", "app.workers.backup_worker"]
-    environment:
-      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
-      SECRET_KEY: ${SECRET_KEY}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    # No backup_worker module exists — nightly pg_dump via the postgres image,
+    # mirroring deploy/docker-compose.vps.yml.
+    image: postgres:16-alpine
+    entrypoint: |
+      sh -c 'while true; do \
+        pg_dump "postgresql://${DB_USER:-zenova}:${DB_PASSWORD}@db:5432/${DB_NAME:-zenova_prod}" \
+        --no-owner --no-acl -f /backups/zenova_$$(date +%%Y%%m%%d_%%H%%M%%S).sql && \
+        find /backups -name "*.sql" -mtime +7 -delete; \
+        sleep 86400; \
+      done'
     depends_on:
-      db: {condition: service_healthy}
-      redis: {condition: service_healthy}
+      - db
+    volumes:
+      - ./backups:/backups
+    environment:
+      DB_USER: ${DB_USER:-zenova}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-zenova_prod}
+    healthcheck:
+      disable: true
     restart: unless-stopped
 
   nginx:
@@ -249,8 +340,12 @@ EOF
   fi
 fi
 
-# Minimal nginx.conf if missing
+# nginx.conf — prefer the repo's (runtime-config.js, WS proxy, security headers)
 NGINX_CONF="$INSTALL_DIR/nginx.conf"
+if [[ ! -f "$NGINX_CONF" && -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/nginx.conf" ]]; then
+  cp "$SCRIPT_DIR/nginx.conf" "$NGINX_CONF"
+  log "Copied nginx.conf from $SCRIPT_DIR"
+fi
 if [[ ! -f "$NGINX_CONF" ]]; then
   log "Creating minimal nginx.conf"
   cat > "$NGINX_CONF" <<'EOF'
@@ -300,32 +395,56 @@ http {
 EOF
 fi
 
-# Start stack
-log "Starting ZENOVA stack..."
-cd "$INSTALL_DIR"
-docker compose -f docker-compose.vps.yml up -d
+# Validate config before touching anything
+log "Validating Compose configuration..."
+compose config --quiet || die "Invalid Compose configuration — check $ENV_FILE"
 
-# Wait for DB and run migrations
-log "Waiting for database..."
-sleep 8
-docker compose -f docker-compose.vps.yml exec -T db pg_isready -U "${DB_USER:-zenova}" -d "${DB_NAME:-zenova_prod}" || true
+# Start data services first, migrate once, then start the app. (The backend
+# entrypoint also runs migrations on its own start; doing it explicitly here
+# means a failed migration stops the install instead of crash-looping the API.)
+DB_USER_VAL=$(grep -E '^DB_USER=' "$ENV_FILE" | tail -1 | cut -d= -f2-); DB_USER_VAL="${DB_USER_VAL:-zenova}"
+DB_NAME_VAL=$(grep -E '^DB_NAME=' "$ENV_FILE" | tail -1 | cut -d= -f2-); DB_NAME_VAL="${DB_NAME_VAL:-zenova_prod}"
+REDIS_PASS_VAL=$(grep -E '^REDIS_PASSWORD=' "$ENV_FILE" | tail -1 | cut -d= -f2-)
 
-log "Running database migrations..."
-docker compose -f docker-compose.vps.yml exec -T backend alembic upgrade head || warn "Migration exited with code $?"
-
-# Wait for services to be healthy
-log "Waiting for services to become healthy..."
-for i in {1..30}; do
-  BACKEND_OK=$(docker compose -f docker-compose.vps.yml ps --format json backend 2>/dev/null | jq -r '.[0].Health // "unknown"' 2>/dev/null || echo "unknown")
-  FRONTEND_OK=$(docker compose -f docker-compose.vps.yml ps --format json frontend 2>/dev/null | jq -r '.[0].Health // "unknown"' 2>/dev/null || echo "unknown")
-  [[ "$BACKEND_OK" == "healthy" && "$FRONTEND_OK" == "healthy" ]] && break
-  sleep 3
+log "Starting database and Redis..."
+compose up -d db redis
+for i in $(seq 1 30); do
+  compose exec -T db pg_isready -U "$DB_USER_VAL" -d "$DB_NAME_VAL" >/dev/null 2>&1 && break
+  sleep 2
+done
+for i in $(seq 1 30); do
+  [[ -z "$REDIS_PASS_VAL" ]] && break
+  compose exec -T redis redis-cli -a "$REDIS_PASS_VAL" ping >/dev/null 2>&1 && break
+  sleep 2
 done
 
-# Verify
-log "Verifying endpoints..."
-curl -fsS "http://localhost:8000/api/v1/health/live" && log "  Backend: OK" || warn "  Backend: not responding"
-curl -fsS "http://localhost:3000/" && log "  Frontend: OK" || warn "  Frontend: not responding"
+log "Running database migrations..."
+compose run --rm --no-deps -T --entrypoint alembic backend upgrade head \
+  || die "Database migration failed; application services were not started (check: compose logs backend)"
+
+log "Starting ZENOVA stack..."
+compose up -d
+
+# Verify in-container (backend/frontend ports are `expose`d, not published,
+# so localhost curl from the host can never reach them).
+log "Verifying endpoints (this can take a minute on first boot)..."
+BACKEND_OK=false
+for i in $(seq 1 60); do
+  if compose exec -T backend curl -fsS --max-time 5 "http://127.0.0.1:8000/api/v1/health/live" >/dev/null 2>&1; then
+    BACKEND_OK=true; break
+  fi
+  sleep 3
+done
+if [[ "$BACKEND_OK" == true ]]; then log "  Backend: OK"; else warn "  Backend: not responding yet — check logs"; fi
+
+FRONTEND_OK=false
+for i in $(seq 1 20); do
+  if compose exec -T frontend wget -qO- -T 5 "http://127.0.0.1:3000/" >/dev/null 2>&1; then
+    FRONTEND_OK=true; break
+  fi
+  sleep 3
+done
+if [[ "$FRONTEND_OK" == true ]]; then log "  Frontend: OK"; else warn "  Frontend: not responding yet — check logs"; fi
 
 echo ""
 log "=== ZENOVA School Server Installed ==="
@@ -334,14 +453,17 @@ echo "  URL:        https://$DOMAIN"
 echo "  Installer:  https://$DOMAIN/installer"
 echo "  Login:      https://$DOMAIN/login"
 echo "  Config:     $ENV_FILE"
-echo "  Logs:       docker compose -f $COMPOSE_FILE logs -f"
+echo "  Logs:       docker compose --env-file \"$ENV_FILE\" -f \"$COMPOSE_FILE\" logs -f"
 echo ""
 echo "Next steps:"
-echo "  1. Open https://$DOMAIN in a browser"
-echo "  2. Complete the installer (School ID + License Key from ZENOVA)"
+echo "  1. Open https://$DOMAIN in a browser (accept the self-signed certificate)"
+echo "  2. Complete the installer: school code + MAIN license key issued for that school"
 echo "  3. Create your admin account"
 echo "  4. Log in and start using ZENOVA!"
 echo ""
-echo "For license: contact ZENOVA support or create one at your Control Center."
+echo "Reminder: ZENOVA_LICENSE_SERVER and SYNC_SECRET in $ENV_FILE must match"
+echo "the license authority (org backend / license-server). If you change them,"
+echo "recreate the backend:"
+echo "  docker compose --env-file \"$ENV_FILE\" -f \"$COMPOSE_FILE\" up -d backend sync-worker"
 echo ""
 log "Installation complete!"

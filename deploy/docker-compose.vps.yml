@@ -62,6 +62,11 @@ services:
       LICENSE_SERVER_URL: ${ZENOVA_LICENSE_SERVER:-https://superadmin.free.nf}
       SCHOOL_ID: ${SCHOOL_ID:-}
       MASTER_SETUP_KEY: ${MASTER_SETUP_KEY:-}
+      # Shared secret with the license authority: heartbeat HMAC (keyed with
+      # this value) is verified against the authority's HEARTBEAT_SECRET.
+      # Without it the backend falls back to a well-known dev secret and
+      # every heartbeat is rejected.
+      SYNC_SECRET: ${SYNC_SECRET:-}
     volumes:
       - server-data:/data
     healthcheck:
@@ -110,6 +115,7 @@ services:
       ENVIRONMENT: "production"
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY required}
+      SYNC_SECRET: ${SYNC_SECRET:-}
     depends_on:
       db:
         condition: service_healthy
