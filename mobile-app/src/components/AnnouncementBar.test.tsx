@@ -89,15 +89,19 @@ test("follows the active language (am, om, ti, en)", async () => {
   mounted = harness
   await waitFor(() => harness.text().includes("Welcome to ZENOVA"), { label: "english line" })
 
+  await press(harness, "Language")
   await press(harness, "አማርኛ")
   await waitFor(() => harness.text().includes("እንኳን ደህና መጡ ወደ ዜኖቫ"), { label: "amharic line" })
 
+  await press(harness, "ቋንቋ")
   await press(harness, "Afaan Oromoo")
   await waitFor(() => harness.text().includes("Baga nagaan gara ZENOVA dhuftan"), { label: "oromo line" })
 
+  await press(harness, "Afaan")
   await press(harness, "ትግርኛ")
   await waitFor(() => harness.text().includes("እንቋዕ ናብ ZENOVA ደሓን መጻእኩም"), { label: "tigrinya line" })
 
+  await press(harness, "ቋንቋ")
   await press(harness, "English")
   await waitFor(() => harness.text().includes("Welcome to ZENOVA"), { label: "back to english" })
 })

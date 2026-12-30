@@ -149,7 +149,7 @@ function CopyProbe() {
   return <Text>{t("continue")}</Text>
 }
 
-test("language switch offers አማ | EN | OM and changes the app language at once", async () => {
+test("language switch is one compact button; tapping opens a sheet and the choice changes the language", async () => {
   resetMobileStore()
   const harness = await render(
     <I18nProvider>
@@ -160,10 +160,20 @@ test("language switch offers አማ | EN | OM and changes the app language at on
   mounted = harness
 
   assert.ok(harness.text().includes("Continue"))
+  // Closed by default: only the active language code is on screen, no other option.
+  assert.ok(harness.text().includes("EN"))
+  assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "አማርኛ").length, 0)
+
+  await press(harness, "Language")
+  assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "አማርኛ").length, 1, "sheet lists the languages")
   await press(harness, "አማርኛ")
   assert.ok(harness.text().includes("ቀጥል"), harness.text())
+  assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "Afaan Oromoo").length, 0, "sheet closes after choosing")
+
+  await press(harness, "ቋንቋ")
   await press(harness, "Afaan Oromoo")
   assert.ok(harness.text().includes("Itti fufi"), harness.text())
+  await press(harness, "Afaan")
   await press(harness, "English")
   assert.ok(harness.text().includes("Continue"))
 })

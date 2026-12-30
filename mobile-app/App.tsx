@@ -253,7 +253,7 @@ function Root() {
     let unsub: (() => void) | null = null
     try {
       const Notifications = require("expo-notifications")
-      unsub = Notifications.addNotificationResponseReceivedListener((response: { notification: { request: { content: { data?: Record<string, string | number | boolean | null> } } } }) => {
+      const subscription = Notifications.addNotificationResponseReceivedListener((response: { notification: { request: { content: { data?: Record<string, string | number | boolean | null> } } } }) => {
         const type = response.notification.request.content.data?.type
         const target = resolveNotificationTarget(roleName, { notification_type: String(type ?? ""), reference_type: "" })
         if (!target || !canOpenPortal(roleName, target.portal)) return
@@ -261,6 +261,13 @@ function Root() {
         setDeepLink(target)
         setStage("portal")
       })
+      // expo-notifications returns an EventSubscription ({ remove() }); guard the
+      // function form too so a thrown cleanup can never unmount the app when
+      // the user leaves Home for a portal.
+      unsub = () => {
+        if (typeof subscription === "function") subscription()
+        else if (subscription && typeof subscription.remove === "function") subscription.remove()
+      }
     } catch {
       // Push listener is best-effort; ignore when expo-notifications is absent.
     }

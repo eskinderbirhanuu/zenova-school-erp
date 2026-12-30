@@ -115,7 +115,7 @@ test("first screen: one primary path, language switch, partner strip, no jargon 
   for (const hidden of ["Local server address", "Control Center URL", "or enter your school address manually", "Resolve school"]) {
     assert.equal(text.includes(hidden), false, `"${hidden}" must not sit on the main path`)
   }
-  assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "English").length, 1)
+  assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "Language").length, 1)
 })
 
 test("Continue is disabled until a code is typed, then resolves through the existing flow", async () => {
@@ -215,12 +215,16 @@ test("staff entry opens the ZENOVA staff sign-in", async () => {
 
 test("the language switch changes the first screen copy (am, om, ti, back to en)", async () => {
   const harness = await mount()
+  await press(harness, "Language")
   await press(harness, "አማርኛ")
   assert.ok(harness.text().includes("ትምህርት ቤትዎን ያግኙ"), harness.text())
+  await press(harness, "ቋንቋ")
   await press(harness, "Afaan Oromoo")
   assert.ok(harness.text().includes("Mana barumsaa kee barbaadi"), harness.text())
+  await press(harness, "Afaan")
   await press(harness, "ትግርኛ")
   assert.ok(harness.text().includes("ቤት ትምህርትኻ ርኸብ"), harness.text())
+  await press(harness, "ቋንቋ")
   await press(harness, "English")
   assert.ok(harness.text().includes("Find your school"))
 })

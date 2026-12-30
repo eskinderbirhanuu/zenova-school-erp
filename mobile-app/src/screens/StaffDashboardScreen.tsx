@@ -128,10 +128,10 @@ export default function StaffDashboardScreen({ onSignedOut, onSessionExpired }: 
 
               {fleet ? (
                 <View style={styles.metrics}>
-                  <MetricCard label={tFleet("fleetSchools")} value={String(fleet.totalCustomers)} />
-                  <MetricCard label={tFleet("fleetLicenses")} value={String(fleet.activeLicenses)} />
+                  <MetricCard label={formatCount(tFleet("fleetSchools"), fleet.totalCustomers)} value={String(fleet.totalCustomers)} />
+                  <MetricCard label={formatCount(tFleet("fleetLicenses"), fleet.activeLicenses)} value={String(fleet.activeLicenses)} />
                   <MetricCard
-                    label={tFleet("fleetOnline")}
+                    label={formatCount(tFleet("fleetOnline"), fleet.onlineNow)}
                     value={String(fleet.onlineNow)}
                     hint={fleetWindowLine(fleet, tFleet)}
                   />

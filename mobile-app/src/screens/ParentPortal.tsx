@@ -1,7 +1,18 @@
 import { useCallback, useState } from "react"
-import { StyleSheet, Text, TextInput, View } from "react-native"
-import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
-import { TapPressable } from "../components/ui/pressable"
+import { StyleSheet, Text, View } from "react-native"
+import PortalScreen, {
+  DetailRow,
+  EmptyNote,
+  ErrorState,
+  FreshnessBadge,
+  LoadingState,
+  PortalTabs,
+  SectionCard,
+  StatTile,
+  type PortalTabOption,
+} from "../components/PortalScreen"
+import { PrimaryButton } from "../components/ui/button"
+import { TextField } from "../components/ui/text-field"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchParentDashboard,
@@ -13,10 +24,10 @@ import {
   type Receipt,
 } from "../services/parent"
 import { useI18n } from "../i18n"
-import { colors, type SchoolTheme } from "../theme/colors"
-import { space, type as typeScale } from "../theme/tokens"
+import type { SchoolTheme } from "../theme/colors"
+import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { SessionExpiredError } from "../services/api"
-import { createThemedStyles, useTheme } from "../theme/theme"
+import { useTheme } from "../theme/theme"
 
 interface ParentPortalProps {
   schoolUrl: string
@@ -28,19 +39,19 @@ interface ParentPortalProps {
 }
 
 type PortalView = "dashboard" | "invoices" | "receipts" | "pay"
+type ParentTab = "dashboard" | "invoices" | "receipts"
 
 const DASHBOARD_CACHE = "zenova.cache.parent.dashboard"
 const PAYMENTS_CACHE = "zenova.cache.parent.payments"
 const RECEIPTS_CACHE = "zenova.cache.parent.receipts"
 
-export default function ParentPortal({ schoolUrl, schoolName, theme, onBack, onSessionExpired, initialView }: ParentPortalProps) {
+export default function ParentPortal({ schoolUrl, schoolName, onBack, onSessionExpired, initialView }: ParentPortalProps) {
   const [view, setView] = useState<PortalView>(initialView ?? "dashboard")
 
   return (
     <ParentView
       schoolUrl={schoolUrl}
       schoolName={schoolName}
-      theme={theme}
       view={view}
       setView={setView}
       onBack={onBack}
@@ -52,7 +63,6 @@ export default function ParentPortal({ schoolUrl, schoolName, theme, onBack, onS
 function ParentView({
   schoolUrl,
   schoolName,
-  theme,
   view,
   setView,
   onBack,
@@ -60,7 +70,6 @@ function ParentView({
 }: {
   schoolUrl: string
   schoolName: string
-  theme: SchoolTheme
   view: PortalView
   setView: (v: PortalView) => void
   onBack: () => void
@@ -85,14 +94,24 @@ function ParentView({
     onSessionExpired()
   }
 
+  const tabs: PortalTabOption<ParentTab>[] = [
+    { value: "dashboard", label: t("menuMyChildren") },
+    { value: "invoices", label: t("invoices") },
+    { value: "receipts", label: t("receipts") },
+  ]
+  const activeTab: ParentTab = view === "pay" ? "invoices" : view
+  const tabBar = (
+    <PortalTabs
+      options={tabs}
+      value={activeTab}
+      onChange={(next) => setView(next)}
+    />
+  )
+
   if (view === "dashboard") {
     return (
-      <PortalScreen theme={theme} title={t("menuMyChildren")} subtitle={schoolName} onBack={onBack}>
-        <View style={styles.tabs}>
-          <Tab active label={t("menuMyChildren")} onPress={() => setView("dashboard")} />
-          <Tab label={t("invoices")} onPress={() => setView("invoices")} />
-          <Tab label={t("receipts")} onPress={() => setView("receipts")} />
-        </View>
+      <PortalScreen title={t("menuMyChildren")} subtitle={schoolName} onBack={onBack}>
+        {tabBar}
         {dash.loading && !dash.data ? <LoadingState /> : null}
         {dash.error && !dash.data ? <ErrorState message={dash.error} onRetry={dash.reload} /> : null}
         {dash.data ? (
@@ -100,7 +119,7 @@ function ParentView({
             <FreshnessBadge freshness={dash.freshness} />
             {dash.data.children.length === 0 ? (
               <SectionCard>
-                <Text style={styles.empty}>{t("noChildren")}</Text>
+                <EmptyNote>{t("noChildren")}</EmptyNote>
               </SectionCard>
             ) : (
               dash.data.children.map((child) => (
@@ -120,12 +139,8 @@ function ParentView({
 
   if (view === "invoices") {
     return (
-      <PortalScreen theme={theme} title={t("invoices")} subtitle={schoolName} onBack={() => setView("dashboard")}>
-        <View style={styles.tabs}>
-          <Tab label={t("menuMyChildren")} onPress={() => setView("dashboard")} />
-          <Tab active label={t("invoices")} onPress={() => setView("invoices")} />
-          <Tab label={t("receipts")} onPress={() => setView("receipts")} />
-        </View>
+      <PortalScreen title={t("invoices")} subtitle={schoolName} onBack={() => setView("dashboard")}>
+        {tabBar}
         <InvoicesView
           payments={payments.data}
           loading={payments.loading}
@@ -140,10 +155,9 @@ function ParentView({
 
   if (view === "pay") {
     return (
-      <PortalScreen theme={theme} title={t("payNow")} subtitle={schoolName} onBack={() => setView("invoices")}>
+      <PortalScreen title={t("payNow")} subtitle={schoolName} onBack={() => setView("invoices")}>
         <PayFlow
           schoolUrl={schoolUrl}
-          theme={theme}
           onDone={() => {
             payments.reload()
             receipts.reload()
@@ -155,12 +169,8 @@ function ParentView({
   }
 
   return (
-    <PortalScreen theme={theme} title={t("receipts")} subtitle={schoolName} onBack={() => setView("dashboard")}>
-      <View style={styles.tabs}>
-        <Tab label={t("menuMyChildren")} onPress={() => setView("dashboard")} />
-        <Tab label={t("invoices")} onPress={() => setView("invoices")} />
-        <Tab active label={t("receipts")} onPress={() => setView("receipts")} />
-      </View>
+    <PortalScreen title={t("receipts")} subtitle={schoolName} onBack={() => setView("dashboard")}>
+      {tabBar}
       <ReceiptsView
         receipts={receipts.data}
         loading={receipts.loading}
@@ -169,14 +179,6 @@ function ParentView({
         freshness={receipts.freshness}
       />
     </PortalScreen>
-  )
-}
-
-function Tab({ active, label, onPress }: { active?: boolean; label: string; onPress: () => void }) {
-  return (
-    <TapPressable label={label} selected={active} onPress={onPress} style={[styles.tab, active && styles.tabActive]}>
-      <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-    </TapPressable>
   )
 }
 
@@ -190,38 +192,28 @@ function ChildCard({
   onPay: () => void
 }) {
   const { t } = useI18n()
-  const { accentText } = useTheme()
+  const ui = useTheme()
   return (
     <SectionCard>
-      <Text style={styles.childName}>{child.full_name}</Text>
-      <Text style={styles.childMeta}>
+      <Text style={[styles.childName, { color: ui.text }]}>{child.full_name}</Text>
+      <Text style={[styles.meta, { color: ui.textMuted }]}>
         {child.class_name} • {child.relationship}
       </Text>
       <View style={styles.statRow}>
-        <Stat label={t("attendance")} value={`${child.attendance_pct}%`} />
-        <Stat label={t("gradesCount")} value={`${child.grades.length}`} />
-        <Stat
-          label={t("outstanding")}
-          value={outstanding != null ? formatMoney(outstanding) : "—"}
-        />
+        <StatTile label={t("attendance")} value={`${child.attendance_pct}%`} />
+        <StatTile label={t("gradesCount")} value={`${child.grades.length}`} />
+        <StatTile label={t("outstanding")} value={outstanding != null ? formatMoney(outstanding) : "—"} />
       </View>
       {child.fees.length > 0 ? (
-        <View style={styles.feesList}>
+        <View style={[styles.feesList, { borderTopColor: ui.divider }]}>
           {child.fees.slice(0, 3).map((fee, i) => (
-            <View key={i} style={styles.feeRow}>
-              <Text style={styles.feeLabel} numberOfLines={1}>
-                {fee.label}
-              </Text>
-              <Text style={styles.feeAmount}>{formatMoney(Number(fee.amount))}</Text>
-            </View>
+            <DetailRow key={i} label={fee.label} value={formatMoney(Number(fee.amount))} />
           ))}
         </View>
       ) : (
-        <Text style={styles.empty}>{t("noFees")}</Text>
+        <EmptyNote>{t("noFees")}</EmptyNote>
       )}
-      <TapPressable label={t("payNow")} onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
-        <Text style={[styles.payButtonText, { color: accentText }]}>{t("payNow")}</Text>
-      </TapPressable>
+      <PrimaryButton label={t("payNow")} onPress={onPay} style={styles.action} />
     </SectionCard>
   )
 }
@@ -242,7 +234,7 @@ function InvoicesView({
   onPay: () => void
 }) {
   const { t } = useI18n()
-  const { accentText } = useTheme()
+  const ui = useTheme()
   if (loading && !payments) return <LoadingState />
   if (error && !payments) return <ErrorState message={error} onRetry={onRetry} />
   if (!payments) return null
@@ -250,28 +242,20 @@ function InvoicesView({
     <>
       <FreshnessBadge freshness={freshness} />
       <View style={styles.summaryRow}>
-        <SummaryBox label={t("totalOutstanding")} value={formatMoney(payments.total_outstanding)} />
-        <SummaryBox label={t("totalPaid")} value={formatMoney(payments.total_paid)} />
+        <StatTile label={t("totalOutstanding")} value={formatMoney(payments.total_outstanding)} />
+        <StatTile label={t("totalPaid")} value={formatMoney(payments.total_paid)} />
       </View>
       {payments.recent_invoices.length === 0 ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("noInvoices")}</Text>
+          <EmptyNote>{t("noInvoices")}</EmptyNote>
         </SectionCard>
       ) : (
         payments.recent_invoices.map((inv) => (
           <SectionCard key={inv.id} title={inv.invoice_number}>
-            <Text style={styles.childMeta}>{inv.student_name}</Text>
-            <View style={styles.feeRow}>
-              <Text style={styles.feeLabel}>{t("balance")}</Text>
-              <Text style={styles.feeAmount}>{formatMoney(inv.balance)}</Text>
-            </View>
-            <View style={styles.feeRow}>
-              <Text style={styles.feeLabel}>{t("status")}</Text>
-              <Text style={styles.statusText}>{inv.status}</Text>
-            </View>
-            <TapPressable label={t("payNow")} onPress={onPay} style={({ pressed }) => [styles.payButton, pressed && styles.dim]}>
-              <Text style={[styles.payButtonText, { color: accentText }]}>{t("payNow")}</Text>
-            </TapPressable>
+            <Text style={[styles.meta, { color: ui.textMuted }]}>{inv.student_name}</Text>
+            <DetailRow label={t("balance")} value={formatMoney(inv.balance)} strong />
+            <DetailRow label={t("status")} value={inv.status} />
+            <PrimaryButton label={t("payNow")} onPress={onPay} style={styles.action} />
           </SectionCard>
         ))
       )}
@@ -293,6 +277,7 @@ function ReceiptsView({
   freshness: number | null
 }) {
   const { t } = useI18n()
+  const ui = useTheme()
   if (loading && !receipts) return <LoadingState />
   if (error && !receipts) return <ErrorState message={error} onRetry={onRetry} />
   if (!receipts) return null
@@ -301,20 +286,14 @@ function ReceiptsView({
       <FreshnessBadge freshness={freshness} />
       {receipts.length === 0 ? (
         <SectionCard>
-          <Text style={styles.empty}>{t("noReceipts")}</Text>
+          <EmptyNote>{t("noReceipts")}</EmptyNote>
         </SectionCard>
       ) : (
         receipts.map((r) => (
           <SectionCard key={r.id}>
-            <View style={styles.feeRow}>
-              <Text style={styles.feeLabel}>{r.receipt_number}</Text>
-              <Text style={styles.feeAmount}>{formatMoney(r.amount_paid)}</Text>
-            </View>
-            <View style={styles.feeRow}>
-              <Text style={styles.feeLabel}>{t("method")}</Text>
-              <Text style={styles.childMeta}>{r.payment_method}</Text>
-            </View>
-            <Text style={styles.childMeta}>{r.payment_date?.slice(0, 10)}</Text>
+            <DetailRow label={r.receipt_number} value={formatMoney(r.amount_paid)} strong />
+            <DetailRow label={t("method")} value={r.payment_method} />
+            <Text style={[styles.meta, { color: ui.textMuted }]}>{r.payment_date?.slice(0, 10)}</Text>
           </SectionCard>
         ))
       )}
@@ -322,8 +301,9 @@ function ReceiptsView({
   )
 }
 
-export function PayFlow({ schoolUrl, theme, onDone }: { schoolUrl: string; theme: SchoolTheme; onDone: () => void }) {
+export function PayFlow({ schoolUrl, onDone }: { schoolUrl: string; theme?: SchoolTheme; onDone: () => void }) {
   const { t } = useI18n()
+  const ui = useTheme()
   const [amount, setAmount] = useState("")
   const [invoiceId, setInvoiceId] = useState("")
   const [busy, setBusy] = useState(false)
@@ -353,84 +333,34 @@ export function PayFlow({ schoolUrl, theme, onDone }: { schoolUrl: string; theme
   }, [busy, amount, invoiceId, schoolUrl, onDone, t])
 
   return (
-    <SectionCard title={t("payNow")}>
-      <TextInputField label={t("invoiceId")} value={invoiceId} onChangeText={setInvoiceId} />
-      <TextInputField label={t("amount")} value={amount} onChangeText={setAmount} keyboardType="numeric" />
-      {error ? <Text role="alert" style={styles.error}>{error}</Text> : null}
-      {message ? <Text role="alert" style={styles.success}>{message}</Text> : null}
-      <TapPressable
+    <SectionCard>
+      <TextField
+        label={t("invoiceId")}
+        value={invoiceId}
+        onChangeText={setInvoiceId}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      <TextField label={t("amount")} value={amount} onChangeText={setAmount} keyboardType="numeric" />
+      {error ? (
+        <Text role="alert" style={[styles.error, { color: ui.danger }]}>
+          {error}
+        </Text>
+      ) : null}
+      {message ? (
+        <Text role="alert" style={[styles.success, { color: ui.success }]}>
+          {message}
+        </Text>
+      ) : null}
+      <PrimaryButton
         label={busy ? t("paying") : t("payNow")}
+        accessibilityLabel={t("payNow")}
         onPress={pay}
         disabled={busy || !amount || !invoiceId}
-        style={({ pressed }) => [styles.payButton, { backgroundColor: theme.primary }, (busy || !amount || !invoiceId || pressed) && styles.dim]}
-      >
-        <Text style={[styles.payButtonText, { color: theme.primaryText }]}>
-          {busy ? t("paying") : t("payNow")}
-        </Text>
-      </TapPressable>
+        loading={busy}
+        style={styles.action}
+      />
     </SectionCard>
-  )
-}
-
-function TextInputField({
-  label,
-  value,
-  onChangeText,
-  keyboardType,
-}: {
-  label: string
-  value: string
-  onChangeText: (v: string) => void
-  keyboardType?: "numeric"
-}) {
-  return (
-    <View style={styles.inputRow}>
-      <Text style={styles.inputLabel}>{label}</Text>
-      <TextInputStyled label={label} value={value} onChangeText={onChangeText} keyboardType={keyboardType} />
-    </View>
-  )
-}
-
-function TextInputStyled({
-  label,
-  value,
-  onChangeText,
-  keyboardType,
-}: {
-  label: string
-  value: string
-  onChangeText: (v: string) => void
-  keyboardType?: "numeric"
-}) {
-  return (
-    <TextInput
-      style={styles.input}
-      value={value}
-      onChangeText={onChangeText}
-      keyboardType={keyboardType ?? "default"}
-      accessibilityLabel={label}
-      placeholderTextColor={colors.textSecondary}
-      autoCapitalize="none"
-      autoCorrect={false}
-    />
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  )
-}
-
-function SummaryBox({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.summaryBox}>
-      <Text style={styles.summaryValue}>{value}</Text>
-      <Text style={styles.summaryLabel}>{label}</Text>
-    </View>
   )
 }
 
@@ -438,55 +368,19 @@ function formatMoney(n: number): string {
   return `${n.toLocaleString()} ETB`
 }
 
-const styles = createThemedStyles({
-  tabs: {
-    flexDirection: "row",
-    backgroundColor: colors.sunken,
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: space.md,
+const styles = StyleSheet.create({
+  action: { marginTop: space.md },
+  childName: { ...typeScale.bodyStrong, fontWeight: "800" },
+  meta: { ...typeScale.caption, marginTop: space.hair },
+  statRow: { flexDirection: "row", gap: space.sm, marginTop: space.md },
+  feesList: {
+    marginTop: space.md,
+    paddingTop: space.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  tab: { flex: 1, backgroundColor: colors.sunken, paddingVertical: space.sm, borderRadius: 9, alignItems: "center" },
-  tabActive: { backgroundColor: colors.accentSurface },
-  tabText: { ...typeScale.label, color: colors.textSecondary },
-  tabTextActive: { color: colors.primary, fontWeight: "800" },
-  childName: { ...typeScale.bodyStrong, fontWeight: "800", color: colors.textPrimary },
-  childMeta: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
-  statRow: { flexDirection: "row", marginTop: space.sm, gap: 8 },
-  stat: { flex: 1, backgroundColor: colors.sunken, borderRadius: 10, padding: 8, alignItems: "center" },
-  statValue: { ...typeScale.data, fontWeight: "800", color: colors.textPrimary },
-  statLabel: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
-  feesList: { marginTop: space.sm, gap: space.xs },
-  feeRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginVertical: 2 },
-  feeLabel: { ...typeScale.caption, color: colors.textPrimary, flex: 1 },
-  feeAmount: { ...typeScale.label, color: colors.textPrimary },
-  empty: { ...typeScale.caption, color: colors.textSecondary, paddingVertical: space.xs },
-  payButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: space.md,
-    alignItems: "center",
-    marginTop: 12,
-  },
-  payButtonText: { ...typeScale.label },
-  dim: { opacity: 0.6 },
-  summaryRow: { flexDirection: "row", gap: space.sm, marginBottom: 12 },
-  summaryBox: { flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: space.md },
-  summaryValue: { ...typeScale.heading, fontWeight: "800", color: colors.textPrimary },
-  summaryLabel: { ...typeScale.caption, color: colors.textSecondary, marginTop: 2 },
-  statusText: { ...typeScale.label, color: colors.warning, textTransform: "capitalize" },
-  inputRow: { marginBottom: space.sm },
-  inputLabel: { ...typeScale.caption, fontWeight: "600", color: colors.textSecondary, marginBottom: 4 },
-  input: {
-    ...typeScale.body,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: space.md,
-    color: colors.textPrimary,
-  },
-  error: { ...typeScale.caption, color: colors.error, marginTop: space.xs },
-  success: { ...typeScale.label, color: colors.success, marginTop: space.xs },
+  summaryRow: { flexDirection: "row", gap: space.sm, marginBottom: space.md },
+  error: { ...typeScale.caption, marginTop: space.xs },
+  success: { ...typeScale.label, marginTop: space.xs },
+  // Keep the shared theme radius referenced so the imported token stays live.
+  input: { borderRadius: radiusTokens.md },
 })

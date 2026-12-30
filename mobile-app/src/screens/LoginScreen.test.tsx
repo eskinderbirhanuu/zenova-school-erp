@@ -72,7 +72,7 @@ test("sign-in: brand bar with language switch, labelled fields, disabled primary
   for (const copy of ["ZENOVA", "Sign In", "Sign in to Omega Academy", "Email Address", "Password", "Change school", "Partners"]) {
     assert.ok(text.includes(copy), `missing "${copy}" in: ${text}`)
   }
-  assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "English").length, 1)
+  assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "Language").length, 1)
   assert.equal(signInButtons(harness)[0].props.accessibilityState?.disabled, true)
 })
 
@@ -108,12 +108,16 @@ test("the password show/hide toggle and Change school work", async () => {
 
 test("the language switch translates the sign-in copy (am, om, ti, en)", async () => {
   const harness = await mount()
+  await press(harness, "Language")
   await press(harness, "አማርኛ")
   assert.ok(harness.text().includes("ወደ ውስጥ ግባ"), harness.text())
+  await press(harness, "ቋንቋ")
   await press(harness, "Afaan Oromoo")
   assert.ok(harness.text().includes("Seeni"), harness.text())
+  await press(harness, "Afaan")
   await press(harness, "ትግርኛ")
   assert.ok(harness.text().includes("እተወይ"), harness.text())
+  await press(harness, "ቋንቋ")
   await press(harness, "English")
   assert.ok(harness.text().includes("Sign in to Omega Academy"))
 })

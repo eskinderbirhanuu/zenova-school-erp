@@ -139,6 +139,11 @@ class AnimatedValue {
   }
 }
 
+function logAnimation(entry) {
+  const log = (globalThis.__zenovaRnTest.animationLog ??= []);
+  log.push(entry);
+}
+
 const Animated = {
   Value: AnimatedValue,
   View: host("AnimatedView"),
@@ -146,10 +151,13 @@ const Animated = {
   timing(value, config) {
     return {
       start(callback) {
+        logAnimation({ kind: "timing-start", toValue: config.toValue, duration: config.duration });
         value.setValue(config.toValue);
         if (callback) callback({ finished: true });
       },
-      stop() {},
+      stop() {
+        logAnimation({ kind: "timing-stop" });
+      },
     };
   },
   parallel(animations) {
@@ -173,12 +181,25 @@ const Animated = {
   loop(animation) {
     return {
       start(callback) {
+        logAnimation({ kind: "loop-start" });
         animation.start();
         if (callback) callback({ finished: true });
       },
-      stop() {},
+      stop() {
+        logAnimation({ kind: "loop-stop" });
+      },
     };
   },
+};
+
+/** Linear/eased interpolators are identity functions in the synchronous stub. */
+export const Easing = {
+  linear: (t) => t,
+  ease: (t) => t,
+  in: (fn) => fn,
+  out: (fn) => fn,
+  inOut: (fn) => fn,
+  bezier: () => (t) => t,
 };
 
 export { Animated };
@@ -296,6 +317,7 @@ export default {
   AppState,
   Keyboard,
   Animated,
+  Easing,
   Image,
   Linking,
   StyleSheet,

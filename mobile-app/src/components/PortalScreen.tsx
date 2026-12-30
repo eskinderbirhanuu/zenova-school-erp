@@ -1,12 +1,13 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native"
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useI18n } from "../i18n"
-import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
+import { control, radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { useTheme } from "../theme/theme"
 import { TapPressable } from "./ui/pressable"
 import { Card } from "./ui/card"
 
 interface PortalScreenProps {
-  theme: import("../theme/colors").SchoolTheme
+  /** Kept for callers that still pass the school theme; colours come from useTheme(). */
+  theme?: import("../theme/colors").SchoolTheme
   title: string
   subtitle?: string
   onBack: () => void
@@ -106,13 +107,101 @@ export function SectionCard({ title, children }: { title?: string; children: Rea
   return (
     <Card style={styles.card}>
       {title ? (
-        <Text accessibilityRole="header" style={[styles.cardTitle, { color: ui.text }]}>
+        <Text accessibilityRole="header" style={[styles.cardTitle, { color: ui.textMuted }]}>
           {title}
         </Text>
       ) : null}
       {children}
     </Card>
   )
+}
+
+export interface PortalTabOption<T extends string> {
+  value: T
+  label: string
+}
+
+/**
+ * Portal view tabs: one horizontally scrollable row of pill tabs so five tabs
+ * never squeeze or wrap on a 360-pt phone (long Amharic/Oromo labels included).
+ */
+export function PortalTabs<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: PortalTabOption<T>[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  const ui = useTheme()
+  return (
+    <FlatList
+      horizontal
+      data={options}
+      keyExtractor={(option) => option.value}
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      contentContainerStyle={styles.tabsRow}
+      style={styles.tabsScroll}
+      renderItem={({ item: option }) => {
+        const active = option.value === value
+        return (
+          <TapPressable
+            label={option.label}
+            role="tab"
+            selected={active}
+            onPress={() => onChange(option.value)}
+            style={[
+              styles.tab,
+              {
+                backgroundColor: active ? ui.accentSurface : ui.surface,
+                borderColor: active ? ui.accent : ui.border,
+              },
+            ]}
+          >
+            <Text style={[styles.tabText, { color: active ? ui.accent : ui.textMuted }]} numberOfLines={1}>
+              {option.label}
+            </Text>
+          </TapPressable>
+        )
+      }}
+    />
+  )
+}
+
+/** Small inset data tile: value on top, quiet label below. */
+export function StatTile({ label, value }: { label: string; value: string }) {
+  const ui = useTheme()
+  return (
+    <View style={[styles.statTile, { backgroundColor: ui.sunken }]}>
+      <Text style={[styles.statValue, { color: ui.text }]}>{value}</Text>
+      <Text style={[styles.statLabel, { color: ui.textMuted }]} numberOfLines={2}>
+        {label}
+      </Text>
+    </View>
+  )
+}
+
+/** Label left, value right — the standard read-only data row in a card. */
+export function DetailRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  const ui = useTheme()
+  return (
+    <View style={styles.detailRow}>
+      <Text style={[styles.detailLabel, { color: ui.textMuted }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={[strong ? styles.detailStrong : styles.detailValue, { color: ui.text }]} numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  )
+}
+
+/** Quiet inline empty note inside a card. */
+export function EmptyNote({ children }: { children: string }) {
+  const ui = useTheme()
+  return <Text style={[styles.emptyNote, { color: ui.textMuted }]}>{children}</Text>
 }
 
 const styles = StyleSheet.create({
@@ -154,5 +243,37 @@ const styles = StyleSheet.create({
   },
   freshnessText: { ...typeScale.caption, fontWeight: "600" },
   card: { padding: space.lg, marginBottom: space.md, gap: space.xs },
-  cardTitle: { ...typeScale.caption, fontWeight: "700", marginBottom: space.xs },
+  cardTitle: { ...typeScale.micro, marginBottom: space.xs },
+  tabsScroll: { marginBottom: space.md },
+  tabsRow: { gap: space.sm, paddingRight: space.sm },
+  tab: {
+    minHeight: control.segment,
+    justifyContent: "center",
+    paddingHorizontal: space.lg,
+    borderRadius: radiusTokens.pill,
+    borderWidth: 1,
+  },
+  tabText: { ...typeScale.label },
+  statTile: {
+    flex: 1,
+    borderRadius: radiusTokens.md,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.md,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.hair,
+  },
+  statValue: { ...typeScale.data, fontWeight: "800", textAlign: "center" },
+  statLabel: { ...typeScale.caption, textAlign: "center" },
+  detailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+    paddingVertical: space.xs,
+  },
+  detailLabel: { ...typeScale.caption, flexShrink: 1 },
+  detailValue: { ...typeScale.label },
+  detailStrong: { ...typeScale.label, fontWeight: "800" },
+  emptyNote: { ...typeScale.caption, paddingVertical: space.xs },
 })

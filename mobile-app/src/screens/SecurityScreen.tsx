@@ -318,7 +318,7 @@ export default function SecurityScreen({
 const styles = StyleSheet.create({
   cardTitle: { ...typeScale.bodyStrong, fontWeight: "800" },
   hint: { ...typeScale.caption, lineHeight: 19 },
-  languageSwitch: { marginTop: space.sm },
+  languageSwitch: { marginTop: space.sm, alignSelf: "flex-start" },
   statusEnabled: { ...typeScale.label, marginTop: space.sm },
   statusDisabled: { ...typeScale.label, marginTop: space.sm },
   disableHint: { ...typeScale.caption, marginTop: space.md },
