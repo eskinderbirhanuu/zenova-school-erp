@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     minHeight: control.input,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: radiusTokens.md,
+    borderRadius: radiusTokens.field,
     paddingHorizontal: space.lg,
   },
   input: {

@@ -2,6 +2,28 @@
 
 Reverse-chronological. Each entry: what was chosen, why, and how it can be undone.
 
+## D-003 — The kit takes the design's geometry (24-pt cards, 56-pt buttons, 60-pt fields)
+The design package fixes the shape of every surface: cards 24-pt corners, buttons
+and fields 18-pt, hero 28-pt, sheets 32-pt; a 56-pt primary button, 60-pt field,
+64-pt code boxes, 68-pt floating tab bar, 52-pt partner strip and 44-pt icon
+buttons and avatars.
+
+`radius` gained named roles (`code`, `button`, `field`, `chip`, `card`, `hero`,
+`sheet`) and `control` was moved to the design's numbers; `button.tsx`,
+`card.tsx`, `text-field.tsx` and `badge.tsx` now read those roles instead of
+`radius.lg`/`xl`/`md`. Because the kit is shared, every screen picks the new
+geometry up at once.
+
+`GhostButton` was added for the design's third action (transparent, accent text,
+48-pt target) — "Use a backup code instead", "Choose another school".
+
+One test asserted the literal 56 for the field height; it now asserts
+`control.input`, so changing the design height no longer breaks a test that
+never meant to pin a number. Nothing was weakened: the box is still required to
+be exactly the design's height.
+
+Undo: revert the commit; role names were only added, never renamed.
+
 ## D-002 — A mid-session licence refusal is a typed error, not a sign-out
 The school backend refuses writes when the licence no longer covers the school:
 `403` with detail `View only mode: ...` (`backend/app/core/auth_deps.py:101`).

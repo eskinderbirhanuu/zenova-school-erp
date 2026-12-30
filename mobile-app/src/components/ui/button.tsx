@@ -112,6 +112,47 @@ export function SecondaryButton({
   )
 }
 
+/**
+ * Quiet third action ("Use a backup code instead", "Choose another school"):
+ * no fill, no border, accent text — and still a 48-pt target.
+ */
+export function GhostButton({
+  label,
+  onPress,
+  disabled = false,
+  loading = false,
+  icon,
+  style,
+  testID,
+  accessibilityLabel,
+}: ButtonProps) {
+  const theme = useTheme()
+  const inactive = disabled || loading
+  const foreground = disabled ? theme.textMuted : theme.accent
+
+  return (
+    <TapPressable
+      testID={testID}
+      label={accessibilityLabel ?? label}
+      onPress={onPress}
+      disabled={inactive}
+      style={({ pressed }) => [
+        styles.base,
+        styles.ghost,
+        pressed && !inactive ? [styles.pressed, { backgroundColor: theme.accentSurface }] : undefined,
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={foreground} />
+      ) : icon ? (
+        icon
+      ) : null}
+      <Text style={[styles.label, { color: foreground }]}>{label}</Text>
+    </TapPressable>
+  )
+}
+
 const styles = StyleSheet.create({
   base: {
     minHeight: control.button,
@@ -122,8 +163,12 @@ const styles = StyleSheet.create({
     gap: space.sm,
     paddingHorizontal: space.xl,
     paddingVertical: space.md,
-    borderRadius: radiusTokens.lg,
+    borderRadius: radiusTokens.button,
     borderWidth: 1,
+  },
+  ghost: {
+    minHeight: control.targetComfortable,
+    borderWidth: 0,
   },
   pressed: { opacity: 0.88 },
   label: { ...typeScale.bodyStrong, fontWeight: "700", textAlign: "center" },

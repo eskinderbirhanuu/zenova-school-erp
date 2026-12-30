@@ -14,7 +14,7 @@ import { StyleSheet, Text } from "react-native"
 import { act, press, render, textOf, type ScreenHarness } from "../../../scripts/test/react-harness.ts"
 import { resetMobileStore } from "../../../scripts/test/backend-stub.ts"
 import { I18nProvider, useI18n } from "../../i18n"
-import { contrastRatio, palette } from "../../theme/tokens.ts"
+import { contrastRatio, control, palette } from "../../theme/tokens.ts"
 import { Badge } from "./badge"
 import { BottomSheet } from "./bottom-sheet"
 import { PrimaryButton, SecondaryButton } from "./button"
@@ -92,7 +92,7 @@ test("buttons call their handler and show pressed + loading states", async () =>
   assert.equal(harness.findAll((n) => n.type === "ActivityIndicator").length, 1)
 })
 
-test("text field: visible label, accessible 56-pt input, readable placeholder and inline error", async () => {
+test("text field: visible label, accessible full-height input, readable placeholder and inline error", async () => {
   const harness = await render(
     <TextField
       label="School code"
@@ -113,8 +113,10 @@ test("text field: visible label, accessible 56-pt input, readable placeholder an
   assert.equal(textOf(alert), "School not found")
   assert.equal(flat(alert.props.style).color, palette.light.danger)
 
-  const box = harness.findAll((n) => n.type === "View" && flat(n.props.style).minHeight === 56)[0]
-  assert.ok(box, "the input box is 56 pt high")
+  const box = harness.findAll(
+    (n) => n.type === "View" && flat(n.props.style).minHeight === control.input,
+  )[0]
+  assert.ok(box, `the input box is ${control.input} pt high, the height the design sets`)
 })
 
 test("segmented control marks the active option and reports changes", async () => {

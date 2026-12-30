@@ -172,6 +172,19 @@ export const radius = {
   md: 12,
   lg: 16,
   xl: 20,
+  /** Code/QR boxes (design 2026: 16). */
+  code: 16,
+  /** Buttons, inputs and text fields (design 2026: 18). */
+  button: 18,
+  field: 18,
+  /** Language rows and chips (half of the 36-pt chip height). */
+  chip: 18,
+  /** The one card surface (design 2026: 24). */
+  card: 24,
+  /** The brand hero card (design 2026: 28). */
+  hero: 28,
+  /** Bottom sheets (design 2026: 32). */
+  sheet: 32,
   pill: 999,
 } as const
 
@@ -238,12 +251,16 @@ export const motion = {
  * strip. Screens read these instead of scattering numbers.
  */
 export const control = {
-  input: 56,
-  button: 52,
+  input: 60,
+  button: 56,
+  codeBox: 64,
+  tabBar: 68,
   targetComfortable: 48,
-  partnerStrip: 56,
-  brandMark: 36,
-  segment: 36,
+  partnerStrip: 52,
+  brandMark: 34,
+  iconButton: 44,
+  avatar: 44,
+  segment: 40,
   listRow: 56,
   maxContentWidth: 480,
 } as const

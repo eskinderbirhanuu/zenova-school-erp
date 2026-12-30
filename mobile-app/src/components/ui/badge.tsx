@@ -30,9 +30,10 @@ export function Badge({ label, tone = "neutral" }: BadgeProps) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: "flex-start",
+    height: 26,
+    justifyContent: "center",
     borderRadius: radiusTokens.pill,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.xs,
+    paddingHorizontal: space.md,
   },
   text: { ...typeScale.caption, fontWeight: "600" },
 })
