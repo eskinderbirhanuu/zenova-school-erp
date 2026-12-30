@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ZENOVA Mobile — Design Reference 2026</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"NotoEth";src:url(NotoSansEthiopic-Regular.ttf);font-weight:400}
+@font-face{font-family:"NotoEth";src:url(NotoSansEthiopic-SemiBold.ttf);font-weight:600}
+@font-face{font-family:"NotoEth";src:url(NotoSansEthiopic-Bold.ttf);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,"NotoEth",system-ui,sans-serif;background:#05070B;color:#ddd;padding:40px}
+h1.page{font-size:26px;color:#fff;margin-bottom:6px}p.sub{color:#9aa7b8;margin-bottom:34px;max-width:900px;line-height:1.5}
+.pair{display:flex;gap:28px;margin-bottom:56px;align-items:flex-start}
+.cap{color:#9aa7b8;font-size:13px;margin:0 0 10px 4px;max-width:390px}
+.cap b{color:#fff;display:block;font-size:15px;margin-bottom:2px}
+/* ---------- tokens ---------- */
+.f{--r:20px;width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-family:Inter,NotoEth,system-ui,sans-serif;border:1px solid var(--bd);background:var(--canvas);color:var(--tx)}
+.f.dark{--canvas:#0A0E15;--surf:#131925;--elev:#1A2231;--sunk:#0E131C;--bd:#232C3C;--bds:#6F7C90;--tx:#F2F5FA;--mu:#9AA7B8;--su:#7C8899;--ac:#5B9BFF;--acx:#06101F;--acs:#14233D;--ok:#3DD6A0;--oks:#0F2A22;--wn:#F5B544;--wns:#2B2212;--er:#FF7A72;--ers:#2D1717;--sk:#1D2636}
+.f.light{--canvas:#F3F5F9;--surf:#FFFFFF;--elev:#FFFFFF;--sunk:#EEF1F6;--bd:#E1E6EE;--bds:#7D8794;--tx:#0B1220;--mu:#46536A;--su:#5F6B7E;--ac:#1D5FE0;--acx:#fff;--acs:#E8F0FD;--ok:#13795B;--oks:#E4F5EE;--wn:#8A4E06;--wns:#FDF1DE;--er:#B4262A;--ers:#FCEBEB;--sk:#E3E8F0}
+.sb{height:48px;padding:16px 28px 0;display:flex;justify-content:space-between;font-size:14px;font-weight:600;flex:none}
+.sb i{font-style:normal;letter-spacing:2px;font-size:11px;opacity:.8}
+.body{flex:1;overflow:hidden;padding:8px 20px 0;display:flex;flex-direction:column;gap:14px;position:relative}
+.nav{display:flex;align-items:center;justify-content:space-between;height:44px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.6px;font-size:17px}
+.mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#2F6BFF,#7B5CFF);display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
+.chip{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--bd);background:var(--surf);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tx)}
+.ib{width:44px;height:44px;border-radius:22px;border:1px solid var(--bd);background:var(--surf);display:grid;place-items:center;position:relative}
+.ib .dot{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:5px;background:var(--er);border:2px solid var(--surf)}
+svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.h1{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.6px}
+.h2{font-size:20px;font-weight:700;letter-spacing:-.2px}
+.p{font-size:15px;line-height:1.45;color:var(--mu)}
+.s{font-size:12.5px;color:var(--su)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:24px;padding:16px}
+.btn{height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:16px;background:var(--ac);color:var(--acx);border:0}
+.btn.sec{background:var(--surf);color:var(--tx);border:1px solid var(--bds)}
+.btn.ghost{background:transparent;color:var(--ac);height:48px}
+.btn.dis{background:var(--sk);color:var(--su)}
+.field{height:60px;border-radius:18px;border:1.5px solid var(--bds);background:var(--sunk);padding:8px 16px;display:flex;flex-direction:column;justify-content:center}
+.field label{font-size:12px;color:var(--mu);font-weight:600}.field div{font-size:17px;font-weight:600}
+.field.focus{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 22%,transparent)}
+.codes{display:flex;gap:8px}.codes span{flex:1;height:64px;border-radius:16px;border:1.5px solid var(--bds);background:var(--sunk);display:grid;place-items:center;font-size:24px;font-weight:700}
+.codes span.on{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 22%,transparent)}
+.row{display:flex;align-items:center;gap:12px}.sp{flex:1}
+.ava{width:44px;height:44px;border-radius:22px;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:700}
+.tab{position:absolute;left:16px;right:16px;bottom:22px;height:68px;border-radius:34px;background:var(--elev);border:1px solid var(--bd);display:flex;justify-content:space-around;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.tab div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--su);min-width:64px;height:52px;justify-content:center;border-radius:26px}
+.tab div.on{color:var(--ac);background:var(--acs)}
+.partner{position:absolute;left:16px;right:16px;bottom:18px;height:52px;border-radius:26px;background:var(--surf);border:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:0 8px 0 14px}
+.partner small{font-size:10.5px;color:var(--su);letter-spacing:.8px;text-transform:uppercase;font-weight:600}
+.pl{width:30px;height:30px;border-radius:9px;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800;font-size:13px}
+.hero{border-radius:28px;padding:20px;color:#fff;background:linear-gradient(140deg,#16337F 0%,#2F6BFF 70%,#6E5BFF 120%);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:90px;background:rgba(255,255,255,.10)}
+.hero .big{font-size:36px;font-weight:800;letter-spacing:-1px;margin:4px 0 14px}
+.hero .lbl{font-size:13px;opacity:.85;font-weight:600}
+.hbtn{height:46px;border-radius:23px;background:#fff;color:#12307A;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
+.ring{width:64px;height:64px;border-radius:32px;display:grid;place-items:center;font-weight:800;font-size:15px;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--sk) 0)}
+.ring b{width:50px;height:50px;border-radius:25px;background:var(--surf);display:grid;place-items:center}
+.bar{height:8px;border-radius:4px;background:var(--sk);overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--ac)}
+.badge{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:13px;font-size:12px;font-weight:700}
+.b-ok{background:var(--oks);color:var(--ok)}.b-wn{background:var(--wns);color:var(--wn)}.b-er{background:var(--ers);color:var(--er)}.b-ac{background:var(--acs);color:var(--ac)}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline}.sec-h a{font-size:14px;color:var(--ac);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:flex;background:var(--sunk);border:1px solid var(--bd);border-radius:14px;padding:3px;gap:3px}
+.seg span{flex:1;height:40px;border-radius:11px;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--mu)}
+.seg .P{background:var(--oks);color:var(--ok)}.seg .A{background:var(--ers);color:var(--er)}.seg .L{background:var(--wns);color:var(--wn)}
+.banner{border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13.5px;font-weight:600;line-height:1.35}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--elev);border-radius:32px 32px 0 0;border-top:1px solid var(--bd);padding:12px 20px 30px;display:flex;flex-direction:column;gap:10px;z-index:5}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--bds);align-self:center;opacity:.6;margin-bottom:6px}
+.scrim{position:absolute;inset:0;background:rgba(3,6,10,.6);z-index:4}
+.lang{height:64px;border-radius:18px;border:1.5px solid var(--bd);background:var(--surf);display:flex;align-items:center;gap:12px;padding:0 16px;font-weight:700;font-size:17px}
+.lang.on{border-color:var(--ac);background:var(--acs)}.lang small{display:block;font-weight:500;color:var(--su);font-size:12px}
+.illus{width:120px;height:120px;border-radius:60px;background:var(--acs);display:grid;place-items:center;margin:0 auto;color:var(--ac)}
+.illus svg{width:52px;height:52px}
+.center{text-align:center}
+.hint{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu)}
+.sched{display:flex;gap:12px;align-items:stretch}
+.sched .t{width:52px;font-size:12.5px;color:var(--su);font-weight:600;padding-top:2px}
+.sched .e{flex:1;border-radius:16px;padding:10px 12px;background:var(--surf);border:1px solid var(--bd);border-left:4px solid var(--ac)}
+</style></head><body>
+<h1 class="page">ZENOVA Mobile — Design Reference (2026)</h1>
+<p class="sub">Pixel reference for the Expo/React Native app. 390 × 844 pt frames, each shown in dark and light. Real text in English, Amharic (Noto Sans Ethiopic), Afaan Oromoo and Tigrinya. Colours, radii and spacing are the tokens in the build prompt — build to these, do not approximate.</p>
+<div id="out"></div>
+<script>
+const I={
+ scan:'<svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg>',
+ search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+ globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+ home:'<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ wallet:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-1z"/><circle cx="16.5" cy="14" r="1.2"/></svg>',
+ chart:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ bell:'<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg>',
+ user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+ cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+ check:'<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+ lock:'<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ wifi:'<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01"/></svg>',
+ chev:'<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+ back:'<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',
+ shield:'<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+ book:'<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v17H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>',
+ id:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 5.5-1.5 6 0M14 10h4M14 13h3"/></svg>',
+ up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+ msg:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+ more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
+ down:'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+ alert:'<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>',
+ refresh:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg>',
+};
+const sb=(t)=>`<div class="sb"><span>${t||'9:41'}</span><i>●●● LTE ▮</i></div>`;
+const tabs=(on,items)=>`<div class="tab">${items.map((x,i)=>`<div class="${i==on?'on':''}">${I[x[0]]}<span>${x[1]}</span></div>`).join('')}</div>`;
+const partner=()=>`<div class="partner"><small>Partners</small><div class="pl">C</div><div style="font-size:14px;font-weight:600;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Commercial Bank of Ethiopia<div class="s" style="font-weight:500">Banking partner</div></div><div class="ib" style="width:36px;height:36px;border:0;background:transparent">${I.more}</div></div>`;
+
+const S=[];
+/* 1 school select */
+S.push({t:'1 · Find your school',n:'First screen. One job: get to the school. Code boxes (big, paste-able), Scan QR is the strong secondary, search is a quiet text link. Language chip top-right. Partner strip is a single calm pill — not a ticker.',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="logo"><div class="mark">Z</div>ZENOVA</div><div class="chip">${I.globe}EN${I.down}</div></div>
+<div style="margin-top:22px"><div class="h1">Find your school</div><div class="p" style="margin-top:8px">Enter the code your school gave you, or scan its QR code.</div></div>
+<div class="card" style="margin-top:6px;display:flex;flex-direction:column;gap:14px"><div class="s" style="font-weight:600;color:var(--mu)">School code</div>
+<div class="codes"><span>O</span><span>M</span><span class="on">E</span><span style="color:var(--su)">·</span><span style="color:var(--su)">·</span></div>
+<div class="btn">Continue</div><div class="btn sec">${I.scan}Scan QR code</div></div>
+<div class="row" style="justify-content:center;gap:6px;color:var(--ac);font-weight:600;font-size:15px;height:44px">${I.search}Search by school name</div>
+<div class="sp"></div><div class="row" style="justify-content:space-between;margin-bottom:84px"><span class="s">${I.shield.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:6px"')}Your data stays with your school</span><span class="s" style="color:var(--ac);font-weight:600">ZENOVA Staff</span></div></div>${partner()}`});
+/* 2 amharic school select + language */
+S.push({t:'2 · Language picker (Amharic active)',n:'Language is chosen on the very first screen, never buried. Four languages shown in their own script. Bottom sheet, 64 pt rows. Amharic uses Noto Sans Ethiopic with +8% line height.',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="logo"><div class="mark">Z</div>ZENOVA</div><div class="chip">${I.globe}አማ${I.down}</div></div>
+<div style="margin-top:22px"><div class="h1" style="line-height:1.3">ትምህርት ቤትዎን ያግኙ</div><div class="p" style="margin-top:8px;line-height:1.6">ትምህርት ቤትዎ የሰጠዎትን ኮድ ያስገቡ ወይም የQR ኮዱን ይቃኙ።</div></div>
+<div class="card" style="display:flex;flex-direction:column;gap:14px"><div class="codes"><span></span><span></span><span></span><span></span><span></span></div><div class="btn dis">ቀጥል</div></div></div>
+<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="h2">ቋንቋ · Language</div>
+<div class="lang on"><div style="flex:1">አማርኛ<small>Amharic</small></div>${I.check}</div>
+<div class="lang"><div style="flex:1">English<small>English</small></div></div>
+<div class="lang"><div style="flex:1">Afaan Oromoo<small>Oromo</small></div></div>
+<div class="lang"><div style="flex:1">ትግርኛ<small>Tigrinya</small></div></div></div>`});
+/* 3 login */
+S.push({t:'3 · Sign in (school-branded)',n:'Shows the school\'s own logo/name once the school is chosen (ZENOVA becomes a small "Powered by"). Floating-label fields, 60 pt tall. Show/hide password is a real 44 pt target. Afaan Oromoo copy.',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="ib">${I.back}</div><div class="chip">${I.globe}OM${I.down}</div></div>
+<div style="margin-top:10px" class="row"><div class="mark" style="width:60px;height:60px;border-radius:19px;font-size:26px;background:linear-gradient(135deg,#0F766E,#22C55E)">O</div><div><div class="h2">Omega Academy</div><div class="s">Addis Ababa · omega.zenova.et</div></div></div>
+<div style="margin-top:14px"><div class="h1">Baga nagaan dhufte</div><div class="p" style="margin-top:6px">Herrega keetiin seeni.</div></div>
+<div class="field"><label>Imeelii ykn ID</label><div>abebe.k@omega.edu.et</div></div>
+<div class="field focus"><label>Jecha darbii</label><div style="display:flex;justify-content:space-between">••••••••••<span style="color:var(--ac);font-size:14px">Agarsiisi</span></div></div>
+<div class="btn">Seeni</div><div class="btn ghost">Jecha darbii irraanfattee?</div><div class="sp"></div>
+<div class="s center" style="margin-bottom:34px">Powered by <b style="color:var(--mu)">ZENOVA</b> · v1.4</div></div>`});
+/* 4 MFA */
+S.push({t:'4 · Two-step verification',n:'Six separate boxes with auto-advance, OS one-time-code autofill, "use backup code" link. No jargon: "authenticator" is explained in one line.',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="ib">${I.back}</div><span></span></div>
+<div class="illus" style="margin-top:10px">${I.shield}</div><div class="center"><div class="h1" style="font-size:26px">Verify it's you</div><div class="p" style="margin-top:8px">Open your authenticator app and type the 6-digit code for ZENOVA.</div></div>
+<div class="codes" style="margin-top:8px"><span>4</span><span>8</span><span>1</span><span class="on">2</span><span></span><span></span></div>
+<div class="btn dis" style="margin-top:6px">Verify</div><div class="btn ghost">Use a backup code instead</div><div class="sp"></div><div class="hint" style="margin-bottom:34px;justify-content:center">${I.lock.replace('<svg','<svg style="width:16px;height:16px"')}Codes change every 30 seconds</div></div>`});
+/* 5 parent home */
+S.push({t:'5 · Parent — Home',n:'The one number a parent cares about (fees due) is the hero. Child switcher on top. Attendance ring + latest results as quick cards. Floating pill tab bar, 4 tabs max. Amharic.',
+h:()=>`${sb()}<div class="body" style="gap:12px"><div class="nav"><div class="row"><div class="ava">መ</div><div><div class="s">እንኳን ደህና መጡ</div><div class="h2" style="font-size:18px">ወ/ሮ መሠረት ታደሰ</div></div></div><div class="ib">${I.bell}<span class="dot"></span></div></div>
+<div class="row" style="gap:8px"><div class="chip" style="background:var(--acs);color:var(--ac);border-color:transparent">ኤደን ታደሰ · 7ኛ ክፍል</div><div class="chip">ዳዊት ታደሰ · 3ኛ</div></div>
+<div class="hero"><div class="lbl">ቀሪ የትምህርት ክፍያ</div><div class="big">ብር 12,400</div><div class="row" style="margin-bottom:14px"><div class="bar" style="flex:1;background:rgba(255,255,255,.25)"><i style="width:62%;background:#fff"></i></div><span style="font-size:12px;opacity:.9">62% ተከፍሏል</span></div><div class="hbtn">${I.wallet}ክፍያ ይፈጽሙ</div></div>
+<div class="grid2"><div class="card row" style="padding:14px"><div class="ring" style="--v:94;--c:var(--ok)"><b>94%</b></div><div><div style="font-weight:700;font-size:15px">ተገኝነት</div><div class="s">ባለፉት 30 ቀን</div></div></div>
+<div class="card" style="padding:14px"><div class="s">አማካይ ውጤት</div><div style="font-size:26px;font-weight:800;margin-top:2px">86.4</div><span class="badge b-ok">${I.up.replace('<svg','<svg style="width:13px;height:13px"')}2.1</span></div></div>
+<div class="sec-h"><div class="h2" style="font-size:17px">የቅርብ ጊዜ ውጤቶች</div><a>ሁሉም</a></div>
+<div class="card" style="padding:4px 16px"><div class="row" style="height:52px"><div style="flex:1;font-weight:600">ሒሳብ</div><div style="font-weight:800">92</div></div><div class="row" style="height:52px;border-top:1px solid var(--bd)"><div style="flex:1;font-weight:600">እንግሊዝኛ</div><div style="font-weight:800">81</div></div></div></div>
+${tabs(0,[['home','መነሻ'],['chart','ውጤት'],['wallet','ክፍያ'],['user','መገለጫ']])}`});
+/* 6 parent pay */
+S.push({t:'6 · Parent — Pay fees',n:'Pay flow: invoice → method → confirm. Local methods first (Telebirr, CBE Birr, Chapa). Receipt number shown after success. Amounts always tabular numerals, currency "ETB".',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="ib">${I.back}</div><div class="h2">Pay fees</div><span style="width:44px"></span></div>
+<div class="card"><div class="row"><div class="ava">E</div><div style="flex:1"><div style="font-weight:700">Eden Tadesse</div><div class="s">Grade 7 · ID ZNV-2041</div></div><span class="badge b-wn">Due 15 Jan</span></div>
+<div style="height:1px;background:var(--bd);margin:14px 0"></div>
+<div class="row"><span class="p" style="flex:1">Tuition — Term 2</span><b>ETB 9,800</b></div><div class="row" style="margin-top:8px"><span class="p" style="flex:1">Transport</span><b>ETB 2,600</b></div>
+<div style="height:1px;background:var(--bd);margin:14px 0"></div><div class="row"><span style="flex:1;font-weight:700">Total due</span><span style="font-size:24px;font-weight:800">ETB 12,400</span></div></div>
+<div class="h2" style="font-size:17px;margin-top:4px">Pay with</div>
+<div class="lang on" style="height:60px"><div class="pl" style="width:36px;height:36px">T</div><div style="flex:1">Telebirr</div>${I.check}</div>
+<div class="lang" style="height:60px"><div class="pl" style="width:36px;height:36px">C</div><div style="flex:1">CBE Birr</div></div>
+<div class="lang" style="height:60px"><div class="pl" style="width:36px;height:36px">Ch</div><div style="flex:1">Chapa (card / bank)</div></div>
+<div class="sp"></div><div class="btn" style="margin-bottom:28px">Pay ETB 12,400</div></div>`});
+/* 7 student */
+S.push({t:'7 · Student — Today',n:'Student view is lighter and timetable-first. Wallet balance as a quiet chip (cafeteria / library). No fee/partner pressure for minors — partner strip is off for this role.',
+h:()=>`${sb()}<div class="body" style="gap:12px"><div class="nav"><div class="row"><div class="ava">E</div><div><div class="s">Good morning</div><div class="h2" style="font-size:18px">Eden</div></div></div><div class="chip">${I.wallet.replace('<svg','<svg style="width:16px;height:16px"')}ETB 240</div></div>
+<div class="h2" style="font-size:17px;margin-top:6px">Today · Tue 30 Dec</div>
+<div class="sched"><div class="t">08:00</div><div class="e"><b>Mathematics</b><div class="s">Room 12 · Ato Daniel</div></div></div>
+<div class="sched"><div class="t">09:00</div><div class="e" style="border-left-color:var(--ok)"><b>English</b><div class="s">Room 12 · W/ro Selam</div></div></div>
+<div class="sched"><div class="t">10:30</div><div class="e" style="border-left-color:var(--wn)"><b>Physics lab</b><div class="s">Lab B · Ato Kebede</div></div></div>
+<div class="sec-h" style="margin-top:6px"><div class="h2" style="font-size:17px">Due soon</div><a>All</a></div>
+<div class="card row"><div class="ava" style="background:var(--wns);color:var(--wn)">${I.book}</div><div style="flex:1"><b>Chemistry worksheet 4</b><div class="s">Due tomorrow</div></div>${I.chev}</div>
+<div class="card row"><div class="ava">${I.id}</div><div style="flex:1"><b>My ID card</b><div class="s">Show QR at the gate</div></div>${I.chev}</div></div>
+${tabs(0,[['home','Today'],['chart','Results'],['cal','Exams'],['user','Me']])}`});
+/* 8 teacher home */
+S.push({t:'8 · Teacher — Today',n:'Teacher is the heavy user: next class card with a single Take attendance button, big Scan ID action, and an offline-safe indicator ("3 marks waiting to sync").',
+h:()=>`${sb()}<div class="body" style="gap:12px"><div class="nav"><div class="row"><div class="ava">D</div><div><div class="s">Good morning</div><div class="h2" style="font-size:18px">Ato Daniel</div></div></div><div class="ib">${I.bell}</div></div>
+<div class="banner" style="background:var(--wns);color:var(--wn)">${I.wifi}<div>Offline — 3 attendance marks will sync when you're back online.</div></div>
+<div class="hero"><div class="lbl">Next · 08:00 · Room 12</div><div class="big" style="font-size:28px;margin:4px 0 4px">Grade 7B · Mathematics</div><div class="lbl" style="margin-bottom:14px">38 students</div><div class="hbtn">${I.check}Take attendance</div></div>
+<div class="grid2"><div class="card" style="padding:14px"><div class="ava" style="margin-bottom:10px">${I.scan}</div><b>Scan ID card</b><div class="s">Mark by QR / NFC</div></div><div class="card" style="padding:14px"><div class="ava" style="margin-bottom:10px">${I.chart}</div><b>Results</b><div class="s">Marksheets</div></div></div>
+<div class="sec-h"><div class="h2" style="font-size:17px">Later today</div><a>Timetable</a></div>
+<div class="card" style="padding:4px 16px"><div class="row" style="height:54px"><span class="s" style="width:44px">10:30</span><b style="flex:1">Grade 8A · Mathematics</b>${I.chev}</div><div class="row" style="height:54px;border-top:1px solid var(--bd)"><span class="s" style="width:44px">13:00</span><b style="flex:1">Grade 7A · Mathematics</b>${I.chev}</div></div></div>
+${tabs(0,[['home','Today'],['check','Attend'],['scan','Scan'],['user','Me']])}`});
+/* 9 attendance */
+S.push({t:'9 · Teacher — Take attendance',n:'Fast marking: default everyone Present, tap to flip. Three-state segmented control per student (P / A / L), 44 pt targets, sticky summary + Save. Works offline (queue).',
+h:()=>`${sb()}<div class="body" style="gap:10px"><div class="nav"><div class="ib">${I.back}</div><div style="text-align:center"><div style="font-weight:700">Grade 7B · Math</div><div class="s">Tue 30 Dec · 08:00</div></div><span style="width:44px"></span></div>
+<div class="row" style="gap:8px"><span class="badge b-ok">35 Present</span><span class="badge b-er">2 Absent</span><span class="badge b-wn">1 Late</span></div>
+${[['Abel Girma','P'],['Bethlehem Tesfaye','P'],['Dawit Alemu','A'],['Eden Tadesse','P'],['Fikir Mulu','L'],['Hana Bekele','P']].map(([n,s])=>`<div class="card row" style="padding:10px 12px"><div class="ava" style="width:38px;height:38px;font-size:14px">${n[0]}</div><div style="flex:1;font-weight:600;font-size:15px">${n}</div><div class="seg" style="width:150px"><span class="${s=='P'?'P':''}">P</span><span class="${s=='A'?'A':''}">A</span><span class="${s=='L'?'L':''}">L</span></div></div>`).join('')}
+<div class="sp"></div><div class="btn" style="margin-bottom:28px">Save attendance</div></div>`});
+/* 10 licence locked */
+S.push({t:'10 · School unavailable (licence lock)',n:'Shown when the Control Center reports the school licence suspended/expired/revoked. Calm, no blame, no technical words. The operator\'s own message appears in the card when set. Offers: try again, contact school, change school.',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="ib">${I.back}</div><span></span></div><div class="sp"></div>
+<div class="illus" style="background:var(--wns);color:var(--wn)">${I.lock}</div>
+<div class="center"><div class="h1" style="font-size:26px">This school is temporarily unavailable</div><div class="p" style="margin-top:10px">Please contact the school office. Your information is safe and nothing was deleted.</div></div>
+<div class="card" style="margin-top:6px"><div class="s" style="font-weight:600">Message from the school</div><div style="margin-top:4px;font-size:15px;line-height:1.45">“Services resume after the annual renewal is confirmed. Office: 0911 000 000.”</div></div>
+<div class="sp"></div><div class="btn">${I.refresh}Try again</div><div class="btn ghost">Choose another school</div><div style="height:24px"></div></div>`});
+/* 11 update + maintenance */
+S.push({t:'11 · Offline & error states',n:'Every list has a designed offline state ("Last updated 14:05") and error state with one clear action. Skeletons instead of spinners for first load.',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="ib">${I.back}</div><div class="h2">Results</div><span style="width:44px"></span></div>
+<div class="banner" style="background:var(--acs);color:var(--ac)">${I.wifi}<div>You're offline · Showing data from today 14:05</div></div>
+<div class="card" style="padding:4px 16px"><div class="row" style="height:56px"><b style="flex:1">Mathematics</b><b>92 / 100</b></div><div class="row" style="height:56px;border-top:1px solid var(--bd)"><b style="flex:1">English</b><b>81 / 100</b></div></div>
+<div class="h2" style="font-size:17px;margin-top:8px">Loading state</div>
+<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="height:14px;width:55%;border-radius:7px;background:var(--sk)"></div><div style="height:10px;width:90%;border-radius:5px;background:var(--sk)"></div><div style="height:10px;width:70%;border-radius:5px;background:var(--sk)"></div></div>
+<div class="h2" style="font-size:17px;margin-top:8px">Error state</div>
+<div class="card center" style="padding:24px"><div class="ava" style="margin:0 auto 10px;background:var(--ers);color:var(--er)">${I.alert}</div><b>Couldn't load fees</b><div class="s" style="margin:4px 0 14px">Check your connection and try again.</div><div class="btn sec" style="height:48px">${I.refresh}Try again</div></div></div>`});
+/* 12 partner sheet */
+S.push({t:'12 · Partner sheet (tapped from the strip)',n:'Tapping the bottom strip opens this sheet — never leaves the app silently. Clear "Sponsored" label, external link needs a confirm tap. Hidden on MFA, scanner, payments and for student accounts.',
+h:()=>`${sb()}<div class="body"><div class="nav"><div class="logo"><div class="mark">Z</div>ZENOVA</div><div class="chip">${I.globe}EN${I.down}</div></div><div style="margin-top:22px"><div class="h1">Find your school</div></div></div>
+<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="row"><div class="pl" style="width:52px;height:52px;border-radius:16px;font-size:20px">C</div><div style="flex:1"><div class="h2">Commercial Bank of Ethiopia</div><div class="s">Banking partner</div></div></div>
+<div class="p">Pay school fees from the CBE mobile app. Partners help keep ZENOVA free for parents.</div>
+<div class="row"><span class="badge b-ac">Sponsored</span><span class="s">Hide partners for today</span></div>
+<div class="btn">Visit cbe.com.et ${I.chev}</div><div class="btn ghost">Close</div></div>`});
+
+const out=document.getElementById('out');
+S.forEach((s,i)=>{const d=document.createElement('div');d.className='pair';
+ d.innerHTML=['dark','light'].map(m=>`<div><div class="cap">${m=='dark'?`<b>${s.t}</b>${s.n}`:'&nbsp;<br>&nbsp;'}</div><div class="f ${m}" id="s${i+1}-${m}">${s.h()}</div></div>`).join('');
+ out.appendChild(d)});
+</script></body></html>
