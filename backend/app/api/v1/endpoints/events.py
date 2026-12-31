@@ -13,6 +13,39 @@ ADMIN = [require_permission(Permission.SETTINGS_MANAGE)]
 ALL = [require_permission(Permission.STUDENT_VIEW)]
 
 
+@router.get("/upcoming")
+def upcoming_events(
+    days: int = Query(30, ge=1, le=365),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Every role's calendar: the events coming up in the next ``days`` days."""
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime.now(UTC)
+    until = now + timedelta(days=days)
+    rows = db.query(Event).filter(
+        Event.school_id == current_user.school_id,
+        Event.deleted_at.is_(None),
+        Event.event_date >= now,
+        Event.event_date <= until,
+    ).order_by(Event.event_date.asc()).limit(50).all()
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "title": row.title,
+                "description": row.description or "",
+                "event_type": row.event_type,
+                "event_date": row.event_date.isoformat() if row.event_date else None,
+                "end_date": row.end_date.isoformat() if row.end_date else None,
+                "location": row.location or "",
+            }
+            for row in rows
+        ]
+    }
+
+
 @router.post("", response_model=EventResponse, dependencies=ADMIN)
 def create_event(data: EventCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     return event_service.create_event(db, data, current_user.school_id, current_user.id)

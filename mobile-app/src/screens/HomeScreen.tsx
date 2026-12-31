@@ -23,7 +23,7 @@ interface HomeScreenProps {
   onSignOut: () => void
   onChangeSchool: () => void
   onOpenPortal: (
-    portal: "parent" | "student" | "announcements" | "teacher" | "notifications" | "security",
+    portal: "parent" | "student" | "announcements" | "teacher" | "director" | "notifications" | "security",
     /** Deep entry: open the teacher portal straight into the card scanner. */
     scan?: boolean,
   ) => void
@@ -31,7 +31,7 @@ interface HomeScreenProps {
 
 type FeatureRoute = {
   key: string
-  portal: "parent" | "student" | "announcements" | "teacher" | "notifications" | "security" | null
+  portal: "parent" | "student" | "announcements" | "teacher" | "director" | "notifications" | "security" | null
   scan?: boolean
 }
 
@@ -64,6 +64,14 @@ const ROLE_FEATURES: Record<string, FeatureRoute[]> = {
     { key: "featureMessages", portal: "notifications" },
     { key: "featureSecurity", portal: "security" },
   ],
+  DIRECTOR: [
+    { key: "featureDirectorDashboard", portal: "director" },
+    { key: "featureSchedule", portal: "director" },
+    { key: "featureResults", portal: "director" },
+    { key: "featureAnnouncements", portal: "announcements" },
+    { key: "featureMessages", portal: "notifications" },
+    { key: "featureSecurity", portal: "security" },
+  ],
 }
 
 /**
@@ -83,6 +91,7 @@ function roleLabel(roleName: string | null, t: (k: never) => string): string | n
     PARENT: "roleParent",
     STUDENT: "roleStudent",
     TEACHER: "roleTeacher",
+    DIRECTOR: "roleDirector",
   }
   if (map[roleName]) return t(map[roleName] as never)
   if (roleName.toUpperCase().includes("ADMIN") || roleName.toUpperCase().includes("DIRECTOR")) {

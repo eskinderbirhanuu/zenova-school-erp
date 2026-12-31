@@ -12,6 +12,8 @@ import {
   BarChart3, ClipboardCheck, FileText,
 } from "lucide-react"
 import DashboardShell from "@/components/dashboard/dashboard-shell"
+import { TodayPeriodsCard } from "@/components/dashboard/today-periods-card"
+import { useTimetableToday } from "@/hooks/spine"
 import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-animations"
 import { cn } from "@/lib/utils"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
@@ -185,6 +187,7 @@ export default function TeacherDashboard() {
   const [initialized, setInitialized] = useState(false)
 
   const { data: classesData, isLoading: loadingClasses } = useClasses()
+  const todayPeriods = useTimetableToday()
   // §10.32: the bare /sections and /timetable calls 422'd (both require
   // scoping params). Sections now lists school-wide; the schedule KPI counts
   // the teacher's OWN timetable instead of an unscoped global one.
@@ -307,6 +310,13 @@ export default function TeacherDashboard() {
             </div>
           </StaggerContainer>
         </div>,
+        <TodayPeriodsCard
+          key="periods"
+          periods={todayPeriods.data?.periods ?? []}
+          summary={todayPeriods.data?.summary}
+          isLoading={todayPeriods.isLoading}
+          href="/teacher/timetable"
+        />,
         <ChartsGrid key="daily" className="grid gap-6 md:grid-cols-2 xl:grid-cols-2">
           <ClassAttendanceCard delay={0.22} />
           <UpcomingExamsCard delay={0.26} />

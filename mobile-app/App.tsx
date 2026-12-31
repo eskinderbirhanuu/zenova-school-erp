@@ -33,6 +33,7 @@ import StudentPortal from "./src/screens/StudentPortal"
 import AnnouncementsScreen from "./src/screens/AnnouncementsScreen"
 import NotificationsScreen from "./src/screens/NotificationsScreen"
 import TeacherPortal from "./src/screens/TeacherPortal"
+import DirectorPortal from "./src/screens/DirectorPortal"
 import SecurityScreen from "./src/screens/SecurityScreen"
 import StaffLoginScreen from "./src/screens/StaffLoginScreen"
 import StaffDashboardScreen from "./src/screens/StaffDashboardScreen"
@@ -52,7 +53,7 @@ type Stage =
   | "update"
   | "staffLogin"
   | "staffDashboard"
-type Portal = "parent" | "student" | "announcements" | "teacher" | "notifications" | "security"
+type Portal = "parent" | "student" | "announcements" | "teacher" | "director" | "notifications" | "security"
 
 const DEFAULT_CONFIG: RemoteConfig = fallbackConfig()
 
@@ -368,6 +369,13 @@ function Root() {
             onSessionExpired={handleSessionExpired}
             initialView={deepLink?.portal === "teacher" ? deepLink.view : undefined}
             initialScan={portalScan}
+          />
+        ) : portal === "director" ? (
+          <DirectorPortal
+            schoolUrl={schoolUrl}
+            theme={theme}
+            onBack={handleClosePortal}
+            onSessionExpired={handleSessionExpired}
           />
         ) : portal === "notifications" ? (
           <NotificationsScreen

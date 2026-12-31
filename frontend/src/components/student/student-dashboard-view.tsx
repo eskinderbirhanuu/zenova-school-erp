@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { PageHeader } from "@/components/ui/page-header"
 import DashboardShell from "@/components/dashboard/dashboard-shell"
+import { TodayPeriodsCard } from "@/components/dashboard/today-periods-card"
 import { pick, useLang } from "@/lib/i18n"
 
 const COPY = {
@@ -53,6 +54,12 @@ const COPY = {
     roomNotAssigned: "Room not assigned",
     welcome: "Welcome",
     welcomeDesc: "Your school progress and upcoming work, in one place.",
+    classRank: "Class rank",
+    rankOf: "{rank} of {size}",
+    rankEmpty: "No class rank yet",
+    classAverage: "Class average {avg}",
+    behaviorPoints: "Behaviour points",
+    positivePoints: "{count} positive",
   },
   am: {
     noDueDate: "የመጨረሻ ቀን የለም",
@@ -94,6 +101,12 @@ const COPY = {
     roomNotAssigned: "ክፍል አልተመደበም",
     welcome: "እንኳን ደህና መጡ",
     welcomeDesc: "የትምህርት ቤት እድገትዎ እና መጪ ሥራዎ በአንድ ቦታ።",
+    classRank: "የክፍል ደረጃ",
+    rankOf: "{rank} ከ{size}",
+    rankEmpty: "የክፍል ደረጃ ገና የለም",
+    classAverage: "የክፍል አማካይ {avg}",
+    behaviorPoints: "የባህል ነጥቦች",
+    positivePoints: "{count} አዎንታዊ",
   },
   om: {
     noDueDate: "Guyyaan dhumaa hin jiru",
@@ -135,6 +148,12 @@ const COPY = {
     roomNotAssigned: "Kutaan hin ramadamne",
     welcome: "Baga nagaan dhufte",
     welcomeDesc: "Guddina barnootaa kee fi hojiin dhufu bakka tokkotti.",
+    classRank: "Sadarkaa kutaa",
+    rankOf: "{rank} keessaa {size}",
+    rankEmpty: "Sadarkaan kutaa ammaaf hin jiru",
+    classAverage: "Giddu-galeessi kutaa {avg}",
+    behaviorPoints: "Qabxii amalaa",
+    positivePoints: "{count} gaarii",
   },
   ti: {
     noDueDate: "መዓልቲ ምዝዛም የለን",
@@ -220,6 +239,24 @@ export function StudentDashboardView() {
   const { data, isLoading, isError, error, refetch } = useStudentPortalDashboard()
   const grades = data?.subject_grades ?? []
   const schedule = data?.today_schedule ?? []
+  const periods =
+    data?.today_periods && data.today_periods.length > 0
+      ? data.today_periods
+      : schedule.map((item, index) => ({
+          entry_id: `legacy-${index}`,
+          period_number: index + 1,
+          start_time: item.time,
+          end_time: "",
+          status: "upcoming" as const,
+          subject_id: null,
+          subject: item.subject,
+          teacher_id: null,
+          teacher_name: "",
+          section_id: "",
+          section_name: "",
+          class_name: "",
+          room: item.room,
+        }))
   const assignments = data?.upcoming_assignments ?? []
   const hasAttendance = (data?.total_days ?? 0) > 0
 
@@ -301,6 +338,20 @@ export function StudentDashboardView() {
               detail={data?.wallet_balance == null ? t.noWallet : t.currentBalance}
               icon={Wallet}
             />
+            <SummaryCard
+              href="/student/results"
+              title={t.classRank}
+              value={data?.rank ? t.rankOf.replace("{rank}", String(data.rank.rank)).replace("{size}", String(data.rank.class_size)) : "—"}
+              detail={data?.rank ? t.classAverage.replace("{avg}", String(data.rank.class_average)) : t.rankEmpty}
+              icon={Award}
+            />
+            <SummaryCard
+              href="/student/attendance"
+              title={t.behaviorPoints}
+              value={String(data?.behavior?.positive_points ?? 0)}
+              detail={t.positivePoints.replace("{count}", String(data?.behavior?.positive_count ?? 0))}
+              icon={ClipboardCheck}
+            />
           </div>
         </section>,
         <div key="academic-records" className="grid gap-4 xl:grid-cols-2">
@@ -360,30 +411,13 @@ export function StudentDashboardView() {
             </CardContent>
           </Card>
         </div>,
-        <Card key="schedule">
-          <CardHeader className="flex flex-row items-start justify-between gap-3">
-            <div>
-              <CardTitle className="text-base">{t.todaysTimetable}</CardTitle>
-              <CardDescription>{t.timetableDesc}</CardDescription>
-            </div>
-            <Link href="/student/timetable" className="text-sm font-medium text-primary">{t.fullTimetable}</Link>
-          </CardHeader>
-          <CardContent>
-            {schedule.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">{t.noTimetable}</p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {schedule.map((entry, index) => (
-                  <li key={`${entry.time}-${entry.subject}-${index}`} className="flex items-center justify-between gap-4 py-3">
-                    <span className="w-16 shrink-0 font-mono text-sm font-medium tabular-nums">{entry.time || "—"}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{entry.subject || t.classFallback}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{entry.room || t.roomNotAssigned}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>,
+        <TodayPeriodsCard
+          key="schedule"
+          periods={periods}
+          summary={data?.period_summary}
+          href="/student/timetable"
+          showSection={false}
+        />,
       ]
 
   return (

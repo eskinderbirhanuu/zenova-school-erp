@@ -121,6 +121,10 @@ export const DIRECTOR_NAV: NavSection[] = [
   // so they can create exams, but the page had no navigation entry before.
   { section: "Academics", items: [
     { href: "/academic/exams", label: "Exams", icon: ClipboardCheck },
+    { href: "/director/timetable", label: "Timetable", icon: Calendar },
+    { href: "/director/attendance", label: "Attendance", icon: UserCheck },
+    { href: "/director/gradebooks", label: "Gradebooks", icon: FileSpreadsheet },
+    { href: "/director/calendar", label: "Calendar", icon: Calendar },
   ]},
   { section: "Oversight", items: [
     { href: "/director/messages", label: "Communication", icon: MessageSquare },

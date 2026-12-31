@@ -29,8 +29,9 @@ depends_on = None
 TARGET_TABLES = frozenset({
     "academic_years", "accounting_periods", "accounts", "announcements",
     "assignments", "attendance", "attendance_batches", "audit_logs",
-    "book_borrowings", "book_categories", "books", "branches",
+    "behavior_records", "book_borrowings", "book_categories", "books", "branches",
     "budgets", "cafeteria_orders", "cafeteria_products", "card_designs",
+    "chat_messages", "chat_participants", "chat_threads",
     "card_print_requests", "classes", "classrooms", "conflict_logs",
     "corporate_departments", "corporate_employees", "currencies", "device_change_requests",
     "device_fingerprints", "employee_cards", "employee_contracts", "events",

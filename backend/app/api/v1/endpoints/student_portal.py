@@ -198,6 +198,17 @@ def student_portal_dashboard(
     assignments_list = _build_assignments(db, school_id, student.section_id, student.grade_id)
     wallet_balance = _build_wallet(db, student.id, school_id)
 
+    from app.services import behavior_service, rank_service, timetable_service
+
+    today_periods = timetable_service.day_periods(
+        db,
+        school_id,
+        date.today(),
+        section_ids={student.section_id} if student.section_id else set(),
+    )
+    rank = rank_service.rank_for_student(db, school_id, student)
+    behavior = behavior_service.student_summary(db, school_id, {student.id})
+
     return {
         "student_name": f"{student.first_name} {student.last_name}",
         "student_id": student.student_id,
@@ -209,6 +220,10 @@ def student_portal_dashboard(
         **att,
         "subject_grades": subject_grades,
         "today_schedule": today_schedule,
+        "today_periods": today_periods,
+        "period_summary": timetable_service.summarize(today_periods),
+        "rank": rank,
+        "behavior": behavior,
         "upcoming_assignments": assignments_list,
         "wallet_balance": wallet_balance,
     }

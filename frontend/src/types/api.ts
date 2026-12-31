@@ -80,6 +80,68 @@ export interface StudentPortalDashboard {
     subject: string
     room: string
   }>
+  today_periods?: Array<{
+    entry_id: string
+    period_number: number
+    start_time: string
+    end_time: string
+    status: "past" | "current" | "next" | "upcoming"
+    subject_id: string | null
+    subject: string
+    teacher_id: string | null
+    teacher_name: string
+    section_id: string
+    section_name: string
+    class_name: string
+    room: string
+  }>
+  period_summary?: {
+    total: number
+    past: number
+    current: {
+      entry_id: string
+      period_number: number
+      start_time: string
+      end_time: string
+      status: "past" | "current" | "next" | "upcoming"
+      subject_id: string | null
+      subject: string
+      teacher_id: string | null
+      teacher_name: string
+      section_id: string
+      section_name: string
+      class_name: string
+      room: string
+    } | null
+    next: {
+      entry_id: string
+      period_number: number
+      start_time: string
+      end_time: string
+      status: "past" | "current" | "next" | "upcoming"
+      subject_id: string | null
+      subject: string
+      teacher_id: string | null
+      teacher_name: string
+      section_id: string
+      section_name: string
+      class_name: string
+      room: string
+    } | null
+  }
+  rank?: {
+    rank: number
+    class_size: number
+    total: number
+    average: number
+    class_average: number
+  } | null
+  behavior?: {
+    positive_points: number
+    positive_count: number
+    negative_points: number
+    negative_count: number
+  }
   upcoming_assignments: Array<{
     title: string
     subject: string

@@ -14,11 +14,13 @@ import {
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useParentDashboard } from "@/hooks/queries"
+import { useTimetableToday } from "@/hooks/spine"
 import { formatCurrency } from "@/lib/currency"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { PageHeader } from "@/components/ui/page-header"
 import DashboardShell from "@/components/dashboard/dashboard-shell"
+import { TodayPeriodsCard } from "@/components/dashboard/today-periods-card"
 import { pick, useLang } from "@/lib/i18n"
 
 const COPY = {
@@ -258,6 +260,7 @@ export function ParentDashboardView() {
   const t = pick(COPY, lang)
   const [selectedChildId, setSelectedChildId] = useState("")
   const { data, isLoading, isError, error, refetch } = useParentDashboard()
+  const todayPeriods = useTimetableToday()
   const children = data?.children ?? []
   const selectedChild = children.find((child) => child.id === selectedChildId) || children[0]
   const attendanceRecorded = Boolean(selectedChild && selectedChild.attendance_total > 0)
@@ -360,6 +363,13 @@ export function ParentDashboardView() {
               />
             </div>
           </section>,
+          <TodayPeriodsCard
+            key="periods"
+            periods={todayPeriods.data?.periods ?? []}
+            summary={todayPeriods.data?.summary}
+            isLoading={todayPeriods.isLoading}
+            href="/parent/attendance"
+          />,
           <div key="records" className="grid gap-4 xl:grid-cols-2">
             <Card>
               <CardHeader className="flex flex-row items-start justify-between gap-3">

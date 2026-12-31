@@ -7,11 +7,13 @@ from app.models.assignment import Assignment
 from app.models.attendance import Attendance
 from app.models.attendance_batch import AttendanceBatch
 from app.models.audit_log import AuditLog
+from app.models.behavior import BehaviorRecord
 from app.models.branch import Branch
 from app.models.budget import Budget, BudgetItem
 from app.models.cafeteria import CafeteriaOrder, CafeteriaOrderItem, CafeteriaProduct
 from app.models.card_design import CardDesign
 from app.models.card_print_request import CardPrintRequest
+from app.models.chat import ChatMessage, ChatParticipant, ChatThread
 from app.models.class_ import ClassGrade
 from app.models.classroom import Classroom
 from app.models.communication import Announcement as CommunicationAnnouncement

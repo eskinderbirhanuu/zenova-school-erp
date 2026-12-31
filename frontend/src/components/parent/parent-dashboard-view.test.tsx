@@ -7,6 +7,10 @@ vi.mock("@/hooks/queries", () => ({
   useParentDashboard: vi.fn(),
 }))
 
+vi.mock("@/hooks/spine", () => ({
+  useTimetableToday: () => ({ data: undefined, isLoading: false }),
+}))
+
 const children = [
   {
     id: "student-1",

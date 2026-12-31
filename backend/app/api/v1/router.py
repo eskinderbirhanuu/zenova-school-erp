@@ -9,14 +9,17 @@ from app.api.v1.endpoints import (
     audit_logs,
     auth,
     backup,
+    behavior,
     branches,
     cafeteria,
     card_design,
+    chat,
     communication,
     conflicts,
     corporate,
     currencies,
     dashboard,
+    director,
     events,
     features,
     finance,
@@ -54,6 +57,7 @@ from app.api.v1.endpoints import (
     sync,
     teachers,
     telegram,
+    timetable,
     users,
     webauthn,
     ws,
@@ -92,6 +96,10 @@ router.include_router(reports.router, prefix="", tags=["reports"])
 router.include_router(telegram.router, prefix="", tags=["telegram"])
 router.include_router(settings.router, prefix="", tags=["settings"])
 router.include_router(dashboard.router, prefix="", tags=["dashboard"])
+router.include_router(director.router, prefix="", tags=["director"])
+router.include_router(timetable.router, prefix="", tags=["timetable"])
+router.include_router(behavior.router, prefix="", tags=["behavior"])
+router.include_router(chat.router, prefix="", tags=["chat"])
 router.include_router(installer.router, prefix="", tags=["installer"])
 router.include_router(iga.router, prefix="", tags=["iga"])
 router.include_router(backup.router, prefix="", tags=["backup"])

@@ -44,7 +44,7 @@ describe("StudentDashboardView", () => {
     expect(screen.getByText("90%")).toBeInTheDocument()
     expect(screen.getAllByText("Mathematics")).toHaveLength(3)
     expect(screen.getByText("Algebra worksheet")).toBeInTheDocument()
-    expect(screen.getByText("Room 2")).toBeInTheDocument()
+    expect(screen.getByText(/Room 2/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /all assignments/i })).toHaveAttribute("href", "/student/assignments")
   })
 
@@ -70,7 +70,7 @@ describe("StudentDashboardView", () => {
     expect(screen.getByText("No attendance records yet")).toBeInTheDocument()
     expect(screen.getByText("No wallet account on record")).toBeInTheDocument()
     expect(screen.getByText("No exam results are available yet.")).toBeInTheDocument()
-    expect(screen.getByText("No timetable entries are available for today.")).toBeInTheDocument()
+    expect(screen.getByText("No periods scheduled for today.")).toBeInTheDocument()
   })
 
   it("shows a retry action when the student dashboard request fails", () => {
