@@ -171,6 +171,7 @@ export const TEACHER_NAV: NavSection[] = [
   ]},
   { section: "Communication", items: [
     { href: "/teacher/messages", label: "Messages", icon: MessageSquare },
+    { href: "/teacher/chat", label: "Chat", icon: MessageSquare },
     { href: "/teacher/profile", label: "Profile", icon: User },
   ]},
 ]
@@ -284,6 +285,7 @@ export const PARENT_NAV: NavSection[] = [
   ]},
   { section: "Communication", items: [
     { href: "/parent/messages", label: "Messages", icon: MessageSquare },
+    { href: "/parent/chat", label: "Chat", icon: MessageSquare },
     { href: "/parent/notifications", label: "Notifications", icon: Bell },
     { href: "/parent/profile", label: "Profile", icon: User },
   ]},
@@ -326,6 +328,7 @@ export const STUDENT_NAV: NavSection[] = [
     { href: "/student/assignments", label: "Assignments", icon: FileText },
   ]},
   { section: "Finance", items: [{ href: "/student/wallet", label: "Wallet", icon: Wallet }] },
+  { section: "Communication", items: [{ href: "/student/chat", label: "Chat", icon: MessageSquare }] },
   { section: "Account", items: [
     { href: "/student/id-card", label: "My ID Card", icon: CreditCard },
     { href: "/student/profile", label: "Profile", icon: User },
