@@ -105,6 +105,43 @@ export interface StudentDocumentItem {
   created_at?: string | null
 }
 
+export interface ReportCardSummary {
+  id: string
+  student_id: string
+  semester_id: string
+  academic_year_id: string
+  pdf_url?: string | null
+  generated_at?: string | null
+}
+
+export interface ReportCardSubject {
+  subject: string
+  average: number
+  max: number
+  percentage: number
+  grade: string
+}
+
+export interface ReportCardDetail {
+  id: string
+  student_name: string
+  student_id: string
+  class_name: string
+  semester_name: string
+  overall_percentage: number
+  overall_grade: string
+  subject_grades: ReportCardSubject[]
+  generated_at?: string | null
+}
+
+export function fetchReportCards(baseUrl: string): Promise<ReportCardSummary[]> {
+  return apiGet<ReportCardSummary[]>(baseUrl, "/report-cards")
+}
+
+export function fetchReportCard(baseUrl: string, id: string): Promise<ReportCardDetail> {
+  return apiGet<ReportCardDetail>(baseUrl, `/report-cards/${id}`)
+}
+
 export interface StudentIdCard {
   student_name: string
   student_id: string

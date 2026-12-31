@@ -369,3 +369,57 @@ def parent_update_profile(
     )
     db.commit()
     return {"ok": True, "updated_fields": list(changes.keys())}
+
+
+class AttendanceComment(BaseModel):
+    student_id: str
+    date: str
+    note: str
+
+
+@router.post("/parent-portal/attendance-comment")
+def parent_attendance_comment(
+    data: AttendanceComment,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """A parent's note on one of their children's attendance records.
+
+    The note becomes the record's ``reason`` — the same field a teacher sees
+    when a day is excused or late — so it stays one timeline, not a second one.
+    """
+    from datetime import date as date_type
+    from app.core.audit import log_audit
+
+    try:
+        day = date_type.fromisoformat(data.date)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Date must be YYYY-MM-DD")
+
+    linked = get_linked_student_ids(db, current_user)
+    if data.student_id not in linked:
+        raise HTTPException(status_code=404, detail="Student is not linked to this parent")
+
+    note = data.note.strip()
+    if not note:
+        raise HTTPException(status_code=422, detail="A note is required")
+
+    record = db.query(Attendance).filter(
+        Attendance.student_id == data.student_id,
+        Attendance.date == day,
+        Attendance.school_id == current_user.school_id,
+        Attendance.deleted_at.is_(None),
+    ).first()
+    if record is None:
+        raise HTTPException(status_code=404, detail="No attendance recorded for that day")
+
+    previous = record.reason
+    record.reason = note[:500]
+    db.flush()
+    log_audit(
+        db, user_id=current_user.id, action="UPDATE", table_name="attendance",
+        record_id=record.id, old_data={"reason": previous}, new_data={"reason": record.reason},
+        school_id=current_user.school_id,
+    )
+    db.commit()
+    return {"id": record.id, "reason": record.reason, "date": record.date.isoformat()}

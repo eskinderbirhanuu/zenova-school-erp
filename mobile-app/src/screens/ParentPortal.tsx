@@ -27,6 +27,7 @@ import {
 } from "../services/parent"
 import PaymentSuccessScreen from "./PaymentSuccessScreen"
 import ChatView from "../components/ChatView"
+import ReportCardsView from "../components/ReportCardsView"
 import { fetchBehaviorRecords, type BehaviorRecord } from "../services/spine"
 import { useI18n } from "../i18n"
 import { formatDisplayDate } from "../lib/ethiopian-date"
@@ -44,8 +45,8 @@ interface ParentPortalProps {
   initialView?: PortalView
 }
 
-type PortalView = "dashboard" | "invoices" | "receipts" | "pay" | "behaviour" | "chat"
-type ParentTab = "dashboard" | "invoices" | "receipts" | "behaviour" | "chat"
+type PortalView = "dashboard" | "invoices" | "receipts" | "pay" | "behaviour" | "chat" | "reportCards"
+type ParentTab = "dashboard" | "invoices" | "receipts" | "behaviour" | "chat" | "reportCards"
 
 const DASHBOARD_CACHE = "zenova.cache.parent.dashboard"
 const PAYMENTS_CACHE = "zenova.cache.parent.payments"
@@ -111,6 +112,7 @@ function ParentView({
     { value: "receipts", label: t("receipts") },
     { value: "behaviour", label: t("behaviour") },
     { value: "chat", label: t("conversations") },
+    { value: "reportCards", label: t("reportCards") },
   ]
   const activeTab: ParentTab = view === "pay" ? "invoices" : view
   const tabBar = (
@@ -177,6 +179,15 @@ function ParentView({
           onRetry={behaviour.reload}
           freshness={behaviour.freshness}
         />
+      </PortalScreen>
+    )
+  }
+
+  if (view === "reportCards") {
+    return (
+      <PortalScreen title={t("reportCards")} subtitle={schoolName} onBack={() => setView("dashboard")}>
+        {tabBar}
+        <ReportCardsView baseUrl={schoolUrl} />
       </PortalScreen>
     )
   }

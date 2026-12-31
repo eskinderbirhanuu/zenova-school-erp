@@ -24,6 +24,7 @@ import {
   useUpcomingEvents,
 } from "@/hooks/spine"
 import { pick, useLang } from "@/lib/i18n"
+import { formatDualDate } from "@/lib/ethiopian-date"
 import { cn } from "@/lib/utils"
 
 const COPY = {
@@ -244,7 +245,9 @@ export default function DirectorDashboard() {
             <CardHeader>
               <CardTitle className="text-2xl">{hero?.school_name}</CardTitle>
               <CardDescription>
-                {[hero?.academic_year, hero?.semester, hero?.date].filter(Boolean).join(" · ")}
+                {[hero?.academic_year, hero?.semester, hero?.date ? formatDualDate(hero.date) : null]
+                  .filter(Boolean)
+                  .join(" · ")}
               </CardDescription>
             </CardHeader>
             <CardContent>

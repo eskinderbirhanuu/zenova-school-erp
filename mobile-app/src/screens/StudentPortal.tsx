@@ -30,6 +30,7 @@ import {
   type StudentIdCard,
 } from "../services/student"
 import { fetchBehaviorRecords, type BehaviorRecord } from "../services/spine"
+import ReportCardsView from "../components/ReportCardsView"
 import { useI18n } from "../i18n"
 import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
@@ -44,7 +45,15 @@ interface StudentPortalProps {
   initialView?: PortalView
 }
 
-type PortalView = "dashboard" | "assignments" | "exams" | "finance" | "documents" | "idCard" | "behaviour"
+type PortalView =
+  | "dashboard"
+  | "assignments"
+  | "exams"
+  | "finance"
+  | "documents"
+  | "idCard"
+  | "behaviour"
+  | "reportCards"
 
 const DASHBOARD_CACHE = "zenova.cache.student.dashboard"
 const ASSIGNMENTS_CACHE = "zenova.cache.student.assignments"
@@ -107,6 +116,7 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
     documents: t("documents"),
     idCard: t("idCard"),
     behaviour: t("behaviour"),
+    reportCards: t("reportCards"),
   }
   const tabs: PortalTabOption<PortalView>[] = [
     { value: "dashboard", label: t("dashboard") },
@@ -116,6 +126,7 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
     { value: "documents", label: t("documents") },
     { value: "idCard", label: t("idCard") },
     { value: "behaviour", label: t("behaviour") },
+    { value: "reportCards", label: t("reportCards") },
   ]
 
   return (
@@ -134,8 +145,10 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
         <DocumentsView data={documents.data} loading={documents.loading} error={documents.error} onRetry={documents.reload} freshness={documents.freshness} />
       ) : view === "idCard" ? (
         <IdCardView data={idCard.data} loading={idCard.loading} error={idCard.error} onRetry={idCard.reload} freshness={idCard.freshness} />
-      ) : (
+      ) : view === "behaviour" ? (
         <BehaviourView data={behaviour.data} loading={behaviour.loading} error={behaviour.error} onRetry={behaviour.reload} freshness={behaviour.freshness} />
+      ) : (
+        <ReportCardsView baseUrl={schoolUrl} />
       )}
     </PortalScreen>
   )
