@@ -242,3 +242,22 @@ export async function writeAccountCache<T>(key: string, data: T, snapshot: Sessi
 }
 
 export const PARTNER_FEED_CACHE = `${FEED_CACHE_KEY}.partners`
+
+const DATA_SAVER_KEY = "zenova.pref.dataSaver"
+
+/** Data saver: no images, no partner rotation, fewer automatic refreshes. */
+export async function getDataSaver(): Promise<boolean> {
+  try {
+    return (await kvGet(DATA_SAVER_KEY)) === "1"
+  } catch {
+    return false
+  }
+}
+
+export async function setDataSaver(enabled: boolean): Promise<void> {
+  try {
+    await kvSet(DATA_SAVER_KEY, enabled ? "1" : "0")
+  } catch {
+    // A preference that cannot be stored must not break the screen.
+  }
+}

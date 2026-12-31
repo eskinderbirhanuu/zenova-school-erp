@@ -3,6 +3,7 @@ import { Animated, AppState, Easing, Image, Keyboard, Linking, StyleSheet, Text,
 import { useI18n } from "../i18n"
 import type { Partner } from "../config/partners"
 import { useReducedMotion } from "../theme/useReducedMotion"
+import { useDataSaver } from "../hooks/useDataSaver"
 import { useTheme } from "../theme/theme"
 import { control, motion, radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { hidePartnerStripForToday, isHttpsUrl, readPartnerStripHiddenUntil } from "../services/partners"
@@ -152,8 +153,12 @@ export const PartnerStrip = memo(function PartnerStrip({
     return () => subscription.remove()
   }, [])
 
+  const { dataSaver } = useDataSaver()
+
+  // Data saver stops the marquee: a constantly repainting strip costs data and
+  // battery, and the partners are still one tap away.
   const marqueeRunning =
-    !reducedMotion && !paused && appActive && !keyboardVisible && sheetPartner === null && count > 0 && loopWidth > 0
+    !reducedMotion && !dataSaver && !paused && appActive && !keyboardVisible && sheetPartner === null && count > 0 && loopWidth > 0
 
   useEffect(() => {
     if (!marqueeRunning) return

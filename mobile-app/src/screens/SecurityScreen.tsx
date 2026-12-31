@@ -4,6 +4,8 @@ import QRCode from "react-native-qrcode-svg"
 import PortalScreen, { LoadingState, SectionCard } from "../components/PortalScreen"
 import { BackupCodesGrid } from "../components/BackupCodesGrid"
 import { LanguageSwitch } from "../components/ui/language-switch"
+import { SegmentedControl } from "../components/ui/segmented-control"
+import { useDataSaver } from "../hooks/useDataSaver"
 import { TextField } from "../components/ui/text-field"
 import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { useI18n } from "../i18n"
@@ -27,6 +29,26 @@ type Phase = "idle" | "setup" | "confirm" | "codes"
  * verify, backup codes, regenerate, disable). Built from the shared portal
  * chrome, kit fields and buttons; no partner strip.
  */
+function DataSaverCard() {
+  const { t } = useI18n()
+  const ui = useTheme()
+  const { dataSaver, setDataSaverValue } = useDataSaver()
+  return (
+    <SectionCard title={t("dataSaver")}>
+      <Text style={[styles.hint, { color: ui.textMuted }]}>{t("dataSaverHint")}</Text>
+      <SegmentedControl
+        groupLabel={t("dataSaver")}
+        value={dataSaver ? "on" : "off"}
+        onChange={(next) => setDataSaverValue(next === "on")}
+        options={[
+          { value: "off", label: t("dataSaverOff"), accessibilityLabel: t("dataSaverOff") },
+          { value: "on", label: t("dataSaverOn"), accessibilityLabel: t("dataSaverOn") },
+        ]}
+      />
+    </SectionCard>
+  )
+}
+
 export default function SecurityScreen({
   schoolUrl,
   theme,
@@ -206,6 +228,7 @@ export default function SecurityScreen({
             <Text style={[styles.hint, { color: ui.textMuted }]}>{t("languageHint")}</Text>
             <LanguageSwitch style={styles.languageSwitch} />
           </SectionCard>
+          <DataSaverCard />
           <SectionCard>
             <Text accessibilityRole="header" style={[styles.cardTitle, { color: ui.text }]}>
               {t("securityTitle")}
