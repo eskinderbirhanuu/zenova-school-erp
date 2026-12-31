@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
-import PortalScreen, { FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import PortalScreen, { ErrorState, FreshnessBadge, LoadingState } from "../components/PortalScreen"
 import { TapPressable } from "../components/ui/pressable"
 import { Card } from "../components/ui/card"
 import { EmptyState } from "../components/ui/empty-state"
@@ -143,20 +143,9 @@ export default function NotificationsScreen({
               <Text style={[styles.markAllText, { color: ui.accent }]}>{t("markAllRead")}</Text>
             </TapPressable>
           ) : null}
-          {notifications.loading && !notifications.data ? (
-            <SectionCard>
-              <Text style={[styles.loading, { color: ui.textMuted }]}>{t("loading")}</Text>
-            </SectionCard>
-          ) : null}
+          {notifications.loading && !notifications.data ? <LoadingState /> : null}
           {notifications.error && !notifications.data ? (
-            <SectionCard>
-              <Text role="alert" style={[styles.error, { color: ui.danger }]}>
-                {notifications.error}
-              </Text>
-              <TapPressable label={t("retry")} onPress={notifications.reload} style={styles.inlineRetry}>
-                <Text style={[styles.markAllText, { color: ui.accent }]}>{t("retry")}</Text>
-              </TapPressable>
-            </SectionCard>
+            <ErrorState message={notifications.error} onRetry={notifications.reload} />
           ) : null}
           {notifications.data && notifItems.length === 0 ? <EmptyState title={t("noNotifications")} /> : null}
           {notifItems.map((n) => (
@@ -177,20 +166,9 @@ export default function NotificationsScreen({
       ) : (
         <>
           <FreshnessBadge freshness={messages.freshness} />
-          {messages.loading && !messages.data ? (
-            <SectionCard>
-              <Text style={[styles.loading, { color: ui.textMuted }]}>{t("loading")}</Text>
-            </SectionCard>
-          ) : null}
+          {messages.loading && !messages.data ? <LoadingState /> : null}
           {messages.error && !messages.data ? (
-            <SectionCard>
-              <Text role="alert" style={[styles.error, { color: ui.danger }]}>
-                {messages.error}
-              </Text>
-              <TapPressable label={t("retry")} onPress={messages.reload} style={styles.inlineRetry}>
-                <Text style={[styles.markAllText, { color: ui.accent }]}>{t("retry")}</Text>
-              </TapPressable>
-            </SectionCard>
+            <ErrorState message={messages.error} onRetry={messages.reload} />
           ) : null}
           {messages.data && messageItems.length === 0 ? <EmptyState title={t("noMessages")} /> : null}
           {messageItems.map((m) => (
@@ -234,9 +212,6 @@ const styles = StyleSheet.create({
   tabText: { ...typeScale.label, fontWeight: "700" },
   markAll: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginBottom: space.xs },
   markAllText: { ...typeScale.label, fontWeight: "700", textDecorationLine: "underline" },
-  loading: { ...typeScale.label, fontWeight: "400" },
-  error: { ...typeScale.label, fontWeight: "400" },
-  inlineRetry: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginTop: space.xs },
   item: { width: "100%" },
   card: { padding: space.lg, marginBottom: space.md, gap: space.xs },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },

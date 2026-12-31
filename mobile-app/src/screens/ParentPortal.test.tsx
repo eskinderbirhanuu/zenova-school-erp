@@ -294,6 +294,44 @@ test("the pay form posts the invoice id and amount, and shows the server's refus
   await waitFor(() => harness.text().includes("Invoice not found"), { label: "the server's message" })
 })
 
+test("a paid invoice lands on the receipt screen with the server's amount and reference", async () => {
+  stub.route("POST", "/parent-portal/payments", () => ({
+    body: {
+      id: "pay-1",
+      payment_number: "RC-2026-00418",
+      amount: 12400,
+      payment_method: "cash",
+      payment_date: "2026-01-12T14:05:00Z",
+      status: "paid",
+    },
+  }))
+
+  const harness = await render(screen("pay"))
+  mounted = harness
+
+  const field = (label: string) => {
+    const [input] = harness.findAll(
+      (node) => node.type === "TextInput" && node.props.accessibilityLabel === label,
+    )
+    assert.ok(input, `no field labelled "${label}"`)
+    return input
+  }
+  await act(async () => field("Invoice ID").props.onChangeText("inv-1"))
+  await act(async () => field("Amount").props.onChangeText("12400"))
+
+  await press(harness, "Pay now")
+
+  await waitFor(() => harness.text().includes("Payment received"), { label: "the receipt screen" })
+  const text = harness.text()
+  assert.ok(text.includes(money(12400)), `the server's amount is the figure:\n${text}`)
+  assert.ok(text.includes("RC-2026-00418"), "the receipt carries the payment's own number")
+  assert.ok(text.includes("2026-01-12, 14:05"), "the paid date is shown with its time")
+  assert.equal(text.includes("Invoice ID"), false, "the form is gone once the payment lands")
+
+  await press(harness, "Done")
+  await waitFor(() => harness.text().includes("Invoices"), { label: "back to invoices" })
+})
+
 test("an expired session is reported to the app from the finance view too", async () => {
   resetMobileStore() // no session: every loader reports it before requesting
 

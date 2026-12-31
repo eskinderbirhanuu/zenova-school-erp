@@ -2,6 +2,26 @@
 
 Reverse-chronological. Each entry: what was chosen, why, and how it can be undone.
 
+## D-007 — A payment lands on its receipt screen (UX Pilot "Payment Success")
+Paying used to flash one green line for 1.5 s and jump back to invoices. The
+flow now takes the server's `MakePaymentResult` and paints the design's receipt:
+green check disc, "Payment received", the amount as the screen's figure, the
+payment's own number, and a card with "Paid with", "Date" and "Status" — all
+values from the response, nothing invented — then one **Done** action (no
+timed redirect) that reloads payments/receipts and returns to invoices.
+
+New keys `paymentReceived`, `paidWith`, `receiptRef`, `done` in all four
+languages. Undo: drop `PaymentSuccessScreen.tsx` and restore the inline message.
+
+## D-006 — Every list shares the same loading skeleton and error retry
+`NotificationsScreen` was the last list still drawing its own "Loading…" line
+and inline retry card. It now uses the shared `LoadingState` (skeleton card,
+progressbar role) and `ErrorState` (alert + retry) like every other list, so
+the offline/error design (screen 11) holds everywhere. `ti` also lost its
+`Partial` type: all 289 keys were present, now the compiler enforces it.
+
+Undo: revert the one commit; the previous inline `SectionCard` path comes back.
+
 ## D-005 — The licence lock gets the design's own screen (screen 10)
 A school whose licence the Control Center reports suspended/revoked/expired used
 to get one red line under the code field, which read like a typo. It now leaves

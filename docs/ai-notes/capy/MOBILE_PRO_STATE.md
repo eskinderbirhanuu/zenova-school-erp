@@ -1,8 +1,8 @@
 # Mobile pro 2026 — build state
 
 Branch `capy/mobile-pro-2026-12-31`, cut from `integration/capy-licence-2026-12-30`.
-Every step below was verified with `npm run typecheck`, `npm test` (505 passing)
-and `node scripts/audit-design.mjs` (0 findings).
+Every step below was verified with `npm run typecheck`, `npm run typecheck:tests`,
+`npm test` (506 passing) and `node scripts/audit-design.mjs` (0 findings).
 
 ## Design system (done)
 
@@ -22,21 +22,27 @@ and `node scripts/audit-design.mjs` (0 findings).
 | 3 | Sign in (school-branded) | `d18ce12` — school mark 60 pt, school name, tagline, "Powered by ZENOVA" |
 | 4 | Two-step verification | `a4f0beb` — 120 pt shield disc, centred title and hint |
 | 5 | Parent — Home | `5f941a4` — fee hero card with progress and its Pay action |
-| 6 | Parent — Pay fees | `PayFlow` shows the amount due as the screen's figure before Pay |
+| 6 | Parent — Pay fees | `fded946` amount due as the screen's figure; the pay flow then lands on `PaymentSuccessScreen` (green check, amount, receipt number, paid-with/date, Done) |
 | 7 | Student — Today | `6745b21` — timetable rows (time column + accent edge), quiet wallet chip |
-| 8 | Teacher — Today | next-class hero computed from the timetable, one tap to Take attendance |
+| 8 | Teacher — Today | `3103234` — next-class hero computed from the timetable, one tap to Take attendance |
 | 9 | Teacher — Take attendance | `c436518` — avatar + two-line identity rows |
 | 10 | School unavailable (licence lock) | `4c52427` — dedicated screen, operator message, no licence words |
-| 11 | Offline & error states | shared `LoadingState` now draws skeleton cards (progressbar role kept) |
-| 12 | Partner sheet | Sponsored badge, larger partner tile, leave-app confirm already in place |
+| 11 | Offline & error states | shared `LoadingState` draws skeleton cards on every list (progressbar role kept); `NotificationsScreen` now uses the shared `LoadingState`/`ErrorState` too |
+| 12 | Partner sheet | `3b02260` — sponsored badge, larger partner tile, leave-app confirm; `49c3239` completes the Tigrinya label |
+
+## i18n
+
+`ti` carries every English key and is now typed `typeof en` (like `am`/`om`), so
+the compiler holds it complete; the English fallback in `t` only survives as a
+runtime guard. Still open: Ethiopian calendar labels and the REVIEW CSVs.
 
 ## Remaining
 
-1. Teacher home hero (screen 8) and the pay flow totals (screen 6).
-2. Offline/error states on every list (screen 11) and the partner sheet (12).
-3. i18n: close the Tigrinya gap (`ti` is still `Partial`), Ethiopian calendar
-   labels, the REVIEW CSVs.
-4. Screenshots at 390×844 against `docs/design/mobile-2026/png/`, then the
+1. UX Pilot pass on the five extra screens: Search school, Scan school QR,
+   Update required and Maintenance (their reference is the 2026 dark neutral
+   layout, full-width primary action, brand chip top-left).
+2. Ethiopian calendar labels, the REVIEW CSVs, a11y pass.
+3. Screenshots at 390×844 against `docs/design/mobile-2026/png/`, then the
    release APK rebuild from this branch (the 2026-12-30 APK predates it).
 
 ## Additional design reference (owner, 2026-12-31)

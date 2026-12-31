@@ -20,10 +20,12 @@ import {
   fetchParentPaymentDashboard,
   fetchReceipts,
   makeParentPayment,
+  type MakePaymentResult,
   type ParentChild,
   type ParentPaymentDashboard,
   type Receipt,
 } from "../services/parent"
+import PaymentSuccessScreen from "./PaymentSuccessScreen"
 import { useI18n } from "../i18n"
 import type { SchoolTheme } from "../theme/colors"
 import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
@@ -309,20 +311,18 @@ export function PayFlow({ schoolUrl, onDone }: { schoolUrl: string; theme?: Scho
   const [amount, setAmount] = useState("")
   const [invoiceId, setInvoiceId] = useState("")
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState("")
+  const [result, setResult] = useState<MakePaymentResult | null>(null)
   const [error, setError] = useState("")
 
   const pay = useCallback(async () => {
     if (busy || !amount || !invoiceId) return
     setBusy(true)
     setError("")
-    setMessage("")
     try {
-      await makeParentPayment(schoolUrl, invoiceId, Number(amount))
-      setMessage(t("paymentSuccess"))
+      const paid = await makeParentPayment(schoolUrl, invoiceId, Number(amount))
+      setResult(paid)
       setAmount("")
       setInvoiceId("")
-      setTimeout(onDone, 1500)
     } catch (err) {
       if (err instanceof SessionExpiredError) {
         setError(t("sessionExpired"))
@@ -332,7 +332,9 @@ export function PayFlow({ schoolUrl, onDone }: { schoolUrl: string; theme?: Scho
     } finally {
       setBusy(false)
     }
-  }, [busy, amount, invoiceId, schoolUrl, onDone, t])
+  }, [busy, amount, invoiceId, schoolUrl, t])
+
+  if (result) return <PaymentSuccessScreen result={result} onDone={onDone} />
 
   return (
     <SectionCard>
@@ -347,11 +349,6 @@ export function PayFlow({ schoolUrl, onDone }: { schoolUrl: string; theme?: Scho
       {error ? (
         <Text role="alert" style={[styles.error, { color: ui.danger }]}>
           {error}
-        </Text>
-      ) : null}
-      {message ? (
-        <Text role="alert" style={[styles.success, { color: ui.success }]}>
-          {message}
         </Text>
       ) : null}
       {amount ? (
@@ -399,7 +396,6 @@ const styles = StyleSheet.create({
   dueLabel: { ...typeScale.label },
   figure: { ...typeScale.figure },
   error: { ...typeScale.caption, marginTop: space.xs },
-  success: { ...typeScale.label, marginTop: space.xs },
   // Keep the shared theme radius referenced so the imported token stays live.
   input: { borderRadius: radiusTokens.md },
 })

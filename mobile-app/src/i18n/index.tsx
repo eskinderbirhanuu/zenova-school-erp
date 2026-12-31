@@ -144,6 +144,10 @@ const en = {
   invoiceId: "Invoice ID",
   amount: "Amount",
   paymentSuccess: "Payment submitted successfully.",
+  paymentReceived: "Payment received",
+  paidWith: "Paid with",
+  receiptRef: "Receipt",
+  done: "Done",
   paymentFailed: "Payment failed. Please try again.",
   sessionExpired: "Your session has expired. Please sign in again.",
   assignments: "Assignments",
@@ -441,6 +445,10 @@ const am: typeof en = {
   invoiceId: "የደረሰኝ መለያ",
   amount: "መጠን",
   paymentSuccess: "ክፍያ በተሳካ ሁኔታ ቀርቧል።",
+  paymentReceived: "ክፍያ ተቀብሏል",
+  paidWith: "የተከፈለበት",
+  receiptRef: "ደረሰኝ",
+  done: "ተከናውኗል",
   paymentFailed: "ክፍያ አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
   sessionExpired: "ክፍለ ጊዜዎ አልቋል። እባክዎ እንደገና ይግቡ።",
   assignments: "ምደባዎች",
@@ -737,6 +745,10 @@ const om: typeof en = {
   invoiceId: "Eenyummaa Nagahee",
   amount: "Hamma",
   paymentSuccess: "Kaffaltiin milkaa'inaan ergame.",
+  paymentReceived: "Kaffaltiin fudhatame",
+  paidWith: "Kan kaffalame",
+  receiptRef: "Nagahee",
+  done: "Xumurame",
   paymentFailed: "Kaffaltiin hin milkoofne. Maaloo irra deebi'ii yaali.",
   sessionExpired: "Yeroon kee dhumateera. Maaloo irra deebi'ii seeni.",
   assignments: "Hojiiwwan",
@@ -894,8 +906,8 @@ const om: typeof en = {
   partnerSheetHint: "Marsariitii hiriyoota kanaa banuuf ZENOVA dhiisaa jirtu.",
 }
 
-// Tigrinya copy. Keys that are not translated yet fall back to English (see `t`).
-const ti: Partial<typeof en> = {
+// Tigrinya copy — complete, so the compiler holds it to every English key.
+const ti: typeof en = {
   appName: "ZENOVA",
   tagline: "ብልሂ ቤት ትምህርቲ • ደረት ዘይብሉ ዕድል",
   findSchool: "ቤት ትምህርትኻ ርኸብ",
@@ -1034,6 +1046,10 @@ const ti: Partial<typeof en> = {
   invoiceId: "መለያ ደረሰኝ",
   amount: "መጠን",
   paymentSuccess: "ክፍሊት ብዕውቶት ቀሪቡ።",
+  paymentReceived: "ክፍሊት ተቐቢሉ",
+  paidWith: "ዝተኸፍለሉ",
+  receiptRef: "ደረሰኝ",
+  done: "ተወዲኡ",
   paymentFailed: "ክፍሊት ኣይተዓወተን። በጃኻ እንደገና ፈትን።",
   sessionExpired: "እዋን ሾተልካ ኣብቂዑ። በጃኻ እንደገና እተወይ።",
   assignments: "ዕማማት",
@@ -1191,7 +1207,7 @@ const ti: Partial<typeof en> = {
   partnerSheetHint: "ወብሳይት እዚ ኣጋሪ ንምኽፋት ZENOVA ገዲፍካ ትወጽእ ኢኻ።",
 }
 
-const translations: Record<Language, Partial<typeof en>> = { en, am, om, ti }
+const translations: Record<Language, typeof en> = { en, am, om, ti }
 
 interface I18nContextValue {
   language: Language
