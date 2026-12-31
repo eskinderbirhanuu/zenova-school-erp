@@ -95,12 +95,6 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
         <View style={styles.frame}>
           <View style={styles.topBar}>
-            <View style={styles.brand}>
-              <View style={[styles.mark, { backgroundColor: ui.accent }]}>
-                <Text style={[styles.markText, { color: ui.accentText }]}>{t("appName").slice(0, 1)}</Text>
-              </View>
-              <Text style={[styles.wordmark, { color: ui.text }]}>{t("appName")}</Text>
-            </View>
             <LanguageSwitch />
           </View>
 
@@ -110,6 +104,24 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            <View style={styles.schoolRow}>
+              <View style={[styles.schoolMark, { backgroundColor: theme.primary }]}>
+                <Text style={[styles.schoolMarkText, { color: theme.primaryText }]} numberOfLines={1}>
+                  {schoolName.trim().slice(0, 1).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.schoolText}>
+                <Text style={[styles.schoolName, { color: ui.text }]} numberOfLines={2}>
+                  {schoolName}
+                </Text>
+                {theme.tagline ? (
+                  <Text style={[styles.schoolTagline, { color: ui.textMuted }]} numberOfLines={1}>
+                    {theme.tagline}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
             <Text accessibilityRole="header" style={[styles.headline, { color: ui.text }]}>
               {t("signIn")}
             </Text>
@@ -183,6 +195,10 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
               />
               <SecondaryButton label={t("changeSchool")} onPress={onChangeSchool} style={styles.changeSchool} />
             </Card>
+
+            <Text style={[styles.poweredBy, { color: ui.textSubtle }]}>
+              {t("poweredBy")} {t("appName")}
+            </Text>
           </ScrollView>
 
           <AnnouncementBar visible={canShowPartnerStrip({ screen: "login" })} />
@@ -206,17 +222,19 @@ const styles = StyleSheet.create({
     paddingTop: space.xl,
     paddingBottom: space.sm,
   },
-  brand: { flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 1 },
-  mark: {
-    width: control.brandMark,
-    height: control.brandMark,
-    borderRadius: 10,
+  schoolRow: { flexDirection: "row", alignItems: "center", gap: space.md, marginBottom: space.lg },
+  schoolMark: {
+    width: 60,
+    height: 60,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
   },
-  markText: { ...typeScale.heading, fontWeight: "800" },
-  wordmark: { ...typeScale.heading, fontWeight: "800", letterSpacing: 1 },
-  scrollContent: { paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.xxxl },
+  schoolMarkText: { ...typeScale.title, fontWeight: "800" },
+  schoolText: { flex: 1, minWidth: 0 },
+  schoolName: { ...typeScale.title },
+  schoolTagline: { ...typeScale.caption, marginTop: space.hair },
+  scrollContent: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xxxl },
   headline: { ...typeScale.display, fontWeight: "700" },
   subhead: { ...typeScale.body, marginTop: space.xs, marginBottom: space.xl },
   card: { gap: space.xl },
@@ -225,4 +243,5 @@ const styles = StyleSheet.create({
   eyeText: { ...typeScale.label, fontWeight: "700" },
   submit: { marginTop: space.xs },
   changeSchool: { marginTop: space.xs },
+  poweredBy: { ...typeScale.caption, textAlign: "center", marginTop: space.xl },
 })
