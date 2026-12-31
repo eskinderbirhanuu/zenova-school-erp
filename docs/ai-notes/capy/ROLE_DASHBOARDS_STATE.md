@@ -86,15 +86,28 @@ Verification for pass 2: `npx tsc --noEmit` clean in `frontend` and `mobile-app`
 vitest for the three new component tests; mobile `npm test` 515/515 and
 `node scripts/audit-design.mjs` 0 findings.
 
-### Still open after pass 2
+## Pass 3 (2026-12-31, evening)
 
-- Parent QR comment endpoint + UI (a parent note on a scan).
-- Parent child-profile page; student/parent wallet history screens.
-- Notifications merge (announcements + system notifications in one feed).
-- Director hero: Ethiopian calendar label next to the ISO date.
-- Mobile report-card views.
-- Release APK rebuild from `capy/mobile-pro-2026-12-31` (never completed; gradle failed on a
-  symlinked `node_modules`, now a real copy — needs the gradle run retried).
+| Commit | What it adds |
+| --- | --- |
+| `7bb5b7a` | `POST /parent-portal/attendance-comment` (+ 5 tests in `tests/test_parent_attendance_comment.py`) — a parent note lands on the day's `attendance.reason`; web dialog on `/parent/attendance`. Mobile report cards (`ReportCardsView`) on the student and parent portals. E.C. date beside the ISO date on the director hero |
+| `cc6ad2f` | `/parent/children/[id]` child profile (overview, fees, grades, behaviour); the children list rows open it |
+| `25d21a9` | School announcements now render in the notification bell feed (already-read, so the unread badge ignores them). Bell test fixture updated for the second request |
+
+Wallet history already existed for student (`/student/wallet`) and parent
+(`/parent/wallet`) via `useMyWalletTransactions` — no change needed.
+
+### Still open after pass 3
+
+- **Release APK**: `assembleRelease` fails in CMake — the worktree path
+  (`C:/Users/john/.capy/worktrees/<jam>/zenova-school-erp/mobile-app`) pushes the
+  object paths past `CMAKE_OBJECT_PATH_MAX`, so ninja reports "manifest
+  `build.ninja` still dirty after 100 tries". Mapping a drive letter (`subst Z:`)
+  did not help because autolinking records the real path. Building from a short
+  copy (e.g. `C:/apu/mobile-app`) is the remaining route.
+- Screenshots/a11y sweep of the refreshed mobile screens (mobile-pro list).
+- `alembic upgrade head` still cannot be exercised on SQLite here; the chain is
+  verified by `alembic heads` (single head `c8d0e2f6b3a5`) and the model-coverage test.
 
 ## Still open (next passes)
 
