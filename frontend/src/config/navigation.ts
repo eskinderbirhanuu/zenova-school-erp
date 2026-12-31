@@ -278,6 +278,7 @@ export const PARENT_NAV: NavSection[] = [
   { section: "Academic", items: [
     { href: "/parent/attendance", label: "Attendance", icon: ClipboardCheck },
     { href: "/parent/results", label: "Results", icon: Award },
+    { href: "/parent/report-cards", label: "Report Cards", icon: FileSpreadsheet },
   ]},
   { section: "Finance", items: [
     { href: "/parent/wallet", label: "Wallet", icon: Wallet },
@@ -324,6 +325,7 @@ export const STUDENT_NAV: NavSection[] = [
   { section: "Academic", items: [
     { href: "/student/attendance", label: "My Attendance", icon: ClipboardCheck },
     { href: "/student/results", label: "My Results", icon: Award },
+    { href: "/student/report-cards", label: "Report Cards", icon: FileSpreadsheet },
     { href: "/student/timetable", label: "Timetable", icon: Calendar },
     { href: "/student/assignments", label: "Assignments", icon: FileText },
   ]},

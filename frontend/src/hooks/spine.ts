@@ -11,6 +11,8 @@ import {
   type DirectorOverview,
   type EnrollmentPoint,
   type GradebookStatusItem,
+  type ReportCardDetail,
+  type ReportCardSummary,
   type SchoolDayGrid,
   type StaffDuty,
   type TodayTimetable,
@@ -85,6 +87,16 @@ export function useChatMessages(threadId?: string) {
     () => spineService.chatMessages(threadId as string),
     { enabled: Boolean(threadId) },
   )
+}
+
+export function useMyReportCards() {
+  return useApiQuery<ReportCardSummary[]>(["spine", "report-cards"], () => spineService.reportCards())
+}
+
+export function useReportCardDetail(id?: string) {
+  return useApiQuery<ReportCardDetail>(["spine", "report-card", id ?? ""], () =>
+    spineService.reportCard(id as string),
+  { enabled: Boolean(id) })
 }
 
 export function useUpcomingEvents(days = 30) {

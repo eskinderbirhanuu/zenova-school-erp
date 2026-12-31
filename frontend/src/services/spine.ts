@@ -163,6 +163,35 @@ export interface UpcomingEvent {
   location: string
 }
 
+export interface ReportCardSummary {
+  id: string
+  student_id: string
+  semester_id: string
+  academic_year_id: string
+  pdf_url: string | null
+  generated_at: string | null
+}
+
+export interface ReportCardSubject {
+  subject: string
+  average: number
+  max: number
+  percentage: number
+  grade: string
+}
+
+export interface ReportCardDetail {
+  id: string
+  student_name: string
+  student_id: string
+  class_name: string
+  semester_name: string
+  overall_percentage: number
+  overall_grade: string
+  subject_grades: ReportCardSubject[]
+  generated_at: string | null
+}
+
 const data = <T,>(promise: Promise<{ data: T }>): Promise<T> => promise.then((res) => res.data)
 
 /**
@@ -211,6 +240,9 @@ export const spineService = {
   }) => data<{ id: string }>(api.post("/chat/threads", payload)),
   postChatMessage: (threadId: string, body: string, kind = "text") =>
     data<ChatMessage>(api.post(`/chat/threads/${threadId}/messages`, { body, kind })),
+
+  reportCards: () => data<ReportCardSummary[]>(api.get("/report-cards")),
+  reportCard: (id: string) => data<ReportCardDetail>(api.get(`/report-cards/${id}`)),
 
   upcomingEvents: (days = 30) =>
     data<{ items: UpcomingEvent[] }>(api.get("/events/upcoming", { params: { days } })),
