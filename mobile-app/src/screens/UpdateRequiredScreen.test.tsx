@@ -1,7 +1,7 @@
 import { afterEach, test } from "node:test"
 import assert from "node:assert/strict"
 
-import { render, textOf, type ScreenHarness } from "../../scripts/test/react-harness.ts"
+import { press, render, textOf, type ScreenHarness } from "../../scripts/test/react-harness.ts"
 import { I18nProvider } from "../i18n"
 import { APP_VERSION } from "../config/app.ts"
 import { themeFromBranding } from "../theme/colors.ts"
@@ -93,4 +93,31 @@ test("the card is painted on the school's brand colour", async () => {
     harness.findAll((node) => node.type === "Text").length >= 3,
     "the title, body and version are all rendered as text",
   )
+})
+
+test("maintenance offers Try again when the app can re-check, and the outdated build offers Update app", async () => {
+  let retries = 0
+  let updates = 0
+  const maintenance = await render(
+    <I18nProvider>
+      <UpdateRequiredScreen theme={theme} maintenance message="" onRetry={() => { retries += 1 }} />
+    </I18nProvider>,
+  )
+  mounted = maintenance
+  await press(maintenance, "Try again")
+  assert.equal(retries, 1)
+  assert.equal(maintenance.text().includes("Update app"), false)
+
+  await maintenance.unmount()
+  mounted = null
+
+  const outdated = await render(
+    <I18nProvider>
+      <UpdateRequiredScreen theme={theme} maintenance={false} message="" onUpdate={() => { updates += 1 }} />
+    </I18nProvider>,
+  )
+  mounted = outdated
+  await press(outdated, "Update app")
+  assert.equal(updates, 1)
+  assert.equal(outdated.text().includes("Try again"), false)
 })

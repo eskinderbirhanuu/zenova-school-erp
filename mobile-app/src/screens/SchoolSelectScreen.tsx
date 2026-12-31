@@ -6,6 +6,7 @@ import {
   Platform,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native"
 import { searchSchools } from "../services/schools"
@@ -19,7 +20,7 @@ import { canShowPartnerStrip, fetchPartnerFeedData } from "../services/partners"
 import { parseSchoolQrPayload } from "../services/qrPayload"
 import { useI18n } from "../i18n"
 import { useTheme } from "../theme/theme"
-import { control, space, type as typeScale } from "../theme/tokens"
+import { control, radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { TapPressable } from "../components/ui/pressable"
 import { Card } from "../components/ui/card"
 import { TextField } from "../components/ui/text-field"
@@ -197,6 +198,107 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
     )
   }
 
+  if (searchOpen) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.canvas }]}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+          <View style={[styles.content, styles.searchContent]}>
+            <TapPressable
+              label={t("back")}
+              onPress={() => setSearchOpen(false)}
+              style={styles.searchBack}
+            >
+              <View style={styles.searchBackGlyph}>
+                <Icon name="chevron" size={22} color={theme.text} />
+              </View>
+            </TapPressable>
+            <Text accessibilityRole="header" style={[styles.searchHeadline, { color: theme.text }]}>
+              {t("searchByName")}
+            </Text>
+            <View style={[styles.searchInput, { backgroundColor: theme.surface, borderColor: theme.accent }]}>
+              <Icon name="search" size={18} color={theme.textMuted} />
+              <TextInput
+                accessibilityLabel={t("searchByName")}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t("searchPlaceholder")}
+                placeholderTextColor={theme.placeholder}
+                style={[styles.searchInputText, { color: theme.text }]}
+                autoCorrect={false}
+                autoCapitalize="words"
+                autoComplete="off"
+                returnKeyType="search"
+              />
+              {query ? (
+                <TapPressable label={t("close")} onPress={() => setQuery("")} style={styles.searchClear}>
+                  <Icon name="close" size={18} color={theme.textMuted} />
+                </TapPressable>
+              ) : null}
+            </View>
+
+            {loading ? (
+              <View style={styles.searching}>
+                <ActivityIndicator
+                  size="small"
+                  color={theme.accent}
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={t("loading")}
+                />
+              </View>
+            ) : query.trim() ? (
+              <Text style={[styles.searchCount, { color: theme.textMuted }]}>
+                {t("schoolsFound").replace("{count}", String(results.length))}
+              </Text>
+            ) : null}
+
+            <FlatList
+              data={results}
+              keyExtractor={(item) => item.domain}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={styles.searchResults}
+              contentContainerStyle={styles.searchListContent}
+              renderItem={({ item }) => (
+                <TapPressable
+                  label={`${t("useThisSchool")}: ${item.name}`}
+                  onPress={() => onSelect(`https://${item.domain}`, item.name)}
+                  style={({ pressed }) => [
+                    styles.searchRow,
+                    { backgroundColor: theme.surface, borderColor: theme.border },
+                    pressed ? styles.rowPressed : undefined,
+                  ]}
+                >
+                  <View style={[styles.searchTile, { backgroundColor: theme.accentSurface }]}>
+                    <Text style={[styles.searchInitial, { color: theme.accent }]}>
+                      {item.name.slice(0, 1).toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={styles.searchRowText}>
+                    <Text style={[styles.searchName, { color: theme.text }]} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={[styles.searchDomain, { color: theme.textMuted }]} numberOfLines={1}>
+                      {item.domain}
+                    </Text>
+                  </View>
+                  <Text style={[styles.searchChevron, { color: theme.textMuted }]}>›</Text>
+                </TapPressable>
+              )}
+              ListEmptyComponent={
+                query.trim() && !loading ? (
+                  <Text style={[styles.searchEmpty, { color: theme.textMuted }]}>{t("noSchoolsFound")}</Text>
+                ) : null
+              }
+              ListFooterComponent={
+                <Text style={[styles.searchNote, { color: theme.textMuted }]}>{t("searchNote")}</Text>
+              }
+            />
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    )
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: theme.canvas }]}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
@@ -271,9 +373,7 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
               <View style={[styles.searchDivider, { borderTopColor: theme.border }]}>
                 <TapPressable
                   label={t("searchByName")}
-                  role="tab"
-                  selected={searchOpen}
-                  onPress={() => setSearchOpen((open) => !open)}
+                  onPress={() => setSearchOpen(true)}
                   style={styles.searchToggle}
                 >
                   <View style={styles.searchToggleInner}>
@@ -284,34 +384,6 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
                   </View>
                 </TapPressable>
               </View>
-
-              {searchOpen ? (
-                <View style={styles.searchArea}>
-                  <TextField
-                    label={t("searchPlaceholder")}
-                    value={query}
-                    onChangeText={setQuery}
-                    placeholder={t("searchPlaceholder")}
-                    autoCorrect={false}
-                    autoCapitalize="words"
-                    autoComplete="off"
-                    returnKeyType="search"
-                  />
-                  {loading ? (
-                    <View style={styles.searching}>
-                      <ActivityIndicator
-                        size="small"
-                        color={theme.accent}
-                        accessibilityRole="progressbar"
-                        accessibilityLabel={t("loading")}
-                      />
-                    </View>
-                  ) : null}
-                  {query.trim() && !loading && results.length === 0 ? (
-                    <Text style={[styles.hint, { color: theme.textMuted }]}>{t("noSchoolsFound")}</Text>
-                  ) : null}
-                </View>
-              ) : null}
                 </Card>
               </View>
             }
@@ -456,9 +528,61 @@ const styles = StyleSheet.create({
   searchToggle: { minHeight: control.targetComfortable, justifyContent: "center" },
   searchToggleInner: { flexDirection: "row", alignItems: "center", gap: space.sm },
   searchToggleText: { ...typeScale.body, fontWeight: "500" },
-  searchArea: { gap: space.sm },
   searching: { alignItems: "center", paddingVertical: space.sm },
-  hint: { ...typeScale.caption },
+  searchContent: { paddingHorizontal: space.xxl, paddingTop: space.xl },
+  searchBack: {
+    width: control.targetComfortable,
+    height: control.targetComfortable,
+    justifyContent: "center",
+    marginLeft: -space.sm,
+  },
+  searchBackGlyph: { transform: [{ rotate: "180deg" }] },
+  searchHeadline: { ...typeScale.display, fontWeight: "800", marginTop: space.sm },
+  searchInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    minHeight: control.input,
+    borderRadius: radiusTokens.field,
+    borderWidth: 1.5,
+    paddingHorizontal: space.md,
+    marginTop: space.lg,
+  },
+  searchInputText: { flex: 1, ...typeScale.body, minHeight: control.input },
+  searchClear: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchCount: { ...typeScale.caption, marginTop: space.lg, marginBottom: space.sm },
+  searchResults: { flex: 1 },
+  searchListContent: { paddingBottom: space.xl, gap: space.sm },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    minHeight: control.targetComfortable,
+    borderRadius: radiusTokens.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+  },
+  rowPressed: { opacity: 0.82 },
+  searchTile: {
+    width: 44,
+    height: 44,
+    borderRadius: radiusTokens.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchInitial: { ...typeScale.title, fontWeight: "800" },
+  searchRowText: { flex: 1, gap: space.hair },
+  searchName: { ...typeScale.bodyStrong, fontWeight: "700" },
+  searchDomain: { ...typeScale.caption },
+  searchChevron: { ...typeScale.title },
+  searchEmpty: { ...typeScale.label, fontWeight: "400", paddingVertical: space.lg },
+  searchNote: { ...typeScale.caption, marginTop: space.lg },
   footActions: {
     flexDirection: "row",
     justifyContent: "center",

@@ -304,6 +304,11 @@ const en = {
   scanSchoolQrInvalid: "This is not a ZENOVA school QR code.",
   schoolLockedTitle: "School unavailable",
   partnerSheetHint: "You are leaving ZENOVA to open this partner's website.",
+  schoolsFound: "{count} schools",
+  searchNote: "Only schools that use ZENOVA are listed.",
+  enterCodeInstead: "Enter code instead",
+  scanSchoolQrTorch: "Flashlight",
+  updateApp: "Update app",
 }
 
 const am: typeof en = {
@@ -604,6 +609,11 @@ const am: typeof en = {
   scanSchoolQrInvalid: "ይህ የZENOVA የትምህርት ቤት QR ኮድ አይደለም።",
   schoolLockedTitle: "ትምህርት ቤቱ አይገኝም",
   partnerSheetHint: "የዚህን አጋር ድረ-ገጽ ለመክፈት ZENOVAን ለቀው ይወጣሉ።",
+  schoolsFound: "{count} ትምህርት ቤቶች",
+  searchNote: "የተዘረዘሩት የZENOVA ተጠቃሚ ትምህርት ቤቶች ብቻ ናቸው።",
+  enterCodeInstead: "በምትኩ ኮድ ያስገቡ",
+  scanSchoolQrTorch: "ብርሃን (ፍላሽ)",
+  updateApp: "መተግበሪያውን ያዘምኑ",
 }
 
 const om: typeof en = {
@@ -904,6 +914,11 @@ const om: typeof en = {
   scanSchoolQrInvalid: "Kun QR koodii manaa barnootaa ZENOVA miti.",
   schoolLockedTitle: "Manni barnootaa hin argamu",
   partnerSheetHint: "Marsariitii hiriyoota kanaa banuuf ZENOVA dhiisaa jirtu.",
+  schoolsFound: "Mana barnootaa {count}",
+  searchNote: "Manni barnootaa ZENOVA fayyadamu qofa tarreeffama.",
+  enterCodeInstead: "Koodii galchi",
+  scanSchoolQrTorch: "Ibsaa",
+  updateApp: "Appii haaromsi",
 }
 
 // Tigrinya copy — complete, so the compiler holds it to every English key.
@@ -1205,6 +1220,11 @@ const ti: typeof en = {
   scanSchoolQrInvalid: "እዚ ኮድ QR ቤት ትምህርቲ ZENOVA ኣይኮነን።",
   schoolLockedTitle: "ቤት ትምህርቲ ኣይርከብን",
   partnerSheetHint: "ወብሳይት እዚ ኣጋሪ ንምኽፋት ZENOVA ገዲፍካ ትወጽእ ኢኻ።",
+  schoolsFound: "{count} ኣብያተ ትምህርቲ",
+  searchNote: "እተዘርዘሩ ኣብያተ ትምህርቲ እቶም ZENOVA ዚጥቀሙ ጥራይ እዮም።",
+  enterCodeInstead: "ኣብ ክንዲኡ ኮድ ኣእቱ",
+  scanSchoolQrTorch: "ብርሃን",
+  updateApp: "መተግበሪያ ኣሓድስ",
 }
 
 const translations: Record<Language, typeof en> = { en, am, om, ti }

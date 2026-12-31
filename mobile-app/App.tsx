@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { ActivityIndicator, StyleSheet, View } from "react-native"
+import { ActivityIndicator, Linking, StyleSheet, View } from "react-native"
 import { StatusBar } from "expo-status-bar"
 import { I18nProvider, useI18n } from "./src/i18n"
 import { AppThemeProvider, useTheme } from "./src/theme/theme"
@@ -77,6 +77,8 @@ function Root() {
   // the tree as well: every stylesheet is then re-read with the new typography.
   const relayoutKey = `${language}-${fontsReady ? "font" : "system"}`
   const [stage, setStage] = useState<Stage>("booting")
+  // Bumped by "Try again" on the maintenance screen to re-run the boot check.
+  const [bootTick, setBootTick] = useState(0)
   const [portal, setPortal] = useState<Portal>("announcements")
   const [schoolUrl, setSchoolUrl] = useState("")
   const [schoolName, setSchoolName] = useState("")
@@ -150,7 +152,7 @@ function Root() {
         setStage("school")
       }
     })()
-  }, [])
+  }, [bootTick])
 
   const handleSelectSchool = useCallback(async (url: string, name: string) => {
     await setStoredSchoolUrl(url)
@@ -397,6 +399,10 @@ function Root() {
           theme={theme}
           maintenance={remoteConfig.maintenance_mode}
           message={remoteConfig.message}
+          onRetry={() => setBootTick((tick) => tick + 1)}
+          onUpdate={() => {
+            void Linking.openURL("https://play.google.com/store/apps/details?id=com.zenova.apu")
+          }}
         />
       ) : null}
     </View>

@@ -2,7 +2,7 @@
 
 Branch `capy/mobile-pro-2026-12-31`, cut from `integration/capy-licence-2026-12-30`.
 Every step below was verified with `npm run typecheck`, `npm run typecheck:tests`,
-`npm test` (506 passing) and `node scripts/audit-design.mjs` (0 findings).
+`npm test` (509 passing) and `node scripts/audit-design.mjs` (0 findings).
 
 ## Design system (done)
 
@@ -36,13 +36,19 @@ Every step below was verified with `npm run typecheck`, `npm run typecheck:tests
 the compiler holds it complete; the English fallback in `t` only survives as a
 runtime guard. Still open: Ethiopian calendar labels and the REVIEW CSVs.
 
+## UX Pilot extras (owner reference, 2026-12-31)
+
+| Screen | What landed |
+| --- | --- |
+| Payment success | `PaymentSuccessScreen` — check disc, amount figure, receipt number, paid-with/date/status card, Done |
+| Search school | its own full screen inside `SchoolSelectScreen`: back row, display headline, accent search bar with clear, result count, grouped result rows with initial tile + chevron, "Only schools that use ZENOVA are listed." |
+| Scan school QR | `SchoolQrScanner` takes the reference layout: close + display title, rounded viewfinder with accent corners, hint, flashlight toggle and "Enter code instead" |
+| Update required / Maintenance | `UpdateRequiredScreen` takes the brand chip, tinted icon disc, display headline, operator message and one full-width action — "Update app" opens the Play listing, "Try again" re-runs the boot config check (`bootTick`) |
+
 ## Remaining
 
-1. UX Pilot pass on the five extra screens: Search school, Scan school QR,
-   Update required and Maintenance (their reference is the 2026 dark neutral
-   layout, full-width primary action, brand chip top-left).
-2. Ethiopian calendar labels, the REVIEW CSVs, a11y pass.
-3. Screenshots at 390×844 against `docs/design/mobile-2026/png/`, then the
+1. Ethiopian calendar labels, the REVIEW CSVs, a11y pass.
+2. Screenshots at 390×844 against `docs/design/mobile-2026/png/`, then the
    release APK rebuild from this branch (the 2026-12-30 APK predates it).
 
 ## Additional design reference (owner, 2026-12-31)

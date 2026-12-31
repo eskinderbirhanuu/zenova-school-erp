@@ -245,3 +245,27 @@ test("search is a collapsed row that expands to results and picks a school", asy
   await press(harness, "Use this school: Omega Academy")
   assert.deepEqual(selected, [["https://omega.zenova.et", "Omega Academy"]])
 })
+
+test("the search screen shows its count and note, and Back returns to the first screen", async () => {
+  const harness = await mount()
+  await press(harness, "Search by school name")
+  await typeInto(harness, "Search by school name", "omega")
+  await waitFor(() => harness.text().includes("Omega Academy"), { label: "search result", timeoutMs: 3_000 })
+
+  const text = harness.text()
+  assert.ok(text.includes("1 schools"), `the result count is shown:\n${text}`)
+  assert.ok(text.includes("Only schools that use ZENOVA are listed."), text)
+
+  await press(harness, "Back")
+  await waitFor(() => harness.text().includes("Find your school"), { label: "the first screen again" })
+  assert.equal(harness.text().includes("Only schools that use ZENOVA are listed."), false)
+})
+
+test("the scanner offers Enter code instead, which closes the camera", async () => {
+  const harness = await mount()
+  await press(harness, "Scan QR code")
+  await waitFor(() => harness.findAll((node) => node.type === "CameraView").length === 1, { label: "scanner" })
+
+  await press(harness, "Enter code instead")
+  assert.equal(harness.findAll((node) => node.type === "CameraView").length, 0)
+})

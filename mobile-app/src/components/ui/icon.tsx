@@ -27,6 +27,7 @@ export type IconName =
   | "refresh"
   | "down"
   | "more"
+  | "flash"
 
 interface IconProps {
   name: IconName
@@ -53,6 +54,32 @@ export function Icon({ name, size = 20, color }: IconProps) {
     return (
       <View style={[styles.center, box]} accessible={false}>
         <Text style={[typeScale.title, { color: tint }]}>›</Text>
+      </View>
+    )
+  }
+
+  if (name === "flash") {
+    return (
+      <View style={[styles.center, box]} accessible={false}>
+        <View
+          style={{
+            width: size * 0.26,
+            height: size * 0.46,
+            backgroundColor: tint,
+            borderRadius: 2,
+            transform: [{ skewX: "-18deg" }],
+            marginBottom: -size * 0.14,
+          }}
+        />
+        <View
+          style={{
+            width: size * 0.26,
+            height: size * 0.46,
+            backgroundColor: tint,
+            borderRadius: 2,
+            transform: [{ skewX: "-18deg" }],
+          }}
+        />
       </View>
     )
   }

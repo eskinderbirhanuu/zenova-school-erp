@@ -2,6 +2,26 @@
 
 Reverse-chronological. Each entry: what was chosen, why, and how it can be undone.
 
+## D-008 — The UX Pilot extras take their own screens (search, scan, update, maintenance)
+- **Search** is a real second screen inside `SchoolSelectScreen` (back row,
+  display headline, accent search bar with clear, `{count} schools`, result
+  rows with a brand-tinted initial tile and chevron, and the note that only
+  ZENOVA schools are listed). The first screen keeps its collapsed
+  "Search by school name" row, which now opens this screen.
+- **Scan school QR** drops the modal header/footer chrome for the reference
+  layout: close + display title, a rounded viewfinder with accent corner
+  brackets, hint text, a flashlight toggle (`enableTorch`) and "Enter code
+  instead" (closes the scanner). A new `flash` glyph joins the icon family.
+- **Update required / Maintenance** share the reference layout: brand chip
+  (school's primary colour), tinted icon disc, display headline, body and one
+  full-width action. "Try again" bumps `bootTick` so the boot effect re-fetches
+  the remote config; "Update app" opens the Play listing for `com.zenova.apu`.
+- New keys in all four languages: `schoolsFound`, `searchNote`,
+  `enterCodeInstead`, `scanSchoolQrTorch`, `updateApp`.
+
+Undo: revert the commit; every change is confined to the four screens plus
+App.tsx's retry hook and the new keys.
+
 ## D-007 — A payment lands on its receipt screen (UX Pilot "Payment Success")
 Paying used to flash one green line for 1.5 s and jump back to invoices. The
 flow now takes the server's `MakePaymentResult` and paints the design's receipt:
