@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
+import QRCode from "react-native-qrcode-svg"
 import PortalScreen, {
   DetailRow,
   EmptyNote,
@@ -20,12 +21,15 @@ import {
   fetchExams,
   fetchStudentFinance,
   fetchStudentDocuments,
+  fetchStudentIdCard,
   type StudentDashboard,
   type Assignment,
   type Exam,
   type StudentFinance,
   type StudentDocumentItem,
+  type StudentIdCard,
 } from "../services/student"
+import { fetchBehaviorRecords, type BehaviorRecord } from "../services/spine"
 import { useI18n } from "../i18n"
 import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
@@ -40,13 +44,15 @@ interface StudentPortalProps {
   initialView?: PortalView
 }
 
-type PortalView = "dashboard" | "assignments" | "exams" | "finance" | "documents"
+type PortalView = "dashboard" | "assignments" | "exams" | "finance" | "documents" | "idCard" | "behaviour"
 
 const DASHBOARD_CACHE = "zenova.cache.student.dashboard"
 const ASSIGNMENTS_CACHE = "zenova.cache.student.assignments"
 const EXAMS_CACHE = "zenova.cache.student.exams"
 const FINANCE_CACHE = "zenova.cache.student.finance"
 const DOCUMENTS_CACHE = "zenova.cache.student.documents"
+const ID_CARD_CACHE = "zenova.cache.student.idCard"
+const BEHAVIOUR_CACHE = "zenova.cache.student.behaviour"
 
 export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, initialView }: StudentPortalProps) {
   const { t, language } = useI18n()
@@ -72,8 +78,24 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
     useCallback(() => fetchStudentDocuments(schoolUrl), [schoolUrl]),
     DOCUMENTS_CACHE,
   )
+  const idCard = useCachedResource(
+    useCallback(() => fetchStudentIdCard(schoolUrl), [schoolUrl]),
+    ID_CARD_CACHE,
+  )
+  const behaviour = useCachedResource(
+    useCallback(() => fetchBehaviorRecords(schoolUrl, 100), [schoolUrl]),
+    BEHAVIOUR_CACHE,
+  )
 
-  if (dash.sessionExpired || assignments.sessionExpired || exams.sessionExpired || finance.sessionExpired || documents.sessionExpired) {
+  if (
+    dash.sessionExpired ||
+    assignments.sessionExpired ||
+    exams.sessionExpired ||
+    finance.sessionExpired ||
+    documents.sessionExpired ||
+    idCard.sessionExpired ||
+    behaviour.sessionExpired
+  ) {
     onSessionExpired()
   }
 
@@ -83,6 +105,8 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
     exams: t("exams"),
     finance: t("finance"),
     documents: t("documents"),
+    idCard: t("idCard"),
+    behaviour: t("behaviour"),
   }
   const tabs: PortalTabOption<PortalView>[] = [
     { value: "dashboard", label: t("dashboard") },
@@ -90,6 +114,8 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
     { value: "exams", label: t("exams") },
     { value: "finance", label: t("finance") },
     { value: "documents", label: t("documents") },
+    { value: "idCard", label: t("idCard") },
+    { value: "behaviour", label: t("behaviour") },
   ]
 
   return (
@@ -104,8 +130,12 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
         <ExamsView data={exams.data} loading={exams.loading} error={exams.error} onRetry={exams.reload} freshness={exams.freshness} />
       ) : view === "finance" ? (
         <FinanceView data={finance.data} loading={finance.loading} error={finance.error} onRetry={finance.reload} freshness={finance.freshness} />
-      ) : (
+      ) : view === "documents" ? (
         <DocumentsView data={documents.data} loading={documents.loading} error={documents.error} onRetry={documents.reload} freshness={documents.freshness} />
+      ) : view === "idCard" ? (
+        <IdCardView data={idCard.data} loading={idCard.loading} error={idCard.error} onRetry={idCard.reload} freshness={idCard.freshness} />
+      ) : (
+        <BehaviourView data={behaviour.data} loading={behaviour.loading} error={behaviour.error} onRetry={behaviour.reload} freshness={behaviour.freshness} />
       )}
     </PortalScreen>
   )
@@ -404,6 +434,87 @@ function DocumentsView({
   )
 }
 
+function IdCardView({
+  data,
+  loading,
+  error,
+  onRetry,
+  freshness,
+}: {
+  data: StudentIdCard | null
+  loading: boolean
+  error: string
+  onRetry: () => void
+  freshness: number | null
+}) {
+  const { t } = useI18n()
+  const ui = useTheme()
+  if (loading && !data) return <LoadingState />
+  if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
+  if (!data) return null
+  const klass = [data.class_name, data.section_name].filter(Boolean).join(" · ")
+  return (
+    <>
+      <FreshnessBadge freshness={freshness} />
+      <SectionCard>
+        <Text style={[styles.name, { color: ui.text }]}>{data.student_name}</Text>
+        <Text style={[styles.meta, { color: ui.textMuted }]}>{data.student_id}</Text>
+        {klass ? <Text style={[styles.meta, { color: ui.textMuted }]}>{klass}</Text> : null}
+        {data.school_name ? <Text style={[styles.meta, { color: ui.textSubtle }]}>{data.school_name}</Text> : null}
+        <View style={styles.qrWrap}>
+          <QRCode value={data.qr_payload} size={200} backgroundColor={ui.surface} />
+        </View>
+        <Text style={[styles.meta, { color: ui.textMuted }]}>{t("scanToMark")}</Text>
+      </SectionCard>
+      <SectionCard title={t("positivePoints")}>
+        <DetailRow label={t("behaviour")} value={`${data.behavior.positive_count}`} />
+      </SectionCard>
+    </>
+  )
+}
+
+function BehaviourView({
+  data,
+  loading,
+  error,
+  onRetry,
+  freshness,
+}: {
+  data: { items: BehaviorRecord[] } | null
+  loading: boolean
+  error: string
+  onRetry: () => void
+  freshness: number | null
+}) {
+  const { t } = useI18n()
+  const ui = useTheme()
+  if (loading && !data) return <LoadingState />
+  if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
+  if (!data) return null
+  return (
+    <>
+      <FreshnessBadge freshness={freshness} />
+      {data.items.length === 0 ? (
+        <SectionCard>
+          <EmptyNote>{t("behaviourEmpty")}</EmptyNote>
+        </SectionCard>
+      ) : (
+        data.items.map((record) => (
+          <SectionCard key={record.id}>
+            <View style={styles.rowBetween}>
+              <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
+                {record.category}
+              </Text>
+              <Text style={[styles.score, { color: ui.text }]}>{record.points}</Text>
+            </View>
+            {record.note ? <Text style={[styles.meta, { color: ui.textMuted }]}>{record.note}</Text> : null}
+          </SectionCard>
+        ))
+      )}
+    </>
+  )
+}
+
 function formatMoney(n: number): string {
   return `${n.toLocaleString()} ETB`
 }
@@ -453,4 +564,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   paymentText: { flex: 1 },
+  qrWrap: {
+    alignItems: "center",
+    paddingVertical: space.md,
+  },
 })

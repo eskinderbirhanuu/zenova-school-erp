@@ -105,6 +105,27 @@ export interface StudentDocumentItem {
   created_at?: string | null
 }
 
+export interface StudentIdCard {
+  student_name: string
+  student_id: string
+  photo_url?: string | null
+  class_name?: string | null
+  section_name?: string | null
+  school_name?: string | null
+  qr_uuid: string
+  qr_payload: string
+  behavior: {
+    positive_points: number
+    positive_count: number
+    negative_points: number
+    negative_count: number
+  }
+}
+
+export function fetchStudentIdCard(baseUrl: string): Promise<StudentIdCard> {
+  return apiGet<StudentIdCard>(baseUrl, "/student-portal/id-card")
+}
+
 export function fetchStudentDashboard(baseUrl: string): Promise<StudentDashboard> {
   return apiGet<StudentDashboard>(baseUrl, "/student-portal/dashboard")
 }
