@@ -8,7 +8,7 @@ import {
   TrendingDown, Briefcase, PiggyBank, BarChart3, HardDrive, Calculator,
   Truck, ShoppingCart, ArrowDown, TrendingUp, Monitor,
   Plus, Activity, Bell, Megaphone, Download, Printer, Palette, Radio,
-  Building, Scale, Coins, Radar, LifeBuoy, type LucideIcon,
+  Building, Scale, Coins, Radar, LifeBuoy, Smile, type LucideIcon,
 } from "lucide-react"
 
 import { ROLE_DASHBOARD, ROLE_PREFIXES } from "@/config/roles"
@@ -172,6 +172,7 @@ export const TEACHER_NAV: NavSection[] = [
   { section: "Communication", items: [
     { href: "/teacher/messages", label: "Messages", icon: MessageSquare },
     { href: "/teacher/chat", label: "Chat", icon: MessageSquare },
+    { href: "/teacher/behaviour", label: "Behaviour", icon: Smile },
     { href: "/teacher/profile", label: "Profile", icon: User },
   ]},
 ]
@@ -287,6 +288,7 @@ export const PARENT_NAV: NavSection[] = [
   { section: "Communication", items: [
     { href: "/parent/messages", label: "Messages", icon: MessageSquare },
     { href: "/parent/chat", label: "Chat", icon: MessageSquare },
+    { href: "/parent/behaviour", label: "Behaviour", icon: Smile },
     { href: "/parent/notifications", label: "Notifications", icon: Bell },
     { href: "/parent/profile", label: "Profile", icon: User },
   ]},
@@ -330,7 +332,10 @@ export const STUDENT_NAV: NavSection[] = [
     { href: "/student/assignments", label: "Assignments", icon: FileText },
   ]},
   { section: "Finance", items: [{ href: "/student/wallet", label: "Wallet", icon: Wallet }] },
-  { section: "Communication", items: [{ href: "/student/chat", label: "Chat", icon: MessageSquare }] },
+  { section: "Communication", items: [
+    { href: "/student/chat", label: "Chat", icon: MessageSquare },
+    { href: "/student/behaviour", label: "Behaviour", icon: Smile },
+  ] },
   { section: "Account", items: [
     { href: "/student/id-card", label: "My ID Card", icon: CreditCard },
     { href: "/student/profile", label: "Profile", icon: User },
