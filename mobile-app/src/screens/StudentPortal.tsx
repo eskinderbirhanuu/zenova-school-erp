@@ -27,6 +27,7 @@ import {
   type StudentDocumentItem,
 } from "../services/student"
 import { useI18n } from "../i18n"
+import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
 import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { useTheme } from "../theme/theme"
@@ -48,7 +49,7 @@ const FINANCE_CACHE = "zenova.cache.student.finance"
 const DOCUMENTS_CACHE = "zenova.cache.student.documents"
 
 export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, initialView }: StudentPortalProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const [view, setView] = useState<PortalView>(initialView ?? "dashboard")
 
   const dash = useCachedResource(
@@ -123,7 +124,7 @@ function DashboardView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
@@ -193,7 +194,7 @@ function DashboardView({
               <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
                 {a.title}
               </Text>
-              <Text style={[styles.room, { color: ui.textMuted }]}>{a.due_date}</Text>
+              <Text style={[styles.room, { color: ui.textMuted }]}>{formatDisplayDate(a.due_date, language)}</Text>
             </View>
           ))
         )}
@@ -215,7 +216,7 @@ function AssignmentsView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
@@ -234,7 +235,7 @@ function AssignmentsView({
             {a.subject ? <Text style={[styles.meta, { color: ui.textMuted }]}>{a.subject}</Text> : null}
             {a.due_date ? (
               <Text style={[styles.meta, { color: ui.textMuted }]}>
-                {t("due")}: {a.due_date.slice(0, 10)}
+                {t("due")}: {formatDisplayDate(a.due_date, language)}
               </Text>
             ) : null}
           </SectionCard>
@@ -257,7 +258,7 @@ function ExamsView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
@@ -274,7 +275,7 @@ function ExamsView({
           <SectionCard key={e.id}>
             <Text style={[styles.name, { color: ui.text }]}>{e.name}</Text>
             {e.exam_date ? (
-              <DetailRow label={t("date")} value={e.exam_date.slice(0, 10)} />
+              <DetailRow label={t("date")} value={formatDisplayDate(e.exam_date, language)} />
             ) : null}
             {e.max_score ? <DetailRow label={t("maxScore")} value={String(e.max_score)} /> : null}
           </SectionCard>
@@ -297,7 +298,7 @@ function FinanceView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
@@ -334,7 +335,7 @@ function FinanceView({
               <DetailRow label={t("balance")} value={formatMoney(inv.balance)} strong />
               {inv.due_date ? (
                 <Text style={[styles.meta, { color: ui.textMuted }]}>
-                  {t("due")}: {inv.due_date.slice(0, 10)}
+                  {t("due")}: {formatDisplayDate(inv.due_date, language)}
                 </Text>
               ) : null}
             </View>
@@ -353,7 +354,7 @@ function FinanceView({
                   {p.payment_number}
                 </Text>
                 <Text style={[styles.meta, { color: ui.textMuted }]}>
-                  {p.payment_date ? p.payment_date.slice(0, 10) : ""} {p.method}
+                  {p.payment_date ? formatDisplayDate(p.payment_date, language) : ""} {p.method}
                 </Text>
               </View>
               <Text style={[styles.score, { color: ui.text }]}>{formatMoney(p.amount)}</Text>
@@ -378,7 +379,7 @@ function DocumentsView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
@@ -395,7 +396,7 @@ function DocumentsView({
           <SectionCard key={d.id}>
             <Text style={[styles.name, { color: ui.text }]}>{d.filename}</Text>
             {d.file_type ? <Text style={[styles.meta, { color: ui.textMuted }]}>{d.file_type}</Text> : null}
-            {d.created_at ? <Text style={[styles.meta, { color: ui.textMuted }]}>{d.created_at.slice(0, 10)}</Text> : null}
+            {d.created_at ? <Text style={[styles.meta, { color: ui.textMuted }]}>{formatDisplayDate(d.created_at, language)}</Text> : null}
           </SectionCard>
         ))
       )}

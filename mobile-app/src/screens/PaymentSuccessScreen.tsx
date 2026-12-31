@@ -2,7 +2,8 @@ import { StyleSheet, Text, View } from "react-native"
 import { DetailRow } from "../components/PortalScreen"
 import { PrimaryButton } from "../components/ui/button"
 import { Icon } from "../components/ui/icon"
-import { useI18n } from "../i18n"
+import { useI18n, type Language } from "../i18n"
+import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { MakePaymentResult } from "../services/parent"
 import { control, radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { useTheme } from "../theme/theme"
@@ -19,7 +20,7 @@ interface PaymentSuccessScreenProps {
  * server's own response.
  */
 export default function PaymentSuccessScreen({ result, onDone }: PaymentSuccessScreenProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
 
   return (
@@ -42,8 +43,8 @@ export default function PaymentSuccessScreen({ result, onDone }: PaymentSuccessS
 
         <View style={[styles.card, { backgroundColor: ui.surface, borderColor: ui.border }]}>
           <DetailRow label={t("paidWith")} value={result.payment_method} />
-          {formatPaidDate(result.payment_date) ? (
-            <DetailRow label={t("date")} value={formatPaidDate(result.payment_date)} />
+          {formatPaidDate(result.payment_date, language) ? (
+            <DetailRow label={t("date")} value={formatPaidDate(result.payment_date, language)} />
           ) : null}
           <DetailRow label={t("status")} value={result.status} strong />
         </View>
@@ -58,9 +59,9 @@ function formatMoney(amount: number): string {
   return `${amount.toLocaleString()} ETB`
 }
 
-function formatPaidDate(value: string | null | undefined): string {
+function formatPaidDate(value: string | null | undefined, lang: Language): string {
   if (!value) return ""
-  const date = value.slice(0, 10)
+  const date = formatDisplayDate(value, lang)
   const time = value.length >= 16 ? value.slice(11, 16) : ""
   return time ? `${date}, ${time}` : date
 }

@@ -5,6 +5,7 @@ import { EmptyState } from "../components/ui/empty-state"
 import { useCachedResource } from "../hooks/useCachedResource"
 import { fetchAnnouncements, type Announcement } from "../services/announcements"
 import { useI18n } from "../i18n"
+import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
 import { space, type as typeScale } from "../theme/tokens"
 import { useTheme } from "../theme/theme"
@@ -23,7 +24,7 @@ const ANNOUNCEMENTS_CACHE = "zenova.cache.announcements"
  * with the shared loading, error and empty states. No partner strip.
  */
 export default function AnnouncementsScreen({ schoolUrl, theme, onBack, onSessionExpired }: AnnouncementsScreenProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   const { data, freshness, loading, error, sessionExpired, reload } = useCachedResource(
     useCallback(() => fetchAnnouncements(schoolUrl), [schoolUrl]),
@@ -46,7 +47,7 @@ export default function AnnouncementsScreen({ schoolUrl, theme, onBack, onSessio
             {a.title}
           </Text>
           <Text style={[styles.content, { color: ui.textMuted }]}>{a.content}</Text>
-          {a.created_at ? <Text style={[styles.date, { color: ui.textSubtle }]}>{a.created_at.slice(0, 10)}</Text> : null}
+          {a.created_at ? <Text style={[styles.date, { color: ui.textSubtle }]}>{formatDisplayDate(a.created_at, language)}</Text> : null}
         </SectionCard>
       ))}
     </PortalScreen>

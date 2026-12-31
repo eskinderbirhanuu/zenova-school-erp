@@ -27,6 +27,7 @@ import {
 } from "../services/parent"
 import PaymentSuccessScreen from "./PaymentSuccessScreen"
 import { useI18n } from "../i18n"
+import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
 import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { SessionExpiredError } from "../services/api"
@@ -78,7 +79,7 @@ function ParentView({
   onBack: () => void
   onSessionExpired: () => void
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
 
   const dash = useCachedResource(
     useCallback(() => fetchParentDashboard(schoolUrl), [schoolUrl]),
@@ -194,7 +195,7 @@ function ChildCard({
   outstanding: number | null
   onPay: () => void
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   return (
     <SectionCard>
@@ -237,7 +238,7 @@ function InvoicesView({
   freshness: number | null
   onPay: () => void
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !payments) return <LoadingState />
   if (error && !payments) return <ErrorState message={error} onRetry={onRetry} />
@@ -280,7 +281,7 @@ function ReceiptsView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !receipts) return <LoadingState />
   if (error && !receipts) return <ErrorState message={error} onRetry={onRetry} />
@@ -297,7 +298,7 @@ function ReceiptsView({
           <SectionCard key={r.id}>
             <DetailRow label={r.receipt_number} value={formatMoney(r.amount_paid)} strong />
             <DetailRow label={t("method")} value={r.payment_method} />
-            <Text style={[styles.meta, { color: ui.textMuted }]}>{r.payment_date?.slice(0, 10)}</Text>
+            <Text style={[styles.meta, { color: ui.textMuted }]}>{formatDisplayDate(r.payment_date, language)}</Text>
           </SectionCard>
         ))
       )}
@@ -306,7 +307,7 @@ function ReceiptsView({
 }
 
 export function PayFlow({ schoolUrl, onDone }: { schoolUrl: string; theme?: SchoolTheme; onDone: () => void }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   const [amount, setAmount] = useState("")
   const [invoiceId, setInvoiceId] = useState("")

@@ -1,163 +1,4 @@
 key,english,current_translation,note
-login.submit,Sign In,Seenaa,confirm the polite imperative
-login.welcome,Welcome Back,Baga nagaan deebitan,
-login.sessionExpired,Session expired. Please sign in again.,Yeroon keessan dhumateera. Maaloo irra deebi'ii seenaa.,
-login.passkey,Sign in with Passkey,Passkey'n seenaa,brand name kept
-notFound.title,We could not find that page,Fuula sana hin argine,
-offline.title,You are offline,Intarneetiin ala jirta,
-first.findSchool,Mana barnoota keessan argadhaa,new key (mobile 2026-12-29) - NEEDS_REVIEW,Oromo wording for "Find your school"
-first.helper,Koodii manni barnootaa isinii kenne galchaa yookaan QR koodii isaa iskaanii,new key (mobile 2026-12-29) - NEEDS_REVIEW,confirm the sentence
-first.schoolCode,Koodii manaa barnootaa,new key - NEEDS_REVIEW,confirm term
-first.scanSchoolQr,QR koodii iskaanii,new key - NEEDS_REVIEW,
-first.searchByName,Maqaa manaa barnootaatiin barbaadi,new key - NEEDS_REVIEW,
-strip.partnersLabel,Hiriyoota keenya,new key - NEEDS_REVIEW,prompt suggested "Hiriyaa"-style label
-strip.hideForToday,Har'oof dhoksi,new key - NEEDS_REVIEW,
-strip.visitWebsite,Marsariitii daawwadhu,new key - NEEDS_REVIEW,
-strip.leavingApp,ZENOVA dhiisaa jirtu,new key - NEEDS_REVIEW,
-common.close,Cufuu,new key - NEEDS_REVIEW,
-common.cancel,Dhiisuu,new key - NEEDS_REVIEW,
-scan.schoolTitle,QR koodii manaa barnootaa iskaanii,new key - NEEDS_REVIEW,
-scan.schoolHint,Kaameraa gara QR koodii manaa barnootaa qajeelchi.,new key - NEEDS_REVIEW,
-scan.schoolAllow,Kaameraa hayyami,new key - NEEDS_REVIEW,
-scan.schoolDenied,Hayyamni kaameraa cufaa jira. QR koodii iskaanuuaf qindeeffannaa keessaa bani.,new key - NEEDS_REVIEW,
-scan.schoolInvalid,Kun QR koodii manaa barnootaa ZENOVA miti.,new key - NEEDS_REVIEW,
-mobile.advancedSettings,advancedSettings,Qindeeffannaa dabalataa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.changeSchool,changeSchool,Mana barnootaa jijjiiri,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.controlCenterPlaceholder,controlCenterPlaceholder,https://cc.zenova.et (duwwaa dhiisi default afaaniif),new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.controlCenterSaved,controlCenterSaved,Teessoon Control Center URL olkaa'ame,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.controlCenterUrl,controlCenterUrl,Control Center URL,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.email,email,Teessoo Imeelii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.emailPlaceholder,emailPlaceholder,ati@school.com,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.employeeId,employeeId,Eenyummaa Hojjetaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.employeeIdPlaceholder,employeeIdPlaceholder,ZNV-XXX-XXXX,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureAnnouncements,featureAnnouncements,Beeksisawwan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureAttendance,featureAttendance,Argamuu,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureChildren,featureChildren,Ijoollee koo,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureComingSoon,featureComingSoon,Dhiyootti ni dhufa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureExams,featureExams,Qormaata,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureFees,featureFees,Kaffaltii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureMessages,featureMessages,Ergaawwan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureResults,featureResults,Bu'aa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureSchedule,featureSchedule,Sagantaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.featureSecurity,featureSecurity,Nageenya,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.hide,hide,Dhoksi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.homeMoreActions,homeMoreActions,Gochaawwan dabalataa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.homeStartHere,homeStartHere,Asii eegali,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.invalidCredentials,invalidCredentials,Eenyummaan sirrii miti. Maaloo irra deebi'ii yaali.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.languageSetting,languageSetting,Afaan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.loading,loading,Fe'aa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.localAddressPlaceholder,localAddressPlaceholder,Teessoo serverii naannoo (filannoo),new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.manualPlaceholder,manualPlaceholder,https://school.zenova.et,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.noSchoolsFound,noSchoolsFound,Manni barnootaa hin argamne. Barba'isa biraa yaali yookaan teessoo harkaan galchi.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.open,open,Bani,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.password,password,Jecha iccitii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.passwordPlaceholder,passwordPlaceholder,Jecha iccitii keessan galchaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.resolveConfigError,resolveConfigError,Qorannoon mana barnootaa hin qindeeffamne. Appiif tuulmaa godhi.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.resolveError,resolveError,Manni barnootaa hin argamne. Intarneetii keessan ilaalaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.resolving,resolving,Argachaa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.roleAdmin,roleAdmin,Bulchaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.roleParent,roleParent,Maatii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.roleStudent,roleStudent,Barataa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.roleTeacher,roleTeacher,Barsiisaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.saveControlCenter,saveControlCenter,Control Center URL olkaa'i,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanTitle,scanTitle,QR koodii iskaanii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.schoolLocked,schoolLocked,Manni barnootaa yeroo gabaabaaf hin jiru. Waajjira mana barnootaa quunnamaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.schoolNotFound,schoolNotFound,Manni barnootaa hin argamne. ID ilaalaa yookaan maqaan barbaadaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.show,show,Agarsiisi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.signIn,signIn,Seeni,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.signInTo,signInTo,Seenaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.signOut,signOut,Ba'i,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.signingIn,signingIn,Seenaa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.unsupportedRoleStaffNote,unsupportedRoleStaffNote,Hojjettoonni: hojii bulchinsaaf portal weebii ZENOVA fayyadamaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.unsupportedRoleTitle,unsupportedRoleTitle,Appi kun barsiisota, maatii fi barattootaaf qofa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.useThisSchool,useThisSchool,Mana barnootaa kana fayyadami,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.allowCamera,allowCamera,Kaameraa hayyami,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.appVersion,appVersion,Maxxansa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.attendanceOfflineQueued,attendanceOfflineQueued,Intarneetii hin jiru. Argamuun galmaa'eera; yeroo deebitan ni ergama.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.back,back,Deebi'i,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.backToLogin,backToLogin,Gara seenetti deebi'i,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.cameraBlockedTitle,cameraBlockedTitle,Kaameraan cufameera,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.cameraPermissionTitle,cameraPermissionTitle,Hayyamni kaameraa barbaachisa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.ccNotConfigured,ccNotConfigured,Teessoon Control Center hin qindeeffamne. Deeggarsa quunnamaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.codesRegenerated,codesRegenerated,Koodiiwwan bakka bu'aa irra deebi'anii qopheessaman. Bakka nagaa keessa kaa'aa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.disableMfa,disableMfa,Two-factor authentication dhaamsi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.disableMfaHint,disableMfaHint,Two-factor authentication dhaamsuuf jecha iccitii keessan galchaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.enableMfa,enableMfa,Two-factor authentication dandeessisi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.failedToLoad,failedToLoad,Daashboordiin hin fe'amne. Irra deebi'ii yaalaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.fleetLicenses,fleetLicenses,Laysinsiiwwan hojjechaa jiran {count},new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.fleetNoSchools,fleetNoSchools,Mana barnootaa hin galmaa'ne.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.fleetOnline,fleetOnline,{count} amma onlaayinii jiru,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.fleetSchools,fleetSchools,Mana barnootaa {count},new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.fleetSchoolsHeading,fleetSchoolsHeading,Mana barnootaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.fleetWindow,fleetWindow,Argamuun daqiiqaa {count} darban keessatti lakkaa'ame.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.invalidMfaCode,invalidMfaCode,Koodiin sirrii miti. Maaloo irra deebi'ii yaali.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.languageHint,languageHint,Afaan appi kana keessatti itti fayyadamamu filadhaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.loadFailed,loadFailed,Odeeffannoon hin fe'amne. Intarneetii keessan ilaalaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.maintenanceMode,maintenanceMode,ZENOVA suphaa jira. Maaloo booda irra deebi'ii yaali.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.markAllRead,markAllRead,Hunda dubbifame godhi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.messages,messages,Ergaawwan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaBackupCodesHint,mfaBackupCodesHint,Koodiin tokkoon tokkoon isaa al tokko qofa oola. Bakka nagaa keessa kaa'aa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaBackupCodesTitle,mfaBackupCodesTitle,Koodiiwwan bakka bu'aa keessan kaa'aa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaCode,mfaCode,Koodii mirkaneessaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaCodePlaceholder,mfaCodePlaceholder,Koodii lakkoofsa 6,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaDisabled,mfaDisabled,Two-factor authentication hin banamne,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaDisabledSuccess,mfaDisabledSuccess,Two-factor authentication dhaamsameera.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaDone,mfaDone,Xumure,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaEnabled,mfaEnabled,Two-factor authentication banameera,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaEnabledSuccess,mfaEnabledSuccess,Two-factor authentication banameera.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaFinishSetup,mfaFinishSetup,Qindeeffannaa xumuri,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaHint,mfaHint,Koodii lakkoofsa 6 appii mirkaneessaa keessan irraa galchaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaOrEnterSecret,mfaOrEnterSecret,yookaan iccitii kana harkaan galchaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaScanCode,mfaScanCode,QR koodii iskaanii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaSetupHint,mfaSetupHint,Koodii kana appii mirkaneessaa keessaniin iskaanii, sana booda koodii lakkoofsa 6 isa agarsiisu galchaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.mfaSetupTitle,mfaSetupTitle,Two-factor authentication qindeeffadhu,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.networkError,networkError,Control Center hin qunnamne. Intarneetii keessan ilaalaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.noAnnouncements,noAnnouncements,Beeksisni hin jiru.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.noClassAssigned,noClassAssigned,Kuusaan hin ramadneedha,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.noMessages,noMessages,Ergaan hin jiru.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.noNotifications,noNotifications,Beeksisni hin jiru.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.notifications,notifications,Beeksisawwan,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.openSettings,openSettings,Qindeeffannaa bani,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.regenerateCodes,regenerateCodes,Koodiiwwan bakka bu'aa irra deebi'ii qopheessi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.retry,retry,Irra deebi'i,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.saving,saving,Olkaa'aa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanAgain,scanAgain,Kan biraa iskaanii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanError,scanError,Serveriin mana barnootaa kaardii kana hin mirkaneessu.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanExpired,scanExpired,Kaardiin kun yeroon isaa darbeera.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanFrameHint,scanFrameHint,Kaardii barataa fuduraa keessa qabi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanIdle,scanIdle,Kaameraa gara kaardii barataa qajeelchi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanInactive,scanInactive,Kaardiin kun mana barnootaatiin dhaamfameera.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanInvalid,scanInvalid,Kaardiin kun sirrii miti.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanMalformed,scanMalformed,Kun kaardii barataa ZENOVA miti.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanMarkPresent,scanMarkPresent,Argame godhi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanMarkedPresent,scanMarkedPresent,Argame godhameera,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanNotFound,scanNotFound,Kaardiin kun hin galmaa'ne.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanOffline,scanOffline,Intarneetii malee kaardii mirkaneessuu hin danda'amu.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanRejected,scanRejected,Kaardiin didameera,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanRetry,scanRetry,Irra deebi'ii yaali,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanValid,scanValid,Kaardii mirkanaa'e,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanValidating,scanValidating,Mirkaneessaa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanWrongSchool,scanWrongSchool,Kaardiin kun mana barnootaa biraaf kan ta'e.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.scanWrongType,scanWrongType,Kaardiin kun kaardii barataa miti.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.schoolOffline,schoolOffline,Offline,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.schoolOnline,schoolOnline,Onlaayinii,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.security,security,Nageenya,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.securityHint,securityHint,Appii mirkaneessaa waliin ittisa dabalataa herrega keessaniif dabalaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.securityTitle,securityTitle,Two-factor authentication,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.sessionExpired,sessionExpired,Yeroon keessan dhumateera. Maaloo irra deebi'ii seenaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.staffDashboard,staffDashboard,Control Center,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.staffEmailPlaceholder,staffEmailPlaceholder,ati@zenova.app,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.staffSessionExpired,staffSessionExpired,Yeroon keessan dhumateera. Maaloo irra deebi'ii seenaa.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.staffSignIn,staffSignIn,Seenaa hojjettootaa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.staffSignInTo,staffSignInTo,Gara Control Center seeni,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.tooManyAttempts,tooManyAttempts,Yaalii baay'ee. Daqiiqaa muraasa booda irra deebi'ii yaali.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.torchOff,torchOff,Ibsaan dhaameera,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.torchOn,torchOn,Ibsaan banameera,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.updateRequired,updateRequired,Maxxansaan ZENOVA kana hin deeggaru. Itti fufuuf appii haaromsi.,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.updateRequiredTitle,updateRequiredTitle,Haaromsi barbaachisa,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.updated,updated,Haaromfame,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.verify,verify,Mirkaneessi,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
-mobile.verifying,verifying,Mirkaneessaa jira...,new for redesigned mobile screens (2026-12-29) - NEEDS_REVIEW
 frontend/src/app/(admin)/admin/academic-years/page.tsx#title,Academic Years,Waggaawwan Barnootaa,
 frontend/src/app/(admin)/admin/academic-years/page.tsx#created,Academic year created,Waggaan barnootaa uumameera,
 frontend/src/app/(admin)/admin/academic-years/page.tsx#setCurrentSuccess,Academic year set as current,Waggaan barnootaa kan ammaa taasifameera,
@@ -3683,6 +3524,7 @@ control-center/frontend/src/app/components/Sidebar.tsx#schools,Schools,Manneen B
 control-center/frontend/src/app/components/Sidebar.tsx#licenses,Licenses,Eeyyama,
 control-center/frontend/src/app/components/Sidebar.tsx#monitoring,Monitoring,Hordoffii,
 control-center/frontend/src/app/components/Sidebar.tsx#updates,Updates,Haaromsa,
+control-center/frontend/src/app/components/Sidebar.tsx#partners,Partners,Agaarroota,
 control-center/frontend/src/app/components/Sidebar.tsx#settings,Settings,Qindaa'ina,
 control-center/frontend/src/app/components/Sidebar.tsx#management,Management,Bulchiinsa,
 control-center/frontend/src/app/components/Sidebar.tsx#signOut,Sign Out,Ba'i,
@@ -3787,6 +3629,15 @@ control-center/frontend/src/app/licenses/[id]/page.tsx#time,Time,Yeroo,
 control-center/frontend/src/app/licenses/[id]/page.tsx#renewExtend,Renew / Extend Expiry,Haaromsi / Dhumaa dheeressi,
 control-center/frontend/src/app/licenses/[id]/page.tsx#stateNote,"All state changes are recorded in the Control Center audit log and propagated to the license server, which is the validation authority.",Jijjiiramni haala hunda galmee odiitii Giddu-gala To'annoo keessatti galmeeffamee gara seervara eeyyamaatti ergama; isaantu aangoo mirkaneessaa dha.,
 control-center/frontend/src/app/licenses/[id]/page.tsx#seats,{n} seats,Teessuma {n},
+control-center/frontend/src/app/licenses/[id]/page.tsx#reveal,Reveal key,Furtuu agarsiisi,
+control-center/frontend/src/app/licenses/[id]/page.tsx#revealHint,Enter your own password. This is recorded in the audit log.,Jecha darbii kee galchi. Kun galmee odiitiitti ni galmaa'a.,
+control-center/frontend/src/app/licenses/[id]/page.tsx#revealFailed,Could not reveal the key,Furtuu agarsiisuu hin danda'amne,
+control-center/frontend/src/app/licenses/[id]/page.tsx#copyKey,Copy key,Furtuu garagalchi,
+control-center/frontend/src/app/licenses/[id]/page.tsx#hideKey,Hide key,Furtuu dhoksi,
+control-center/frontend/src/app/licenses/[id]/page.tsx#handover,Handover sheet,Waraqaa dabarsaa,
+control-center/frontend/src/app/licenses/[id]/page.tsx#reissue,Re-issue key,Furtuu jijjiiri,
+control-center/frontend/src/app/licenses/[id]/page.tsx#reissueBody,A new key is issued and the old key stops working. Copy the new key now.,Furtuun haaraan uumama; kan durii hojii dhaaba. Furtuu haaraa amma garagalchi.,
+control-center/frontend/src/app/licenses/[id]/page.tsx#reissued,Licence re-issued,Eeyyamni haara'eera,
 control-center/frontend/src/app/monitoring/page.tsx#title,Monitoring,Hordoffii,
 control-center/frontend/src/app/monitoring/page.tsx#healthFailed,Health check failed,Sakatta'insi fayyaa hin milkoofne,
 control-center/frontend/src/app/monitoring/page.tsx#backend,Control Center backend,Backend giddu-gala to'annoo,
@@ -3843,6 +3694,44 @@ control-center/frontend/src/app/page.tsx#recentActivity,Recent Administrative Ac
 control-center/frontend/src/app/page.tsx#noActivity,No activity yet,Ammaaf sochiin hin jiru,
 control-center/frontend/src/app/page.tsx#noActivityDesc,"Administrative actions (school changes, license state changes) appear here.","Gochawwan bulchiinsaa (jijjiirama mana barnootaa, jijjiirama haala eeyyamaa) asitti mul'atu.",
 control-center/frontend/src/app/page.tsx#demoActive, (active), (hojii irra),
+control-center/frontend/src/app/partners/page.tsx#title,Partners,Agaarroota,
+control-center/frontend/src/app/partners/page.tsx#subtitle,Partner strip shown on the mobile app,Stripii agaarootaa appii mobaayilaa irratti mul'atu,
+control-center/frontend/src/app/partners/page.tsx#intro,"Partners appear on the mobile app's partner strip (sign-in and home for parents, teachers and staff; students only when enabled below). Only active partners inside their schedule are shown.","Agaarri appii mobaayilaa irratti stripii agaarootaa irratti mul'atu (maatii, barsiisota fi hojjettootaaf seenuu fi fuula jalqabaa irratti; barattootaaf garuu gaditti yoo baname qofa). Agaarri hojii irra jiran fi yeroo isaanii keessa jiran qofti mul'atu.",
+control-center/frontend/src/app/partners/page.tsx#showToStudents,Show partners to students,Agaarroota barattootaaf agarsiisi,
+control-center/frontend/src/app/partners/page.tsx#showToStudentsNote,Off by default. Turn on only when the school agrees to show the partner strip to student accounts.,Durtuun dhaameera. Mana barnootichi stripii agaarootaa herrega barattootaaf agarsiisuu yoo fudhate qofa bani.,
+control-center/frontend/src/app/partners/page.tsx#list,Partners,Agaarroota,
+control-center/frontend/src/app/partners/page.tsx#add,Add partner,Agaara dabali,
+control-center/frontend/src/app/partners/page.tsx#edit,Edit,Gulaali,
+control-center/frontend/src/app/partners/page.tsx#save,Save,Olkaa'i,
+control-center/frontend/src/app/partners/page.tsx#cancel,Cancel,Dhiisi,
+control-center/frontend/src/app/partners/page.tsx#delete,Delete,Haqi,
+control-center/frontend/src/app/partners/page.tsx#removeConfirm,Remove this partner?,Agaara kana haquu?,
+control-center/frontend/src/app/partners/page.tsx#empty,No partners yet,Ammaaf agaarri hin jiru,
+control-center/frontend/src/app/partners/page.tsx#emptyDesc,Add a partner to show it on the mobile app.,Appii mobaayilaa irratti akka mul'atuuf agaara dabali.,
+control-center/frontend/src/app/partners/page.tsx#name,Name,Maqaa,
+control-center/frontend/src/app/partners/page.tsx#tagline,Tagline,Jecha gabaabaa,
+control-center/frontend/src/app/partners/page.tsx#description,Description,Ibsa,
+control-center/frontend/src/app/partners/page.tsx#logo,Logo URL,URL loogoo,
+control-center/frontend/src/app/partners/page.tsx#url,Website URL,URL weebsaayitii,
+control-center/frontend/src/app/partners/page.tsx#order,Sort order (lower shows first),Lakkoofsa tartiibaa (kan xiqqaan dura mul'ata),
+control-center/frontend/src/app/partners/page.tsx#active,Active,Hojii irra,
+control-center/frontend/src/app/partners/page.tsx#colOrder,Order,Tartiiba,
+control-center/frontend/src/app/partners/page.tsx#colName,Name,Maqaa,
+control-center/frontend/src/app/partners/page.tsx#colTagline,Tagline,Jecha gabaabaa,
+control-center/frontend/src/app/partners/page.tsx#colStatus,Status,Haala,
+control-center/frontend/src/app/partners/page.tsx#colActions,Actions,Gochawwan,
+control-center/frontend/src/app/partners/page.tsx#statusActive,Active,Hojii irra,
+control-center/frontend/src/app/partners/page.tsx#statusInactive,Inactive,Hojii raawwate,
+control-center/frontend/src/app/partners/page.tsx#statusScheduled,Scheduled,Yeroo isaatti,
+control-center/frontend/src/app/partners/page.tsx#loading,Loading…,Fe'aa jira…,
+control-center/frontend/src/app/partners/page.tsx#loadFailed,Could not load partners,Agaarroota fe'uu hin dandeenye,
+control-center/frontend/src/app/partners/page.tsx#saveFailed,Could not save the partner,Agaara olkaa'uu hin dandeenye,
+control-center/frontend/src/app/partners/page.tsx#toggleFailed,Could not update the student visibility,Mul'ata barattootaaf haaromsuu hin dandeenye,
+control-center/frontend/src/app/partners/page.tsx#deleteFailed,Could not remove the partner,Agaara haquu hin dandeenye,
+control-center/frontend/src/app/partners/page.tsx#saved,Partner saved,Agaarri olkaa'ameera,
+control-center/frontend/src/app/partners/page.tsx#deleted,Partner removed,Agaarri haqameera,
+control-center/frontend/src/app/partners/page.tsx#forbidden,Your team is not allowed to manage partners.,Gareen keessan agaaroota bulchuu hin danda'u.,
+control-center/frontend/src/app/partners/page.tsx#nameRequired,Name is required.,Maqaan barbaachisa.,
 control-center/frontend/src/app/settings/page.tsx#title,Settings,Qindaa'ina,
 control-center/frontend/src/app/settings/page.tsx#heading2,"Configuration, appearance, and administrative audit log","Qindaa'ina, mul'ata fi galmee odiitii bulchiinsaa",
 control-center/frontend/src/app/settings/page.tsx#loadFailed,Could not load audit log,Galmee odiitii fe'uu hin dandeenye,

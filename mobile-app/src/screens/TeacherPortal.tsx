@@ -31,6 +31,7 @@ import { enqueueAttendance, drainAttendanceQueue, getPendingAttendance } from ".
 import { checkConnection, type ConnectionState } from "../services/connection"
 import { connectionLabelKey } from "../services/connectionMode"
 import { useI18n } from "../i18n"
+import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
 import QrScanScreen, { type MarkOutcome } from "./QrScanScreen"
@@ -75,7 +76,7 @@ export default function TeacherPortal({
   initialView,
   initialScan,
 }: TeacherPortalProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   const [view, setView] = useState<PortalView>(initialView ?? "subjects")
   const [selectedSubject, setSelectedSubject] = useState<string>("")
@@ -404,7 +405,7 @@ export default function TeacherPortal({
 }
 
 function useMemoSections(timetable: TimetableEntry[] | null, subjectId: string): { id: string; name: string }[] {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   if (!timetable) return []
   const seen = new Set<string>()
   const out: { id: string; name: string }[] = []
@@ -431,7 +432,7 @@ function SubjectsView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
@@ -492,7 +493,7 @@ function SubjectPicker({
   subjectId: string
   onSubject: (id: string) => void
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (!subjects || subjects.length === 0) return null
   return (
@@ -521,7 +522,7 @@ function SectionPicker({
   sectionId: string
   onSection: (id: string) => void
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (sections.length === 0) return null
   return (
@@ -563,7 +564,7 @@ function RosterView({
   sections: { id: string; name: string }[]
   loading: boolean
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   const roster = useCachedResource(
     useCallback(
@@ -618,7 +619,7 @@ function TimetableView({
   onRetry: () => void
   freshness: number | null
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (loading && !data) return <LoadingState />
   if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
@@ -680,7 +681,7 @@ function AttendanceView({
   /** Open the camera scanner (verify a card, and mark the student present). */
   onScan: () => void
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   const [mode, setMode] = useState<"mark" | "fix">("mark")
   const [marks, setMarks] = useState<Record<string, string>>({})
@@ -878,7 +879,7 @@ function FixMarksView({
   onFix: (recordId: string, status: string) => void
   busy: boolean
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (sessionExpired) return <EmptyNote>{t("sessionExpired")}</EmptyNote>
   if (loading && !data) return <LoadingState />
@@ -896,7 +897,7 @@ function FixMarksView({
       {data.map((r) => (
         <SectionCard key={r.id}>
           <Text style={[styles.name, { color: ui.text }]}>{r.student_name || r.student_id || "—"}</Text>
-          <Text style={[styles.meta, { color: ui.textMuted }]}>{r.date}</Text>
+          <Text style={[styles.meta, { color: ui.textMuted }]}>{formatDisplayDate(r.date, language)}</Text>
           <StatusRow studentId={r.id} value={r.status} onChange={(v) => !busy && onFix(r.id, v)} />
         </SectionCard>
       ))}
@@ -905,7 +906,7 @@ function FixMarksView({
 }
 
 function StatusRow({ studentId, value, onChange }: { studentId: string; value: string; onChange: (v: string) => void }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const options = [
     { key: "present", label: t("present") },
     { key: "absent", label: t("absent") },
@@ -938,7 +939,7 @@ function MarksheetView({
   onSection: (id: string) => void
   sections: { id: string; name: string }[]
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const marksheet = useCachedResource(
     useCallback(
       () => (subjectId && sectionId ? fetchMarksheet(schoolUrl, subjectId, sectionId) : Promise.resolve(null)),
@@ -966,7 +967,7 @@ function MarksheetView({
 }
 
 function MarksheetBody({ data }: { data: Marksheet }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   if (data.exams.length === 0) {
     return (

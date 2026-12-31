@@ -2,6 +2,29 @@
 
 Reverse-chronological. Each entry: what was chosen, why, and how it can be undone.
 
+## D-009 — Dates follow the reader's calendar
+Amharic and Tigrinya readers read the Ethiopian calendar; English and Afaan
+Oromoo readers read the Gregorian one. Rather than showing both, `formatDisplayDate`
+in `src/lib/ethiopian-date.ts` picks by language: `YYYY-MM-DD` for `en`/`om`,
+"መስከረም 30, 2019 ዓ.ም" for `am`/`ti`, with Tigrinya's own month spellings
+(ታኅሣሥ in Amharic, ታሕሳስ in Tigrinya) held in a separate table. The conversion is the same Julian Day
+Number arithmetic the frontend already tests; `gregorianToJDN(2000,1,1) ===
+2451545` and the 2026 New Year anchors pin it.
+
+Every date display that used to slice the ISO string now goes through it
+(announcements, notifications, receipts, payment success, assignments, exams,
+fees, documents, attendance records). Times stay as the server sent them.
+
+Undo: revert the commit; the old `slice(0, 10)` strings return.
+
+## D-010 — Review sheets are generated, not hand-merged
+`docs/i18n/REVIEW_{AM,OM,TI}.csv` are outputs of
+`scripts/i18n_review_export.mjs`. The stale files carried duplicate rows from
+earlier merges, so they were regenerated from the current dictionaries instead
+of patched by hand.
+
+Undo: `git checkout` the three CSVs.
+
 ## D-008 — The UX Pilot extras take their own screens (search, scan, update, maintenance)
 - **Search** is a real second screen inside `SchoolSelectScreen` (back row,
   display headline, accent search bar with clear, `{count} schools`, result

@@ -14,7 +14,8 @@ import {
   type Notification,
   type Message,
 } from "../services/notifications"
-import { useI18n } from "../i18n"
+import { useI18n, type Language } from "../i18n"
+import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
 import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { useTheme } from "../theme/theme"
@@ -48,7 +49,7 @@ export default function NotificationsScreen({
   onOpenNotification,
   initialTab = "notifications",
 }: NotificationsScreenProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const ui = useTheme()
   const [tab, setTab] = useState<Tab>(initialTab)
 
@@ -157,7 +158,7 @@ export default function NotificationsScreen({
                 </View>
                 {n.message ? <Text style={[styles.content, { color: ui.textMuted }]}>{n.message}</Text> : null}
                 <Text style={[styles.date, { color: ui.textSubtle }]}>
-                  {n.created_at ? `${n.created_at.slice(0, 10)} ${n.created_at.slice(11, 16)}` : ""}
+                  {formatStamp(n.created_at, language)}
                 </Text>
               </Card>
             </TapPressable>
@@ -181,7 +182,7 @@ export default function NotificationsScreen({
                 {m.message ? <Text style={[styles.content, { color: ui.textMuted }]}>{m.message}</Text> : null}
                 <Text style={[styles.date, { color: ui.textSubtle }]}>
                   {m.sender_name ? `${m.sender_name} · ` : ""}
-                  {m.created_at ? `${m.created_at.slice(0, 10)} ${m.created_at.slice(11, 16)}` : ""}
+                  {formatStamp(m.created_at, language)}
                 </Text>
               </Card>
             </TapPressable>
@@ -190,6 +191,13 @@ export default function NotificationsScreen({
       )}
     </PortalScreen>
   )
+}
+
+function formatStamp(value: string | null | undefined, lang: Language): string {
+  if (!value) return ""
+  const date = formatDisplayDate(value, lang)
+  const time = value.length >= 16 ? value.slice(11, 16) : ""
+  return time ? `${date} ${time}` : date
 }
 
 const styles = StyleSheet.create({

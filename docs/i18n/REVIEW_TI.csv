@@ -3633,6 +3633,15 @@ control-center/frontend/src/app/licenses/[id]/page.tsx#time,Time,ሰዓት,
 control-center/frontend/src/app/licenses/[id]/page.tsx#renewExtend,Renew / Extend Expiry,ኣሓድስ / መወዳእታ ኣርዝም,
 control-center/frontend/src/app/licenses/[id]/page.tsx#stateNote,"All state changes are recorded in the Control Center audit log and propagated to the license server, which is the validation authority.",ኩሎም ለውጥታት ኩነታት ኣብ መዝገብ ኦዲት ማእከል ቁጥጥር ይመዝገቡ፣ ናብ ኣገልጋሊ ፍቓድ ይመሓላለፉ፣ ንሱ ድማ ባለስልጣን ምርግጋጽ እዩ።,
 control-center/frontend/src/app/licenses/[id]/page.tsx#seats,{n} seats,{n} ቦታታት,
+control-center/frontend/src/app/licenses/[id]/page.tsx#reveal,Reveal key,መፍትሕ ኣርኢ,
+control-center/frontend/src/app/licenses/[id]/page.tsx#revealHint,Enter your own password. This is recorded in the audit log.,ባዕልኹም ቃል መሕለፊ የእትዉ። እዚ ኣብ መዝገብ ኦዲት ይመዝገብ።,
+control-center/frontend/src/app/licenses/[id]/page.tsx#revealFailed,Could not reveal the key,መፍትሕ ምርኣይ ኣይተኻእለን,
+control-center/frontend/src/app/licenses/[id]/page.tsx#copyKey,Copy key,መፍትሕ ቅዳሕ,
+control-center/frontend/src/app/licenses/[id]/page.tsx#hideKey,Hide key,መፍትሕ ሕባእ,
+control-center/frontend/src/app/licenses/[id]/page.tsx#handover,Handover sheet,ወረቐት ምርኮስ,
+control-center/frontend/src/app/licenses/[id]/page.tsx#reissue,Re-issue key,መፍትሕ ቀይር,
+control-center/frontend/src/app/licenses/[id]/page.tsx#reissueBody,A new key is issued and the old key stops working. Copy the new key now.,ሓድሽ መፍትሕ ይፍጠር፤ እቲ ዝጸንሐ ከይደገም ይቋረጽ። ነቲ ሓድሽ መፍትሕ ሕጂ ቅዳሕ።,
+control-center/frontend/src/app/licenses/[id]/page.tsx#reissued,Licence re-issued,ፍቓድ ብሓድሽ ተቐይሩ,
 control-center/frontend/src/app/monitoring/page.tsx#title,Monitoring,ቁጥጥር,
 control-center/frontend/src/app/monitoring/page.tsx#healthFailed,Health check failed,ምርመራ ጥዕና ፈሺሉ,
 control-center/frontend/src/app/monitoring/page.tsx#backend,Control Center backend,ባክኤንድ ማእከል ቁጥጥር,
@@ -3740,25 +3749,3 @@ control-center/frontend/src/app/updates/page.tsx#uploadTitle,Upload New Version,
 control-center/frontend/src/app/updates/page.tsx#mandatoryUpdate,Mandatory update,ግዴታ ምዕባለ,
 control-center/frontend/src/app/updates/page.tsx#changelogPlaceholder,What changed in this version?,ኣብዚ ቅዳሕ እዚ እንታይ ተቐይሩ?,
 control-center/frontend/src/app/updates/page.tsx#loading,Loading,ይጽዕን ኣሎ,
-mobile-app/src/i18n/index.tsx#findSchoolHelper,Enter the code your school gave you, or scan its QR code.,ከቤት ትምህርትኻ ዝተወሃበካ ኮድ ኣእቱ፣ ወይ ኮድ QR ስካን ግበር።,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#schoolCode,School code,ኮድ ቤት ትምህርቲ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#schoolCodePlaceholder,For example OMEGA,ንኣብነት OMEGA,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#scanSchoolQr,Scan QR code,ኮድ QR ስካን ግበር,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#searchByName,Search by school name,ብስም ቤት ትምህርቲ ድለ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#partnersLabel,Partners,ኣጋሮትና,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#partnerDot,Show partner,ኣጋሪ ኣርእይ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#hideForToday,Hide for today,ንሎሚ ሕብእ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#visitWebsite,Visit website,ወብሳይት ርአ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#leavingApp,You are leaving ZENOVA,ZENOVA ገዲፍካ ትወጽእ ኢኻ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#close,Close,ዓጽው,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#advancedHint,Technical options for this device,ቴክኒካዊ ኣማራጺታት ንዚ መሳርሒ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#localServerAddress,Local server address,ኣድራሻ ኣገልጋሊ ከባቢ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#manualSchoolAddress,School address,ኣድራሻ ቤት ትምህርቲ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#scanSchoolQrTitle,Scan school QR code,ኮድ QR ቤት ትምህርቲ ስካን ግበር,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#scanSchoolQrHint,Point the camera at the school QR code.,ካሜራ ናብ ኮድ QR ቤት ትምህርቲ ኣቕንዕ።,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#scanSchoolQrAllow,Allow camera,ካሜራ ፍቐድ,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#scanSchoolQrDenied,Camera access is off. Turn it on in settings to scan a school QR code.,ቅዳሕ ካሜራ ጠፊኡ ኣሎ። ኮድ QR ንምስካን ኣብ ቅጥዕታት ኣብሮ።,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#scanSchoolQrUnavailable,This device cannot scan QR codes.,እዚ መሳርሒ ኮድ QR ክስካን ኣይከኣልን።,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#scanSchoolQrInvalid,This is not a ZENOVA school QR code.,እዚ ኮድ QR ቤት ትምህርቲ ZENOVA ኣይኮነን።,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#schoolLockedTitle,School unavailable,ቤት ትምህርቲ ኣይርከብን,NEEDS_REVIEW (merged 2026-12-30)
-mobile-app/src/i18n/index.tsx#partnerSheetHint,You are leaving ZENOVA to open this partner's website.,ወብሳይት እዚ ኣጋሪ ንምኽፋት ZENOVA ገዲፍካ ትወጽእ ኢኻ።,NEEDS_REVIEW (merged 2026-12-30)

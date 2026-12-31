@@ -2,7 +2,7 @@
 
 Branch `capy/mobile-pro-2026-12-31`, cut from `integration/capy-licence-2026-12-30`.
 Every step below was verified with `npm run typecheck`, `npm run typecheck:tests`,
-`npm test` (509 passing) and `node scripts/audit-design.mjs` (0 findings).
+`npm test` (515 passing) and `node scripts/audit-design.mjs` (0 findings).
 
 ## Design system (done)
 
@@ -34,7 +34,18 @@ Every step below was verified with `npm run typecheck`, `npm run typecheck:tests
 
 `ti` carries every English key and is now typed `typeof en` (like `am`/`om`), so
 the compiler holds it complete; the English fallback in `t` only survives as a
-runtime guard. Still open: Ethiopian calendar labels and the REVIEW CSVs.
+runtime guard.
+
+**Calendars.** `src/lib/ethiopian-date.ts` converts Gregorian ⇄ Ethiopian (same
+JDN arithmetic as `frontend/src/lib/ethiopian-date.ts`). `formatDisplayDate`
+shows the Gregorian date in English and Afaan Oromoo, and the Ethiopian date in
+Amharic and Tigrinya with that language's own month spellings (ታኅሣሥ vs ታሕሳስ);
+announcements, notifications, receipts, payment success, assignment/exam/fee
+dates, documents and attendance records all read through it.
+
+**Review sheets.** `node scripts/i18n_review_export.mjs` regenerated
+`docs/i18n/REVIEW_AM.csv`, `REVIEW_OM.csv`, `REVIEW_TI.csv` from the current
+dictionaries (3788 / 3784 / 3750 rows).
 
 ## UX Pilot extras (owner reference, 2026-12-31)
 
@@ -47,7 +58,7 @@ runtime guard. Still open: Ethiopian calendar labels and the REVIEW CSVs.
 
 ## Remaining
 
-1. Ethiopian calendar labels, the REVIEW CSVs, a11y pass.
+1. a11y pass over the refreshed screens.
 2. Screenshots at 390×844 against `docs/design/mobile-2026/png/`, then the
    release APK rebuild from this branch (the 2026-12-30 APK predates it).
 
