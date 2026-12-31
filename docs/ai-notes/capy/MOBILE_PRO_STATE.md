@@ -22,7 +22,7 @@ and `node scripts/audit-design.mjs` (0 findings).
 | 3 | Sign in (school-branded) | `d18ce12` — school mark 60 pt, school name, tagline, "Powered by ZENOVA" |
 | 4 | Two-step verification | `a4f0beb` — 120 pt shield disc, centred title and hint |
 | 5 | Parent — Home | `5f941a4` — fee hero card with progress and its Pay action |
-| 6 | Parent — Pay fees | existing `PayFlow`; design pass **todo** |
+| 6 | Parent — Pay fees | `PayFlow` shows the amount due as the screen's figure before Pay |
 | 7 | Student — Today | `6745b21` — timetable rows (time column + accent edge), quiet wallet chip |
 | 8 | Teacher — Today | next-class hero computed from the timetable, one tap to Take attendance |
 | 9 | Teacher — Take attendance | `c436518` — avatar + two-line identity rows |

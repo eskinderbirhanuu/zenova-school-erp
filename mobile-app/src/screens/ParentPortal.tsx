@@ -354,6 +354,14 @@ export function PayFlow({ schoolUrl, onDone }: { schoolUrl: string; theme?: Scho
           {message}
         </Text>
       ) : null}
+      {amount ? (
+        <View style={styles.dueRow}>
+          <Text style={[styles.dueLabel, { color: ui.textMuted }]}>{t("totalOutstanding")}</Text>
+          <Text style={[styles.figure, { color: ui.text }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoney(Number(amount) || 0)}
+          </Text>
+        </View>
+      ) : null}
       <PrimaryButton
         label={busy ? t("paying") : t("payNow")}
         accessibilityLabel={t("payNow")}
@@ -381,6 +389,15 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   summaryRow: { flexDirection: "row", gap: space.sm, marginBottom: space.md },
+  dueRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.md,
+    marginTop: space.md,
+  },
+  dueLabel: { ...typeScale.label },
+  figure: { ...typeScale.figure },
   error: { ...typeScale.caption, marginTop: space.xs },
   success: { ...typeScale.label, marginTop: space.xs },
   // Keep the shared theme radius referenced so the imported token stays live.
