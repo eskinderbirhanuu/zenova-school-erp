@@ -7,6 +7,7 @@ import { BackupCodesGrid } from "../components/BackupCodesGrid"
 import { Card } from "../components/ui/card"
 import { TextField } from "../components/ui/text-field"
 import { PrimaryButton, SecondaryButton } from "../components/ui/button"
+import { Icon } from "../components/ui/icon"
 import { useI18n } from "../i18n"
 import type { SchoolTheme } from "../theme/colors"
 import { control, space, type as typeScale } from "../theme/tokens"
@@ -144,13 +145,19 @@ export default function MFAScreen({
           </View>
 
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {!setupRequired ? (
+              <View style={[styles.illus, { backgroundColor: ui.accentSurface }]}>
+                <Icon name="shield" size={52} color={ui.accent} />
+              </View>
+            ) : null}
+
             <Card style={styles.card}>
               {!setupRequired ? (
                 <>
-                  <Text accessibilityRole="header" style={[styles.heading, { color: ui.text }]}>
+                  <Text accessibilityRole="header" style={[styles.verifyHeading, { color: ui.text }]}>
                     {t("mfaCode")}
                   </Text>
-                  <Text style={[styles.hint, { color: ui.textMuted }]}>{t("mfaHint")}</Text>
+                  <Text style={[styles.verifyHint, { color: ui.textMuted }]}>{t("mfaHint")}</Text>
                   {codeField}
                   <PrimaryButton
                     label={loading ? t("verifying") : t("verify")}
@@ -260,6 +267,17 @@ const styles = StyleSheet.create({
   card: { gap: space.md },
   heading: { ...typeScale.title },
   hint: { ...typeScale.body },
+  illus: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginBottom: space.lg,
+  },
+  verifyHeading: { ...typeScale.title, textAlign: "center" },
+  verifyHint: { ...typeScale.bodySm, textAlign: "center" },
   qrWrap: {
     alignItems: "center",
     alignSelf: "center",
