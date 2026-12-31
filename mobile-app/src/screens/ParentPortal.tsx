@@ -12,6 +12,7 @@ import PortalScreen, {
   type PortalTabOption,
 } from "../components/PortalScreen"
 import { PrimaryButton } from "../components/ui/button"
+import { Hero } from "../components/ui/hero"
 import { TextField } from "../components/ui/text-field"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
@@ -196,13 +197,15 @@ function ChildCard({
   return (
     <SectionCard>
       <Text style={[styles.childName, { color: ui.text }]}>{child.full_name}</Text>
-      <Text style={[styles.meta, { color: ui.textMuted }]}>
-        {child.class_name} • {child.relationship}
-      </Text>
+      <Hero
+        label={t("outstanding")}
+        value={outstanding != null ? formatMoney(outstanding) : "—"}
+        detail={`${child.class_name} • ${child.relationship}`}
+        action={{ label: t("payNow"), icon: "wallet", onPress: onPay }}
+      />
       <View style={styles.statRow}>
         <StatTile label={t("attendance")} value={`${child.attendance_pct}%`} />
         <StatTile label={t("gradesCount")} value={`${child.grades.length}`} />
-        <StatTile label={t("outstanding")} value={outstanding != null ? formatMoney(outstanding) : "—"} />
       </View>
       {child.fees.length > 0 ? (
         <View style={[styles.feesList, { borderTopColor: ui.divider }]}>
@@ -213,7 +216,6 @@ function ChildCard({
       ) : (
         <EmptyNote>{t("noFees")}</EmptyNote>
       )}
-      <PrimaryButton label={t("payNow")} onPress={onPay} style={styles.action} />
     </SectionCard>
   )
 }
