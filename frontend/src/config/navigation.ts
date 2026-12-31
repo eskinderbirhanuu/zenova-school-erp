@@ -326,7 +326,10 @@ export const STUDENT_NAV: NavSection[] = [
     { href: "/student/assignments", label: "Assignments", icon: FileText },
   ]},
   { section: "Finance", items: [{ href: "/student/wallet", label: "Wallet", icon: Wallet }] },
-  { section: "Account", items: [{ href: "/student/profile", label: "Profile", icon: User }] },
+  { section: "Account", items: [
+    { href: "/student/id-card", label: "My ID Card", icon: CreditCard },
+    { href: "/student/profile", label: "Profile", icon: User },
+  ] },
 ]
 
 export interface RoleAccent {

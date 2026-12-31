@@ -239,6 +239,54 @@ def _get_student_for_user(db: Session, current_user: User) -> Student:
     return student
 
 
+@router.get("/student-portal/id-card")
+def student_portal_id_card(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The student's own ID card: identity, class, school and their QR code.
+
+    The QR is created on first request (the student has no STUDENT_EDIT
+    permission, so the portal owns this one generation path) and reused after.
+    """
+    from app.models.class_ import ClassGrade
+    from app.models.qr_code import QRCode
+    from app.models.school import School
+    from app.models.section import Section
+    from app.services import behavior_service, qr_service
+
+    student = _get_student_for_user(db, current_user)
+    school_id = current_user.school_id
+
+    qr = db.query(QRCode).filter(
+        QRCode.reference_type == "student",
+        QRCode.reference_id == student.id,
+        QRCode.school_id == school_id,
+        QRCode.deleted_at.is_(None),
+    ).first()
+    if qr is None:
+        qr = qr_service.generate_qr(
+            db, "student", student.id, school_id, student.branch_id, user_id=current_user.id
+        )
+
+    school = db.query(School).filter(School.id == school_id).first()
+    klass = db.query(ClassGrade).filter(ClassGrade.id == student.grade_id, ClassGrade.school_id == school_id).first()
+    section = db.query(Section).filter(Section.id == student.section_id, Section.school_id == school_id).first()
+    behavior = behavior_service.student_summary(db, school_id, {student.id})
+
+    return {
+        "student_name": behavior_service.student_name(student),
+        "student_id": student.student_id,
+        "photo_url": student.photo_url,
+        "class_name": klass.name if klass else None,
+        "section_name": section.name if section else None,
+        "school_name": school.name if school else None,
+        "qr_uuid": qr.uuid,
+        "qr_payload": f"zenova://card?uuid={qr.uuid}",
+        "behavior": behavior,
+    }
+
+
 @router.get("/student-portal/finance")
 def student_portal_finance(
     db: Session = Depends(get_db),

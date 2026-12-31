@@ -2,7 +2,7 @@
 import axios from "axios"
 import type {
   ApiResponse, UserProfile,
-  Student, StudentPortalDashboard, ParentPortalDashboard, Parent, Teacher, Staff,
+  Student, StudentPortalDashboard, StudentIdCard, ParentPortalDashboard, Parent, Teacher, Staff,
   Class, Section, Subject, AcademicYear, Semester, Exam, ExamType, ExamResult, TimetableEntry,
   Branch, DashboardOverview, DashboardTrends,
   Account, Invoice, Payment, FeeType, FeeStructure, Budget, JournalEntry,
@@ -574,6 +574,7 @@ export const dashboardService = {
 
 export const studentPortalService = {
   dashboard: (): ApiResponse<StudentPortalDashboard> => api.get("/student-portal/dashboard"),
+  idCard: (): ApiResponse<StudentIdCard> => api.get("/student-portal/id-card"),
   finance: (): ApiResponse<Record<string, unknown>> => api.get("/student-portal/finance"),
   documents: (): ApiResponse<Record<string, unknown>[]> => api.get("/student-portal/documents"),
 }

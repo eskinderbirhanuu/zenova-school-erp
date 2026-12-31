@@ -2,7 +2,7 @@
 import { useRef } from "react"
 import { useApiQuery, useApiMutation, unwrapPaginated, retryUnlessClientError } from "./use-api"
 import type {
-  Student, StudentPortalDashboard, ParentPortalDashboard, Parent, Teacher, Staff,
+  Student, StudentPortalDashboard, StudentIdCard, ParentPortalDashboard, Parent, Teacher, Staff,
   Class, Section, Subject, AcademicYear, Semester, Exam, ExamType, ExamResult, TimetableEntry,
   Branch, DashboardOverview, DashboardTrends,
   Account, Invoice, Payment, FeeType, FeeStructure, Budget, JournalEntry,
@@ -730,6 +730,10 @@ export function useUpdateCafeteriaOrderStatus() {
 }
 
 // ─── Dashboard ──────────────────────────────────────────
+
+export function useStudentIdCard() {
+  return useApiQuery<StudentIdCard>(["student-portal", "id-card"], () => studentPortalService.idCard())
+}
 
 export function useDashboardOverview() {
   return useApiQuery<DashboardOverview>(["dashboard", "overview"], () => dashboardService.overview())

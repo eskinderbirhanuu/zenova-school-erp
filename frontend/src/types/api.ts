@@ -150,6 +150,23 @@ export interface StudentPortalDashboard {
   wallet_balance: number | null
 }
 
+export interface StudentIdCard {
+  student_name: string
+  student_id: string
+  photo_url?: string | null
+  class_name?: string | null
+  section_name?: string | null
+  school_name?: string | null
+  qr_uuid: string
+  qr_payload: string
+  behavior: {
+    positive_points: number
+    positive_count: number
+    negative_points: number
+    negative_count: number
+  }
+}
+
 export interface ParentPortalDashboard {
   parent: {
     id: string
