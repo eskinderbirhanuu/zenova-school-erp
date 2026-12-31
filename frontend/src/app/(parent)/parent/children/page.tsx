@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useParentDashboard } from "@/hooks/queries"
 import { GenericListPage } from "@/components/ui/generic-list-page"
 import { pick, useLang } from "@/lib/i18n"
@@ -50,6 +51,7 @@ export default function ParentChildrenPage() {
   const [lang] = useLang()
   const t = pick(COPY, lang)
   const { data, isLoading, error, refetch } = useParentDashboard()
+  const router = useRouter()
 
   const children = ((data?.children ?? []) as PortalChild[])
 
@@ -72,6 +74,7 @@ export default function ParentChildrenPage() {
       loading={isLoading}
       error={error ? t.loadError : undefined}
       onRetry={() => refetch()}
+      onRowClick={(child) => router.push(`/parent/children/${child.id}`)}
       emptyTitle={t.emptyTitle}
       emptyDescription={t.emptyDescription}
     />
