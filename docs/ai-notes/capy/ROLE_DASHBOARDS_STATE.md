@@ -66,6 +66,36 @@ is built here from scratch, and the dashboards read it.
   `student-dashboard-view`, `parent-dashboard-view` pass (9 tests).
 - Mobile: `npx tsc --noEmit` clean; `npm test` unit suite (see the run log in the thread).
 
+## Pass 2 (2026-12-31, later)
+
+Shipped on `capy/role-dashboards-2026-12-31` (the local `arena/3cbc5e22-zenova-school-erp`
+branch is pushed there because the arena remote branch carries another agent's commit):
+
+| Commit | What it adds |
+| --- | --- |
+| `ecdf4e9` | `GET /student-portal/id-card` (+ `tests/test_student_id_card.py`, 2 tests) — identity, class, school, QR created once and reused, behaviour summary. Web `/student/id-card` page with the shared `DigitalCard`; behaviour-note form on the teacher QR scanner page |
+| `074e85e` | `components/chat/chat-panel.tsx` (thread list + conversation + composer, 7 tests) on `/student/chat`, `/parent/chat`, `/teacher/chat` |
+| `fe194ff` | `components/report-card/report-card-panel.tsx` (list + sheet, 3 tests) on `/student/report-cards`, `/parent/report-cards` |
+| `5525c99` | `components/behavior/behavior-feed.tsx` (2 tests) on `/teacher/behaviour`, `/parent/behaviour`, `/student/behaviour` |
+| `389b386` | Mobile: student ID card tab with QR + behaviour tab in `StudentPortal`, `fetchStudentIdCard` |
+| `5cc2766` | Mobile: parent behaviour + chat tabs, teacher chat tab, behaviour note after a verified card scan (`QrScanScreen` `canRecordBehavior`) |
+| `f9ff559` | Director calendar create form (POST `/events`); teacher chat tab |
+
+Every new web/mobile string is in `en`/`am`/`om` (web) and all four dictionaries (mobile).
+Verification for pass 2: `npx tsc --noEmit` clean in `frontend` and `mobile-app`;
+vitest for the three new component tests; mobile `npm test` 515/515 and
+`node scripts/audit-design.mjs` 0 findings.
+
+### Still open after pass 2
+
+- Parent QR comment endpoint + UI (a parent note on a scan).
+- Parent child-profile page; student/parent wallet history screens.
+- Notifications merge (announcements + system notifications in one feed).
+- Director hero: Ethiopian calendar label next to the ISO date.
+- Mobile report-card views.
+- Release APK rebuild from `capy/mobile-pro-2026-12-31` (never completed; gradle failed on a
+  symlinked `node_modules`, now a real copy — needs the gradle run retried).
+
 ## Still open (next passes)
 
 - Web: student ID-card page + QR, report-card pages for student/parent, teacher
