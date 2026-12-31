@@ -70,14 +70,40 @@ export function NotificationBell() {
 
   const load = useCallback(() => {
     const opts: RequestInit = { credentials: "include", headers: csrfHeaders() }
-    fetch(`${API_BASE}/notifications?page=1&page_size=50`, opts)
+    const notificationsRequest = fetch(`${API_BASE}/notifications?page=1&page_size=50`, opts)
       .then((r) => r.json())
       .then((data: unknown) => {
         // The API returns a paginated envelope: { items, total, page, ... }.
         const items = Array.isArray(data) ? data : (data as { items?: unknown })?.items
-        if (Array.isArray(items)) setNotifications(items as any[])
+        return Array.isArray(items) ? (items as any[]) : []
       })
-      .catch(() => {})
+      .catch(() => [] as any[])
+
+    // School announcements belong in the same feed: one place to read what
+    // the school said and what the system flagged. They arrive already read,
+    // so they never inflate the unread badge.
+    const announcementsRequest = fetch(`${API_BASE}/announcements?page=1&page_size=20`, opts)
+      .then((r) => r.json())
+      .then((data: unknown) => {
+        const items = Array.isArray(data) ? data : []
+        return items.map((row: any) => ({
+          id: `announcement-${row.id}`,
+          title: row.title,
+          message: row.content,
+          is_read: true,
+          reference_type: "announcement",
+          reference_id: row.id,
+          created_at: row.created_at,
+        }))
+      })
+      .catch(() => [] as any[])
+
+    Promise.all([notificationsRequest, announcementsRequest]).then(([notifications, announcements]) => {
+      const merged = [...notifications, ...announcements].sort(
+        (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
+      )
+      setNotifications(merged.slice(0, 50))
+    })
   }, [API_BASE])
 
   useEffect(() => {

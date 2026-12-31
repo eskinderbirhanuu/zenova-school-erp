@@ -59,6 +59,8 @@ describe("NotificationBell", () => {
         page_size: 50,
         total_pages: 1,
       }))
+      // The bell also reads school announcements for the same feed.
+      .mockResolvedValueOnce(response([]))
       .mockResolvedValueOnce(response({ message: "Marked as read" }))
 
     render(<NotificationBell />)
@@ -100,6 +102,7 @@ describe("NotificationBell", () => {
           is_read: true,
         }],
       }))
+      .mockResolvedValueOnce(response([]))
 
     render(<NotificationBell />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
