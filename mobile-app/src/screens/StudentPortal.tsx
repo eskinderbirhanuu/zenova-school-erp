@@ -12,6 +12,7 @@ import PortalScreen, {
   type PortalTabOption,
 } from "../components/PortalScreen"
 import { Badge } from "../components/ui/badge"
+import { Chip } from "../components/ui/chip"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchStudentDashboard,
@@ -109,16 +110,6 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
   )
 }
 
-function WalletBox({ label, value }: { label: string; value: string }) {
-  const ui = useTheme()
-  return (
-    <View style={[styles.walletBox, { backgroundColor: ui.sunken }]}>
-      <Text style={[styles.walletLabel, { color: ui.textMuted }]}>{label}</Text>
-      <Text style={[styles.walletValue, { color: ui.text }]}>{value}</Text>
-    </View>
-  )
-}
-
 function DashboardView({
   data,
   loading,
@@ -148,7 +139,7 @@ function DashboardView({
           <StatTile label={t("presentDays")} value={`${data.present_days}`} />
           <StatTile label={t("absentDays")} value={`${data.absent_days}`} />
         </View>
-        <WalletBox label={t("walletBalance")} value={formatMoney(data.wallet_balance)} />
+        <Chip label={`${t("walletBalance")} · ${formatMoney(data.wallet_balance)}`} />
       </SectionCard>
 
       <SectionCard title={t("scheduleToday")}>
@@ -156,12 +147,21 @@ function DashboardView({
           <EmptyNote>{t("noSchedule")}</EmptyNote>
         ) : (
           data.today_schedule.map((s, i) => (
-            <View key={i} style={styles.rowBetween}>
-              <Text style={[styles.time, { color: ui.textMuted }]}>{s.time}</Text>
-              <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
-                {s.subject}
-              </Text>
-              <Text style={[styles.room, { color: ui.textMuted }]}>{s.room}</Text>
+            <View key={i} style={styles.scheduleRow}>
+              <Text style={[styles.scheduleTime, { color: ui.textSubtle }]}>{s.time}</Text>
+              <View
+                style={[
+                  styles.scheduleCard,
+                  { backgroundColor: ui.surface, borderColor: ui.border, borderLeftColor: ui.accent },
+                ]}
+              >
+                <Text style={[styles.subject, { color: ui.text }]} numberOfLines={1}>
+                  {s.subject}
+                </Text>
+                <Text style={[styles.room, { color: ui.textMuted }]} numberOfLines={1}>
+                  {s.room}
+                </Text>
+              </View>
             </View>
           ))
         )}
@@ -308,7 +308,7 @@ function FinanceView({
       <SectionCard>
         <Text style={[styles.name, { color: ui.text }]}>{data.student_name}</Text>
         <Text style={[styles.meta, { color: ui.textMuted }]}>{data.student_id}</Text>
-        <WalletBox label={t("walletBalance")} value={formatMoney(data.wallet_balance)} />
+        <Chip label={`${t("walletBalance")} · ${formatMoney(data.wallet_balance)}`} />
         <View style={styles.statRow}>
           <StatTile label={t("totalBilled")} value={formatMoney(data.total_billed)} />
           <StatTile label={t("totalPaid")} value={formatMoney(data.total_paid)} />
@@ -411,17 +411,17 @@ const styles = StyleSheet.create({
   name: { ...typeScale.bodyStrong, fontWeight: "800" },
   meta: { ...typeScale.caption, marginTop: space.hair },
   statRow: { flexDirection: "row", gap: space.sm, marginTop: space.md },
-  walletBox: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: space.md,
-    borderRadius: radiusTokens.md,
+  scheduleRow: { flexDirection: "row", alignItems: "stretch", gap: space.md, marginTop: space.sm },
+  scheduleTime: { ...typeScale.caption, width: 52, paddingTop: space.xs },
+  scheduleCard: {
+    flex: 1,
+    borderRadius: radiusTokens.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: 4,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
+    gap: space.hair,
   },
-  walletLabel: { ...typeScale.caption },
-  walletValue: { ...typeScale.data, fontWeight: "800" },
   rowBetween: {
     flexDirection: "row",
     alignItems: "center",
