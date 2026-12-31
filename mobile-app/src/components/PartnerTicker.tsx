@@ -7,6 +7,7 @@ import { useTheme } from "../theme/theme"
 import { control, motion, radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { hidePartnerStripForToday, isHttpsUrl, readPartnerStripHiddenUntil } from "../services/partners"
 import { BottomSheet } from "./ui/bottom-sheet"
+import { Badge } from "./ui/badge"
 import { PrimaryButton, SecondaryButton } from "./ui/button"
 import { Icon } from "./ui/icon"
 import { TapPressable } from "./ui/pressable"
@@ -313,13 +314,14 @@ export const PartnerStrip = memo(function PartnerStrip({
         {sheetPartner ? (
           <>
             <View style={styles.sheetHeader}>
-              <PartnerLogo partner={sheetPartner} size={40} />
+              <PartnerLogo partner={sheetPartner} size={52} />
               <View style={styles.sheetHeaderText}>
                 {sheetPartner.tagline ? (
                   <Text style={[styles.sheetTagline, { color: theme.textMuted }]}>{sheetPartner.tagline}</Text>
                 ) : null}
               </View>
             </View>
+            <Badge label={t("sponsored")} tone="info" />
             {sheetPartner.description ? (
               <Text style={[styles.sheetDescription, { color: theme.text }]}>{sheetPartner.description}</Text>
             ) : null}
