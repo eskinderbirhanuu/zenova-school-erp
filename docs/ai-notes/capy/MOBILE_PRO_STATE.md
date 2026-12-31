@@ -1,0 +1,40 @@
+# Mobile pro 2026 — build state
+
+Branch `capy/mobile-pro-2026-12-31`, cut from `integration/capy-licence-2026-12-30`.
+Every step below was verified with `npm run typecheck`, `npm test` (505 passing)
+and `node scripts/audit-design.mjs` (0 findings).
+
+## Design system (done)
+
+| Commit | What landed |
+| --- | --- |
+| `2e5e106` | 2026 palette values in `tokens.ts`; design package committed under `docs/design/mobile-2026/` |
+| `9e166ee` | `SchoolLockedError` — a mid-session `403 View only mode` is typed, not a sign-out |
+| `e279aa1` | Kit geometry: cards 24, buttons/fields 18, hero 28, sheets 32; controls 56/60/64/68/52/44; `GhostButton` |
+| `9777632` | `Hero`, `TabBar`, `Chip`, `Avatar`, `IconButton`, `Banner`, `SectionHeader`, `Skeleton`; icon family 6 → 23; type scale 30/20/15/36 |
+
+## Screens (in design order)
+
+| # | Screen | State |
+| --- | --- | --- |
+| 1 | Find your school | done earlier (`SchoolSelectScreen`), picks up the new geometry |
+| 2 | Language picker | `LanguageSwitch` sheet exists; keep |
+| 3 | Sign in (school-branded) | `d18ce12` — school mark 60 pt, school name, tagline, "Powered by ZENOVA" |
+| 4 | Two-step verification | `a4f0beb` — 120 pt shield disc, centred title and hint |
+| 5 | Parent — Home | `5f941a4` — fee hero card with progress and its Pay action |
+| 6 | Parent — Pay fees | existing `PayFlow`; design pass **todo** |
+| 7 | Student — Today | `6745b21` — timetable rows (time column + accent edge), quiet wallet chip |
+| 8 | Teacher — Today | design hero (next class + Take attendance) **todo** |
+| 9 | Teacher — Take attendance | `c436518` — avatar + two-line identity rows |
+| 10 | School unavailable (licence lock) | `4c52427` — dedicated screen, operator message, no licence words |
+| 11 | Offline & error states | `Skeleton`/`SkeletonCard` exist; per-screen pass **todo** |
+| 12 | Partner sheet | existing sheet; design pass **todo** |
+
+## Remaining
+
+1. Teacher home hero (screen 8) and the pay flow totals (screen 6).
+2. Offline/error states on every list (screen 11) and the partner sheet (12).
+3. i18n: close the Tigrinya gap (`ti` is still `Partial`), Ethiopian calendar
+   labels, the REVIEW CSVs.
+4. Screenshots at 390×844 against `docs/design/mobile-2026/png/`, then the
+   release APK rebuild from this branch (the 2026-12-30 APK predates it).
