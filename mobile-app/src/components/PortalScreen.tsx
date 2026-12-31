@@ -4,6 +4,7 @@ import { control, radius as radiusTokens, space, type as typeScale } from "../th
 import { useTheme } from "../theme/theme"
 import { TapPressable } from "./ui/pressable"
 import { Card } from "./ui/card"
+import { SkeletonCard } from "./ui/skeleton"
 
 interface PortalScreenProps {
   /** Kept for callers that still pass the school theme; colours come from useTheme(). */
@@ -51,8 +52,13 @@ export function LoadingState({ label }: { label?: string }) {
   const ui = useTheme()
   const message = label ?? t("loading")
   return (
-    <View style={styles.state}>
-      <ActivityIndicator size="large" color={ui.accent} accessibilityRole="progressbar" accessibilityLabel={message} />
+    <View
+      style={styles.state}
+      accessibilityRole="progressbar"
+      accessibilityLabel={message}
+      accessibilityLiveRegion="polite"
+    >
+      <SkeletonCard />
       <Text style={[styles.stateText, { color: ui.textMuted }]}>{message}</Text>
     </View>
   )

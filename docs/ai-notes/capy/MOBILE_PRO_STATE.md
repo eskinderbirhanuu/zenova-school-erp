@@ -27,7 +27,7 @@ and `node scripts/audit-design.mjs` (0 findings).
 | 8 | Teacher — Today | next-class hero computed from the timetable, one tap to Take attendance |
 | 9 | Teacher — Take attendance | `c436518` — avatar + two-line identity rows |
 | 10 | School unavailable (licence lock) | `4c52427` — dedicated screen, operator message, no licence words |
-| 11 | Offline & error states | `Skeleton`/`SkeletonCard` exist; per-screen pass **todo** |
+| 11 | Offline & error states | shared `LoadingState` now draws skeleton cards (progressbar role kept) |
 | 12 | Partner sheet | existing sheet; design pass **todo** |
 
 ## Remaining

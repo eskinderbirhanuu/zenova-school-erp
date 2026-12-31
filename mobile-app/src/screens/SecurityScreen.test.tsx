@@ -147,7 +147,7 @@ test("the screen reads the account's current second-factor state", async () => {
 
   assert.ok(harness.text().includes("Security"), "the screen names itself")
   assert.equal(
-    harness.findAll((node) => node.type === "ActivityIndicator").length,
+    harness.findAll((node) => node.props.accessibilityRole === "progressbar").length,
     1,
     "nothing is claimed about the account while it is still loading",
   )
