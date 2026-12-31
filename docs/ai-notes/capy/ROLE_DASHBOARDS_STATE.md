@@ -99,12 +99,15 @@ Wallet history already existed for student (`/student/wallet`) and parent
 
 ### Still open after pass 3
 
-- **Release APK**: `assembleRelease` fails in CMake — the worktree path
-  (`C:/Users/john/.capy/worktrees/<jam>/zenova-school-erp/mobile-app`) pushes the
-  object paths past `CMAKE_OBJECT_PATH_MAX`, so ninja reports "manifest
-  `build.ninja` still dirty after 100 tries". Mapping a drive letter (`subst Z:`)
-  did not help because autolinking records the real path. Building from a short
-  copy (e.g. `C:/apu/mobile-app`) is the remaining route.
+- **Release APK — built (2026-12-31).** `assembleRelease` only works from a short
+  path: the worktree path pushes the CMake object paths past
+  `CMAKE_OBJECT_PATH_MAX` and ninja dies with "manifest `build.ninja` still dirty
+  after 100 tries" (`subst` does not help — autolinking records the real path).
+  The working recipe: robocopy `mobile-app` (sources + `node_modules`) to
+  `C:/apu/mobile-app`, copy `android/key.properties` + `android/app/release.keystore`,
+  then `./android/gradlew -p android assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=2`
+  (~20 min). Output `C:/apu/mobile-app/android/app/build/outputs/apk/release/app-release.apk`
+  (39.9 MB, `com.zenova.apu` 1.0.0, minSdk 24 / target 36, signed CN=ZENOVA).
 - Screenshots/a11y sweep of the refreshed mobile screens (mobile-pro list).
 - `alembic upgrade head` still cannot be exercised on SQLite here; the chain is
   verified by `alembic heads` (single head `c8d0e2f6b3a5`) and the model-coverage test.
