@@ -10,6 +10,7 @@ import PortalScreen, {
   type PortalTabOption,
 } from "../components/PortalScreen"
 import { PrimaryButton } from "../components/ui/button"
+import { Avatar } from "../components/ui/avatar"
 import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
@@ -801,11 +802,20 @@ function AttendanceView({
               <>
                 {roster.data.map((s) => (
                   <SectionCard key={s.id}>
-                    <Text style={[styles.name, { color: ui.text }]}>
-                      {s.first_name} {s.last_name}
-                    </Text>
-                    <Text style={[styles.meta, { color: ui.textMuted }]}>{s.student_id}</Text>
+                    <View style={styles.rosterBody}>
+                    <View style={styles.rosterRow}>
+                      <Avatar initials={`${s.first_name?.slice(0, 1) ?? ""}${s.last_name?.slice(0, 1) ?? ""}`} />
+                      <View style={styles.rosterText}>
+                        <Text style={[styles.name, { color: ui.text }]} numberOfLines={1}>
+                          {s.first_name} {s.last_name}
+                        </Text>
+                        <Text style={[styles.meta, { color: ui.textMuted }]} numberOfLines={1}>
+                          {s.student_id}
+                        </Text>
+                      </View>
+                    </View>
                     <StatusRow studentId={s.id} value={marks[s.id] ?? "present"} onChange={(v) => setMarks((m) => ({ ...m, [s.id]: v }))} />
+                    </View>
                   </SectionCard>
                 ))}
                 <PrimaryButton
@@ -968,6 +978,9 @@ function MarksheetBody({ data }: { data: Marksheet }) {
 }
 
 const styles = StyleSheet.create({
+  rosterBody: { gap: space.sm },
+  rosterRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  rosterText: { flex: 1, minWidth: 0 },
   dim: { opacity: 0.7 },
   connectionRow: {
     flexDirection: "row",
