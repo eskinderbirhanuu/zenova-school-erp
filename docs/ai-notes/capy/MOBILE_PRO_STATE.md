@@ -38,3 +38,18 @@ and `node scripts/audit-design.mjs` (0 findings).
    labels, the REVIEW CSVs.
 4. Screenshots at 390×844 against `docs/design/mobile-2026/png/`, then the
    release APK rebuild from this branch (the 2026-12-30 APK predates it).
+
+## Additional design reference (owner, 2026-12-31)
+
+Owner shared a UX Pilot file (16 screens) to work from next:
+<https://uxpilot.ai/s/2dc23db1fb1c686727aa729c031b5b10>
+
+Screens in it: Find Your School, Sign In, Parent Home, Parent Home (Amharic,
+light), Pay Fees, Payment Success, Student Today, My ID Card, Teacher Today,
+Take Attendance, Search School, Scan School QR, Two-Step Verification, School
+Unavailable, Update Required, Maintenance.
+
+The last five are new against `docs/design/mobile-2026/` (search, scan, payment
+success, update required, maintenance) and should drive the next design pass.
+The share link needs a UX Pilot account to download assets; the preview images
+are public.
