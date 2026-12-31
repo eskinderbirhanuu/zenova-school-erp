@@ -32,6 +32,7 @@ import { Icon } from "../components/ui/icon"
 import { AnnouncementBar } from "../components/AnnouncementBar"
 import { PartnerStrip } from "../components/PartnerTicker"
 import { SchoolQrScanner } from "../components/school-qr-scanner"
+import SchoolLockedScreen from "./SchoolLockedScreen"
 
 interface SchoolSelectScreenProps {
   onSelect: (schoolUrl: string, schoolName: string) => void
@@ -58,6 +59,8 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
   const [resolveError, setResolveError] = useState("")
   const [loading, setLoading] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [lockedMessage, setLockedMessage] = useState<string | null>(null)
+  const [locked, setLocked] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [scannerOpen, setScannerOpen] = useState(false)
   const [scannerError, setScannerError] = useState("")
@@ -134,7 +137,8 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
         // would fail; stop here with the operator's own reason instead of
         // pretending the school is reachable.
         if (isSchoolLocked(result.school)) {
-          setResolveError(schoolLockMessage(result.school) ?? t("schoolLocked"))
+          setLockedMessage(schoolLockMessage(result.school))
+          setLocked(true)
           return
         }
         if (localAddress.trim()) {
@@ -176,6 +180,22 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
   )
 
   const stripVisible = canShowPartnerStrip({ screen: "school" })
+
+  if (locked) {
+    return (
+      <SchoolLockedScreen
+        message={lockedMessage}
+        onRetry={() => {
+          setLocked(false)
+          void runResolve(schoolId)
+        }}
+        onChangeSchool={() => {
+          setLocked(false)
+          setResolveError("")
+        }}
+      />
+    )
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.canvas }]}>

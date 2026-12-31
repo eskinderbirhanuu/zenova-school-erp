@@ -2,6 +2,20 @@
 
 Reverse-chronological. Each entry: what was chosen, why, and how it can be undone.
 
+## D-005 — The licence lock gets the design's own screen (screen 10)
+A school whose licence the Control Center reports suspended/revoked/expired used
+to get one red line under the code field, which read like a typo. It now leaves
+the selection screen entirely for `SchoolLockedScreen`: the 120-pt lock disc,
+"this school is temporarily unavailable", the operator's own sentence in a card
+headed "Message from the school", and two ways forward (Try again, Change school).
+
+The screen shows **no licence vocabulary** — no "licence", "expired", "revoked",
+"signature" — a test asserts those words never reach the user. The state comes
+from the Control Center's `locked` flag; the app still computes nothing.
+
+Copy added in all four languages (`tryAgain`, `schoolLockedReason`).
+Undo: revert the commit; the old inline error path is one branch in `runResolve`.
+
 ## D-004 — The 2026 UI parts and the icon family
 The design needs parts the old kit did not have, so they were added once and are
 reused by every screen: `Avatar` (44-pt circle), `IconButton` (44-pt circle with
