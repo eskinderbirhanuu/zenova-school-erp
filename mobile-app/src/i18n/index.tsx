@@ -1172,6 +1172,7 @@ const ti: Partial<typeof en> = {
   scanSchoolQr: "ኮድ QR ስካን ግበር",
   searchByName: "ብስም ቤት ትምህርቲ ድለ",
   partnersLabel: "ኣጋሮትና",
+  sponsored: "ብድገፍ",
   partnerDot: "ኣጋሪ ኣርእይ",
   hideForToday: "ንሎሚ ሕብእ",
   visitWebsite: "ወብሳይት ርአ",
