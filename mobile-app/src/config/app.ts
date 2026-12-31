@@ -22,7 +22,7 @@ export function isControlCenterConfigured(): boolean {
   return controlCenterUrl().length > 0
 }
 
-export const APP_VERSION = "1.0.0"
+export const APP_VERSION = "2.0.0"
 
 export const PARTNERS_FEED_PATH = "/api/v1/public/partners"
 /** Control Center endpoints used by the Zenova staff experience. */
