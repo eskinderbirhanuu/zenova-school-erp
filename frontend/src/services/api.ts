@@ -503,3 +503,130 @@ export const announcementService = {
   create: (data: { title: string; content: string; target_roles?: string }): ApiResponse<{ id: string; title: string; content: string }> => api.post("/announcements", data),
   delete: (id: string): ApiResponse<void> => api.delete(`/announcements/${id}`),
 }
+
+/**
+ * Timetable — the shared "today, period by period" spine.
+ * The same endpoint feeds the parent, student, teacher and director views.
+ */
+export interface PeriodItem {
+  entry_id: string
+  period_number: number | null
+  start_time: string | null
+  end_time: string | null
+  subject: string | null
+  subject_code: string | null
+  teacher_id: string | null
+  teacher_name: string | null
+  room: string | null
+  section_id: string | null
+  section_name: string | null
+  class_name: string | null
+  status: "past" | "current" | "next" | "upcoming"
+}
+
+export interface TodayPeriods {
+  date: string
+  periods: PeriodItem[]
+  scope: string
+  section_id: string | null
+  teacher_id: string | null
+  current_period: number | null
+  current_subject: string | null
+  next_period: number | null
+  next_subject: string | null
+  next_start_time: string | null
+  total_periods: number
+}
+
+export interface RankInfo {
+  rank: number | null
+  total_score: number
+  class_size: number
+  average: number
+  percent: number
+}
+
+export interface BehaviorSummary {
+  total_points: number
+  positive_points: number
+  negative_points: number
+  positive_count: number
+  negative_count: number
+  record_count: number
+  latest_category?: string | null
+  latest_note?: string | null
+  latest_date?: string | null
+}
+
+export interface BehaviorRecordItem {
+  id: string
+  student_id: string
+  section_id?: string | null
+  record_date?: string | null
+  period_number?: number | null
+  category: string
+  points: number
+  severity?: string | null
+  note?: string | null
+  action_taken?: string | null
+  parent_notified: boolean
+  created_at?: string | null
+}
+
+export interface ChatThreadItem {
+  id: string
+  thread_type: string
+  parent_id?: string | null
+  student_id?: string | null
+  teacher_id?: string | null
+  director_id?: string | null
+  subject?: string | null
+  last_message_at?: string | null
+  last_message_preview?: string | null
+  created_at?: string | null
+}
+
+export interface ChatMessageItem {
+  id: string
+  thread_id: string
+  sender_id: string
+  sender_role?: string | null
+  message_kind: string
+  body: string
+  created_at?: string | null
+  read_at?: string | null
+}
+
+export const timetableService = {
+  today: (params?: { section_id?: string; teacher_id?: string; date?: string }): ApiResponse<TodayPeriods> =>
+    api.get("/timetable/today", { params }),
+  childToday: (studentId: string): ApiResponse<Record<string, unknown>> =>
+    api.get(`/parent-portal/children/${studentId}/today`),
+}
+
+export const behaviorService = {
+  records: (params?: { student_id?: string; section_id?: string; limit?: number }): ApiResponse<BehaviorRecordItem[]> =>
+    api.get("/behavior/records", { params }),
+  summary: (studentId: string): ApiResponse<BehaviorSummary> =>
+    api.get("/behavior/summary", { params: { student_id: studentId } }),
+  create: (data: {
+    student_id: string
+    category: string
+    points?: number
+    note?: string
+    severity?: string
+    period_number?: number
+    action_taken?: string
+    notify_parent?: boolean
+  }): ApiResponse<BehaviorRecordItem> => api.post("/behavior/records", data),
+}
+
+export const chatService = {
+  threads: (): ApiResponse<ChatThreadItem[]> => api.get("/chat/threads"),
+  messages: (threadId: string): ApiResponse<ChatMessageItem[]> =>
+    api.get(`/chat/threads/${threadId}/messages`),
+  send: (threadId: string, body: string, messageKind: "text" | "note" = "text"): ApiResponse<ChatMessageItem> =>
+    api.post(`/chat/threads/${threadId}/messages`, { body, message_kind: messageKind }),
+  createThread: (data: Record<string, unknown>): ApiResponse<ChatThreadItem> =>
+    api.post("/chat/threads", data),
+}

@@ -16,6 +16,7 @@ from app.models.payment import Payment
 from app.models.student_document import StudentDocument
 from datetime import date, datetime, timezone
 from sqlalchemy import func
+from app.services import behavior_service, rank_service, timetable_service
 
 router = APIRouter(tags=["student-portal"])
 
@@ -83,37 +84,23 @@ def _build_exam_results(db: Session, student_id: int) -> list:
     return subject_grades
 
 
-def _build_schedule(db: Session, section_id: int) -> list:
+def _build_schedule(db: Session, school_id: str, section_id: str | None) -> list:
+    """Today, period by period (1..7), with the running/next marker."""
     if not section_id:
         return []
-    today = date.today()
-    day_index = today.weekday()
-    entries = db.query(TimetableEntry).filter(
-        TimetableEntry.section_id == section_id,
-        TimetableEntry.day_of_week == day_index,
-    ).order_by(TimetableEntry.start_time).all()
-
-    subject_ids = [e.subject_id for e in entries if e.subject_id]
-    classroom_ids = [e.classroom_id for e in entries if e.classroom_id]
-    subj_map = {}
-    if subject_ids:
-        for s in db.query(Subject).filter(Subject.id.in_(subject_ids)).all():
-            subj_map[s.id] = s
-    room_map = {}
-    if classroom_ids:
-        for r in db.query(Classroom).filter(Classroom.id.in_(classroom_ids)).all():
-            room_map[r.id] = r
-
-    today_schedule = []
-    for e in entries:
-        subj = subj_map.get(e.subject_id) if e.subject_id else None
-        room = room_map.get(e.classroom_id) if e.classroom_id else None
-        today_schedule.append({
-            "time": str(e.start_time)[:5] if e.start_time else "",
-            "subject": subj.name if subj else "",
-            "room": room.name if room else "",
-        })
-    return today_schedule
+    periods = timetable_service.get_periods_for_day(db, school_id, section_id=section_id)
+    return [
+        {
+            "period_number": p.get("period_number"),
+            "time": p.get("start_time") or "",
+            "end_time": p.get("end_time") or "",
+            "subject": p.get("subject") or "",
+            "teacher_name": p.get("teacher_name") or "",
+            "room": p.get("room") or "",
+            "status": p.get("status") or "upcoming",
+        }
+        for p in periods
+    ]
 
 
 def _build_assignments(db: Session, school_id: int) -> list:
@@ -147,17 +134,28 @@ def student_portal_dashboard(
 
     att = _build_attendance_summary(db, student.id)
     subject_grades = _build_exam_results(db, student.id)
-    today_schedule = _build_schedule(db, student.section_id)
+    today_schedule = _build_schedule(db, current_user.school_id, student.section_id)
     assignments_list = _build_assignments(db, current_user.school_id)
     wallet_balance = _build_wallet(db, student.id)
+
+    # ---- elevated "Student Today" cards ----
+    period_summary = timetable_service.summarize_periods(today_schedule)
+    rank = rank_service.rank_for_student(db, current_user.school_id, student.id)
+    homeroom = rank_service.homeroom_teacher_name(db, student.section_id)
+    behavior = behavior_service.summary_for_student(db, student.id)
 
     return {
         "student_name": f"{student.first_name} {student.last_name}",
         "student_id": student.student_id,
         "grade_id": student.grade_id,
+        "section_id": student.section_id,
         **att,
         "subject_grades": subject_grades,
         "today_schedule": today_schedule,
+        "period_summary": period_summary,
+        "rank": rank,
+        "homeroom_teacher": homeroom,
+        "behavior": behavior,
         "upcoming_assignments": assignments_list,
         "wallet_balance": wallet_balance,
     }

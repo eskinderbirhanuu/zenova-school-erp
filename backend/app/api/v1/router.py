@@ -12,7 +12,7 @@ from app.api.v1.endpoints import communication
 from app.api.v1.endpoints import events
 from app.api.v1.endpoints import telegram
 from app.api.v1.endpoints import users, activate, branches, attendance, ws, schools, audit_logs, support_tickets, reports, settings, report_cards, student_portal, setup_wizard, scanner, announcements
-from app.api.v1.endpoints import roles
+from app.api.v1.endpoints import roles, timetable, behavior, chat
 from app.api.v1.endpoints import license_authority
 
 router = APIRouter(prefix="/api/v1")
@@ -69,6 +69,9 @@ router.include_router(currencies.router, prefix="/finance", tags=["currencies"])
 router.include_router(features.router, prefix="", tags=["features"])
 router.include_router(password_recovery.router, prefix="", tags=["password-recovery"])
 router.include_router(roles.router, prefix="", tags=["roles"])
+router.include_router(timetable.router, prefix="", tags=["timetable"])
+router.include_router(behavior.router, prefix="", tags=["behavior"])
+router.include_router(chat.router, prefix="", tags=["chat"])
 router.include_router(ws.router, prefix="", tags=["ws"])
 router.include_router(license_authority.router, prefix="", tags=["license-authority"])
 

@@ -12,6 +12,9 @@ class TimetableEntry(Base):
     day_of_week = Column(Integer, nullable=False)
     start_time = Column(Time, nullable=False)
     end_time = Column(Time, nullable=False)
+    # 1..7 — the teaching period slot of the day. Nullable for legacy rows;
+    # services derive it from start_time ordering when it is missing.
+    period_number = Column(Integer, nullable=True, index=True)
     subject_id = Column(String(36), ForeignKey("subjects.id"), nullable=False)
     teacher_id = Column(String(36), ForeignKey("teacher_profiles.id"), nullable=True)
     section_id = Column(String(36), ForeignKey("sections.id"), nullable=False)

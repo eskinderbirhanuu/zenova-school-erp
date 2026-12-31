@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import TodayPeriodsCard, { NextPeriodBanner } from "../components/TodayPeriodsCard"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchStudentDashboard,
@@ -138,19 +139,63 @@ function DashboardView({
         </View>
       </SectionCard>
 
-      <SectionCard title={t("scheduleToday")}>
-        {data.today_schedule.length === 0 ? (
-          <Text style={styles.empty}>{t("noSchedule")}</Text>
+      {/* የዛሬ 1–7 ክፍሎች — the same periods the parent and the teacher see */}
+      <NextPeriodBanner
+        currentPeriod={data.period_summary?.current_period ?? null}
+        currentSubject={data.period_summary?.current_subject ?? null}
+        nextPeriod={data.period_summary?.next_period ?? null}
+        nextSubject={data.period_summary?.next_subject ?? null}
+        nextStartTime={data.period_summary?.next_start_time ?? null}
+      />
+      <TodayPeriodsCard
+        periods={data.today_schedule.map((s, i) => ({
+          entry_id: `student-${i}`,
+          period_number: s.period_number ?? null,
+          start_time: s.time,
+          end_time: s.end_time ?? null,
+          subject: s.subject,
+          subject_code: null,
+          teacher_id: null,
+          teacher_name: s.teacher_name ?? null,
+          room: s.room,
+          section_id: null,
+          section_name: null,
+          class_name: null,
+          status: s.status ?? "upcoming",
+        }))}
+        title={t("todaysPeriods")}
+        showTeacher
+      />
+
+      {/* የውጤት ካርድ — my own rank inside my class */}
+      <SectionCard title={t("reportCard")}>
+        {data.rank?.rank ? (
+          <View style={styles.statRow}>
+            <Stat label={t("rank")} value={`${data.rank.rank}`} />
+            <Stat label={t("classSize")} value={`${data.rank.class_size}`} />
+            <Stat label={t("average")} value={`${data.rank.average}`} />
+          </View>
         ) : (
-          data.today_schedule.map((s, i) => (
-            <View key={i} style={styles.rowBetween}>
-              <Text style={styles.time}>{s.time}</Text>
-              <Text style={styles.subject} numberOfLines={1}>{s.subject}</Text>
-              <Text style={styles.room}>{s.room}</Text>
-            </View>
-          ))
+          <Text style={styles.empty}>{t("noResultsYet")}</Text>
         )}
+        {data.homeroom_teacher ? (
+          <View style={styles.rowBetween}>
+            <Text style={styles.room}>{t("homeroomTeacher")}</Text>
+            <Text style={styles.subject}>{data.homeroom_teacher}</Text>
+          </View>
+        ) : null}
       </SectionCard>
+
+      {/* ባህል — positive behaviour points only */}
+      {data.behavior && data.behavior.record_count > 0 ? (
+        <SectionCard title={t("behaviorPoints")}>
+          <View style={styles.statRow}>
+            <Stat label={t("total")} value={`${data.behavior.total_points}`} />
+            <Stat label={t("positive")} value={`${data.behavior.positive_count}`} />
+            <Stat label={t("positive")} value={`${data.behavior.positive_points}`} />
+          </View>
+        </SectionCard>
+      ) : null}
 
       <SectionCard title={t("subjectGrades")}>
         {data.subject_grades.length === 0 ? (

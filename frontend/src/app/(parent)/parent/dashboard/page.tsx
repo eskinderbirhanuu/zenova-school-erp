@@ -16,6 +16,7 @@ import { FadeInUp, StaggerContainer, StaggerItem } from "@/components/3d/micro-a
 import { cn } from "@/lib/utils"
 import GradesListCard from "@/components/dashboard/grades-list-card"
 import FeedCard from "@/components/dashboard/feed-card"
+import TodayPeriodsCard from "@/components/dashboard/today-periods-card"
 
 
 
@@ -101,6 +102,44 @@ export default function ParentDashboard() {
             <StaggerItem><KPICard title="Attendance Rate" value={`${data.attendance_pct ?? 0}%`} icon={ClipboardCheck} trend={{ value: "", positive: true }} /></StaggerItem>
             <StaggerItem><KPICard title="Student ID" value={data.student_id || "—"} icon={GraduationCap} /></StaggerItem>
             <StaggerItem><KPICard title="Parent Name" value={(dashboardData as any)?.parent?.full_name || "—"} icon={Wallet} /></StaggerItem>
+          </div>
+        </StaggerContainer>,
+        <FadeInUp delay={0.18} key="today">
+          <SectionHeader title="Today" description={`${data.full_name || "Student"}'s periods 1–7`} />
+        </FadeInUp>,
+        <TodayPeriodsCard
+          key="today-periods"
+          periods={data.today_periods || []}
+          currentPeriod={data.period_summary?.current_period ?? null}
+          nextPeriod={data.period_summary?.next_period ?? null}
+          currentSubject={data.period_summary?.current_subject ?? null}
+          nextSubject={data.period_summary?.next_subject ?? null}
+          nextStartTime={data.period_summary?.next_start_time ?? null}
+          title="Today's periods"
+          delay={0.19}
+        />,
+        <StaggerContainer key="child-kpi">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <StaggerItem>
+              <KPICard
+                title="Class Rank"
+                value={data.rank?.rank ? `${data.rank.rank} / ${data.rank.class_size}` : "—"}
+                icon={GraduationCap}
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <KPICard
+                title="Wallet Balance"
+                value={data.wallet_balance != null ? `${Number(data.wallet_balance).toLocaleString()} ETB` : "—"}
+                icon={Wallet}
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <KPICard title="Homeroom Teacher" value={data.homeroom_teacher || "—"} icon={Users} />
+            </StaggerItem>
+            <StaggerItem>
+              <KPICard title="Behaviour Points" value={data.behavior?.total_points ?? 0} icon={ClipboardCheck} />
+            </StaggerItem>
           </div>
         </StaggerContainer>,
         <FadeInUp delay={0.2} key="academic-section"><SectionHeader title="Academic Overview" description={`${data.full_name || "Student"}'s grades and fees`} /></FadeInUp>,

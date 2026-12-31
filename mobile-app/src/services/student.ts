@@ -1,4 +1,5 @@
 import { apiGet } from "./api"
+import type { BehaviorSummary, RankInfo } from "./periods"
 
 export interface StudentGrade {
   subject: string
@@ -9,8 +10,12 @@ export interface StudentGrade {
 
 export interface ScheduleItem {
   time: string
+  end_time?: string | null
   subject: string
   room: string
+  teacher_name?: string | null
+  period_number?: number | null
+  status?: "past" | "current" | "next" | "upcoming"
 }
 
 export interface AssignmentItem {
@@ -23,6 +28,18 @@ export interface StudentDashboard {
   student_name: string
   student_id: string
   grade_id?: string | null
+  section_id?: string | null
+  period_summary?: {
+    current_period: number | null
+    current_subject: string | null
+    next_period: number | null
+    next_subject: string | null
+    next_start_time: string | null
+    total_periods: number
+  }
+  rank?: RankInfo
+  homeroom_teacher?: string | null
+  behavior?: BehaviorSummary
   attendance_pct: number
   total_days: number
   present_days: number

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { StatusBadge } from "@/components/ui/status-badge"
 import { SectionHeader } from "@/components/ui/section-header"
 import { PageHeader } from "@/components/ui/page-header"
-import { useClasses, useSections, useExams, useTimetable, useMyTimetable, useExamResults } from "@/hooks/queries"
+import { useClasses, useSections, useExams, useTimetable, useMyTimetable, useExamResults, useTodayPeriods, useBehaviorRecords } from "@/hooks/queries"
 import {
   BookOpen, LayoutGrid, CalendarCheck, Clock,
   BarChart3, ClipboardCheck, FileText,
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
 import NowTeachingCard from "@/components/dashboard/now-teaching-card"
+import TodayPeriodsCard from "@/components/dashboard/today-periods-card"
 import TimelineCard from "@/components/dashboard/timeline-card"
 
 interface TimetableSlot {
@@ -119,6 +120,10 @@ export default function TeacherDashboard() {
   const { data: timetableData, isLoading: loadingTimetable } = useTimetable()
   const { data: myTimetableData, isLoading: loadingMyTimetable } = useMyTimetable()
   const { data: examResultsData, isLoading: loadingExamResults } = useExamResults({ limit: 50 })
+  // The shared "today" spine: the same periods 1..7 the parent and student see.
+  const { data: todayPeriods } = useTodayPeriods()
+  // Behaviour notes written for the classes this teacher owns.
+  const { data: behaviorRecords } = useBehaviorRecords({ limit: 6 })
 
   const loading = loadingClasses || loadingSections || loadingExams || loadingTimetable || loadingMyTimetable || loadingExamResults
 
@@ -224,6 +229,18 @@ export default function TeacherDashboard() {
       }
       widgets={[
         <NowTeachingCard currentClass={currentClass?.status === "now" ? { subject: currentClass.subject, grade: currentClass.grade, section: "", room: currentClass.room, time: currentClass.time } : null} nextClass={nextClass} key="now-teaching" />,
+        <TodayPeriodsCard
+          key="today-periods"
+          periods={todayPeriods?.periods ?? []}
+          currentPeriod={todayPeriods?.current_period ?? null}
+          nextPeriod={todayPeriods?.next_period ?? null}
+          currentSubject={todayPeriods?.current_subject ?? null}
+          nextSubject={todayPeriods?.next_subject ?? null}
+          nextStartTime={todayPeriods?.next_start_time ?? null}
+          title="Today's programme (periods 1–7)"
+          showSection
+          delay={0.25}
+        />,
         <StaggerContainer key="kpi">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StaggerItem><KPICard title="Classes" value={classes} icon={BookOpen} trend={{ value: "+2", positive: true }} sparklineData={[3, 4, 3, 5, 4, 6, 5]} /></StaggerItem>
@@ -254,6 +271,36 @@ export default function TeacherDashboard() {
             </Card>
           </FadeInUp>
         </ChartsGrid>,
+        behaviorRecords && behaviorRecords.length > 0 ? (
+          <FadeInUp delay={0.45} key="behavior">
+            <Card shadow="default">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <ClipboardCheck className="h-4 w-4 text-primary" /> Behaviour notes
+                </CardTitle>
+                <CardDescription>Latest observations for your classes</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {behaviorRecords.slice(0, 6).map((record) => (
+                  <div key={record.id} className="flex items-start justify-between gap-3 rounded-xl border border-border/50 p-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{record.note || record.category}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {record.category}
+                        {record.period_number ? ` · Period ${record.period_number}` : ""}
+                        {record.record_date ? ` · ${record.record_date}` : ""}
+                      </p>
+                    </div>
+                    <StatusBadge
+                      status={record.points >= 0 ? "Positive" : "Negative"}
+                      variant={record.points >= 0 ? "success" : "destructive"}
+                    />
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </FadeInUp>
+        ) : null,
         <TimelineCard title="Today's Timeline" description="Your class schedule for today" events={timelineEvents} key="timeline" />,
       ]}
     />

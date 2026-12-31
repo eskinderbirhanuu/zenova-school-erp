@@ -1,4 +1,6 @@
 import { apiGet, apiPost } from "./api"
+import type { BehaviorSummary, CalendarEvent, PeriodItem, RankInfo } from "./periods"
+import type { ChatThreadItem } from "./chat"
 
 export interface ParentGrade {
   subject: string
@@ -16,6 +18,25 @@ export interface ParentFee {
   status: string
 }
 
+export interface ParentAssignment {
+  id: string
+  title: string
+  subject?: string | null
+  due_date?: string | null
+  status?: string | null
+}
+
+export interface ParentBookBorrowing {
+  id: string
+  title: string
+  author?: string | null
+  borrow_date?: string | null
+  due_date?: string | null
+  return_date?: string | null
+  status?: string | null
+  fine_amount: number
+}
+
 export interface ParentChild {
   id: string
   full_name: string
@@ -27,11 +48,45 @@ export interface ParentChild {
   photo_url?: string | null
   grades: ParentGrade[]
   fees: ParentFee[]
+  /** የዛሬ 1–7 ክፍሎች — same periods the child sees in school. */
+  today_periods?: PeriodItem[]
+  period_summary?: {
+    current_period: number | null
+    current_subject: string | null
+    next_period: number | null
+    next_subject: string | null
+    next_start_time: string | null
+    total_periods: number
+  }
+  /** የውጤት ካርድ — rank inside the class. */
+  rank?: RankInfo
+  homeroom_teacher?: string | null
+  /** ATM / wallet card — the child's own balance. */
+  wallet_balance?: number
+  behavior?: BehaviorSummary
+  assignments?: ParentAssignment[]
+  library?: { items: ParentBookBorrowing[]; total_fine: number; count: number }
+}
+
+export interface ParentNote {
+  id: string
+  thread_id: string
+  student_id?: string | null
+  kind: string
+  body: string
+  sender_id: string
+  created_at?: string | null
 }
 
 export interface ParentDashboard {
   parent: { id: string; full_name: string; phone?: string | null }
   children: ParentChild[]
+  /** የትምህርት ቤት የቀን መቁጠሪያ — school calendar. */
+  calendar?: CalendarEvent[]
+  /** የመልዕክት ገጽ — conversations with the teachers. */
+  threads?: ChatThreadItem[]
+  /** የመምህር ሰላም — notes written by the teacher to the parent. */
+  notes?: ParentNote[]
 }
 
 export interface ParentInvoice {

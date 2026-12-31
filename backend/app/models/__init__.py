@@ -57,6 +57,8 @@ from app.models.communication import Announcement as CommunicationAnnouncement, 
 from app.models.notification_preference import NotificationPreference
 from app.models.telegram_bot import SchoolTelegramBot
 from app.models.event import Event
+from app.models.behavior import BehaviorRecord
+from app.models.chat import ChatThread, ChatMessage
 from app.models.support_ticket import SupportTicket
 from app.models.report import Report
 from app.models.school_settings import SchoolSettings

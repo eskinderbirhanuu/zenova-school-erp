@@ -22,7 +22,9 @@ import api, {
   deviceReviewService, auditService, notificationService, dashboardService,
   studentPortalService, platformService, announcementService, setupService, authService,
   setupWizardService, schoolService, telegramService,
+  timetableService, behaviorService, chatService,
 } from "@/services/api"
+import type { TodayPeriods, BehaviorRecordItem, BehaviorSummary, ChatThreadItem, ChatMessageItem } from "@/services/api"
 
 // ─── Auth ───────────────────────────────────────────────
 
@@ -904,4 +906,46 @@ export function usePlatformDashboard() {
   return useApiQuery<any>(["platform", "dashboard"], () => api.get("/platform/dashboard"))
 }
 
+// ─── Today (periods 1..7) ───────────────────────────────────────────
 
+/** Today's periods for the signed-in user (student → own class, teacher → own day). */
+export function useTodayPeriods(params?: { section_id?: string; teacher_id?: string }) {
+  return useApiQuery<TodayPeriods>(["timetable", "today", params ?? {}], () => timetableService.today(params))
+}
+
+/** Today's periods of one child of the signed-in parent. */
+export function useChildToday(studentId?: string) {
+  return useApiQuery<Record<string, unknown>>(
+    ["timetable", "today", "child", studentId ?? ""],
+    () => timetableService.childToday(studentId!),
+    { enabled: !!studentId },
+  )
+}
+
+/** Behaviour records inside the caller's scope (teacher → own classes). */
+export function useBehaviorRecords(params?: { student_id?: string; limit?: number }) {
+  return useApiQuery<BehaviorRecordItem[]>(["behavior", "records", params ?? {}], () => behaviorService.records(params))
+}
+
+/** Behaviour points of one student. */
+export function useBehaviorSummary(studentId?: string) {
+  return useApiQuery<BehaviorSummary>(
+    ["behavior", "summary", studentId ?? ""],
+    () => behaviorService.summary(studentId!),
+    { enabled: !!studentId },
+  )
+}
+
+/** Conversations of the signed-in user. */
+export function useChatThreads() {
+  return useApiQuery<ChatThreadItem[]>(["chat", "threads"], () => chatService.threads())
+}
+
+/** Messages of one conversation. */
+export function useChatMessages(threadId?: string) {
+  return useApiQuery<ChatMessageItem[]>(
+    ["chat", "messages", threadId ?? ""],
+    () => chatService.messages(threadId!),
+    { enabled: !!threadId },
+  )
+}

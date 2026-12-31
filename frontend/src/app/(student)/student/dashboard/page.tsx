@@ -17,6 +17,7 @@ import { formatCurrency } from "@/lib/currency"
 import BarChartCard from "@/components/dashboard/bar-chart-card"
 import ChartsGrid from "@/components/dashboard/charts-grid"
 import TimelineCard from "@/components/dashboard/timeline-card"
+import TodayPeriodsCard from "@/components/dashboard/today-periods-card"
 
 function getGreeting(): { text: string; icon: typeof Sun } {
   const h = new Date().getHours()
@@ -35,15 +36,42 @@ export default function StudentDashboard() {
   const { data, isLoading } = useStudentPortalDashboard()
   const dashboard = (data ?? {}) as Record<string, any>
   const d = dashboard
-  const schedule = Array.isArray(dashboard.schedule) ? dashboard.schedule : []
-  const grades = Array.isArray(dashboard.grades) ? dashboard.grades : []
-  const assignments = Array.isArray(dashboard.assignments) ? dashboard.assignments : []
+  // The portal API returns `today_schedule` / `subject_grades` / `upcoming_assignments`.
+  // The old `schedule` / `grades` / `assignments` keys are kept as a fallback so
+  // cached payloads of an older build still render.
+  const schedule = Array.isArray(dashboard.today_schedule)
+    ? dashboard.today_schedule
+    : Array.isArray(dashboard.schedule) ? dashboard.schedule : []
+  const grades = Array.isArray(dashboard.subject_grades)
+    ? dashboard.subject_grades
+    : Array.isArray(dashboard.grades) ? dashboard.grades : []
+  const assignments = Array.isArray(dashboard.upcoming_assignments)
+    ? dashboard.upcoming_assignments
+    : Array.isArray(dashboard.assignments) ? dashboard.assignments : []
 
   const greeting = useMemo(() => getGreeting(), [])
   const dateStr = useMemo(() => formatDate(), [])
   const GreetingIcon = greeting.icon
   const scheduleEvents = useMemo(() =>
     (schedule || []).map((p: any) => ({ time: p.time, subject: p.subject, room: p.room || "", status: "upcoming" as const })),
+    [schedule],
+  )
+  const periods = useMemo(() =>
+    (schedule || []).map((p: any, index: number) => ({
+      entry_id: `student-${index}`,
+      period_number: p.period_number ?? index + 1,
+      start_time: p.time ?? null,
+      end_time: p.end_time ?? null,
+      subject: p.subject ?? null,
+      subject_code: null,
+      teacher_id: null,
+      teacher_name: p.teacher_name ?? null,
+      room: p.room ?? null,
+      section_id: null,
+      section_name: null,
+      class_name: null,
+      status: (p.status ?? "upcoming") as "past" | "current" | "next" | "upcoming",
+    })),
     [schedule],
   )
 
@@ -83,8 +111,21 @@ export default function StudentDashboard() {
             <StaggerItem><KPICard title="My Results" value={grades.length} icon={Award} trend={{ value: "Subjects", positive: true }} /></StaggerItem>
             <StaggerItem><KPICard title="Timetable" value={`${schedule.length} today`} icon={Calendar} trend={{ value: "periods", positive: true }} /></StaggerItem>
             <StaggerItem><KPICard title="Wallet Balance" value={formatCurrency(d.wallet_balance || 0)} icon={Wallet} trend={{ value: "-", positive: true }} /></StaggerItem>
+            <StaggerItem><KPICard title="Class Rank" value={d.rank?.rank ? `${d.rank.rank} / ${d.rank.class_size}` : "—"} icon={Award} trend={{ value: d.rank?.average != null ? `avg ${d.rank.average}` : "", positive: true }} /></StaggerItem>
+            <StaggerItem><KPICard title="Behaviour Points" value={d.behavior?.total_points ?? 0} icon={ClipboardCheck} trend={{ value: d.behavior?.positive_count != null ? `${d.behavior.positive_count} positive` : "", positive: true }} /></StaggerItem>
           </div>
         </StaggerContainer>,
+        <TodayPeriodsCard
+          key="today-periods"
+          periods={periods}
+          currentPeriod={d.period_summary?.current_period ?? null}
+          nextPeriod={d.period_summary?.next_period ?? null}
+          currentSubject={d.period_summary?.current_subject ?? null}
+          nextSubject={d.period_summary?.next_subject ?? null}
+          nextStartTime={d.period_summary?.next_start_time ?? null}
+          title="Today's periods 1–7"
+          delay={0.2}
+        />,
         <ChartsGrid key="grades">
           <BarChartCard title="Subject Grades" description="Current term performance by subject" data={grades} xKey="subject" dataKey="score" name="Score" delay={0.3} color="hsl(var(--primary))" emptyMessage="No grades available yet" />
           <FadeInUp delay={0.4} className="lg:col-span-3">

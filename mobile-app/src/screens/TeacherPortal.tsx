@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import PortalScreen, { LoadingState, ErrorState, FreshnessBadge, SectionCard } from "../components/PortalScreen"
+import TodayPeriodsCard, { NextPeriodBanner } from "../components/TodayPeriodsCard"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchTeacherSubjects,
@@ -16,6 +17,12 @@ import {
   type AttendanceRecord,
 } from "../services/teacher"
 import { enqueueAttendance, drainAttendanceQueue, getPendingAttendance } from "../services/queue"
+import {
+  fetchRecentBehaviorRecords,
+  fetchTodayPeriods,
+  type BehaviorRecordItem,
+  type TodayPeriods,
+} from "../services/periods"
 import { useI18n } from "../i18n"
 import { colors, type SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
@@ -28,10 +35,12 @@ interface TeacherPortalProps {
   initialView?: PortalView
 }
 
-type PortalView = "subjects" | "roster" | "timetable" | "attendance" | "marksheet"
+type PortalView = "today" | "subjects" | "roster" | "timetable" | "attendance" | "marksheet"
 
 const SUBJECTS_CACHE = "zenova.cache.teacher.subjects"
 const TIMETABLE_CACHE = "zenova.cache.teacher.timetable"
+const TODAY_CACHE = "zenova.cache.teacher.today"
+const BEHAVIOR_CACHE = "zenova.cache.teacher.behavior"
 
 type TKey = Parameters<ReturnType<typeof useI18n>["t"]>[0]
 
@@ -49,7 +58,7 @@ const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
 export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpired, initialView }: TeacherPortalProps) {
   const { t } = useI18n()
-  const [view, setView] = useState<PortalView>(initialView ?? "subjects")
+  const [view, setView] = useState<PortalView>(initialView ?? "today")
   const [selectedSubject, setSelectedSubject] = useState<string>("")
   const [selectedSection, setSelectedSection] = useState<string>("")
   const [pendingCount, setPendingCount] = useState(0)
@@ -63,6 +72,14 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
   const timetable = useCachedResource(
     useCallback(() => fetchTeacherTimetable(schoolUrl), [schoolUrl]),
     TIMETABLE_CACHE,
+  )
+  const today = useCachedResource(
+    useCallback(() => fetchTodayPeriods(schoolUrl), [schoolUrl]),
+    TODAY_CACHE,
+  )
+  const behavior = useCachedResource(
+    useCallback(() => fetchRecentBehaviorRecords(schoolUrl), [schoolUrl]),
+    BEHAVIOR_CACHE,
   )
 
   const refreshQueue = useCallback(async () => {
@@ -103,12 +120,14 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
     syncNow().catch(() => {})
   }, [syncNow])
 
-  if (subjects.sessionExpired || timetable.sessionExpired) {
+  if (subjects.sessionExpired || timetable.sessionExpired || today.sessionExpired || behavior.sessionExpired) {
     onSessionExpired()
   }
 
   const title =
-    view === "subjects"
+    view === "today"
+      ? t("teacherToday")
+      : view === "subjects"
       ? t("mySubjects")
       : view === "roster"
         ? t("roster")
@@ -128,6 +147,7 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
         </Pressable>
       ) : null}
       <View style={styles.tabs}>
+        <Tab active={view === "today"} label={t("teacherToday")} onPress={() => setView("today")} />
         <Tab active={view === "subjects"} label={t("mySubjects")} onPress={() => setView("subjects")} />
         <Tab active={view === "roster"} label={t("roster")} onPress={() => setView("roster")} />
         <Tab active={view === "timetable"} label={t("timetable")} onPress={() => setView("timetable")} />
@@ -135,7 +155,20 @@ export default function TeacherPortal({ schoolUrl, theme, onBack, onSessionExpir
         <Tab active={view === "marksheet"} label={t("marksheet")} onPress={() => setView("marksheet")} />
       </View>
 
-      {view === "subjects" ? (
+      {view === "today" ? (
+        <TodayView
+          data={today.data}
+          loading={today.loading}
+          error={today.error}
+          onRetry={today.reload}
+          freshness={today.freshness}
+          behavior={behavior.data}
+          onTakeAttendance={() => setView("attendance")}
+          onOpenTimetable={() => setView("timetable")}
+          onOpenRoster={() => setView("roster")}
+          onOpenMarksheet={() => setView("marksheet")}
+        />
+      ) : view === "subjects" ? (
         <SubjectsView
           data={subjects.data}
           loading={subjects.loading}
@@ -216,6 +249,112 @@ function Tab({ active, label, onPress }: { active: boolean; label: string; onPre
         {label}
       </Text>
     </Pressable>
+  )
+}
+
+/**
+ * የመምህር ዛሬ — the teacher home.
+ *
+ * Answers, in order: what am I teaching right now / next, what did I teach
+ * in every period so far, and the two taps that matter (take attendance,
+ * write a behaviour note).
+ */
+function TodayView({
+  data,
+  loading,
+  error,
+  onRetry,
+  freshness,
+  behavior,
+  onTakeAttendance,
+  onOpenTimetable,
+  onOpenRoster,
+  onOpenMarksheet,
+}: {
+  data: TodayPeriods | null
+  loading: boolean
+  error: string
+  onRetry: () => void
+  freshness: number | null
+  behavior: BehaviorRecordItem[] | null
+  onTakeAttendance: () => void
+  onOpenTimetable: () => void
+  onOpenRoster: () => void
+  onOpenMarksheet: () => void
+}) {
+  const { t } = useI18n()
+  if (loading && !data) return <LoadingState />
+  if (error && !data) return <ErrorState message={error} onRetry={onRetry} />
+  if (!data) return null
+
+  const taught = data.periods.filter((p) => p.status === "past" || p.status === "current")
+
+  return (
+    <>
+      <FreshnessBadge freshness={freshness} />
+
+      <NextPeriodBanner
+        currentPeriod={data.current_period}
+        currentSubject={data.current_subject}
+        nextPeriod={data.next_period}
+        nextSubject={data.next_subject}
+        nextStartTime={data.next_start_time}
+      />
+
+      <View style={styles.quickRow}>
+        <Pressable onPress={onTakeAttendance} style={({ pressed }) => [styles.quickButton, pressed && styles.dim]}>
+          <Text style={styles.quickText}>{t("markAttendance")}</Text>
+        </Pressable>
+        <Pressable onPress={onOpenTimetable} style={({ pressed }) => [styles.quickButton, pressed && styles.dim]}>
+          <Text style={styles.quickText}>{t("timetable")}</Text>
+        </Pressable>
+        <Pressable onPress={onOpenRoster} style={({ pressed }) => [styles.quickButton, pressed && styles.dim]}>
+          <Text style={styles.quickText}>{t("roster")}</Text>
+        </Pressable>
+        <Pressable onPress={onOpenMarksheet} style={({ pressed }) => [styles.quickButton, pressed && styles.dim]}>
+          <Text style={styles.quickText}>{t("marksheet")}</Text>
+        </Pressable>
+      </View>
+
+      <TodayPeriodsCard periods={data.periods} title={t("todaysProgram")} showTeacher />
+
+      <SectionCard title={t("periodsTaught")}>
+        <Text style={styles.todayMeta}>
+          {t("periodsTaughtCount").replace("{count}", String(taught.length)).replace("{total}", String(data.total_periods))}
+        </Text>
+        {taught.length === 0 ? (
+          <Text style={styles.todayEmpty}>{t("noPeriodsYet")}</Text>
+        ) : (
+          taught.map((period, index) => (
+            <View key={period.entry_id || index} style={styles.todayRow}>
+              <Text style={styles.todayPeriod}>{t("periodNumber")} {period.period_number ?? index + 1}</Text>
+              <Text style={styles.todaySubject} numberOfLines={1}>
+                {period.subject ?? t("noSubject")}
+              </Text>
+              <Text style={styles.todayMeta} numberOfLines={1}>
+                {period.section_name ?? ""} {period.room ? `• ${period.room}` : ""}
+              </Text>
+            </View>
+          ))
+        )}
+      </SectionCard>
+
+      {behavior && behavior.length > 0 ? (
+        <SectionCard title={t("behaviorNotes")}>
+          {behavior.slice(0, 5).map((record) => (
+            <View key={record.id} style={styles.todayRow}>
+              <Text style={styles.todaySubject} numberOfLines={2}>
+                {record.note ?? record.category}
+              </Text>
+              <Text style={styles.todayMeta}>
+                {record.category} • {record.record_date}
+                {record.period_number ? ` • ${t("periodNumber")} ${record.period_number}` : ""}
+              </Text>
+            </View>
+          ))}
+        </SectionCard>
+      ) : null}
+    </>
   )
 }
 
@@ -750,6 +889,19 @@ function MarksheetBody({ data }: { data: Marksheet }) {
 }
 
 const styles = StyleSheet.create({
+  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 },
+  quickButton: {
+    backgroundColor: "rgba(255,255,255,0.96)",
+    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+  },
+  quickText: { fontSize: 12, fontWeight: "700", color: colors.textPrimary },
+  todayRow: { paddingVertical: 6 },
+  todayPeriod: { fontSize: 12, fontWeight: "800", color: colors.primary },
+  todaySubject: { fontSize: 14, fontWeight: "700", color: colors.textPrimary },
+  todayMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  todayEmpty: { fontSize: 13, color: colors.textSecondary, paddingVertical: 6 },
   tabs: {
     flexDirection: "row",
     backgroundColor: "rgba(255,255,255,0.16)",
