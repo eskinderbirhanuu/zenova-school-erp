@@ -35,6 +35,7 @@ import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
 import { SessionExpiredError } from "../services/api"
 import QrScanScreen, { type MarkOutcome } from "./QrScanScreen"
+import ChatView from "../components/ChatView"
 import type { ScannedStudent } from "../services/qr"
 import { radius as radiusTokens, space, type as typeScale } from "../theme/tokens"
 import { useTheme } from "../theme/theme"
@@ -49,7 +50,7 @@ interface TeacherPortalProps {
   initialScan?: boolean
 }
 
-type PortalView = "subjects" | "roster" | "timetable" | "attendance" | "marksheet"
+type PortalView = "subjects" | "roster" | "timetable" | "attendance" | "marksheet" | "chat"
 
 const SUBJECTS_CACHE = "zenova.cache.teacher.subjects"
 const TIMETABLE_CACHE = "zenova.cache.teacher.timetable"
@@ -245,7 +246,9 @@ export default function TeacherPortal({
           ? t("timetable")
           : view === "attendance"
             ? t("markAttendance")
-            : t("marksheet")
+            : view === "marksheet"
+              ? t("marksheet")
+              : t("conversations")
 
   if (scanOpen) {
     return (
@@ -267,6 +270,7 @@ export default function TeacherPortal({
     { value: "timetable", label: t("timetable") },
     { value: "attendance", label: t("markAttendance") },
     { value: "marksheet", label: t("marksheet") },
+    { value: "chat", label: t("conversations") },
   ]
 
   const connectionColor =
@@ -390,6 +394,7 @@ export default function TeacherPortal({
           onSynced={() => refreshQueue()}
         />
       ) : null}
+      {view === "chat" ? <ChatView baseUrl={schoolUrl} /> : null}
       {view === "marksheet" ? (
         <MarksheetView
           schoolUrl={schoolUrl}

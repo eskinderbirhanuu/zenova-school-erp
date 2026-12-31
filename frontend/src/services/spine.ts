@@ -244,6 +244,14 @@ export const spineService = {
   reportCards: () => data<ReportCardSummary[]>(api.get("/report-cards")),
   reportCard: (id: string) => data<ReportCardDetail>(api.get(`/report-cards/${id}`)),
 
+  createEvent: (payload: {
+    title: string
+    description?: string
+    event_type?: string
+    event_date: string
+    location?: string
+  }) => data<UpcomingEvent>(api.post("/events", payload)),
+
   upcomingEvents: (days = 30) =>
     data<{ items: UpcomingEvent[] }>(api.get("/events/upcoming", { params: { days } })),
 }
