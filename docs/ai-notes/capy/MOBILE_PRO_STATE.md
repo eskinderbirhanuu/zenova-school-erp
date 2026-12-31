@@ -24,7 +24,7 @@ and `node scripts/audit-design.mjs` (0 findings).
 | 5 | Parent — Home | `5f941a4` — fee hero card with progress and its Pay action |
 | 6 | Parent — Pay fees | existing `PayFlow`; design pass **todo** |
 | 7 | Student — Today | `6745b21` — timetable rows (time column + accent edge), quiet wallet chip |
-| 8 | Teacher — Today | design hero (next class + Take attendance) **todo** |
+| 8 | Teacher — Today | next-class hero computed from the timetable, one tap to Take attendance |
 | 9 | Teacher — Take attendance | `c436518` — avatar + two-line identity rows |
 | 10 | School unavailable (licence lock) | `4c52427` — dedicated screen, operator message, no licence words |
 | 11 | Offline & error states | `Skeleton`/`SkeletonCard` exist; per-screen pass **todo** |

@@ -10,6 +10,7 @@ import PortalScreen, {
   type PortalTabOption,
 } from "../components/PortalScreen"
 import { PrimaryButton } from "../components/ui/button"
+import { Hero } from "../components/ui/hero"
 import { Avatar } from "../components/ui/avatar"
 import { TapPressable } from "../components/ui/pressable"
 import { useCachedResource } from "../hooks/useCachedResource"
@@ -269,8 +270,33 @@ export default function TeacherPortal({
   const connectionColor =
     connection === "offline" ? ui.danger : connection === "checking" ? ui.warning : ui.success
 
+  const today = new Date().getDay()
+  const todaysEntries = (timetable.data ?? [])
+    .filter((e) => e.day_of_week === WEEKDAYS[today])
+    .sort((a, b) => (a.start_time > b.start_time ? 1 : -1))
+  const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes()
+  const nextClass =
+    todaysEntries.find((e) => Number(e.end_time.slice(0, 2)) * 60 + Number(e.end_time.slice(3, 5)) >= nowMinutes) ??
+    todaysEntries[0]
+
   return (
     <PortalScreen title={title} onBack={onBack}>
+      {nextClass ? (
+        <Hero
+          label={`${nextClass.start_time.slice(0, 5)}–${nextClass.end_time.slice(0, 5)}`}
+          value={subjects.data?.find((s) => s.id === nextClass.subject_id)?.name ?? t("timetable")}
+          detail={nextClass.section_id.slice(0, 8)}
+          action={{
+            label: t("markAttendance"),
+            icon: "check",
+            onPress: () => {
+              setSelectedSubject(nextClass.subject_id)
+              setSelectedSection(nextClass.section_id)
+              setView("attendance")
+            },
+          }}
+        />
+      ) : null}
       <TapPressable
         label={t("recheckConnection")}
         onPress={probeConnection}
