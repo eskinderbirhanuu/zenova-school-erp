@@ -255,6 +255,7 @@ export default function TeacherPortal({
         contextLabel={scanContextLabel}
         onBack={() => setScanOpen(false)}
         onMarkPresent={selectedSubject && selectedSection ? markPresentByScan : undefined}
+        canRecordBehavior
         onSessionExpired={onSessionExpired}
       />
     )

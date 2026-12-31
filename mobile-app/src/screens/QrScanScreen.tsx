@@ -5,11 +5,13 @@ import { CameraView, useCameraPermissions } from "expo-camera"
 import { TapPressable } from "../components/ui/pressable"
 import { Card } from "../components/ui/card"
 import { PrimaryButton, SecondaryButton } from "../components/ui/button"
+import { TextField } from "../components/ui/text-field"
 
 import { useI18n } from "../i18n"
 import type { SchoolTheme } from "../theme/colors"
 import { control, palette, space, type as typeScale } from "../theme/tokens"
 import { scanCard, type QrScanOutcome, type ScannedStudent } from "../services/qr"
+import { createBehaviorRecord } from "../services/spine"
 import { useTheme, type ThemePalette } from "../theme/theme"
 
 /**
@@ -38,6 +40,8 @@ interface Props {
    * shown instead of a false success.
    */
   onMarkPresent?: (student: ScannedStudent) => Promise<MarkOutcome>
+  /** When true, a resolved student can also be given a behaviour note. */
+  canRecordBehavior?: boolean
   onSessionExpired?: () => void
 }
 
@@ -53,6 +57,7 @@ export default function QrScanScreen({
   onBack,
   contextLabel,
   onMarkPresent,
+  canRecordBehavior = false,
   onSessionExpired,
 }: Props) {
   const { t } = useI18n()
@@ -214,6 +219,8 @@ export default function QrScanScreen({
               canMark={!!onMarkPresent && outcome.status === "valid"}
               onMarkPresent={markPresent}
               onRescan={rescan}
+              baseUrl={baseUrl}
+              canRecordBehavior={canRecordBehavior}
             />
           ) : null}
 
@@ -223,6 +230,101 @@ export default function QrScanScreen({
         </ScrollView>
       </View>
     </View>
+  )
+}
+
+type Category = "positive" | "neutral" | "warning" | "negative"
+
+/** A quick behaviour note for the student on the card that was just verified. */
+function BehaviorNoteForm({ baseUrl, studentId }: { baseUrl: string; studentId: string }) {
+  const { t } = useI18n()
+  const ui = useTheme()
+  const [category, setCategory] = useState<Category>("positive")
+  const [note, setNote] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState("")
+
+  const labels: Record<Category, string> = {
+    positive: t("behaviorPositive"),
+    neutral: t("behaviorNeutral"),
+    warning: t("behaviorWarning"),
+    negative: t("behaviorNegative"),
+  }
+
+  const pickCategory = (value: Category) => {
+    setCategory(value)
+    setSaved(false)
+  }
+
+  const save = async () => {
+    if (saving) return
+    setSaving(true)
+    setError("")
+    try {
+      await createBehaviorRecord(baseUrl, {
+        student_id: studentId,
+        category,
+        note: note.trim() || undefined,
+      })
+      setSaved(true)
+      setNote("")
+    } catch {
+      setError(t("sendFailed"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <View style={[styles.behaviorWrap, { borderTopColor: ui.divider }]}>
+      <Text style={[styles.behaviorTitle, { color: ui.text }]}>{t("behaviorNoteTitle")}</Text>
+      <View style={styles.behaviorChips}>
+        <CategoryChip value="positive" category={category} onPick={pickCategory} labels={labels} />
+        <CategoryChip value="neutral" category={category} onPick={pickCategory} labels={labels} />
+        <CategoryChip value="warning" category={category} onPick={pickCategory} labels={labels} />
+        <CategoryChip value="negative" category={category} onPick={pickCategory} labels={labels} />
+      </View>
+      <TextField label={t("behaviorNoteTitle")} value={note} onChangeText={setNote} multiline />
+      {error ? (
+        <Text role="alert" style={[styles.resultBadgeError, { color: ui.danger }]}>
+          {error}
+        </Text>
+      ) : null}
+      {saved ? (
+        <Text style={[styles.resultBadgeOk, { color: ui.success }]}>{t("behaviorSaved")}</Text>
+      ) : (
+        <SecondaryButton label={t("send")} onPress={save} disabled={saving} style={styles.action} />
+      )}
+    </View>
+  )
+}
+
+function CategoryChip({
+  value,
+  category,
+  onPick,
+  labels,
+}: {
+  value: Category
+  category: Category
+  onPick: (value: Category) => void
+  labels: Record<Category, string>
+}) {
+  const ui = useTheme()
+  const active = value === category
+  return (
+    <TapPressable
+      label={labels[value]}
+      selected={active}
+      onPress={() => onPick(value)}
+      style={[
+        styles.behaviorChip,
+        { backgroundColor: active ? ui.accent : ui.surface, borderColor: active ? ui.accent : ui.border },
+      ]}
+    >
+      <Text style={{ color: active ? ui.accentText : ui.text }}>{labels[value]}</Text>
+    </TapPressable>
   )
 }
 
@@ -250,6 +352,8 @@ function ResultCard({
   canMark,
   onMarkPresent,
   onRescan,
+  baseUrl,
+  canRecordBehavior,
 }: {
   outcome: QrScanOutcome
   ui: ThemePalette
@@ -259,6 +363,8 @@ function ResultCard({
   canMark: boolean
   onMarkPresent: () => void
   onRescan: () => void
+  baseUrl: string
+  canRecordBehavior: boolean
 }) {
   const { t } = useI18n()
 
@@ -295,6 +401,8 @@ function ResultCard({
             />
           )
         ) : null}
+
+        {canRecordBehavior ? <BehaviorNoteForm baseUrl={baseUrl} studentId={s.id} /> : null}
 
         <SecondaryButton label={t("scanAgain")} onPress={onRescan} style={styles.action} />
       </Card>
@@ -343,6 +451,23 @@ function ResultCard({
 }
 
 const styles = StyleSheet.create({
+  behaviorWrap: {
+    marginTop: space.md,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: space.sm,
+  },
+  behaviorTitle: { ...typeScale.bodyStrong },
+  behaviorChips: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
+  behaviorChip: {
+    minHeight: control.targetComfortable,
+    paddingHorizontal: space.md,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   container: { flex: 1 },
   centered: { alignItems: "center", justifyContent: "center" },
   frame: { flex: 1, width: "100%", maxWidth: control.maxContentWidth, alignSelf: "center" },

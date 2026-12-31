@@ -26,6 +26,8 @@ import {
   type Receipt,
 } from "../services/parent"
 import PaymentSuccessScreen from "./PaymentSuccessScreen"
+import ChatView from "../components/ChatView"
+import { fetchBehaviorRecords, type BehaviorRecord } from "../services/spine"
 import { useI18n } from "../i18n"
 import { formatDisplayDate } from "../lib/ethiopian-date"
 import type { SchoolTheme } from "../theme/colors"
@@ -42,12 +44,13 @@ interface ParentPortalProps {
   initialView?: PortalView
 }
 
-type PortalView = "dashboard" | "invoices" | "receipts" | "pay"
-type ParentTab = "dashboard" | "invoices" | "receipts"
+type PortalView = "dashboard" | "invoices" | "receipts" | "pay" | "behaviour" | "chat"
+type ParentTab = "dashboard" | "invoices" | "receipts" | "behaviour" | "chat"
 
 const DASHBOARD_CACHE = "zenova.cache.parent.dashboard"
 const PAYMENTS_CACHE = "zenova.cache.parent.payments"
 const RECEIPTS_CACHE = "zenova.cache.parent.receipts"
+const BEHAVIOUR_CACHE = "zenova.cache.parent.behaviour"
 
 export default function ParentPortal({ schoolUrl, schoolName, onBack, onSessionExpired, initialView }: ParentPortalProps) {
   const [view, setView] = useState<PortalView>(initialView ?? "dashboard")
@@ -93,8 +96,12 @@ function ParentView({
     useCallback(() => fetchReceipts(schoolUrl), [schoolUrl]),
     RECEIPTS_CACHE,
   )
+  const behaviour = useCachedResource(
+    useCallback(() => fetchBehaviorRecords(schoolUrl, 100), [schoolUrl]),
+    BEHAVIOUR_CACHE,
+  )
 
-  if (dash.sessionExpired || payments.sessionExpired || receipts.sessionExpired) {
+  if (dash.sessionExpired || payments.sessionExpired || receipts.sessionExpired || behaviour.sessionExpired) {
     onSessionExpired()
   }
 
@@ -102,6 +109,8 @@ function ParentView({
     { value: "dashboard", label: t("menuMyChildren") },
     { value: "invoices", label: t("invoices") },
     { value: "receipts", label: t("receipts") },
+    { value: "behaviour", label: t("behaviour") },
+    { value: "chat", label: t("conversations") },
   ]
   const activeTab: ParentTab = view === "pay" ? "invoices" : view
   const tabBar = (
@@ -157,6 +166,30 @@ function ParentView({
     )
   }
 
+  if (view === "behaviour") {
+    return (
+      <PortalScreen title={t("behaviour")} subtitle={schoolName} onBack={() => setView("dashboard")}>
+        {tabBar}
+        <ParentBehaviourView
+          records={behaviour.data}
+          loading={behaviour.loading}
+          error={behaviour.error}
+          onRetry={behaviour.reload}
+          freshness={behaviour.freshness}
+        />
+      </PortalScreen>
+    )
+  }
+
+  if (view === "chat") {
+    return (
+      <PortalScreen title={t("conversations")} subtitle={schoolName} onBack={() => setView("dashboard")}>
+        {tabBar}
+        <ChatView baseUrl={schoolUrl} />
+      </PortalScreen>
+    )
+  }
+
   if (view === "pay") {
     return (
       <PortalScreen title={t("payNow")} subtitle={schoolName} onBack={() => setView("invoices")}>
@@ -183,6 +216,43 @@ function ParentView({
         freshness={receipts.freshness}
       />
     </PortalScreen>
+  )
+}
+
+function ParentBehaviourView({
+  records,
+  loading,
+  error,
+  onRetry,
+  freshness,
+}: {
+  records: { items: BehaviorRecord[] } | null
+  loading: boolean
+  error: string
+  onRetry: () => void
+  freshness: number | null
+}) {
+  const { t } = useI18n()
+  const ui = useTheme()
+  if (loading && !records) return <LoadingState />
+  if (error && !records) return <ErrorState message={error} onRetry={onRetry} />
+  if (!records) return null
+  return (
+    <>
+      <FreshnessBadge freshness={freshness} />
+      {records.items.length === 0 ? (
+        <SectionCard>
+          <EmptyNote>{t("behaviourEmpty")}</EmptyNote>
+        </SectionCard>
+      ) : (
+        records.items.map((record) => (
+          <SectionCard key={record.id} title={record.student_name}>
+            <DetailRow label={t("behaviour")} value={`${record.category} · ${record.points}`} />
+            {record.note ? <Text style={[styles.note, { color: ui.textMuted }]}>{record.note}</Text> : null}
+          </SectionCard>
+        ))
+      )}
+    </>
   )
 }
 
@@ -377,6 +447,7 @@ function formatMoney(n: number): string {
 }
 
 const styles = StyleSheet.create({
+  note: { ...typeScale.caption, marginTop: space.xs },
   action: { marginTop: space.md },
   childName: { ...typeScale.bodyStrong, fontWeight: "800" },
   meta: { ...typeScale.caption, marginTop: space.hair },
