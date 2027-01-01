@@ -96,11 +96,11 @@ fi
 RHOME="$(ssh_run 'echo $HOME' | tr -d '\r')"
 echo "remote home: $RHOME"
 ssh_run "mkdir -p $RHOME/cc-deploy $RHOME/zenova-src"
-# scp starts in the remote home directory. A relative target (no leading slash)
-# also avoids MSYS turning "host:/path" into a Windows drive path.
-scp_run scripts/cc-deploy/remote-deploy.sh "$HOST:cc-deploy/remote-deploy.sh"
+# Pipe the files through ssh on stdin: scp targets like "host:/path" are turned
+# into Windows drive paths by Git Bash/MSYS, a redirect is never touched.
+ssh_run "cat > $RHOME/cc-deploy/remote-deploy.sh" < scripts/cc-deploy/remote-deploy.sh
 if [ -n "$ARTIFACT" ]; then
-  scp_run "$ARTIFACT" "$HOST:cc-deploy/cc-fe-$SHORT.tar.gz"
+  ssh_run "cat > $RHOME/cc-deploy/cc-fe-$SHORT.tar.gz" < "$ARTIFACT"
 fi
 
 REMOTE_ENV="SHA='$SHA' BUILD_TIME='$BUILD_TIME' CC_VERSION='$CC_VERSION' REHEARSE='$REHEARSE' APPLY_CADDY='$APPLY_CADDY'"
