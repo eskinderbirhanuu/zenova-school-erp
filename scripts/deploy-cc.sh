@@ -91,9 +91,15 @@ if [ "$SKIP_FE" != "1" ]; then
   ( cd "$FE_DIR" && npm run build > "$BUILD_LOG" 2>&1 ); BUILD_RC=$?
   rm -f "$ENV_FILE"
   if [ "$BUILD_RC" != "0" ]; then tail -30 "$BUILD_LOG"; exit 1; fi
-  # Guard: a mangled (file:// or Windows path) API base must never ship.
-  if grep -rqs "resources/git\|file:///" "$FE_DIR/.next/static/chunks"; then
-    echo "BUILD GUARD FAILED: the bundle carries a file:// or Windows-path API base" >&2
+  # Guard: a mangled (Windows path) API base must never ship, and the relative
+  # base must be present. (Next.js itself contains a harmless "file:///" string,
+  # so only a Windows path is treated as mangled.)
+  if grep -rqs "resources/git\|[A-Za-z]:/Users/" "$FE_DIR/.next/static/chunks"; then
+    echo "BUILD GUARD FAILED: the bundle carries a Windows-path API base" >&2
+    exit 1
+  fi
+  if ! grep -rqs "\"/api/v1\"" "$FE_DIR/.next/static/chunks"; then
+    echo "BUILD GUARD FAILED: the relative /api/v1 base is missing from the bundle" >&2
     exit 1
   fi
   STAGE="$(mktemp -d)"

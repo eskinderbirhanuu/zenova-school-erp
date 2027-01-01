@@ -87,12 +87,14 @@ DOCKERFILE
   echo "built $FE_IMAGE from shipped artifact"
 fi
 
-# Guard: the shipped frontend must carry the relative API base, never a file:// URL.
-if docker run --rm --entrypoint sh "$FE_IMAGE" -c 'grep -rqs "file:///" .next/static/chunks'; then
-  echo "FAIL: $FE_IMAGE calls a file:// API base — rebuild the frontend bundle"
+# Guard: the shipped frontend must carry the relative API base and no Windows path
+# (a Windows path means the bundle was built with a mangled NEXT_PUBLIC_API_URL).
+if docker run --rm --entrypoint sh "$FE_IMAGE" -c 'grep -rqs "resources/git" .next/static/chunks && exit 1; grep -rqs "/api/v1" .next/static/chunks || exit 1; exit 0' >/dev/null; then
+  echo "frontend api base guard ok"
+else
+  echo "FAIL: $FE_IMAGE has a bad or missing API base — rebuild the frontend bundle"
   exit 1
 fi
-echo "frontend api base guard ok"
 
 # ── 4. Candidate stack (own ports, prefix zenova-ct-) ─────────────────────
 LIVE_BE_ENV="$(mktemp)"
