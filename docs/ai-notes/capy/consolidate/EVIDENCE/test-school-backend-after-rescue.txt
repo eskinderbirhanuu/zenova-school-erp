@@ -1,0 +1,6 @@
+=========================== short test summary info ===========================
+FAILED tests/test_backup_endpoints.py::TestVerifyRestoreEndpoints::test_restore_with_confirm
+FAILED tests/test_backup_restore.py::TestRestoreBackup::test_full_backup_restore_cycle
+FAILED tests/test_backup_restore.py::TestRestoreBackup::test_restore_creates_pre_restore_snapshot
+3 failed, 1432 passed, 5 skipped, 17 warnings in 1461.37s (0:24:21)
+EXIT=1
