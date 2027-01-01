@@ -62,3 +62,22 @@ Rescued to `capy/rescue-*` branches, **not merged** (see `INVENTORY.md` §2):
   `capy/rescue-opencode-mobile-app-check-2027-01-01`,
   `capy/rescue-wip-freebuff-2026-12-26-2027-01-01`,
   `capy/rescue-feature-round2-live-verify-2027-01-01`.
+
+### 9. Remaining rescue branches — dry-run result (2027-01-01, second pass)
+
+Dry-run merge of each remaining `capy/rescue-*` branch into the new `main`:
+
+| branch | dry-run |
+|---|---|
+| `capy/rescue-cc-teams-2027-01-01` | clean (only `next-env.d.ts` + `tsconfig.json` — build artefacts, nothing worth merging) |
+| `capy/rescue-local-main-2027-01-01` | clean, but **diff is empty** — the 26 commits are already in `main` by content |
+| `capy/rescue-fix-license-activation-hmac-2027-01-01` | clean, but it rewrites licence HMAC verification (`license_crypto`, `license_validator`, `license-server`) — **not merged on purpose**: licence verification must not change without a reviewed decision |
+| `capy/rescue-zenova-ui-2027-01-01` | conflicts in 15 files |
+| `capy/rescue-wip-freebuff-2026-12-26-2027-01-01` | conflicts in 8 files |
+| `capy/rescue-opencode-cc-license-hardening-2027-01-01`, `capy/rescue-zenova-opencode-2027-01-01` | conflicts in 1 / 6 files (opencode's CC licence hardening) |
+| `capy/rescue-opencode-mobile-app-check-2027-01-01`, `capy/rescue-zenova-opencode-app-2027-01-01` | conflicts in 5 / 5 files |
+| `capy/rescue-feature-round2-live-verify-2027-01-01`, `capy/rescue-zenova-round2-live-2027-01-01` | conflicts in 4 / 6 files |
+| `capy/rescue-zenova-audit-2027-01-01`, `capy/rescue-zenova-hi-2027-01-01`, `capy/rescue-merge-arena-uiux-2027-01-01` | conflicts in 3 / 2 / 1 files |
+
+The clean ones are not worth merging (see the notes); the rest belong to other tools' lines and
+their owners should rebase them onto `main`.

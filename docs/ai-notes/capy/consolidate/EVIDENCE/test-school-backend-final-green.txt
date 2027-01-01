@@ -1,0 +1,3 @@
+Message: "Task was destroyed but it is pending!\ntask: <Task pending name='Task-258' coro=<NotificationManager.push() running at C:\\Users\\john\\.capy\\work\\cand\\backend\\app\\services\\notification_manager.py:11>>"
+Arguments: ()
+EXIT=0

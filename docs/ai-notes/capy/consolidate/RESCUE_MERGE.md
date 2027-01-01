@@ -42,3 +42,16 @@ CC team employee tests, plus notes.
 | School frontend `vitest` | see `EVIDENCE/` for the final run |
 
 `main` moved: `e9f913d` → `0b965e4` (fast-forward, no force).
+
+## Third pass — the last three failures fixed, suite fully green
+
+`backend/app/services/backup_service.py` inspected the target columns through a **second**
+database connection while its own write transaction was open; Windows SQLite rejects that
+(`database is locked`). It now inspects through the same connection
+(`sql_inspect(conn)`). No test was weakened — the three tests pass unchanged.
+
+Final full run: **1435 passed, 5 skipped, 0 failed**
+(`EVIDENCE/test-school-backend-final-green.txt`).
+
+Meanwhile another tool pushed the Zenova ram-logo branding and a CI fix to `main`; that work was
+merged in (`31ee6c6`) and nothing conflicted.
