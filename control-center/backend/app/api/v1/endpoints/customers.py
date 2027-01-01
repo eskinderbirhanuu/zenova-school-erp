@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.v1.endpoints.auth import verify_token
+from app.api.v1.endpoints.auth import require_owner
 from app.database import get_db
 from app.models.customer import Customer
 from app.models.license import License, LicenseType, LicenseStatus
@@ -35,7 +35,7 @@ def _with_license_status(customer: Customer, status_value: str) -> CustomerRespo
 
 
 @router.get("", response_model=CustomerListResponse)
-def list_customers(search: str = "", skip: int = 0, limit: int = 50, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def list_customers(search: str = "", skip: int = 0, limit: int = 50, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     query = db.query(Customer)
     if search:
         query = query.filter(Customer.name.ilike(f"%{search}%") | Customer.domain.ilike(f"%{search}%"))
@@ -53,7 +53,7 @@ def list_customers(search: str = "", skip: int = 0, limit: int = 50, db: Session
 
 
 @router.post("", response_model=CustomerResponse)
-def create_customer(data: CustomerCreate, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def create_customer(data: CustomerCreate, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     existing = db.query(Customer).filter(Customer.domain == data.domain).first()
     if existing:
         raise HTTPException(status_code=400, detail="Domain already registered")
@@ -72,7 +72,7 @@ def create_customer(data: CustomerCreate, db: Session = Depends(get_db), _admin:
 
 
 @router.post("/school-with-license", response_model=SchoolCreateWithLicenseResponse)
-def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     """Create a school and generate a license in a single atomic operation."""
     # Check domain uniqueness
     existing = db.query(Customer).filter(Customer.domain == data.domain).first()
@@ -161,7 +161,7 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
 
 
 @router.get("/{customer_id}", response_model=CustomerResponse)
-def get_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def get_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -169,7 +169,7 @@ def get_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict =
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
-def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -186,7 +186,7 @@ def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depend
 
 
 @router.delete("/{customer_id}")
-def delete_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def delete_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")

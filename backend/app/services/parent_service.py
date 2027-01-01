@@ -20,6 +20,7 @@ def create_parent(
     passport_id: str | None = None,
     kebele_id: str | None = None,
     photo_url: str | None = None,
+    national_id_photo_url: str | None = None,
     school_id: str | None = None,
 ) -> Parent:
     parent = Parent(
@@ -34,6 +35,7 @@ def create_parent(
         passport_id=passport_id,
         kebele_id=kebele_id,
         photo_url=photo_url,
+        national_id_photo_url=national_id_photo_url,
         school_id=school_id,
     )
     db.add(parent)

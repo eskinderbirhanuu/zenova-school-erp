@@ -3,6 +3,7 @@ from app.core.feature_flags import require_feature
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, require_licensed_feature
+from app.core.auth_deps import require_control_center_staff
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.nfc_card import NFCCard
@@ -25,7 +26,7 @@ router = APIRouter(dependencies=[Depends(require_feature('nfc'))],tags=["nfc"])
 def assign_nfc(
     data: NFCAssignRequest,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    current_user: User = Depends(require_control_center_staff()),
     _: None = Depends(require_licensed_feature("nfc")),
 ):
     # Tenant scoping: a body-provided school_id is honored only for SUPER_ADMIN;

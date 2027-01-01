@@ -12,6 +12,8 @@ class TeacherCreate(BaseModel):
     department: str | None = None
     employment_date: date | None = None
     photo_url: str | None = None
+    national_id: str | None = Field(None, max_length=50)
+    national_id_photo_url: str | None = Field(None, max_length=500)
     school_id: str | None = None
     branch_id: str | None = None
     username: str | None = None
@@ -29,6 +31,8 @@ class TeacherResponse(BaseModel):
     department: str | None
     employment_date: date | None
     photo_url: str | None
+    national_id: str | None = None
+    national_id_photo_url: str | None = None
     is_active: bool
     created_at: datetime
 

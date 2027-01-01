@@ -170,6 +170,10 @@ def initialize_main(data: InitializeMainRequest, db: Session = Depends(get_db), 
     school = School(
         id=str(uuid.uuid4()), name=data.school_name, code=data.school_code,
         logo_url=data.logo_url, is_setup_complete=False,
+        website=data.website, description=data.description,
+        telegram_url=data.telegram_url, instagram_url=data.instagram_url,
+        facebook_url=data.facebook_url, tiktok_url=data.tiktok_url,
+        youtube_url=data.youtube_url,
     )
     db.add(school)
     db.flush()
@@ -190,6 +194,9 @@ def initialize_main(data: InitializeMainRequest, db: Session = Depends(get_db), 
         hashed_password=get_password_hash(data.admin_password),
         full_name=data.admin_full_name,
         phone=data.admin_phone,
+        national_id=data.admin_national_id,
+        photo_url=data.admin_photo_url,
+        national_id_photo_url=data.admin_national_id_photo_url,
         role_id=role.id if role else None,
         school_id=school.id,
         is_active=True,
@@ -235,8 +242,9 @@ def initialize_branch(data: InitializeBranchRequest, db: Session = Depends(get_d
     # Create branch
     branch_code = f"{school.code}-BR{secrets.token_hex(2).upper()}"
     branch = Branch(
-        id=str(uuid.uuid4()), name=f"{school.name} Branch", code=branch_code,
-        school_id=data.school_id,
+        id=str(uuid.uuid4()), name=(data.branch_name or f"{school.name} Branch"), code=branch_code,
+        school_id=data.school_id, logo_url=data.branch_logo_url,
+        address=data.branch_address,
     )
     db.add(branch)
     db.flush()
@@ -254,10 +262,14 @@ def initialize_branch(data: InitializeBranchRequest, db: Session = Depends(get_d
     role = db.query(Role).filter(Role.name == "DIRECTOR").first()
     director = User(
         id=str(uuid.uuid4()),
-        email=f"director.{branch_code.lower()}@zenova.app",
+        email=data.director_email or f"director.{branch_code.lower()}@zenova.app",
         employee_id=director_eid,
         hashed_password=get_password_hash(director_password),
-        full_name="Branch Director",
+        full_name=data.director_full_name or "Branch Director",
+        phone=data.director_phone,
+        national_id=data.director_national_id,
+        photo_url=data.director_photo_url,
+        national_id_photo_url=data.director_national_id_photo_url,
         role_id=role.id if role else None,
         school_id=data.school_id,
         branch_id=branch.id,

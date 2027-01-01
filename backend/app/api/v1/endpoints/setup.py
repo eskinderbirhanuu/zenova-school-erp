@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.deps import rate_limit as _rate_limit
 from app.core.permissions import Permission, require_permission
+from app.core.server_identity import get_server_identity
 from app.database import get_db
 from app.models.branch import Branch
 from app.models.school import School
@@ -57,6 +58,30 @@ def public_setup_status(db: Session = Depends(get_db), _=Depends(SETUP_STATUS_LI
 @router.get("/setup/school-branding", response_model=SchoolBrandingResponse)
 def public_school_branding(db: Session = Depends(get_db), _=Depends(SETUP_STATUS_LIMIT)):
     """Public: Get school name + logo for login page (no auth required)"""
+    # A branch server shows its own name and logo. The website and social links
+    # stay on the school profile so the branch page still carries them.
+    identity = get_server_identity() or {}
+    if identity.get("server_role") == "BRANCH" and identity.get("branch_id"):
+        branch = db.query(Branch).filter(
+            Branch.id == identity["branch_id"],
+            Branch.deleted_at.is_(None),
+            Branch.is_active == True,
+        ).first()
+        if branch:
+            school = db.query(School).filter(School.id == branch.school_id).first()
+            return SchoolBrandingResponse(
+                name=branch.name,
+                logo_url=branch.logo_url or (school.logo_url if school else None),
+                website=school.website if school else None,
+                description=school.description if school else None,
+                telegram_url=school.telegram_url if school else None,
+                instagram_url=school.instagram_url if school else None,
+                facebook_url=school.facebook_url if school else None,
+                tiktok_url=school.tiktok_url if school else None,
+                youtube_url=school.youtube_url if school else None,
+                is_setup_complete=True,
+            )
+
     school = db.query(School).filter(School.is_setup_complete == True).first()
     if not school:
         school = db.query(School).order_by(School.created_at.desc()).first()
@@ -66,6 +91,12 @@ def public_school_branding(db: Session = Depends(get_db), _=Depends(SETUP_STATUS
         name=school.name,
         logo_url=school.logo_url,
         website=school.website,
+        description=school.description,
+        telegram_url=school.telegram_url,
+        instagram_url=school.instagram_url,
+        facebook_url=school.facebook_url,
+        tiktok_url=school.tiktok_url,
+        youtube_url=school.youtube_url,
         is_setup_complete=school.is_setup_complete,
     )
 

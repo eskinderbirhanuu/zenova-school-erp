@@ -43,6 +43,7 @@ def create_parent(
         passport_id=data.passport_id,
         kebele_id=data.kebele_id,
         photo_url=data.photo_url,
+        national_id_photo_url=data.national_id_photo_url,
         school_id=school_id,
     )
     return ParentResponse.model_validate(parent)

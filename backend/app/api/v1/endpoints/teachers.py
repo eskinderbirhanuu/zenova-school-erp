@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user
+from app.core.auth_deps import require_control_center_staff
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.user import User
@@ -46,6 +47,8 @@ def create_teacher(
             department=data.department,
             employment_date=data.employment_date,
             photo_url=data.photo_url,
+            national_id=data.national_id,
+            national_id_photo_url=data.national_id_photo_url,
                 school_id=school_id,
                 branch_id=branch_id,
                 created_by=current_user.id,
@@ -64,6 +67,8 @@ def create_teacher(
         department=result["profile"].department,
         employment_date=result["profile"].employment_date,
         photo_url=result["user"].photo_url,
+        national_id=result["user"].national_id,
+        national_id_photo_url=result["user"].national_id_photo_url,
         is_active=result["user"].is_active,
         created_at=result["user"].created_at,
     )
@@ -204,7 +209,7 @@ def _find_teacher_profile(db: Session, teacher_id: str, school_id: str | None = 
 def generate_teacher_qr(
     teacher_id: str,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.TEACHER_CREATE),
+    current_user: User = Depends(require_control_center_staff()),
 ):
     profile = _find_teacher_profile(db, teacher_id, current_user.school_id)
     if not profile:
@@ -218,7 +223,7 @@ def assign_teacher_nfc(
     teacher_id: str,
     card_uid: str,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.TEACHER_CREATE),
+    current_user: User = Depends(require_control_center_staff()),
 ):
     profile = _find_teacher_profile(db, teacher_id, current_user.school_id)
     if not profile:

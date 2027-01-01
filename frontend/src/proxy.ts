@@ -129,7 +129,12 @@ export async function proxy(request: NextRequest) {
   if (isOrg && isSchoolRoute(pathname)) {
     return NextResponse.redirect(new URL("/super-admin/dashboard", request.url))
   }
-  if (!isOrg && (pathname === "/super-admin" || pathname.startsWith("/super-admin/"))) {
+  // The ZENOVA print desk (Card Print Desk) lives on the school server so the
+  // printing team can work on the school's own data. Keep only that path open
+  // on school servers; the API still requires control-center staff.
+  const isSchoolPrintDesk =
+    pathname === "/super-admin/card-print" || pathname.startsWith("/super-admin/card-print/")
+  if (!isOrg && (pathname === "/super-admin" || pathname.startsWith("/super-admin/")) && !isSchoolPrintDesk) {
     return NextResponse.redirect(new URL("/login", request.url))
   }
 

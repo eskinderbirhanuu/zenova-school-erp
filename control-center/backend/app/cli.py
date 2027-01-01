@@ -195,7 +195,11 @@ def cmd_create_team_user(args) -> int:
 
     db = _session()
     try:
-        user, password = admin_auth.create_team_user(db, args.email, args.team)
+        user, password = admin_auth.create_team_user(
+            db, args.email, args.team,
+            full_name=getattr(args, "name", "") or "",
+            title=getattr(args, "title", "") or "",
+        )
     except ValueError as exc:
         db.close()
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -260,6 +264,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("create-team-user", help="Create a team account (one-time password)")
     p.add_argument("--email", required=True)
     p.add_argument("--team", required=True, help="finance|printing|support|operations|sales|developer|owner")
+    p.add_argument("--name", default="", help="Employee full name (shown on the team dashboard)")
+    p.add_argument("--title", default="", help="Employee job title")
     p.add_argument("--output", default="")
     p.add_argument("--owner", default="", help="Make the password file owned by UID[:GID] (when run as root)")
     p.add_argument("--quiet", action="store_true", help="Do not print the password to the terminal")

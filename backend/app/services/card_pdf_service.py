@@ -59,6 +59,21 @@ def _load_logo(logo_url: str | None):
     if not logo_url:
         return None
     try:
+        # Locally uploaded logos are stored under uploads/images (or legacy
+        # /uploads) and referenced by URL path — read them from disk because
+        # reportlab cannot fetch a relative URL.
+        import os
+        rel = None
+        for prefix in ("/api/v1/uploads/", "/uploads/"):
+            if logo_url.startswith(prefix):
+                rel = logo_url[len(prefix):]
+                break
+        if rel:
+            for base in ("uploads", os.path.join(os.path.dirname(__file__), "..", "..", "uploads")):
+                candidate = os.path.normpath(os.path.join(base, rel))
+                if os.path.commonpath([os.path.abspath(base), os.path.abspath(candidate)]) == os.path.abspath(base) and os.path.isfile(candidate):
+                    return ImageReader(candidate)
+            return None
         return ImageReader(logo_url)
     except Exception:
         return None

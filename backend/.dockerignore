@@ -30,6 +30,7 @@ htmlcov/
 
 # ── Local data that belongs to the operator, not the image ────────────
 uploads/
+private_uploads/
 data/
 *.db
 *.sqlite3

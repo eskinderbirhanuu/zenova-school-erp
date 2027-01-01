@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, get_include_deleted
+from app.core.auth_deps import require_control_center_staff
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.branch import Branch
@@ -22,6 +23,20 @@ class SchoolUpdate(BaseModel):
     address: str | None = None
     phone: str | None = None
     email: str | None = None
+    website: str | None = None
+    logo_url: str | None = None
+    description: str | None = None
+    telegram_url: str | None = None
+    instagram_url: str | None = None
+    facebook_url: str | None = None
+    tiktok_url: str | None = None
+    youtube_url: str | None = None
+
+
+_BRANDING_FIELDS = (
+    "website", "logo_url", "description",
+    "telegram_url", "instagram_url", "facebook_url", "tiktok_url", "youtube_url",
+)
 
 
 def _school_to_dict(school: School, branch_count: int, last_heartbeat: dict | None = None) -> dict:
@@ -34,6 +49,12 @@ def _school_to_dict(school: School, branch_count: int, last_heartbeat: dict | No
         "email": school.email,
         "website": school.website,
         "logo_url": school.logo_url,
+        "description": school.description,
+        "telegram_url": school.telegram_url,
+        "instagram_url": school.instagram_url,
+        "facebook_url": school.facebook_url,
+        "tiktok_url": school.tiktok_url,
+        "youtube_url": school.youtube_url,
         "is_active": school.is_active,
         "is_setup_complete": school.is_setup_complete,
         "branch_count": branch_count,
@@ -175,6 +196,19 @@ def update_my_school(
         school.phone = data.phone
     if data.email is not None:
         school.email = data.email
+    if data.logo_url is not None and data.logo_url and not (
+        data.logo_url.startswith("/api/v1/uploads/") or data.logo_url.startswith("/uploads/")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="School logo must be uploaded through the uploads endpoint",
+        )
+    for field in _BRANDING_FIELDS:
+        value = getattr(data, field)
+        if value is not None:
+            if len(value) > 500:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"{field} is too long")
+            setattr(school, field, value)
     db.commit()
     db.refresh(school)
     branch_count = db.query(Branch).filter(Branch.school_id == school.id).count()
@@ -218,7 +252,7 @@ def list_schools(
 @router.get("/schools/lookup")
 def lookup_schools(
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.CARD_PRINT),
+    current_user: User = Depends(require_control_center_staff()),
 ):
     """Lightweight id/name/code list for the CC card-print desk school column.
 

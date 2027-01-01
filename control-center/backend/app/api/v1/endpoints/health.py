@@ -3,7 +3,7 @@ import asyncio
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.v1.endpoints.auth import verify_token
+from app.api.v1.endpoints.auth import require_owner
 from app.database import get_db
 from app.models.customer import Customer
 from app.services.license_server_service import ping_license_server
@@ -24,7 +24,7 @@ def ready(db: Session = Depends(get_db)):
     return {"status": "ok" if db_status == "ok" else "fail", "database": db_status}
 
 @router.get("/services")
-def services(db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def services(db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     """Service-health overview for the dashboard: database, license server
     connectivity, and demo environment status. No secrets are exposed."""
     try:

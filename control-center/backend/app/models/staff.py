@@ -26,6 +26,11 @@ class StaffUser(Base):
     # Which vendor team this account belongs to (finance, printing, support,
     # operations, sales, developer). NULL = owner/admin (unrestricted).
     team: Mapped[str | None] = mapped_column(String(50), nullable=True, default=None)
+    # Optional employee profile shown on the team dashboard and the owner's
+    # employee list. Empty for the owner and for accounts created before these
+    # columns existed.
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     # True after create-admin / reset-admin-password: the next login must set a
     # new password before any other action.

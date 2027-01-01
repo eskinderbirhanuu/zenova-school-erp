@@ -93,6 +93,7 @@ Run `python scripts/seed_demo.py` to create all demo accounts (dynamic per-role 
 | [CONTROL_CENTER_IMPLEMENTATION_PLAN.md](CONTROL_CENTER_IMPLEMENTATION_PLAN.md) | Developers | Implementation roadmap, test status, and recommendations |
 | [SECURITY_AUDIT_2026-10-12.md](SECURITY_AUDIT_2026-10-12.md) | Developers | Full-stack security audit (Batches 1–3: auth/installer/license, sync/heartbeat/device-review, payments/mobile/WS) — supersedes SECURITY_AUDIT.md (2026-09-07) |
 | [SCHOOL_CONTROL_CHANNEL.md](SCHOOL_CONTROL_CHANNEL.md) | Developers, IT Admins | School ⇄ Control Center reporting, fleet presence window, the one licence rule, the mobile licence lock, and how to enable it |
+| [CONTROL_CENTER_EMPLOYEES.md](CONTROL_CENTER_EMPLOYEES.md) | Developers, CC Owners | Control Center employees: hire, profiles, team dashboards, first-login flow, recovery, least-privilege console gate |
 
 ## AI Audit Series (GLM-5.2, 2026-06-30)
 

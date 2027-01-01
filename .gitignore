@@ -53,6 +53,7 @@ control-center/backend/_smoke.db
 
 # Uploaded files and DB dumps / env backups produced by deploys (NEVER commit)
 backend/uploads/
+backend/private_uploads/
 deploy/backups/
 deploy/*.qa-backup-*
 deploy/**/.env*.bak*

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ImageUpload } from "@/components/ui/image-upload"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PageHeader } from "@/components/ui/page-header"
@@ -40,6 +41,18 @@ const COPY = {
     creating: "Creating...",
     createBranch: "Create Branch",
     failedCreate: "Failed to create branch",
+    logo: "Branch Logo",
+    logoHint: "Upload the branch logo (required)",
+    directorSection: "Branch Director",
+    directorName: "Director Full Name",
+    directorPhone: "Director Phone",
+    directorEmail: "Director Email (optional)",
+    directorNationalId: "Director National ID",
+    directorIdPhoto: "National ID Photo (private, locked)",
+    requiredMsg: "Logo, director name, phone, national ID and ID photo are required",
+    directorAccount: "Director login",
+    directorEmpId: "Employee ID",
+    tempPassword: "Temporary password (shown once)",
   },
   am: {
     newBranch: "አዲስ ቅርንጫፍ",
@@ -66,6 +79,18 @@ const COPY = {
     creating: "በመፍጠር ላይ...",
     createBranch: "ቅርንጫፍ ፍጠር",
     failedCreate: "ቅርንጫፍ መፍጠር አልተሳካም",
+    logo: "የቅርንጫፍ ሎጎ",
+    logoHint: "የቅርንጫፉን ሎጎ ይስቀሉ (ግዴታ)",
+    directorSection: "የቅርንጫፍ ዳይሬክተር",
+    directorName: "የዳይሬክተሩ ሙሉ ስም",
+    directorPhone: "የዳይሬክተሩ ስልክ",
+    directorEmail: "የዳይሬክተሩ ኢሜይል (አማራጭ)",
+    directorNationalId: "የዳይሬክተሩ ናሽናል አይዲ",
+    directorIdPhoto: "የናሽናል አይዲ ፎቶ (የተቆለፈ፣ የግል)",
+    requiredMsg: "ሎጎ፣ የዳይሬክተር ስም፣ ስልክ፣ ናሽናል አይዲ እና የአይዲ ፎቶ ግዴታ ናቸው",
+    directorAccount: "የዳይሬክተር መግቢያ",
+    directorEmpId: "የሠራተኛ መለያ",
+    tempPassword: "ጊዜያዊ የይለፍ ቃል (አንድ ጊዜ ይታያል)",
   },
   om: {
     newBranch: "Damee Haaraa",
@@ -92,6 +117,18 @@ const COPY = {
     creating: "Uumaa jira...",
     createBranch: "Damee Uumi",
     failedCreate: "Damee uumuu hin milkoofne",
+    logo: "Logo Damee",
+    logoHint: "Logo damee olkaa'i (barbaachisa)",
+    directorSection: "Daayrektara Damee",
+    directorName: "Maqaa Guutuu Daayrektaraa",
+    directorPhone: "Bilbila Daayrektaraa",
+    directorEmail: "Imeeyilii Daayrektaraa (filannoo)",
+    directorNationalId: "Waraqaa Eenyummaa Daayrektaraa",
+    directorIdPhoto: "Suuraa Waraqaa Eenyummaa (dhoksaadhaa, cufaadhaa)",
+    requiredMsg: "Logo, maqaa daayrektaraa, bilbila, eenyummaa fi suuraa eenyummaa barbaachisoo dha",
+    directorAccount: "Seensa Daayrektaraa",
+    directorEmpId: "Eenyummaa Hojjetaa",
+    tempPassword: "Jecha darbii yeroo (yeroo tokko agarsiifama)",
   },
   ti: {
     newBranch: "ሓድሽ ጨንፈር",
@@ -134,22 +171,40 @@ export default function NewBranch() {
   const [phone, setPhone] = useState("")
   const [principal, setPrincipal] = useState("")
   const [licenseKey, setLicenseKey] = useState("")
+  const [logoUrl, setLogoUrl] = useState("")
+  const [directorName, setDirectorName] = useState("")
+  const [directorPhone, setDirectorPhone] = useState("")
+  const [directorEmail, setDirectorEmail] = useState("")
+  const [directorNationalId, setDirectorNationalId] = useState("")
+  const [directorIdPhoto, setDirectorIdPhoto] = useState("")
+  const [created, setCreated] = useState<{ director_full_name?: string | null; director_email?: string | null; director_employee_id?: string | null; director_temporary_password?: string | null } | null>(null)
   const [success, setSuccess] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const branchMutation = useCreateBranch()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!logoUrl || !directorName.trim() || !directorPhone.trim() || !directorNationalId.trim() || !directorIdPhoto) {
+      toast({ title: t.requiredMsg, variant: "destructive" })
+      return
+    }
     setSubmitting(true)
     try {
-      await branchMutation.mutateAsync({
+      const res = await branchMutation.mutateAsync({
         name, code,
         address: address || undefined,
         phone: phone || undefined,
         principal: principal || undefined,
+        logo_url: logoUrl,
+        director_full_name: directorName.trim(),
+        director_phone: directorPhone.trim(),
+        director_email: directorEmail.trim() || undefined,
+        director_national_id: directorNationalId.trim(),
+        director_national_id_photo_url: directorIdPhoto,
         license_key: licenseKey,
         school_id: schoolId || undefined,
       } as any)
+      setCreated(res as any)
       setSuccess(true)
     } catch (err: any) {
       toast({ title: t.failedCreate, description: (err as any)?.response?.data?.detail || (err as any)?.message, variant: "destructive" })
@@ -167,6 +222,16 @@ export default function NewBranch() {
             <div className="rounded-full bg-emerald-500/10 p-3 mb-4"><CheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" aria-hidden="true" /></div>
             <h2 className="text-xl font-bold mb-2">{t.branchCreated}</h2>
             <p className="text-sm text-muted-foreground mb-6">{t.registered.replace("{name}", name).replace("{code}", code)}</p>
+            {created?.director_email && (
+              <div className="mb-6 w-full max-w-md rounded-lg border bg-muted/40 p-3 text-left text-sm space-y-1">
+                <p className="font-semibold">{t.directorAccount}{created.director_full_name ? ` — ${created.director_full_name}` : ""}</p>
+                <p>{t.directorEmpId}: <span className="font-mono">{created.director_employee_id}</span></p>
+                <p>Email: <span className="font-mono">{created.director_email}</span></p>
+                {created.director_temporary_password && (
+                  <p>{t.tempPassword}: <span className="font-mono">{created.director_temporary_password}</span></p>
+                )}
+              </div>
+            )}
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => router.push("/super-admin/branches")}>
                 <GitBranch className="h-4 w-4 mr-2" /> {t.viewBranches}
@@ -235,6 +300,44 @@ export default function NewBranch() {
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="address">{t.address}</Label>
               <Input id="address" value={address} onChange={e => setAddress(e.target.value)} placeholder={t.addressHint} />
+            </div>
+            <div className="space-y-2">
+              <ImageUpload
+                label={`${t.logo} *`}
+                hint={t.logoHint}
+                variant="logo"
+                value={logoUrl}
+                onChange={setLogoUrl}
+                required
+              />
+            </div>
+            <div className="space-y-3 border-t pt-4 md:col-span-2">
+              <h3 className="text-base font-semibold">{t.directorSection}</h3>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="dir-name">{t.directorName} *</Label>
+                  <Input id="dir-name" value={directorName} onChange={e => setDirectorName(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="dir-phone">{t.directorPhone} *</Label>
+                  <Input id="dir-phone" type="tel" placeholder="+251..." value={directorPhone} onChange={e => setDirectorPhone(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="dir-email">{t.directorEmail}</Label>
+                  <Input id="dir-email" type="email" value={directorEmail} onChange={e => setDirectorEmail(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="dir-nid">{t.directorNationalId} *</Label>
+                  <Input id="dir-nid" value={directorNationalId} onChange={e => setDirectorNationalId(e.target.value)} required />
+                </div>
+              </div>
+              <ImageUpload
+                label={`${t.directorIdPhoto} *`}
+                variant="id"
+                value={directorIdPhoto}
+                onChange={setDirectorIdPhoto}
+                required
+              />
             </div>
             <div className="flex justify-end gap-3 pt-4">
               <Button type="button" variant="outline" onClick={() => router.back()}>{t.cancel}</Button>
