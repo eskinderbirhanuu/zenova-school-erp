@@ -1,0 +1,25 @@
+CC backend pytest (control-center/backend), 2027-01-01
+=====================================================
+before this branch : 270 passed
+after  this branch : 291 passed   (command: python -m pytest -q, exit 0)
+
+new test file: tests/test_team_director_manager.py (21 tests)
+  - matrix: director/manager exist, permissions disjoint, no licence-key reveal,
+    owner holds the new permissions
+  - HTTP matrix: every new endpoint 403 for every other team (parametrised)
+  - director: reads real invoice/print tables, no licence key in the body,
+    cannot write any other portal, cannot reach /team/overview
+  - manager: assign ticket + assign print job (both audited), 422 without a target,
+    approvals queue + workload in the summary
+  - /team/overview: one card per team with three numbers, closed to team members
+  - /api/v1/version: public, no secret words, reports injected GIT_SHA/BUILD_TIME
+
+extended: tests/test_team_portals.py — ENDPOINTS now covers director + manager,
+the matrix test tolerates a team with two permissions (manager).
+
+CC frontend
+===========
+tsc --noEmit                       : exit 0
+npm run build (next 16.5.3)        : exit 0, every route dynamic (ƒ), no prerendered page
+
+Not run: Playwright screenshots (no Docker daemon on the owner's PC, see STATE.md).

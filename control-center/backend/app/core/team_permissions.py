@@ -15,6 +15,12 @@ PERM_SUPPORT_VIEW = "support.view"
 PERM_OPS_VIEW = "ops.view"
 PERM_SALES_VIEW = "sales.view"
 PERM_DEV_VIEW = "dev.view"
+# Director: read-only executive overview across the company. No writes, no keys.
+PERM_EXEC_VIEW = "exec.view"
+# Manager: operations oversight (approvals queue, workload) and limited,
+# audited actions (assign a ticket or a print job to a member of staff).
+PERM_MGMT_VIEW = "mgmt.view"
+PERM_MGMT_ACT = "mgmt.act"
 # Partner feed management (Control Center partners page). Granted to the owner/
 # admin and the sales team only — see `can_manage_partners`.
 PERM_PARTNERS_MANAGE = "partners.manage"
@@ -26,6 +32,9 @@ ALL_PERMISSIONS = frozenset({
     PERM_OPS_VIEW,
     PERM_SALES_VIEW,
     PERM_DEV_VIEW,
+    PERM_EXEC_VIEW,
+    PERM_MGMT_VIEW,
+    PERM_MGMT_ACT,
     PERM_PARTNERS_MANAGE,
 })
 
@@ -36,6 +45,10 @@ TEAMS: dict[str, frozenset[str]] = {
     "operations": frozenset({PERM_OPS_VIEW}),
     "sales": frozenset({PERM_SALES_VIEW}),
     "developer": frozenset({PERM_DEV_VIEW}),
+    # Director reads the executive overview only.
+    "director": frozenset({PERM_EXEC_VIEW}),
+    # Manager reads the operations overview and may assign work (audited).
+    "manager": frozenset({PERM_MGMT_VIEW, PERM_MGMT_ACT}),
 }
 
 # Who may see or copy the raw licence key (masked on every read path).
@@ -62,7 +75,21 @@ TEAM_TITLES: dict[str, str] = {
     "operations": "Operations",
     "sales": "Sales",
     "developer": "Developer",
+    "director": "Director",
+    "manager": "Manager",
 }
+
+# Ordered list used by the Teams hub, the menu and the owner's team screens.
+TEAM_ORDER: tuple[str, ...] = (
+    "printing",
+    "finance",
+    "support",
+    "operations",
+    "sales",
+    "developer",
+    "director",
+    "manager",
+)
 
 
 def normalise_team(team: str | None) -> str | None:

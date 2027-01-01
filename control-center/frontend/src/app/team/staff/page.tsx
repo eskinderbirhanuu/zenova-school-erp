@@ -8,7 +8,23 @@ import { pick, useLang } from "@/lib/i18n"
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 const TOKEN_KEY = "cc_token"
 
-const TEAMS = ["finance", "printing", "support", "operations", "sales", "developer"]
+const TEAMS = ["finance", "printing", "support", "operations", "sales", "developer", "director", "manager"]
+
+/** Localised team names (en/am/om/ti). */
+const TEAM_NAMES: Record<string, Record<string, string>> = {
+  finance: { en: "Finance", am: "ፋይናንስ", om: "Faayinaansii", ti: "ፋይናንስ" },
+  printing: { en: "Printing", am: "ህትመት", om: "Maxxansaa", ti: "ሕትመት" },
+  support: { en: "Support", am: "ድጋፍ", om: "Deeggarsa", ti: "ደገፍ" },
+  operations: { en: "Operations", am: "ክንውን", om: "Hojii", ti: "ስራሕ" },
+  sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa", ti: "ሽያጥ" },
+  developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa", ti: "ኣማራጺ" },
+  director: { en: "Director", am: "ዳይሬክተር", om: "Daayirektara", ti: "ዳይሬክተር" },
+  manager: { en: "Manager", am: "ማናጀር", om: "Bulchaa", ti: "ማናጀር" },
+}
+
+function teamName(lang: string, key: string): string {
+  return TEAM_NAMES[key]?.[lang] ?? TEAM_NAMES[key]?.en ?? key
+}
 
 const COPY = {
   en: {
@@ -182,7 +198,7 @@ export default function TeamStaffPage() {
           >
             {TEAMS.map((t) => (
               <option key={t} value={t}>
-                {t}
+                {teamName(lang, t)}
               </option>
             ))}
           </select>
@@ -224,7 +240,7 @@ export default function TeamStaffPage() {
                     <option value="owner">owner</option>
                     {TEAMS.map((t) => (
                       <option key={t} value={t}>
-                        {t}
+                        {teamName(lang, t)}
                       </option>
                     ))}
                   </select>

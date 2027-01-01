@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import init_db
+from app.version import VERSION
 from app.api.v1.router import router
 
 logging.basicConfig(level=logging.INFO)
@@ -23,7 +24,7 @@ _DOCS_ENABLED = settings.docs_enabled
 
 app = FastAPI(
     title="ZENOVA Control Center",
-    version="1.0.0",
+    version=VERSION,
     description="Private admin panel for managing ZENOVA School ERP customers",
     lifespan=lifespan,
     docs_url="/docs" if _DOCS_ENABLED else None,
@@ -43,4 +44,4 @@ app.include_router(router, prefix="/api/v1")
 
 @app.get("/")
 def root():
-    return {"service": "ZENOVA Control Center", "version": "1.0.0", "status": "operational"}
+    return {"service": "ZENOVA Control Center", "version": VERSION, "status": "operational"}

@@ -13,6 +13,10 @@ export const metadata: Metadata = {
   },
 }
 
+// Every page is rendered per request so the HTML is never a year-old static
+// snapshot: after a deploy a normal reload shows the new UI.
+export const dynamic = "force-dynamic"
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>

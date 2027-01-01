@@ -24,6 +24,8 @@ class PrintJob(Base):
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     reprint_of: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     requested_by: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    # Who in the printing team owns the job (set by the Manager portal).
+    assigned_to: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 

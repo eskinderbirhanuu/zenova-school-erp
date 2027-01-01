@@ -30,12 +30,29 @@ def _caller(db: Session, payload: dict) -> StaffUser | None:
     return db.query(StaffUser).filter(StaffUser.email == email).first()
 
 
+def _is_env_admin(payload: dict) -> bool:
+    """The environment SUPER_ADMIN_EMAIL has no staff_users row; it is the owner."""
+    from app.config import settings
+
+    email = (payload.get("email") or "").strip().lower()
+    configured = (settings.super_admin_email or "").strip().lower()
+    if not email:
+        return False
+    return bool(configured and email == configured) or payload.get("sub") == "admin"
+
+
+def _enum_value(value) -> str:
+    return value.value if hasattr(value, "value") else str(value)
+
+
 def _require(permission: str, requested_team: str | None = None):
     """Dependency factory: caller must hold the permission (and belong to the team)."""
 
-    def check(payload: dict = Depends(verify_token), db: Session = Depends(get_db)) -> StaffUser:
+    def check(payload: dict = Depends(verify_token), db: Session = Depends(get_db)) -> StaffUser | None:
         user = _caller(db, payload)
         if user is None:
+            if _is_env_admin(payload):
+                return None  # owner: unrestricted
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown account")
         if not tp.team_allows(user.team, permission):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed for your team")
@@ -47,10 +64,12 @@ def _require(permission: str, requested_team: str | None = None):
     return check
 
 
-def _require_owner(payload: dict = Depends(verify_token), db: Session = Depends(get_db)) -> StaffUser:
+def _require_owner(payload: dict = Depends(verify_token), db: Session = Depends(get_db)) -> StaffUser | None:
     """Only the owner team may manage staff accounts."""
     user = _caller(db, payload)
     if user is None:
+        if _is_env_admin(payload):
+            return None  # environment super admin = owner
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown account")
     if not tp.is_owner(user.team):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Owner only")
@@ -93,7 +112,7 @@ def create_staff(body: StaffCreateBody, db: Session = Depends(get_db), actor: St
         user, password = admin_auth.create_team_user(db, body.email, body.team)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
-    record_audit(db, "staff.create", "staff_user", user.id, detail=f"team={body.team}", actor=actor.email)
+    record_audit(db, "staff.create", "staff_user", user.id, detail=f"team={body.team}", actor=getattr(actor, "email", "") or "owner")
     db.commit()
     # The one-time password is returned once, exactly like the CLI does.
     return {**_staff_row(user), "one_time_password": password}
@@ -107,7 +126,7 @@ def update_staff(staff_id: int, body: StaffPatchBody, db: Session = Depends(get_
     user = db.query(StaffUser).filter(StaffUser.id == staff_id).first()
     if user is None:
         raise HTTPException(status_code=404, detail="Staff account not found")
-    if user.email == actor.email and body.is_active is False:
+    if getattr(actor, "email", None) and user.email == actor.email and body.is_active is False:
         raise HTTPException(status_code=400, detail="You cannot disable your own account")
     changed = []
     if body.team is not None:
@@ -119,7 +138,8 @@ def update_staff(staff_id: int, body: StaffPatchBody, db: Session = Depends(get_
     if body.is_active is not None:
         user.is_active = body.is_active
         changed.append(f"active={body.is_active}")
-    record_audit(db, "staff.update", "staff_user", user.id, detail=", ".join(changed), actor=actor.email)
+    record_audit(db, "staff.update", "staff_user", user.id, detail=", ".join(changed),
+                 actor=getattr(actor, "email", "") or "owner")
     db.commit()
     db.refresh(user)
     return _staff_row(user)
@@ -818,6 +838,7 @@ def _print_row(db: Session, job: PrintJob, names: dict[int, str]) -> dict:
         "notes": job.notes,
         "reprint_of": job.reprint_of,
         "requested_by": job.requested_by,
+        "assigned_to": getattr(job, "assigned_to", "") or "",
         "created_at": _iso(job.created_at),
         "updated_at": _iso(job.updated_at),
     }

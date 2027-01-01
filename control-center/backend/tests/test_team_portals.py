@@ -16,6 +16,8 @@ ENDPOINTS = {
     "operations": "/api/v1/team/operations/summary",
     "sales": "/api/v1/team/sales/summary",
     "developer": "/api/v1/team/developer/summary",
+    "director": "/api/v1/team/director/summary",
+    "manager": "/api/v1/team/manager/summary",
 }
 
 TEAMS = list(ENDPOINTS)
@@ -75,7 +77,8 @@ def test_owner_gets_every_permission():
 def test_each_team_only_reaches_its_own_permission():
     for team in TEAMS:
         own = tp.TEAMS[team]
-        assert len(own) == 1
+        assert own, f"{team} has no permission"
+        assert own <= tp.ALL_PERMISSIONS
         for other, perms in tp.TEAMS.items():
             if other == team:
                 assert perms == own

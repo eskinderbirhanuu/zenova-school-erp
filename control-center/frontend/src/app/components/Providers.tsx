@@ -2,7 +2,13 @@
 
 import { ReactNode } from "react"
 import { ToastProvider } from "./Toast"
+import { NewVersionBanner } from "./BuildStamp"
 
 export function Providers({ children }: { children: ReactNode }) {
-  return <ToastProvider>{children}</ToastProvider>
+  return (
+    <ToastProvider>
+      <NewVersionBanner />
+      {children}
+    </ToastProvider>
+  )
 }

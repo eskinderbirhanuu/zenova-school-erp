@@ -20,6 +20,10 @@ Base for the comparison: `origin/capy/portals-i18n-2026-12-27` @ 3e3b131 (2026-1
 
 Total remote branches: **109**.
 
+### Added 2027-01-01 (Freebuff, cc-teams)
+
+- `cc-teams/freebuff-2027-01-01` — Control Center v1.2.0: team-aware main menu, Teams hub, Director + Manager teams, build stamp, no-store HTML, Git deploy scripts. Base `origin/capy/role-dashboards-2026-12-31` @ `1041320`. Notes: `docs/ai-notes/cc-teams/`.
+
 ## Branches with unique commits (not yet in the base)
 
 - `arena/1b90da18-zenova-school-erp` — `36477bef1` — 2026-12-30 — unique:8

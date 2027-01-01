@@ -16,6 +16,8 @@ const TEAM_TITLES: Record<string, Record<string, string>> = {
   operations: { en: "Operations", am: "ክንውን", om: "Hojii", ti: "ስራሕ" },
   sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa", ti: "ሽያጥ" },
   developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa", ti: "ኣማራጺ" },
+  director: { en: "Director", am: "ዳይሬክተር", om: "Daayirektara", ti: "ዳይሬክተር" },
+  manager: { en: "Manager", am: "ማናጀር", om: "Bulchaa", ti: "ማናጀር" },
 }
 
 const COPY = {
