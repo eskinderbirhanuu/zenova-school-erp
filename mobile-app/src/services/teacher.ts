@@ -130,6 +130,14 @@ export function fixAttendance(
   return apiPatch<unknown>(baseUrl, `/attendance/${attendanceId}`, update)
 }
 
+/** Enter or correct one exam score for a student in the teacher's own section. */
+export function saveExamResult(
+  baseUrl: string,
+  payload: { exam_id: string; student_id: string; score: number },
+): Promise<{ id: string }> {
+  return apiPost<{ id: string }>(baseUrl, "/exam-results", payload)
+}
+
 export function fetchMarksheet(
   baseUrl: string,
   subjectId: string,

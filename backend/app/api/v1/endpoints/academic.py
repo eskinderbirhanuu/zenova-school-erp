@@ -56,6 +56,10 @@ def _get_current_academic_year(db: Session) -> AcademicYear | None:
 router = APIRouter()
 
 DIRECTOR_CREATE = [require_permission(Permission.STUDENT_CREATE)]
+# Grade entry: the office (students.create) or the teacher who holds the class
+# (grades.enter). A teacher's writes are then scoped to their own sections by
+# _require_teacher_can_grade.
+GRADE_WRITE = [require_permission(Permission.STUDENT_CREATE, Permission.GRADE_ENTER)]
 DIRECTOR_ONLY = [require_permission(Permission.TEACHER_CREATE)]
 
 
@@ -411,13 +415,36 @@ def _enrich_exams(db: Session, exams: list) -> list[dict]:
     ]
 
 
-@router.post("/exam-results", response_model=ExamResultResponse, dependencies=DIRECTOR_CREATE)
+def _require_teacher_can_grade(db: Session, current_user, student_id: str) -> None:
+    """A teacher may only write results for students in their own sections."""
+    role = getattr(getattr(current_user, "role", None), "name", None)
+    if role != "TEACHER":
+        return
+    from app.services.viewer_scope import build_viewer, teacher_section_ids
+
+    allowed = teacher_section_ids(db, build_viewer(db, current_user))
+    student = db.query(Student).filter(
+        Student.id == student_id,
+        Student.school_id == current_user.school_id,
+    ).first()
+    if student is None or student.section_id not in allowed:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+
+@router.post("/exam-results", response_model=ExamResultResponse, dependencies=GRADE_WRITE)
 def create_exam_result(data: ExamResultCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    _require_teacher_can_grade(db, current_user, data.student_id)
     return academic_service.create_exam_result(db, current_user.school_id, data, current_user.id)
 
 
-@router.patch("/exam-results/{result_id}", response_model=ExamResultResponse, dependencies=DIRECTOR_CREATE)
+@router.patch("/exam-results/{result_id}", response_model=ExamResultResponse, dependencies=GRADE_WRITE)
 def update_exam_result(result_id: str, data: ExamResultUpdate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    existing = db.query(ExamResult).filter(
+        ExamResult.id == result_id,
+        ExamResult.school_id == current_user.school_id,
+    ).first()
+    if existing is not None:
+        _require_teacher_can_grade(db, current_user, existing.student_id)
     return academic_service.update_exam_result(db, result_id, data, current_user.id, current_user.school_id)
 
 

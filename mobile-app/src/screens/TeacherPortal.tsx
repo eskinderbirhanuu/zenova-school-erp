@@ -9,16 +9,18 @@ import PortalScreen, {
   SectionCard,
   type PortalTabOption,
 } from "../components/PortalScreen"
-import { PrimaryButton } from "../components/ui/button"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { Hero } from "../components/ui/hero"
 import { Avatar } from "../components/ui/avatar"
 import { TapPressable } from "../components/ui/pressable"
+import { TextField } from "../components/ui/text-field"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
   fetchTeacherSubjects,
   fetchTeacherTimetable,
   fetchTeacherRoster,
   fetchMarksheet,
+  saveExamResult,
   fetchSectionAttendance,
   submitAttendance,
   fixAttendance,
@@ -966,15 +968,27 @@ function MarksheetView({
       ) : marksheet.error ? (
         <ErrorState message={marksheet.error} onRetry={marksheet.reload} />
       ) : marksheet.data ? (
-        <MarksheetBody data={marksheet.data} />
+        <MarksheetBody data={marksheet.data} schoolUrl={schoolUrl} onSaved={marksheet.reload} />
       ) : null}
     </>
   )
 }
 
-function MarksheetBody({ data }: { data: Marksheet }) {
-  const { t, language } = useI18n()
+function MarksheetBody({
+  data,
+  schoolUrl,
+  onSaved,
+}: {
+  data: Marksheet
+  schoolUrl: string
+  onSaved: () => void
+}) {
+  const { t } = useI18n()
   const ui = useTheme()
+  const [editing, setEditing] = useState<{ studentId: string; examId: string; value: string } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+
   if (data.exams.length === 0) {
     return (
       <SectionCard>
@@ -982,31 +996,87 @@ function MarksheetBody({ data }: { data: Marksheet }) {
       </SectionCard>
     )
   }
+
+  const save = async () => {
+    if (!editing || saving) return
+    const score = Number(editing.value.replace(",", "."))
+    if (!editing.value.trim() || Number.isNaN(score)) {
+      setError(t("enterScore"))
+      return
+    }
+    setSaving(true)
+    setError("")
+    try {
+      await saveExamResult(schoolUrl, {
+        exam_id: editing.examId,
+        student_id: editing.studentId,
+        score,
+      })
+      setEditing(null)
+      onSaved()
+    } catch {
+      setError(t("scoreNotSaved"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <SectionCard title={data.section_name}>
-      {data.students.map((s) => (
-        <View key={s.id} style={[styles.marksheetRow, { borderBottomColor: ui.divider }]}>
-          <Text style={[styles.marksheetName, { color: ui.text }]} numberOfLines={1}>
-            {s.full_name}
-          </Text>
+    <>
+      <SectionCard title={data.section_name}>
+        {data.students.map((s) => (
+          <View key={s.id} style={[styles.marksheetRow, { borderBottomColor: ui.divider }]}>
+            <Text style={[styles.marksheetName, { color: ui.text }]} numberOfLines={1}>
+              {s.full_name}
+            </Text>
+            {data.exams.map((e) => (
+              <TapPressable
+                key={e.id}
+                label={t("enterScore")}
+                onPress={() => {
+                  setError("")
+                  setEditing({ studentId: s.id, examId: e.id, value: String(s.results[e.id] ?? "") })
+                }}
+                style={styles.marksheetScoreTap}
+              >
+                <Text style={[styles.marksheetScore, { color: ui.accent }]}>
+                  {s.results[e.id] != null ? s.results[e.id] : "—"}
+                </Text>
+              </TapPressable>
+            ))}
+            <Text style={[styles.marksheetAvg, { color: ui.text }]}>{s.average != null ? s.average : "—"}</Text>
+          </View>
+        ))}
+        <View style={styles.marksheetRow}>
+          <Text style={[styles.marksheetLabel, { color: ui.textMuted }]}>{t("student")}</Text>
           {data.exams.map((e) => (
-            <Text key={e.id} style={[styles.marksheetScore, { color: ui.textMuted }]}>
-              {s.results[e.id] != null ? s.results[e.id] : "—"}
+            <Text key={e.id} style={[styles.marksheetScore, { color: ui.textMuted }]} numberOfLines={1}>
+              {e.name.length > 4 ? e.name.slice(0, 4) : e.name}
             </Text>
           ))}
-          <Text style={[styles.marksheetAvg, { color: ui.text }]}>{s.average != null ? s.average : "—"}</Text>
+          <Text style={[styles.marksheetLabel, { color: ui.textMuted }]}>{t("average")}</Text>
         </View>
-      ))}
-      <View style={styles.marksheetRow}>
-        <Text style={[styles.marksheetLabel, { color: ui.textMuted }]}>{t("student")}</Text>
-        {data.exams.map((e) => (
-          <Text key={e.id} style={[styles.marksheetScore, { color: ui.textMuted }]} numberOfLines={1}>
-            {e.name.length > 4 ? e.name.slice(0, 4) : e.name}
-          </Text>
-        ))}
-        <Text style={[styles.marksheetLabel, { color: ui.textMuted }]}>{t("average")}</Text>
-      </View>
-    </SectionCard>
+      </SectionCard>
+
+      {editing ? (
+        <SectionCard title={t("enterScore")}>
+          <TextField
+            label={t("score")}
+            value={editing.value}
+            onChangeText={(value) => setEditing({ ...editing, value })}
+            keyboardType="decimal-pad"
+            error={error || undefined}
+          />
+          <PrimaryButton
+            label={t("save")}
+            onPress={save}
+            loading={saving}
+            disabled={editing.value.trim().length === 0}
+          />
+          <SecondaryButton label={t("cancel")} onPress={() => setEditing(null)} />
+        </SectionCard>
+      ) : null}
+    </>
   )
 }
 
@@ -1073,6 +1143,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   marksheetName: { flex: 2, ...typeScale.caption },
+  marksheetScoreTap: { minWidth: 44, alignItems: "center" },
   marksheetScore: { width: 32, textAlign: "center", ...typeScale.caption },
   marksheetAvg: { width: 40, textAlign: "center", ...typeScale.caption, fontWeight: "700" },
   marksheetLabel: { flex: 2, ...typeScale.caption, fontWeight: "700" },
