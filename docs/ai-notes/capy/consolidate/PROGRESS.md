@@ -10,7 +10,7 @@
 | 4 candidate branch | done — `integration/main-candidate-2027-01-01` = 406c401 + secret scrub + cc-teams merge + docs | — |
 | 5 secret scrub | done at tip; rotate list written | `SECRETS_TO_ROTATE.md` |
 | 6 tests | see `KNOWN_FAILURES.md` and `MAIN_MERGE_REPORT.md` for counts | `EVIDENCE/test-*.txt` |
-| 7 merge to main | see `MAIN_MERGE_REPORT.md` | — |
-| 8/9 branch delete lists + deletions | see `BRANCH_DELETE_LIST.md` and `DELETED.md` | — |
+| 7 merge to main | DONE — main fast-forwarded 3fb6063 → 74f9c85 on 2027-01-01; tags pre-main-merge-2027-01-01 + main-2027-01-01-consolidated pushed | MAIN_MERGE_REPORT.md |
+| 8/9 branch delete lists + deletions | DONE — 100 archive tags pushed, 100 Capy branches deleted, 33 heads remain | BRANCH_DELETE_LIST.md, DELETED.md |
 | 10 docs | this folder + `BRANCHING.md` + index updates | — |
-| 13 final gate | see `MAIN_MERGE_REPORT.md` | — |
+| 13 final gate | passed (see MAIN_MERGE_REPORT.md gate table) | EVIDENCE/ |
