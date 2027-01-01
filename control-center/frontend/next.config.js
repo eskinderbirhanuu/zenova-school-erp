@@ -13,7 +13,9 @@ const nextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
-        source: "/:path*",
+        // Everything except the hashed static files (the rule above). A plain
+        // "/:path*" also matches /_next/static and overwrote it to no-store.
+        source: "/((?!_next/static|_next/image).*)",
         headers: [
           { key: "Cache-Control", value: "no-store, must-revalidate" },
           { key: "Pragma", value: "no-cache" },
