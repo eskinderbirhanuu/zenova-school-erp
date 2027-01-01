@@ -1,0 +1,15 @@
+# STATE — opencode mobile app check
+
+- Step: 4 contract tests (writing), then 5 licence chain proofs, 6 UI walk, 7 FINDINGS/PHONE_TEST, 8 REPORT_AM, cleanup + push.
+- Worktree: `C:\Users\john\Pictures\zenova-opencode-app`, branch `opencode/mobile-app-check` @ `6bb2688` (base `origin/integration/2026-12-26` @ e542c15), tag `oca-safe-20261226-1`. Only untracked: `docs/ai-notes/opencode-app/`.
+- Machines: U = 192.168.1.240 (CC https://192.168.1.240, admin API https://192.168.1.240/api/v1), S = 192.168.1.6 (own stack http://192.168.1.6:19480). SSH `-F C:\Users\john\Pictures\ZENOVA\.ssh-config.local u|s`; scp works with `-i $HOME\.ssh\zenova_server` to `p@192.168.1.6`; pscp available. Remote multi-line commands: pipe LF script file to `ssh ... "bash -s"` (PowerShell mangles inline quotes).
+- CC throwaway: customer id 10 `APP-TEST-2026-12-26`, licence id 10 ACTIVE (features qr/import true, nfc/id_card false, expires 2027-12-31). Secrets ONLY `%TEMP%\opencode\oca_app_test_secret.json` (mode 0600). Update customer local_url to `http://localhost:19480` before browser walk.
+- Own stack S `/home/p/zenova-app-1` (project `zenova-app-1`, HTTP 19480, nginx same-origin web+`/api/v1`+`/cc/` proxy); 4 containers healthy. Server `SRV-193947C3917C`, school UUID `af655bf1-...`. Synthetic users parent/student/teacher/admin + seed data (class Grade 10 A, Math/English, exam result 87.5, invoice 14000 paid 5000, announcement, QR card). App admin login only via cookies.
+- Fixes committed: `22139f5` web cookie auth + CSRF on MFA endpoints + kv localStorage (unit 446/446); `6bb2688` apiGet surfaces backend error detail (api.test 24/24). Typecheck 0 both.
+- Web export rebuilt (contains `web-session`) at S `/home/p/zenova-app-1/web`; SSH tunnel running (started pid 1868, `-L 19480:127.0.0.1:19480 s`). `http://localhost:19480` serves app; `/cc/api/v1/public/config` 200.
+- Playwright-core 1.66.1 installed in `%TEMP%\opencode\pw` (outside repo). Browsers in `%LOCALAPPDATA%\ms-playwright` + system Chrome/Edge.
+- Rate limit: login 5/300s per IP shared login+MFA (Redis `ratelimit:login:<ip>`); clear own-stack `ratelimit:*` via redis-cli before runs. CSRF endpoints not exempt: logout, MFA login/bootstrap; login/refresh/csrf-token exempt.
+- Licence propagation: school `apply_remote_control` via `report_to_control_center(db, force=True)` or `send_heartbeat` in `zenova-app-1-backend-1`; Redis `license:status` cache TTL 1800s; CC `/public/schools/heartbeat` returns `control` + `features`. CC PATCH `/api/v1/licenses/{id}` accepts `features`, `expires_at`, `status`; endpoints suspend/revoke/activate/renew.
+- Evidence dir `tmp/opencode-app/2026-12-26/` (git-ignored): `web-export/`, plan `contract-*.log`, screenshots/video `ui/`, `index.html`.
+- Next: contract runner `mobile-app/e2e/contract/run.mjs` + npm script; CC customer local_url → localhost; browser login; licence chain; UI walk; docs; cleanup; push.
+- No blockers yet. Cleanup pending: CC test customer/licence via API, S stack down -v + rm dir, stop tunnel.

@@ -42,7 +42,8 @@
     "test:e2e:portals": "node scripts/e2e/portals.mjs",
     "test:e2e:mfa": "node scripts/e2e/mfa.mjs",
     "test:e2e:teacher": "node scripts/e2e/teacher.mjs",
-    "test:e2e:attendance": "node scripts/e2e/attendance.mjs"
+    "test:e2e:attendance": "node scripts/e2e/attendance.mjs",
+  "test:contract": "node e2e/contract/run.mjs"
   },
   "private": true
 }
