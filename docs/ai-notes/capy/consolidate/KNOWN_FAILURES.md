@@ -1,24 +1,22 @@
 # KNOWN_FAILURES — test failures that are NOT caused by this consolidation
 
-## 1. Three backup/restore tests fail on Windows only (`sqlite3.OperationalError: database is locked`)
+**Status 2027-01-01 (later pass): there are no failing tests left.** Everything listed below
+was fixed at its real cause; the file is kept as the record of what was wrong and why.
+
+## 1. FIXED — three backup/restore tests failed on Windows only (`sqlite3.OperationalError: database is locked`)
 
 ```
-FAILED tests/test_backup_endpoints.py::TestVerifyRestoreEndpoints::test_restore_with_confirm
-FAILED tests/test_backup_restore.py::TestRestoreBackup::test_full_backup_restore_cycle
-FAILED tests/test_backup_restore.py::TestRestoreBackup::test_restore_creates_pre_restore_snapshot
+tests/test_backup_endpoints.py::TestVerifyRestoreEndpoints::test_restore_with_confirm
+tests/test_backup_restore.py::TestRestoreBackup::test_full_backup_restore_cycle
+tests/test_backup_restore.py::TestRestoreBackup::test_restore_creates_pre_restore_snapshot
 ```
 
-Proof that it is pre-existing: the same three tests, run on the **unmerged base tip**
-(`406c401`, a fresh worktree with no consolidation commit), fail identically:
-
-```
-EVIDENCE/basetip-backup-tests.txt  →  3 failed, 13 passed in 164.77s
-EVIDENCE/candidate-backup-tests.txt → 3 failed, 13 passed in 183.96s
-```
-
-Cause: on Windows an open SQLite file cannot be replaced while a connection still holds it;
-the restore path swaps the database file and Windows raises "database is locked" where Linux
-succeeds. It is a Windows-only, platform-level limitation of the test, not a regression.
+First seen on the unmerged base tip as well (`EVIDENCE/basetip-backup-tests.txt`), so not a
+regression of the merge. **Real cause:** `_restore_json_into_engine` opened a write
+transaction (`with engine.begin()`), then called `sql_inspect(engine).get_columns(...)`, which
+opens a *second* connection to the same SQLite file — Windows refuses it while the first
+connection holds the write lock. **Fix:** inspect through the same connection
+(`sql_inspect(conn)`); the three tests now pass and the whole suite is green.
 
 ## 2. Failures that were fixed in this consolidation (no longer failing)
 

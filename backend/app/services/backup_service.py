@@ -512,6 +512,9 @@ def _restore_json_into_engine(payload: dict, engine) -> dict:
         if conn.dialect.name == "sqlite":
             # SQLite-only; PostgreSQL rejects this statement and the restore fails.
             conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        # Inspect through the same connection: opening a second one while this
+        # transaction holds the SQLite write lock deadlocks on Windows.
+        conn_insp = sql_inspect(conn)
         for table_name, table in payload["tables"].items():
             cols = table["columns"]
             rows = table["rows"]
@@ -520,7 +523,7 @@ def _restore_json_into_engine(payload: dict, engine) -> dict:
                 continue
             # SECURITY (F-06): column names come from the backup file and are used as SQL
             # identifiers. Only columns that exist in the target table are accepted.
-            target_cols = {c["name"] for c in insp.get_columns(table_name)}
+            target_cols = {c["name"] for c in conn_insp.get_columns(table_name)}
             if not all(isinstance(c, str) and c in target_cols for c in cols):
                 skipped[table_name] = "backup columns do not match target schema; table not restored"
                 continue
