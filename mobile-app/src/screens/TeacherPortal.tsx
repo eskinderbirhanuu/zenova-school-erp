@@ -286,6 +286,9 @@ export default function TeacherPortal({
   const nextClass =
     todaysEntries.find((e) => Number(e.end_time.slice(0, 2)) * 60 + Number(e.end_time.slice(3, 5)) >= nowMinutes) ??
     todaysEntries[0]
+  const laterToday = nextClass
+    ? todaysEntries.slice(todaysEntries.findIndex((e) => e.id === nextClass.id) + 1)
+    : []
 
   return (
     <PortalScreen title={title} onBack={onBack}>
@@ -304,6 +307,18 @@ export default function TeacherPortal({
             },
           }}
         />
+      ) : null}
+      {laterToday.length > 0 ? (
+        <SectionCard title={t("laterToday")}>
+          {laterToday.map((e) => (
+            <View key={e.id} style={[styles.laterRow, { borderBottomColor: ui.divider }]}>
+              <Text style={[styles.laterTime, { color: ui.textSubtle }]}>{e.start_time.slice(0, 5)}</Text>
+              <Text style={[styles.laterSubject, { color: ui.text }]} numberOfLines={1}>
+                {subjects.data?.find((s) => s.id === e.subject_id)?.name ?? t("timetable")}
+              </Text>
+            </View>
+          ))}
+        </SectionCard>
       ) : null}
       <TapPressable
         label={t("recheckConnection")}
@@ -1081,6 +1096,15 @@ function MarksheetBody({
 }
 
 const styles = StyleSheet.create({
+  laterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingVertical: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  laterTime: { ...typeScale.caption, width: 48 },
+  laterSubject: { ...typeScale.label, flex: 1 },
   rosterBody: { gap: space.sm },
   rosterRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   rosterText: { flex: 1, minWidth: 0 },

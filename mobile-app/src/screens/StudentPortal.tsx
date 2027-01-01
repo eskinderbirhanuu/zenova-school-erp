@@ -13,6 +13,9 @@ import PortalScreen, {
   type PortalTabOption,
 } from "../components/PortalScreen"
 import { Badge } from "../components/ui/badge"
+import { ProgressRing } from "../components/ui/progress-ring"
+import { Icon, type IconName } from "../components/ui/icon"
+import { TapPressable } from "../components/ui/pressable"
 import { Chip } from "../components/ui/chip"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
@@ -134,7 +137,14 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
       <PortalTabs options={tabs} value={view} onChange={setView} />
 
       {view === "dashboard" ? (
-        <DashboardView data={dash.data} loading={dash.loading} error={dash.error} onRetry={dash.reload} freshness={dash.freshness} />
+        <DashboardView
+          data={dash.data}
+          loading={dash.loading}
+          error={dash.error}
+          onRetry={dash.reload}
+          freshness={dash.freshness}
+          onOpen={setView}
+        />
       ) : view === "assignments" ? (
         <AssignmentsView data={assignments.data} loading={assignments.loading} error={assignments.error} onRetry={assignments.reload} freshness={assignments.freshness} />
       ) : view === "exams" ? (
@@ -160,12 +170,14 @@ function DashboardView({
   error,
   onRetry,
   freshness,
+  onOpen,
 }: {
   data: StudentDashboard | null
   loading: boolean
   error: string
   onRetry: () => void
   freshness: number | null
+  onOpen: (view: PortalView) => void
 }) {
   const { t, language } = useI18n()
   const ui = useTheme()
@@ -179,11 +191,27 @@ function DashboardView({
         <Text style={[styles.name, { color: ui.text }]}>{data.student_name}</Text>
         <Text style={[styles.meta, { color: ui.textMuted }]}>{data.student_id}</Text>
         <View style={styles.statRow}>
-          <StatTile label={t("attendance")} value={`${data.attendance_pct}%`} />
-          <StatTile label={t("presentDays")} value={`${data.present_days}`} />
-          <StatTile label={t("absentDays")} value={`${data.absent_days}`} />
+          <ProgressRing
+            percent={data.attendance_pct}
+            label={`${data.attendance_pct}%`}
+            caption={t("attendance")}
+            accessibilityLabel={`${t("attendance")} ${data.attendance_pct}%`}
+          />
+          <View style={styles.statCol}>
+            <StatTile label={t("presentDays")} value={`${data.present_days}`} />
+            <StatTile label={t("absentDays")} value={`${data.absent_days}`} />
+          </View>
         </View>
         <Chip label={`${t("walletBalance")} · ${formatMoney(data.wallet_balance)}`} />
+      </SectionCard>
+
+      <SectionCard>
+        <View style={styles.quickRow}>
+          <QuickAction label={t("idCard")} icon="id" onPress={() => onOpen("idCard")} />
+          <QuickAction label={t("reportCards")} icon="book" onPress={() => onOpen("reportCards")} />
+          <QuickAction label={t("exams")} icon="chart" onPress={() => onOpen("exams")} />
+          <QuickAction label={t("finance")} icon="wallet" onPress={() => onOpen("finance")} />
+        </View>
       </SectionCard>
 
       <SectionCard title={t("scheduleToday")}>
@@ -447,6 +475,20 @@ function DocumentsView({
   )
 }
 
+function QuickAction({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
+  const ui = useTheme()
+  return (
+    <TapPressable label={label} onPress={onPress} style={styles.quickAction}>
+      <View style={[styles.quickIcon, { backgroundColor: ui.accentSurface }]}>
+        <Icon name={icon} size={20} color={ui.accent} />
+      </View>
+      <Text style={[styles.quickLabel, { color: ui.text }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </TapPressable>
+  )
+}
+
 function IdCardView({
   data,
   loading,
@@ -533,9 +575,14 @@ function formatMoney(n: number): string {
 }
 
 const styles = StyleSheet.create({
+  quickRow: { flexDirection: "row", gap: space.sm },
+  quickAction: { flex: 1, alignItems: "center", gap: space.xs, paddingVertical: space.xs },
+  quickIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  quickLabel: { ...typeScale.caption, textAlign: "center" },
   name: { ...typeScale.bodyStrong, fontWeight: "800" },
   meta: { ...typeScale.caption, marginTop: space.hair },
-  statRow: { flexDirection: "row", gap: space.sm, marginTop: space.md },
+  statRow: { flexDirection: "row", alignItems: "center", gap: space.md, marginTop: space.md },
+  statCol: { flex: 1, gap: space.xs },
   scheduleRow: { flexDirection: "row", alignItems: "stretch", gap: space.md, marginTop: space.sm },
   scheduleTime: { ...typeScale.caption, width: 52, paddingTop: space.xs },
   scheduleCard: {

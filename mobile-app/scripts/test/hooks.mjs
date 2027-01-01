@@ -44,6 +44,7 @@ const STUBS = new Map([
   ["expo", new URL("./stubs/expo.mjs", import.meta.url).href],
   ["expo-camera", new URL("./stubs/expo-camera.mjs", import.meta.url).href],
   ["react-native-qrcode-svg", new URL("./stubs/react-native-qrcode-svg.mjs", import.meta.url).href],
+  ["react-native-svg", new URL("./stubs/react-native-svg.mjs", import.meta.url).href],
 ]);
 
 /** First existing file among the Metro extension candidates for `base`. */

@@ -14,6 +14,7 @@ import PortalScreen, {
 import { PrimaryButton } from "../components/ui/button"
 import { Icon, type IconName } from "../components/ui/icon"
 import { TapPressable } from "../components/ui/pressable"
+import { ProgressRing } from "../components/ui/progress-ring"
 import { Hero } from "../components/ui/hero"
 import { TextField } from "../components/ui/text-field"
 import { useCachedResource } from "../hooks/useCachedResource"
@@ -328,8 +329,16 @@ function ChildCard({
         <QuickAction label={t("invoices")} icon="chart" onPress={onHistory} />
       </View>
       <View style={styles.statRow}>
-        <StatTile label={t("attendance")} value={`${child.attendance_pct}%`} />
-        <StatTile label={t("average")} value={average != null ? `${average}` : "—"} />
+        <ProgressRing
+          percent={child.attendance_pct}
+          label={`${child.attendance_pct}%`}
+          caption={t("attendance")}
+          accessibilityLabel={`${t("attendance")} ${child.attendance_pct}%`}
+        />
+        <View style={styles.statCol}>
+          <StatTile label={t("average")} value={average != null ? `${average}` : "—"} />
+          <StatTile label={t("gradesCount")} value={`${child.grades.length}`} />
+        </View>
       </View>
       {child.grades.length > 0 ? (
         <View style={[styles.feesList, { borderTopColor: ui.divider }]}>
@@ -509,6 +518,7 @@ function formatMoney(n: number): string {
 }
 
 const styles = StyleSheet.create({
+  statCol: { flex: 1, gap: space.xs },
   quickRow: { flexDirection: "row", gap: space.sm, marginTop: space.md },
   quickAction: { flex: 1, alignItems: "center", gap: space.xs, paddingVertical: space.xs },
   quickIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
