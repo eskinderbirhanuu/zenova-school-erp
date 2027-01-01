@@ -1,0 +1,66 @@
+# ZENOVA Control Center front door (machine U) — Caddy + local-CA TLS.
+# Template kept in git; the live copy on U is /home/john/zenova-deploy/caddy/Caddyfile.
+# No secrets here: CC_HOST / CC_HOST_ALIAS come from the Caddy container env (names.env).
+{
+	auto_https off
+	admin off
+}
+
+# HTTP -> HTTPS for every host name
+:80 {
+	redir https://{host}{uri} permanent
+}
+
+# Canonical name: UI + API
+{$CC_HOST}:443 {
+
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "SAMEORIGIN"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Cache policy. Next.js marks prerendered HTML with `s-maxage=31536000`, so a
+	# browser keeps old HTML for a year and the owner never sees a deploy.
+	# HTML must always be revalidated; the hashed /_next/static files are immutable.
+	@hashed path /_next/static/* /fonts/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@html not path /_next/static/* /fonts/*
+	header @html Cache-Control "no-store, must-revalidate"
+
+	# API (same origin as the UI — the UI is built with NEXT_PUBLIC_API_URL=/api/v1)
+	reverse_proxy /api/* cc-backend:8001
+	reverse_proxy /api cc-backend:8001
+
+	# Control Center UI
+	reverse_proxy /* cc-frontend:3001
+}
+
+# Alias without www: the API answers directly (it is the LAN fallback URL in
+# ZENOVA_AUTHORITY_URLS, so a redirect to the canonical name would defeat the
+# failover when that name is unreachable); the UI still redirects to the
+# canonical name.
+{$CC_HOST_ALIAS}:443 {
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "SAMEORIGIN"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy cc-backend:8001
+	}
+	handle /api {
+		reverse_proxy cc-backend:8001
+	}
+	handle {
+		redir https://{$CC_HOST}{uri} permanent
+	}
+}

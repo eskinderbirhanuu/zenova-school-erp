@@ -9,12 +9,14 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"
 const TOKEN_KEY = "cc_token"
 
 const TEAM_TITLES: Record<string, Record<string, string>> = {
-  finance: { en: "Finance", am: "ፋይናንስ", om: "Faayinaansii" },
-  printing: { en: "Printing", am: "ህትመት", om: "Maxxansaa" },
-  support: { en: "Support", am: "ድጋፍ", om: "Deeggarsa" },
-  operations: { en: "Operations", am: "ክንውን", om: "Hojii" },
-  sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa" },
-  developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa" },
+  finance: { en: "Finance", am: "ፋይናንስ", om: "Faayinaansii", ti: "ፋይናንስ" },
+  printing: { en: "Printing", am: "ህትመት", om: "Maxxansaa", ti: "ሕትመት" },
+  support: { en: "Support", am: "ድጋፍ", om: "Deeggarsa", ti: "ደገፍ" },
+  operations: { en: "Operations", am: "ክንውን", om: "Hojii", ti: "ስራሕ" },
+  sales: { en: "Sales", am: "ሽያጭ", om: "Gurgurtaa", ti: "ሽያጥ" },
+  developer: { en: "Developer", am: "ገንቢ", om: "Ijaaraa", ti: "ኣማራጺ" },
+  director: { en: "Director", am: "ዳይሬክተር", om: "Daayirektara", ti: "ዳይሬክተር" },
+  manager: { en: "Manager", am: "ማናጀር", om: "Bulchaa", ti: "ማናጀር" },
 }
 
 const COPY = {
@@ -73,7 +75,7 @@ interface ActionConfig {
 }
 
 /** Amharic / Oromo labels for the portal actions (en is the key itself). */
-const ACTION_LABELS: Record<string, { am: string; om: string }> = {
+const ACTION_LABELS: Record<string, { am: string; om: string; ti?: string }> = {
   "Create invoice": { am: "ደረሰኝ ፍጠር", om: "Nagahee uumi" },
   "Queue print job": { am: "የህትመት ሥራ አስገባ", om: "Hojii maxxansaa galchi" },
   "Open ticket": { am: "ትኬት ክፈት", om: "Tikeetii bani" },
@@ -107,12 +109,16 @@ const ACTION_LABELS: Record<string, { am: string; om: string }> = {
   "investigating": { am: "በመመርመር ላይ", om: "Qorannoo irra" },
   "move to trial": { am: "ወደ ሙከራ አንቀሳቅስ", om: "Gara yaalii godhi" },
   "mark paid": { am: "ተከፍሏል ምልክት", om: "Kaffalameera jedhi" },
+  "assign": { am: "ማከፋፈል", om: "Ramadi", ti: "ምክፋፋል" },
+  "Assign to (staff email)": { am: "ለማን ይከፋፈል (የሰራተኛ ኢሜይል)", om: "Eenyuuf ramadama (imeelii hojjetaa)", ti: "ንመን ይክፈፍ (ኢመይል ሰራሕተኛ)" },
 }
 
 function label(lang: string, text: string): string {
   if (lang === "en") return text
   const entry = ACTION_LABELS[text]
-  return entry ? entry[lang as "am" | "om"] ?? text : text || text
+  if (!entry) return text || text
+  const table = entry as Record<string, string>
+  return table[lang] ?? table.am ?? table.om ?? text
 }
 
 /** What each team can create from its own portal (real tables, real API). */
@@ -251,6 +257,18 @@ export default function TeamHomePage() {
     const id = typeof row.id === "number" ? row.id : null
     if (id === null) return []
     const status = String(row.status ?? "")
+    if (team === "manager" && (key === "tickets" || key === "print_jobs")) {
+      const path = key === "tickets"
+        ? `/team/manager/tickets/${id}/assign`
+        : `/team/manager/print-jobs/${id}/assign`
+      return [{
+        label: "assign",
+        run: () => {
+          const target = window.prompt(label(lang, "Assign to (staff email)"))
+          if (target && target.trim()) void mutate(path, "PATCH", { assigned_to: target.trim() })
+        },
+      }]
+    }
     if (team === "support" && key === "tickets") {
       const next = status === "open" ? "in_progress" : status === "in_progress" ? "resolved" : status === "resolved" ? "closed" : ""
       return next ? [{ label: next.replace("_", " "), run: () => mutate(`/team/support/tickets/${id}`, "PATCH", { status: next }) }] : []
@@ -342,8 +360,17 @@ export default function TeamHomePage() {
     )
   }
 
-  const counts = summary
-    ? Object.entries(summary).filter(([, value]) => typeof value === "number")
+  // Top-level numbers and one level of nested number groups become stat cards.
+  const counts: [string, number][] = summary
+    ? Object.entries(summary).flatMap(([key, value]) => {
+        if (typeof value === "number") return [[key, value] as [string, number]]
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          return Object.entries(value as Record<string, unknown>)
+            .filter(([, inner]) => typeof inner === "number")
+            .map(([innerKey, inner]) => [`${key} ${innerKey}`, inner as number] as [string, number])
+        }
+        return []
+      })
     : []
   const lists = summary
     ? Object.entries(summary).filter(([, value]) => Array.isArray(value))

@@ -5,6 +5,7 @@ import { Shield, Eye, EyeOff, KeyRound, Smartphone, ShieldCheck, Copy, Check } f
 import { useAuth } from "@/app/hooks/useAuth"
 import { useToast } from "./Toast"
 import { LanguageSwitch } from "./LanguageSwitch"
+import { BuildStamp } from "./BuildStamp"
 import { pick, useLang } from "@/lib/i18n"
 
 const COPY = {
@@ -567,6 +568,7 @@ export function LoginScreen() {
           <p className="mt-6 text-center text-caption text-slate-400 dark:text-slate-400">
             {t.footer}
           </p>
+          <BuildStamp className="mt-2 block text-center text-slate-400 dark:text-slate-500" />
         </div>
       </div>
     )

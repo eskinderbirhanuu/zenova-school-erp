@@ -12,6 +12,13 @@ WORKDIR /app
 # browser reports "Cannot reach the Control Center server".
 ARG NEXT_PUBLIC_API_URL=/api/v1
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# Build identity (shown as the build stamp in the UI: v<version> · <sha7> · <time>).
+ARG CC_VERSION=1.2.0
+ARG GIT_SHA=
+ARG BUILD_TIME=
+ENV NEXT_PUBLIC_CC_VERSION=$CC_VERSION
+ENV NEXT_PUBLIC_GIT_SHA=$GIT_SHA
+ENV NEXT_PUBLIC_BUILD_TIME=$BUILD_TIME
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # A fresh git clone has no public/ (git does not track empty directories), but
