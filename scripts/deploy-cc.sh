@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# ZENOVA Control Center — deploy a commit to machine U from Git.
+#
+#   scripts/deploy-cc.sh [--sha <commit>] [--rehearse] [--apply-caddy] [--skip-frontend-build] [--host <ssh-alias>]
+#
+# What runs:
+#   1. the frontend is built here (npm is too slow on U) into a standalone bundle;
+#   2. the bundle + the remote script are copied to U;
+#   3. on U: fetch the exact commit from GitHub, back up the CC DB and restore it
+#      into a scratch DB, build the images tagged cc-<sha7>, check a candidate
+#      stack on ports 28xxx, switch the live compose, verify the live SHA, the
+#      cache headers and the built chunks, optionally rehearse the rollback.
+#
+# One-command rollback: scripts/rollback-cc.sh <tag>   (e.g. final-20261230)
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+SHA=""; HOST="${CC_SSH_HOST:-}"; REHEARSE=0; APPLY_CADDY=0; SKIP_FE=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --sha) SHA="$2"; shift 2 ;;
+    --host) HOST="$2"; shift 2 ;;
+    --rehearse) REHEARSE=1; shift ;;
+    --apply-caddy) APPLY_CADDY=1; shift ;;
+    --skip-frontend-build) SKIP_FE=1; shift ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+[ -n "$SHA" ] || SHA="$(git rev-parse HEAD)"
+SHORT="${SHA:0:7}"
+HEAD_SHA="$(git rev-parse HEAD)"
+if [ "$HEAD_SHA" != "$SHA" ]; then
+  echo "note: deploying $SHORT while local HEAD is ${HEAD_SHA:0:7}" >&2
+fi
+if [ -n "$(git status --porcelain -- control-center scripts deploy)" ]; then
+  echo "WARNING: control-center / scripts / deploy have uncommitted changes; they are NOT deploys (U fetches from Git)." >&2
+fi
+
+# SSH alias: zenova-u (owner) or u (from the git-ignored .ssh-config.local).
+SSH_ARGS=()
+if [ -f .ssh-config.local ]; then
+  SSH_ARGS=(-F .ssh-config.local)
+fi
+if [ -z "$HOST" ]; then
+  if ssh "${SSH_ARGS[@]}" -o BatchMode=yes -o ConnectTimeout=5 u true 2>/dev/null; then
+    HOST=u
+  else
+    HOST=zenova-u
+  fi
+fi
+ssh_run() { ssh "${SSH_ARGS[@]}" -o BatchMode=yes "$HOST" "$@"; }
+scp_run() { scp "${SSH_ARGS[@]}" -o BatchMode=yes "$@"; }
+
+echo "== target: $HOST | commit: $SHORT =="
+ssh_run "hostname; docker --version | head -1"
+
+BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+CC_VERSION="$(grep -m1 '^VERSION = ' control-center/backend/app/version.py | cut -d'"' -f2)"
+echo "build time: $BUILD_TIME | version: $CC_VERSION"
+
+# ── Frontend artifact (built here, shipped to U) ───────────────────────────
+ARTIFACT=""
+if [ "$SKIP_FE" != "1" ]; then
+  FE_DIR="control-center/frontend"
+  echo "== building the Control Center frontend =="
+  ( cd "$FE_DIR" && \
+    NEXT_PUBLIC_API_URL=/api/v1 NEXT_PUBLIC_CC_VERSION="$CC_VERSION" \
+    NEXT_PUBLIC_GIT_SHA="$SHA" NEXT_PUBLIC_BUILD_TIME="$BUILD_TIME" \
+    npm run build > "${TMPDIR:-/tmp}/cc-fe-build.log" 2>&1 ) || { tail -30 "${TMPDIR:-/tmp}/cc-fe-build.log"; exit 1; }
+  STAGE="$(mktemp -d)"
+  cp -r "$FE_DIR/.next/standalone" "$STAGE/standalone"
+  mkdir -p "$STAGE/static" "$STAGE/public"
+  cp -r "$FE_DIR/.next/static/." "$STAGE/static/"
+  if [ -d "$FE_DIR/public" ]; then cp -r "$FE_DIR/public/." "$STAGE/public/"; fi
+  ARTIFACT="$(mktemp -d)/cc-fe-$SHORT.tar.gz"
+  ( cd "$STAGE" && tar -czf "$ARTIFACT" standalone static public )
+  rm -rf "$STAGE"
+  echo "artifact: $ARTIFACT ($(du -h "$ARTIFACT" | cut -f1))"
+fi
+
+# ── Ship + run the remote step ─────────────────────────────────────────────
+ssh_run "mkdir -p ~/cc-deploy ~/zenova-src"
+scp_run scripts/cc-deploy/remote-deploy.sh "$HOST:~/cc-deploy/remote-deploy.sh"
+if [ -n "$ARTIFACT" ]; then
+  scp_run "$ARTIFACT" "$HOST:~/cc-deploy/cc-fe-$SHORT.tar.gz"
+fi
+
+REMOTE_ENV="SHA='$SHA' BUILD_TIME='$BUILD_TIME' CC_VERSION='$CC_VERSION' REHEARSE='$REHEARSE' APPLY_CADDY='$APPLY_CADDY'"
+if [ -n "$ARTIFACT" ]; then
+  REMOTE_ENV="$REMOTE_ENV FE_ARTIFACT=\"\$HOME/cc-deploy/cc-fe-$SHORT.tar.gz\""
+fi
+ssh_run "$REMOTE_ENV bash ~/cc-deploy/remote-deploy.sh"
+
+echo "== deploy finished: $SHORT =="
+echo "Live check:   https://www.control.zenova.test/api/v1/version"
+echo "Rollback:     scripts/rollback-cc.sh final-20261230"
