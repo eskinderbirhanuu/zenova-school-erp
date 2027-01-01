@@ -138,10 +138,10 @@
 ```bash
 # Physical server current config
 DOMAIN=10.195.176.132  # OLD - needs update to 192.168.1.6
-DB_PASSWORD=bJgpgXcbCyuO5elhZcAVKI2nI55ak6flTe4Omdbe
-REDIS_PASSWORD=R2r1NdGnpbwrnySMkoMDP3gV3Qp1PaXqf2HPh5Ca
-SECRET_KEY=ynq0dhjd6sQwDtpf2QWUPwTvx1A5dUTBuSZmAgltHxKN93OGijrhWC60ZCxrkNzK
-MASTER_SETUP_KEY=M7WrFCuNEh3pLJ5OISnURfjtZ4VvksX8GzixKy6mHPBoglcD
+DB_PASSWORD=<redacted>
+REDIS_PASSWORD=<redacted>
+SECRET_KEY=<redacted>
+MASTER_SETUP_KEY=<redacted>
 ZENOVA_LICENSE_SERVER=http://10.195.176.133  # VM Org (old IP)
 ```
 
