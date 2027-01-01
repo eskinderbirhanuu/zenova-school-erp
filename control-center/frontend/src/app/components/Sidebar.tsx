@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
   LayoutDashboard, Building2, Key, Activity, Package, Handshake, Settings,
-  ChevronLeft, ChevronRight, Shield, X, LogOut
+  ChevronLeft, ChevronRight, Shield, X, LogOut, Users
 } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useMediaQuery } from "@/app/hooks/useMediaQuery"
@@ -22,6 +22,7 @@ const COPY = {
     management: "Management",
     signOut: "Sign Out",
     directorate: "Directorate",
+    employees: "Employees",
     mainNav: "Main navigation",
     closeMenu: "Close menu",
     expandSidebar: "Expand sidebar",
@@ -38,6 +39,7 @@ const COPY = {
     management: "አስተዳደር",
     signOut: "ውጣ",
     directorate: "ዳይሬክቶሬት",
+    employees: "ሰራተኞች",
     mainNav: "ዋና ዳሰሳ",
     closeMenu: "ምናሌ ዝጋ",
     expandSidebar: "የጎን አሞሌ ማስፋት",
@@ -54,6 +56,7 @@ const COPY = {
     management: "Bulchiinsa",
     signOut: "Ba'i",
     directorate: "Daayirektoreetii",
+    employees: "Hojjettoota",
     mainNav: "Deemuu ijoo",
     closeMenu: "Menu cufi",
     expandSidebar: "Sidoo-kilaa babal'isi",
@@ -69,6 +72,7 @@ const COPY = {
     management: "ኣስተዳደር",
     signOut: "ውጻእ",
     directorate: "ዳይሬክቶሬት",
+    employees: "ሰራሕተኛታት",
     mainNav: "ቀንዲ መዳሰሲ",
     closeMenu: "ምናሌ ዕጸው",
     expandSidebar: "ጎናዊ ኣምዓለል ኣስፍሕ",
@@ -96,14 +100,19 @@ interface SidebarProps {
   onLogout: () => void
   collapsed?: boolean
   onToggleCollapse?: () => void
+  /** Only the owner/admin team hires and manages employees. */
+  isOwner?: boolean
 }
 
-export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: SidebarProps) {
+export function Sidebar({ onLogout, collapsed = false, onToggleCollapse, isOwner = false }: SidebarProps) {
   const [tooltips, setTooltips] = useState<Record<string, boolean>>({})
   const isMobile = useMediaQuery("(max-width: 768px)")
   const pathname = usePathname()
   const [lang] = useLang()
   const t = pick(COPY, lang)
+  const items: NavItem[] = isOwner
+    ? [...navigationItems, { labelKey: "employees", href: "/team/staff", icon: Users }]
+    : navigationItems
 
   useEffect(() => {
     if (isMobile && !collapsed) {
@@ -173,7 +182,7 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse }: Sideb
               {t.management}
             </p>
           )}
-          {navigationItems.map(({ labelKey, href, icon: Icon }) => {
+          {items.map(({ labelKey, href, icon: Icon }) => {
             const label = t[labelKey]
             return (
             <Link

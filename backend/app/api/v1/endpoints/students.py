@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.v1.deps import get_current_user, get_include_deleted, require_licensed_feature, require_staff_viewer
 from app.core.constants import MAX_UPLOAD_SIZE
 from app.core.pagination import build_paginated_response, paginate
+from app.core.auth_deps import require_control_center_staff
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.academic_year import AcademicYear
@@ -90,6 +91,8 @@ def create_student(
         nationality=data.nationality,
         blood_group=data.blood_group,
         photo_url=data.photo_url,
+        national_id=data.national_id,
+        national_id_photo_url=data.national_id_photo_url,
         emergency_contact=data.emergency_contact,
         school_id=school_id,
         branch_id=branch_id,
@@ -336,7 +339,7 @@ def promote_student(
 def generate_student_qr(
     student_id: str,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_EDIT),
+    current_user: User = Depends(require_control_center_staff()),
     _: None = Depends(require_licensed_feature("qr")),
 ):
     student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=True)
@@ -351,7 +354,7 @@ def assign_student_nfc(
     student_id: str,
     card_uid: str,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_EDIT),
+    current_user: User = Depends(require_control_center_staff()),
     _: None = Depends(require_licensed_feature("nfc")),
 ):
     student = student_service.get_student(db, student_id, school_id=current_user.school_id, include_deleted=True)

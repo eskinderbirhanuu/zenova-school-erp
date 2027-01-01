@@ -52,6 +52,9 @@ const COPY = {
 interface TeamMe {
   email: string
   team: string
+  team_title?: string
+  full_name?: string
+  title?: string
   is_owner: boolean
   permissions: string[]
 }
@@ -355,7 +358,9 @@ export default function TeamHomePage() {
         <div>
           <h1 className="text-2xl font-semibold">{t.portal.replace("{team}", title)}</h1>
           <p className="text-sm text-muted-foreground">
-            {me ? `${me.email} · ${me.team}` : t.loadingAccount}
+            {me
+              ? `${me.full_name ? `${me.full_name}${me.title ? ` · ${me.title}` : ""} · ` : ""}${me.email} · ${me.team_title || me.team}`
+              : t.loadingAccount}
           </p>
         </div>
         <div className="flex items-center gap-2">

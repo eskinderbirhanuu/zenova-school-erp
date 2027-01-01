@@ -19,6 +19,12 @@ interface SchoolBranding {
   name: string
   logo_url: string | null
   website: string | null
+  description?: string | null
+  telegram_url?: string | null
+  instagram_url?: string | null
+  facebook_url?: string | null
+  tiktok_url?: string | null
+  youtube_url?: string | null
   is_setup_complete: boolean
 }
 
@@ -248,6 +254,28 @@ function LoginForm() {
                 {school.name}
               </h1>
               <p className="text-sm text-gray-500 dark:text-gray-400">{t.schoolSub}</p>
+              {(school.website || school.telegram_url || school.instagram_url || school.facebook_url || school.tiktok_url || school.youtube_url) && (
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+                  {[
+                    { key: "website", label: "Website", url: school.website },
+                    { key: "telegram", label: "Telegram", url: school.telegram_url },
+                    { key: "instagram", label: "Instagram", url: school.instagram_url },
+                    { key: "facebook", label: "Facebook", url: school.facebook_url },
+                    { key: "tiktok", label: "TikTok", url: school.tiktok_url },
+                    { key: "youtube", label: "YouTube", url: school.youtube_url },
+                  ].filter((l) => !!l.url).map((l) => (
+                    <a
+                      key={l.key}
+                      href={l.url as string}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full border border-gray-200 dark:border-gray-700 px-2.5 py-0.5 text-gray-600 dark:text-gray-300 hover:text-primary hover:border-primary/40 transition-colors"
+                    >
+                      {l.label}
+                    </a>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <>

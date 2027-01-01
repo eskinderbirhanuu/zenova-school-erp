@@ -53,6 +53,8 @@ export interface Student {
   academic_year_id?: string
   admission_date?: string
   photo_url?: string
+  national_id?: string
+  national_id_photo_url?: string
   school_id?: string
 }
 
@@ -134,6 +136,9 @@ export interface Parent {
   phone_2?: string
   occupation?: string
   address?: string
+  national_id?: string
+  national_id_photo_url?: string
+  photo_url?: string
 }
 
 // ─── Teacher ───────────────────────────────────────────
@@ -142,10 +147,14 @@ export interface Teacher {
   employee_id?: string
   first_name: string
   last_name: string
+  full_name?: string
   email?: string
   phone?: string
   status?: string
   subjects?: Subject[]
+  photo_url?: string
+  national_id?: string
+  national_id_photo_url?: string
 }
 
 // ─── Staff ─────────────────────────────────────────────

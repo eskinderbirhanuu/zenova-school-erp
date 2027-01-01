@@ -63,10 +63,14 @@ ENDPOINTS = [
     ("GET", "/auth/me/employee-id", None, "auth"),
     ("POST", "/auth/logout", None, "auth"),
 
-    # Password recovery (public)
-    ("POST", "/auth/recovery/initiate", {"email": "admin@zenova.app"}, "public"),
-    ("POST", "/auth/recovery/recovery-codes/verify", {"code": "00000000"}, "public"),
-    ("POST", "/auth/recovery/recovery-codes/apply", {"code": "00000000", "password": "NewPass123!"}, "public"),
+    # Password recovery (public) — use a non-existent identifier/request id so
+    # the probe does not touch a real fixture account.
+    ("POST", "/auth/recovery/initiate", {"identifier": "nonexistent-recovery-test@example.invalid"}, "public"),
+    ("POST", "/auth/recovery/codes/verify", {"code": "00000000", "user_id": "00000000-0000-0000-0000-000000000001"}, "public"),
+    ("POST", "/auth/recovery/apply", {
+        "request_id": "00000000-0000-0000-0000-000000000002",
+        "new_password": "NewPass123!", "confirm_password": "NewPass123!",
+    }, "public"),
 
     # Features (public)
     ("GET", "/config/features", None, "public"),
@@ -104,15 +108,15 @@ ENDPOINTS = [
         "national_id": "TEST123456"
     }, "staff"),
 
-    # Finance (protected - finance)
-    ("GET", "/finance/accounts", None, "finance"),
-    ("GET", "/finance/journal-entries", None, "finance"),
+    # Finance (protected - finance) — actual paths from OpenAPI
+    ("GET", "/accounts", None, "finance"),
+    ("GET", "/journal-entries", None, "finance"),
 
     # Attendance (protected - teacher)
     ("GET", "/attendance/", None, "teacher"),
 
     # Dashboard (protected - auth)
-    ("GET", "/dashboard/stats", None, "auth"),
+    ("GET", "/dashboard/overview", None, "auth"),
 
     # Users (protected - admin)
     ("GET", "/users/", None, "admin"),
@@ -136,7 +140,7 @@ ENDPOINTS = [
     ("GET", "/messages/", None, "auth"),
 
     # Notifications (protected - auth)
-    ("GET", "/communication/notifications/", None, "auth"),
+    ("GET", "/notifications", None, "auth"),
 
     # License authority (public HMAC - heartbeat)
     ("POST", "/heartbeat", {
@@ -150,51 +154,95 @@ ENDPOINTS = [
 
 RESULTS = []
 
+# Reuse one client: creating a fresh httpx client per request costs ~1s on
+# Windows, turning the matrix into a 15-minute run. The cookie jar is cleared
+# before each request because sessions are passed explicitly per role.
+_CLIENT = httpx.Client(timeout=20, follow_redirects=True)
+
+
+def _send(method, url, *, headers=None, cookies=None, json_body=None):
+    _CLIENT.cookies.clear()
+    hdrs = dict(headers or {})
+    if cookies:
+        hdrs["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    kwargs = {"headers": hdrs}
+    if json_body is not None:
+        kwargs["json"] = json_body
+    return _CLIENT.request(method, url, **kwargs)
+
 
 def login(email, password):
-    """Log in and return cookies dict, or None on failure."""
+    """Log in and return cookies dict, or None on failure.
+
+    Accounts whose role requires MFA (SUPER_ADMIN, FINANCE) complete the second
+    step with the TOTP generated from the local test-only ``ANTIGRAV_MFA_SECRET``
+    (the same synthetic secret seeded into the local disposable DB).
+    """
     if not email or not password:
         return None
     try:
-        r = httpx.post(f"{API}/auth/login", json={"email": email, "password": password}, timeout=10)
-        if r.status_code == 200:
-            cookies = {}
-            for c in r.cookies:
-                cookies[c.name] = c.value
-            return cookies
-    except Exception as e:
-        pass
-    return None
+        r = _send("POST", f"{API}/auth/login", json_body={"email": email, "password": password})
+        if r.status_code != 200:
+            return None
+        body = r.json()
+        if body.get("mfa_required") and body.get("mfa_token"):
+            secret = os.environ.get("ANTIGRAV_MFA_SECRET")
+            if not secret:
+                print(f"    [MFA] {email}: ANTIGRAV_MFA_SECRET not set - cannot complete MFA login")
+                return None
+            import pyotp
+
+            csrf_r = _send("GET", f"{API}/auth/csrf-token")
+            csrf_cookies = dict(csrf_r.cookies.items())
+            csrf_token = csrf_r.json().get("csrf_token") or csrf_cookies.get("csrf_token", "")
+            mfa_r = _send(
+                "POST",
+                f"{API}/auth/mfa/login",
+                cookies=csrf_cookies,
+                headers={"X-CSRF-Token": csrf_token},
+                json_body={"mfa_token": body["mfa_token"], "mfa_code": pyotp.TOTP(secret).now()},
+            )
+            if mfa_r.status_code == 200:
+                return dict(mfa_r.cookies.items())
+            return None
+        if body.get("mfa_setup_required"):
+            print(f"    [MFA] {email}: MFA bootstrap required (account has no MFA secret yet)")
+            return None
+        return dict(r.cookies.items())
+    except Exception:
+        return None
 
 
-def test_endpoint(label, method, path, body, min_auth, cookies):
+def test_endpoint(label, method, path, body, min_auth, cookies, email=None, password=None):
     """Test a single endpoint with the given credentials."""
-    url = f"{API}{path}"
-    headers = {}
-    if cookies:
-        headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    url = f"{API}{path.rstrip('/') or '/'}"
+    session = cookies
 
+    # POST /auth/logout revokes the presented access/refresh tokens. Use a
+    # throwaway session for this row so the role's main session survives the
+    # rest of the matrix.
+    if path.rstrip("/") == "/auth/logout" and cookies and email and password:
+        session = login(email, password) or cookies
+
+    # /auth/refresh reads the refresh token from the body or cookie; supply the
+    # session's refresh token so it is an authenticated request instead of a 422.
+    if path.rstrip("/") == "/auth/refresh" and session and body is None:
+        body = {"refresh_token": session.get("refresh_token", "")}
+
+    headers = {}
     # CSRF token needed for state-changing methods
-    if method in ("POST", "PUT", "PATCH", "DELETE") and cookies:
+    if method in ("POST", "PUT", "PATCH", "DELETE") and session:
         try:
-            csrf_r = httpx.get(f"{API}/auth/csrf-token", cookies=cookies, timeout=10)
+            csrf_r = _send("GET", f"{API}/auth/csrf-token", cookies=session)
             if csrf_r.status_code == 200:
-                csrf_token = csrf_r.cookies.get("csrf_token", "")
+                csrf_token = csrf_r.cookies.get("csrf_token") or csrf_r.json().get("csrf_token", "")
                 headers["X-CSRF-Token"] = csrf_token
-                headers["Cookie"] = "; ".join(
-                    f"{k}={v}" for k, v in cookies.items()
-                ) + f"; csrf_token={csrf_token}"
+                session = {**session, "csrf_token": csrf_token}
         except Exception:
             pass
 
     try:
-        if method == "GET":
-            r = httpx.get(url, headers=headers, timeout=15)
-        elif method == "POST":
-            r = httpx.post(url, json=body, headers=headers, timeout=15)
-        else:
-            r = httpx.request(method, url, json=body, headers=headers, timeout=15)
-
+        r = _send(method, url, headers=headers, cookies=session, json_body=body)
         status = r.status_code
         # Categorize
         if status in (200, 201, 204):
@@ -255,7 +303,8 @@ def main():
             test_body = body
             if path == "/auth/login" and body:
                 test_body = {"email": email, "password": password} if email else body
-            test_endpoint(label, method, path, test_body, min_auth, cookies)
+            test_endpoint(label, method, path, test_body, min_auth, cookies, email=email, password=password)
+        print(f"  ... {label}: {len(ENDPOINTS)} endpoints tested", flush=True)
 
     # Write CSV
     os.makedirs("security-tests", exist_ok=True)
@@ -291,23 +340,27 @@ def main():
     schoolB_cookies = sessions.get("schoolB_admin")
     if schoolA_cookies and schoolB_cookies:
         # Get a student ID from school A
-        r = httpx.get(f"{API}/students/",
-                      cookies=schoolA_cookies,
-                      headers={"Cookie": "; ".join(f"{k}={v}" for k, v in schoolA_cookies.items())},
-                      timeout=10)
+        r = _send("GET", f"{API}/students", cookies=schoolA_cookies)
         if r.status_code == 200:
             students = r.json()
             items = students.get("items", students) if isinstance(students, dict) else students
             if items:
                 student_id = items[0].get("id") or items[0].get("student_id")
                 if student_id:
+                    # Control: School A admin should be able to read its own student.
+                    r_own = _send("GET", f"{API}/students/{student_id}", cookies=schoolA_cookies)
+                    print(f"  Control: SchoolA admin -> SchoolA student/{student_id}: {r_own.status_code} "
+                          f"({'OK' if r_own.status_code == 200 else 'UNEXPECTED'})")
                     # Try to access school A student as school B admin
-                    r2 = httpx.get(f"{API}/students/{student_id}",
-                                   cookies=schoolB_cookies,
-                                   headers={"Cookie": "; ".join(f"{k}={v}" for k, v in schoolB_cookies.items())},
-                                   timeout=10)
+                    r2 = _send("GET", f"{API}/students/{student_id}", cookies=schoolB_cookies)
                     print(f"  SchoolB admin -> SchoolA student/{student_id}: {r2.status_code} "
                           f"({'ALLOWED (TENANT LEAK!)' if r2.status_code == 200 else 'DENIED (good)'})")
+            else:
+                print(f"  [skip] School A students list is empty: {str(students)[:200]}")
+        else:
+            print(f"  [warn] SchoolA admin GET /students returned {r.status_code}: {r.text[:120]}")
+    else:
+        print("  [skip] missing schoolA/schoolB admin session")
 
     print("\nDone.")
 

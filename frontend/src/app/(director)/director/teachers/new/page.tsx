@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ImageUpload } from "@/components/ui/image-upload"
 import { useCreateTeacher } from "@/hooks/queries"
 import { toast } from "@/hooks/use-toast"
 import { GraduationCap, Loader2, CheckCircle2, ArrowLeft, Mail, Phone, BookOpen } from "lucide-react"
@@ -33,6 +34,9 @@ const COPY = {
     failed: "Failed to create teacher account",
     successTitle: "Teacher Account Created",
     redirecting: "Redirecting to teachers list...",
+    photo: "Teacher Photo", photoRequired: "Photo and national ID are required",
+    nationalId: "National ID Number", nationalIdPhoto: "National ID Photo",
+    nationalIdPhotoHint: "Stored securely (locked)",
   },
   am: {
     title: "አዲስ መምህር ጨምር",
@@ -55,6 +59,9 @@ const COPY = {
     failed: "የመምህር መመዝገቢያ መፍጠር አልተሳካም",
     successTitle: "የመምህር መመዝገቢያ ተፈጥሯል",
     redirecting: "ወደ መምህራን ዝርዝር በመቀየር ላይ...",
+    photo: "የመምህሩ ፎቶ", photoRequired: "ፎቶ እና ናሽናል አይዲ የግድ ያስፈልጋሉ",
+    nationalId: "የብሔራዊ መታወቂያ ቁጥር", nationalIdPhoto: "የናሽናል አይዲ ፎቶ",
+    nationalIdPhotoHint: "በደህንነት ተቆልፎ ይቀመጣል",
   },
   om: {
     title: "Barsiisaa Haaraa Dabali",
@@ -106,7 +113,7 @@ export default function NewTeacherPage() {
   const router = useRouter()
   const [lang] = useLang()
   const t = pick(COPY, lang)
-  const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", classes: "", password: "" })
+  const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", classes: "", password: "", photo_url: "", national_id: "", national_id_photo_url: "" })
   const [success, setSuccess] = useState(false)
 
   const { mutateAsync: createTeacher, isPending: saving } = useCreateTeacher()
@@ -115,8 +122,17 @@ export default function NewTeacherPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!form.photo_url || !form.national_id.trim() || !form.national_id_photo_url) {
+      toast({ title: (t as any).photoRequired, variant: "destructive" })
+      return
+    }
     try {
-      await createTeacher({ full_name: form.name, email: form.email, phone: form.phone, subject: form.subject, assigned_classes: form.classes, password: form.password } as any)
+      await createTeacher({
+        full_name: form.name, email: form.email, phone: form.phone, subject: form.subject,
+        assigned_classes: form.classes, password: form.password,
+        photo_url: form.photo_url, national_id: form.national_id.trim(),
+        national_id_photo_url: form.national_id_photo_url,
+      } as any)
       toast({ title: t.createdToast })
       setSuccess(true)
       setTimeout(() => router.push("/director/teachers"), 1500)
@@ -155,6 +171,29 @@ export default function NewTeacherPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ImageUpload
+                id="teacher-photo"
+                label={(t as any).photo}
+                hint={(t as any).photoRequired}
+                required
+                value={form.photo_url}
+                onChange={(url) => update({ photo_url: url })}
+              />
+              <ImageUpload
+                id="teacher-national-id-photo"
+                label={(t as any).nationalIdPhoto}
+                hint={(t as any).nationalIdPhotoHint}
+                required
+                variant="id"
+                value={form.national_id_photo_url}
+                onChange={(url) => update({ national_id_photo_url: url })}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{(t as any).nationalId} <span className="text-red-500">*</span></label>
+              <Input value={form.national_id} onChange={e => update({ national_id: e.target.value })} required />
+            </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">{t.fullName}</label>
               <Input placeholder={t.fullNameHint} value={form.name} onChange={e => update({ name: e.target.value })} required />

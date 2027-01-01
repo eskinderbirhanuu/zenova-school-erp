@@ -60,11 +60,15 @@ def _require_owner(payload: dict = Depends(verify_token), db: Session = Depends(
 class StaffCreateBody(BaseModel):
     email: str
     team: str
+    full_name: str = ""
+    title: str = ""
 
 
 class StaffPatchBody(BaseModel):
     team: str | None = None
     is_active: bool | None = None
+    full_name: str | None = None
+    title: str | None = None
 
 
 def _staff_row(u: StaffUser) -> dict:
@@ -72,9 +76,13 @@ def _staff_row(u: StaffUser) -> dict:
         "id": u.id,
         "email": u.email,
         "team": tp.normalise_team(u.team) or "owner",
+        "full_name": getattr(u, "full_name", "") or "",
+        "title": getattr(u, "title", "") or "",
         "is_active": bool(u.is_active),
         "mfa_enabled": bool(u.totp_enabled),
         "must_change_password": bool(u.must_change_password),
+        "last_login_at": _iso(u.last_login_at),
+        "created_at": _iso(u.created_at),
     }
 
 
@@ -90,10 +98,20 @@ def create_staff(body: StaffCreateBody, db: Session = Depends(get_db), actor: St
     from app.services.audit import record_audit
 
     try:
-        user, password = admin_auth.create_team_user(db, body.email, body.team)
+        full_name = admin_auth.clean_profile_text(body.full_name, "Full name")
+        title = admin_auth.clean_profile_text(body.title, "Job title")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    try:
+        user, password = admin_auth.create_team_user(
+            db, body.email, body.team, full_name=full_name, title=title
+        )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
-    record_audit(db, "staff.create", "staff_user", user.id, detail=f"team={body.team}", actor=actor.email)
+    detail = f"team={tp.normalise_team(body.team) or 'owner'}"
+    if full_name:
+        detail += f" name={full_name}"
+    record_audit(db, "staff.create", "staff_user", user.id, detail=detail, actor=actor.email)
     db.commit()
     # The one-time password is returned once, exactly like the CLI does.
     return {**_staff_row(user), "one_time_password": password}
@@ -109,6 +127,8 @@ def update_staff(staff_id: int, body: StaffPatchBody, db: Session = Depends(get_
         raise HTTPException(status_code=404, detail="Staff account not found")
     if user.email == actor.email and body.is_active is False:
         raise HTTPException(status_code=400, detail="You cannot disable your own account")
+    from app.services import admin_auth
+
     changed = []
     if body.team is not None:
         normalised = tp.normalise_team(body.team)
@@ -119,7 +139,55 @@ def update_staff(staff_id: int, body: StaffPatchBody, db: Session = Depends(get_
     if body.is_active is not None:
         user.is_active = body.is_active
         changed.append(f"active={body.is_active}")
+    if body.full_name is not None:
+        try:
+            user.full_name = admin_auth.clean_profile_text(body.full_name, "Full name")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        changed.append("full_name")
+    if body.title is not None:
+        try:
+            user.title = admin_auth.clean_profile_text(body.title, "Job title")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        changed.append("title")
     record_audit(db, "staff.update", "staff_user", user.id, detail=", ".join(changed), actor=actor.email)
+    db.commit()
+    db.refresh(user)
+    return _staff_row(user)
+
+
+@router.post("/staff/{staff_id}/reset-password")
+def reset_staff_password(staff_id: int, db: Session = Depends(get_db),
+                         actor: StaffUser = Depends(_require_owner)):
+    """Issue a new one-time password for an employee (lost-password recovery)."""
+    from app.services import admin_auth
+    from app.services.audit import record_audit
+
+    user = db.query(StaffUser).filter(StaffUser.id == staff_id).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="Staff account not found")
+    _, password = admin_auth.reset_admin_password(db, user.email)
+    record_audit(db, "staff.reset_password", "staff_user", user.id,
+                 detail=f"email={user.email}", actor=actor.email)
+    db.commit()
+    db.refresh(user)
+    return {**_staff_row(user), "one_time_password": password}
+
+
+@router.post("/staff/{staff_id}/reset-mfa")
+def reset_staff_mfa(staff_id: int, db: Session = Depends(get_db),
+                    actor: StaffUser = Depends(_require_owner)):
+    """Clear MFA and recovery codes so an employee can enrol a new phone."""
+    from app.services import admin_auth
+    from app.services.audit import record_audit
+
+    user = db.query(StaffUser).filter(StaffUser.id == staff_id).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="Staff account not found")
+    admin_auth.reset_admin_mfa(db, user.email)
+    record_audit(db, "staff.reset_mfa", "staff_user", user.id,
+                 detail=f"email={user.email}", actor=actor.email)
     db.commit()
     db.refresh(user)
     return _staff_row(user)
@@ -133,9 +201,13 @@ def team_me(payload: dict = Depends(verify_token), db: Session = Depends(get_db)
     return {
         "email": user.email if user is not None else payload.get("email"),
         "team": team or "owner",
+        "team_title": tp.TEAM_TITLES.get(team) if team else "",
+        "full_name": (getattr(user, "full_name", "") or "") if user is not None else "",
+        "title": (getattr(user, "title", "") or "") if user is not None else "",
         "is_owner": tp.is_owner(team),
         "permissions": sorted(tp.permissions_for(team)),
         "teams": sorted(tp.TEAMS),
+        "team_titles": tp.TEAM_TITLES,
     }
 
 

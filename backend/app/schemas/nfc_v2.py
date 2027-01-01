@@ -128,6 +128,14 @@ class CardPrintRequestCreate(BaseModel):
     notes: str | None = None
 
 
+class PrintDeskAssignRequest(BaseModel):
+    card_type: str = Field(..., pattern="^(student|staff|parent)$")
+    reference_id: str
+    card_uid: str = Field(..., min_length=4, max_length=255)
+    card_tier: str = "standard"
+    request_id: str | None = None
+
+
 class CardPrintRequestResponse(BaseModel):
     id: str
     card_type: str

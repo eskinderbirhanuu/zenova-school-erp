@@ -28,6 +28,33 @@ export function getStoredToken(): string {
   return localStorage.getItem(TOKEN_KEY) || ""
 }
 
+/** The signed-in account's team profile (who am I, which team, what may I open). */
+export interface TeamMe {
+  email: string
+  team: string
+  team_title?: string
+  full_name?: string
+  title?: string
+  is_owner: boolean
+  permissions: string[]
+  teams?: string[]
+  team_titles?: Record<string, string>
+}
+
+/** Resolve the session's team profile. Returns null when signed out or unreachable. */
+export async function fetchTeamMe(token: string): Promise<TeamMe | null> {
+  if (!token) return null
+  try {
+    const res = await fetch(`${API}/team/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!res.ok) return null
+    return (await res.json()) as TeamMe
+  } catch {
+    return null
+  }
+}
+
 async function readError(res: Response): Promise<string> {
   try {
     const data = await res.json()

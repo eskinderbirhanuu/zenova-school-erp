@@ -14,6 +14,7 @@ import { ROLE_ACCENT, type RoleAccent } from "@/config/navigation"
 import { LanguageSwitch } from "@/components/layout/language-switch"
 import { useLang, pick } from "@/lib/i18n"
 
+import { useSchoolBranding } from "@/hooks/use-school-branding"
 /* Shell chrome labels in both languages. Page content is translated per page. */
 const SHELL_COPY = {
   en: {
@@ -237,6 +238,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  const schoolBrand = useSchoolBranding()
   const [commandOpen, setCommandOpen] = useState(false)
   const mobileSidebarRef = useRef<HTMLDivElement>(null)
   const mainContentRef = useRef<HTMLDivElement>(null)
@@ -332,15 +334,26 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
         style={{ borderLeftColor: `hsl(${accent.hue}, 70%, 55%)` } as React.CSSProperties}
       >
         <div className="flex h-14 items-center gap-2 border-b border-border px-4">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white shrink-0"
-            style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
-          >
-            Z
-          </div>
+          {!isOrg && schoolBrand ? (
+            <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-white shrink-0 ring-1 ring-border">
+              {schoolBrand.logo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={schoolBrand.logo_url} alt={schoolBrand.name} className="h-full w-full object-contain" />
+              ) : (
+                <span className="text-sm font-bold text-primary">{schoolBrand.name.charAt(0)}</span>
+              )}
+            </div>
+          ) : (
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white shrink-0"
+              style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
+            >
+              Z
+            </div>
+          )}
           {!collapsed && (
             <span className="leading-tight">
-              <span className="font-semibold block">ZENOVA</span>
+              <span className="font-semibold block truncate max-w-[140px]">{!isOrg && schoolBrand ? schoolBrand.name : "ZENOVA"}</span>
               {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">{t.controlCenter}</span>}
             </span>
           )}
@@ -400,14 +413,25 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
           >
             <div className="flex h-14 items-center justify-between border-b border-border px-6">
               <div className="flex items-center gap-2">
-                <div
-                  className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white"
-                  style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
-                >
-                  Z
-                </div>
+                {!isOrg && schoolBrand ? (
+                  <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-white shrink-0 ring-1 ring-border">
+                    {schoolBrand.logo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={schoolBrand.logo_url} alt={schoolBrand.name} className="h-full w-full object-contain" />
+                    ) : (
+                      <span className="text-sm font-bold text-primary">{schoolBrand.name.charAt(0)}</span>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white"
+                    style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
+                  >
+                    Z
+                  </div>
+                )}
                 <span className="leading-tight">
-                  <span className="font-semibold block">ZENOVA</span>
+                  <span className="font-semibold block truncate max-w-[180px]">{!isOrg && schoolBrand ? schoolBrand.name : "ZENOVA"}</span>
                   {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">{t.controlCenter}</span>}
                 </span>
               </div>

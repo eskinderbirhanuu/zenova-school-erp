@@ -43,6 +43,7 @@ def list_branches(
             {
                 "id": b.id, "name": b.name, "code": b.code,
                 "address": b.address, "phone": b.phone, "email": b.email,
+                "logo_url": b.logo_url,
                 "school_id": b.school_id, "is_active": b.is_active,
                 "created_at": b.created_at.isoformat() if b.created_at else None,
             }
@@ -74,6 +75,12 @@ def create_branch(
             address=data.address,
             phone=data.phone,
             principal=data.principal,
+            logo_url=data.logo_url,
+            director_full_name=data.director_full_name,
+            director_phone=data.director_phone,
+            director_email=str(data.director_email) if data.director_email else None,
+            director_national_id=data.director_national_id,
+            director_national_id_photo_url=data.director_national_id_photo_url,
         )
         return BranchResponse.model_validate(branch)
     except ValueError as e:
@@ -118,6 +125,8 @@ def update_branch(
         branch.phone = data.phone
     if data.email is not None:
         branch.email = data.email
+    if data.logo_url is not None:
+        branch.logo_url = data.logo_url
     if data.is_active is not None:
         branch.is_active = data.is_active
     log_audit(db, current_user.id, "BRANCH_UPDATED", "branch", branch_id, f"Branch '{branch.name}' updated", school_id=current_user.school_id)

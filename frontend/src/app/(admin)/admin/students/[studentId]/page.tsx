@@ -1,17 +1,13 @@
 "use client"
 
-import { useState } from "react"
 import { useParams } from "next/navigation"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { GenericDetailCard } from "@/components/ui/generic-detail-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useStudent } from "@/hooks/queries"
-import api from "@/services/api"
-import { toast } from "@/hooks/use-toast"
-import { QrCode, CreditCard, CheckCircle, FileText, DownloadCloud } from "lucide-react"
+import { FileText, DownloadCloud } from "lucide-react"
 import Link from "next/link"
-import { StudentIdCardPreview } from "@/components/students/student-id-card-preview"
 import { pick, useLang } from "@/lib/i18n"
 
 const COPY = {
@@ -151,26 +147,9 @@ export default function AdminStudentDetailPage() {
   const params = useParams()
   const id = params.studentId as string
   const { data: student, isLoading, error: fetchError } = useStudent(id)
-  const [qrUuid, setQrUuid] = useState("")
-  const [nfcUid, setNfcUid] = useState("")
-  const [nfcStatus, setNfcStatus] = useState("")
-
-  const generateQr = async () => {
-    try {
-      const res = await api.post(`/students/${id}/generate-qr`)
-      setQrUuid(res.data.uuid)
-      toast({ title: t.qrGenerated })
-    } catch { toast({ title: t.qrFailed, variant: "destructive" }) }
-  }
-
-  const assignNfc = async () => {
-    if (!nfcUid.trim()) { toast({ title: t.enterNfc, variant: "destructive" }); return }
-    try {
-      const res = await api.post(`/students/${id}/assign-nfc?card_uid=${encodeURIComponent(nfcUid.trim())}`)
-      setNfcStatus(t.nfcAssignedStatus.replace("{uid}", String(res.data.card_uid)).replace("{status}", String(res.data.status)))
-      toast({ title: t.nfcAssigned })
-    } catch (err: any) { toast({ title: err.response?.data?.detail || t.nfcFailed, variant: "destructive" }) }
-  }
+  const requestNote = lang === "am"
+    ? "የQR ማተምና የNFC ካርድ መመደብ የሚደረገው በZENOVA ኮንትሮል ሴንተር ማተሚያ ቡድን ብቻ ነው።"
+    : "QR printing and NFC card assignment are done only by the ZENOVA Control Center print desk."
 
   if (!student) {
     return <GenericDetailCard title={t.student} backHref="/admin/students" loading={isLoading} error={fetchError?.toString() || ""} fields={[]} />
@@ -207,7 +186,15 @@ export default function AdminStudentDetailPage() {
         ]}
       />
 
-      <StudentIdCardPreview student={student} qrUuid={qrUuid} />
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">{requestNote}</p>
+          <div className="flex gap-2">
+            <Link href="/registrar/qr"><Button variant="outline" size="sm">{lang === "am" ? "QR ማተም ይጠይቁ" : "Request QR print"}</Button></Link>
+            <Link href="/registrar/nfc"><Button variant="outline" size="sm">{lang === "am" ? "NFC ካርድ ይጠይቁ" : "Request NFC card"}</Button></Link>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
@@ -221,30 +208,6 @@ export default function AdminStudentDetailPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2"><QrCode className="h-5 w-5" />{t.qrCode}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center gap-4">
-            <Button onClick={generateQr} variant="outline" size="sm"><QrCode className="mr-2 h-4 w-4" />{t.generate}</Button>
-            {qrUuid && <span className="text-xs font-mono text-green-600 flex items-center gap-1"><CheckCircle className="h-3 w-3" />{qrUuid}</span>}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2"><CreditCard className="h-5 w-5" />{t.nfcCard}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center gap-3">
-              <input placeholder={t.nfcUidPlaceholder} value={nfcUid}
-                onChange={e => setNfcUid(e.target.value)}
-                className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm w-full" />
-              <Button onClick={assignNfc} variant="outline" size="sm">{t.assign}</Button>
-            </div>
-            {nfcStatus && <span className="text-xs text-green-600 flex items-center gap-1"><CheckCircle className="h-3 w-3" />{nfcStatus}</span>}
-          </CardContent>
-        </Card>
       </div>
     </div>
   )

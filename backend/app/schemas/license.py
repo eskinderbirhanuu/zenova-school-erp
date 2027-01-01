@@ -89,6 +89,12 @@ class SchoolBrandingResponse(BaseModel):
     name: str
     logo_url: str | None = None
     website: str | None = None
+    description: str | None = None
+    telegram_url: str | None = None
+    instagram_url: str | None = None
+    facebook_url: str | None = None
+    tiktok_url: str | None = None
+    youtube_url: str | None = None
     is_setup_complete: bool
 
 
@@ -107,9 +113,15 @@ class BranchResponse(BaseModel):
     address: str | None
     phone: str | None
     email: str | None
+    logo_url: str | None = None
     school_id: str
     is_active: bool
     created_at: datetime
+    director_id: str | None = None
+    director_full_name: str | None = None
+    director_email: str | None = None
+    director_employee_id: str | None = None
+    director_temporary_password: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -229,6 +241,7 @@ class BranchUpdateRequest(BaseModel):
     address: str | None = None
     phone: str | None = None
     email: str | None = None
+    logo_url: str | None = None
     is_active: bool | None = None
 
 
@@ -238,6 +251,13 @@ class BranchWithLicenseRequest(BaseModel):
     address: str | None = None
     phone: str | None = None
     principal: str | None = None
+    logo_url: str | None = None
+    # Branch director account (created with the branch, scoped to that branch)
+    director_full_name: str | None = Field(None, min_length=2, max_length=255)
+    director_phone: str | None = None
+    director_email: EmailStr | None = None
+    director_national_id: str | None = None
+    director_national_id_photo_url: str | None = None
     license_key: str = Field(..., min_length=10, max_length=255)
     school_id: str | None = None
 
@@ -261,9 +281,19 @@ class InitializeMainRequest(BaseModel):
     school_name: str = Field(..., min_length=2, max_length=255)
     school_code: str = Field(..., min_length=2, max_length=50)
     logo_url: str | None = None
+    website: str | None = Field(None, max_length=255)
+    description: str | None = Field(None, max_length=2000)
+    telegram_url: str | None = Field(None, max_length=500)
+    instagram_url: str | None = Field(None, max_length=500)
+    facebook_url: str | None = Field(None, max_length=500)
+    tiktok_url: str | None = Field(None, max_length=500)
+    youtube_url: str | None = Field(None, max_length=500)
     admin_full_name: str = Field(..., min_length=2, max_length=255)
     admin_email: EmailStr = Field(..., max_length=255)
     admin_phone: str | None = None
+    admin_national_id: str | None = Field(None, max_length=50)
+    admin_photo_url: str | None = Field(None, max_length=500)
+    admin_national_id_photo_url: str | None = Field(None, max_length=500)
     admin_password: str = Field(..., min_length=8, max_length=128)
 
 
@@ -279,6 +309,15 @@ class InitializeMainResponse(BaseModel):
 class InitializeBranchRequest(BaseModel):
     license_key: str = Field(..., min_length=10, max_length=255)
     school_id: str
+    branch_name: str | None = Field(None, max_length=255)
+    branch_logo_url: str | None = Field(None, max_length=500)
+    branch_address: str | None = Field(None, max_length=500)
+    director_full_name: str | None = Field(None, max_length=255)
+    director_phone: str | None = Field(None, max_length=50)
+    director_email: EmailStr | None = Field(None, max_length=255)
+    director_national_id: str | None = Field(None, max_length=50)
+    director_national_id_photo_url: str | None = Field(None, max_length=500)
+    director_photo_url: str | None = Field(None, max_length=500)
 
 
 class InitializeBranchResponse(BaseModel):

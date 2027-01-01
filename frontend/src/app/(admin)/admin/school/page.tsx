@@ -10,6 +10,8 @@ import { Building2, Save, MapPin, Phone, Mail, Globe, Hash, Calendar, Loader2 } 
 import api from "@/services/api"
 import { useMySchool } from "@/hooks/queries"
 import { pick, useLang } from "@/lib/i18n"
+import { ImageUpload } from "@/components/ui/image-upload"
+import { fetchSchoolBranding } from "@/hooks/use-school-branding"
 
 const COPY = {
   en: {
@@ -35,6 +37,16 @@ const COPY = {
     regionalDesc: "Timezone, language, and localization preferences",
     timezone: "Timezone",
     defaultLanguage: "Default Language",
+    branding: "Branding & Social Media",
+    brandingDesc: "Logo, website and social links shown on the login page and sidebar",
+    logo: "School Logo",
+    logoHint: "Upload the school logo",
+    description: "Short description",
+    telegram: "Telegram",
+    instagram: "Instagram",
+    facebook: "Facebook",
+    tiktok: "TikTok",
+    youtube: "YouTube",
   },
   am: {
     saved: "የትምህርት ቤቱ ቅንብሮች በተሳካ ሁኔታ ተቀምጠዋል",
@@ -59,6 +71,16 @@ const COPY = {
     regionalDesc: "የሰዓት ሰቅ፣ ቋንቋ እና የአካባቢ ምርጫዎች",
     timezone: "የሰዓት ሰቅ",
     defaultLanguage: "ነባሪ ቋንቋ",
+    branding: "ብራንዲንግና ሶሻል ሚዲያ",
+    brandingDesc: "በመግቢያ ገጽና በጎን አሞሌ የሚታዩ ሎጎ፣ ዌብሳይትና ሶሻል ሊንኮች",
+    logo: "የትምህርት ቤት ሎጎ",
+    logoHint: "የትምህርት ቤቱን ሎጎ ይስቀሉ",
+    description: "አጭር መግለጫ",
+    telegram: "ቴሌግራም",
+    instagram: "ኢንስታግራም",
+    facebook: "ፌስቡክ",
+    tiktok: "ቲክቶክ",
+    youtube: "ዩቲውብ",
   },
   om: {
     saved: "Qindaa'inni mana barumsaa milkaa'inaan olkaa'ameera",
@@ -83,6 +105,16 @@ const COPY = {
     regionalDesc: "Naannoo yeroo, afaan fi filannoo naannoo",
     timezone: "Naannoo Yeroo",
     defaultLanguage: "Afaan Durti",
+    branding: "Branding fi Miidiyaa Hawaasaa",
+    brandingDesc: "Logo, weebsaayitii fi liinkii hawaasummaa fuula seensaa fi cinaa irratti mul'atan",
+    logo: "Logo Mana Barumsaa",
+    logoHint: "Logo mana barumsaa olkaa'i",
+    description: "Ibsa gabaabaa",
+    telegram: "Telegram",
+    instagram: "Instagram",
+    facebook: "Facebook",
+    tiktok: "TikTok",
+    youtube: "YouTube",
   },
   ti: {
     saved: "ቅንብራት ቤት ትምህርቲ ብዓወት ተቐሚጡ",
@@ -107,6 +139,16 @@ const COPY = {
     regionalDesc: "ዞባ ሰዓት፣ ቋንቋን ምርጫታት ከባቢን",
     timezone: "ዞባ ሰዓት",
     defaultLanguage: "ነባሪ ቋንቋ",
+    branding: "ብራንዲንግን ሶሻል ሚዲያን",
+    brandingDesc: "ኣብ ገጽ መእተዊን ጎናዊ መስርዕን ዝረኣዩ ሎጎ፣ ወብሳይትን ሊንክ ሶሻልን",
+    logo: "ሎጎ ቤት ትምህርቲ",
+    logoHint: "ሎጎ ቤት ትምህርቲ ጸዓን",
+    description: "ጸብጻብ ሓጺር",
+    telegram: "ቴለግራም",
+    instagram: "ኢንስታግራም",
+    facebook: "ፌስቡክ",
+    tiktok: "ቲክቶክ",
+    youtube: "ዩቱብ",
   },
 }
 
@@ -126,6 +168,13 @@ export default function AdminSchool() {
     motto: "",
     timezone: "",
     language: "",
+    logoUrl: "",
+    description: "",
+    telegram: "",
+    instagram: "",
+    facebook: "",
+    tiktok: "",
+    youtube: "",
   })
 
   useEffect(() => {
@@ -143,6 +192,13 @@ export default function AdminSchool() {
         motto: s.motto || "",
         timezone: s.timezone || "",
         language: s.language || "",
+        logoUrl: s.logo_url || "",
+        description: s.description || "",
+        telegram: s.telegram_url || "",
+        instagram: s.instagram_url || "",
+        facebook: s.facebook_url || "",
+        tiktok: s.tiktok_url || "",
+        youtube: s.youtube_url || "",
       })
     }
   }, [schoolData])
@@ -152,7 +208,21 @@ export default function AdminSchool() {
   const handleSave = async () => {
     setSaving(true)
     try {
-      await api.patch("/schools/me", form)
+      await api.patch("/schools/me", {
+        name: form.name,
+        address: form.address,
+        phone: form.phone,
+        email: form.email,
+        website: form.website,
+        logo_url: form.logoUrl,
+        description: form.description,
+        telegram_url: form.telegram,
+        instagram_url: form.instagram,
+        facebook_url: form.facebook,
+        tiktok_url: form.tiktok,
+        youtube_url: form.youtube,
+      })
+      await fetchSchoolBranding(true)
       toast({ title: t.saved })
     } catch (err: any) {
       toast({ title: t.saveFailed, description: err?.response?.data?.detail || err.message, variant: "destructive" })
@@ -238,6 +308,51 @@ export default function AdminSchool() {
             <div className="space-y-2">
               <label htmlFor="school-website" className="text-sm font-medium flex items-center gap-2"><Globe className="h-3 w-3" /> {t.website}</label>
               <Input id="school-website" value={form.website} onChange={e => update({ website: e.target.value })} />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card shadow="default">
+        <CardHeader className="flex flex-row items-start gap-4">
+          <div className="rounded-lg bg-primary/10 p-2"><Globe className="h-5 w-5 text-primary" /></div>
+          <div className="flex-1">
+            <CardTitle className="text-lg">{t.branding}</CardTitle>
+            <CardDescription>{t.brandingDesc}</CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <ImageUpload
+            label={t.logo}
+            hint={t.logoHint}
+            variant="logo"
+            value={form.logoUrl}
+            onChange={(url) => update({ logoUrl: url })}
+          />
+          <div className="space-y-2">
+            <label htmlFor="school-description" className="text-sm font-medium">{t.description}</label>
+            <Input id="school-description" value={form.description} onChange={e => update({ description: e.target.value })} />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="school-telegram" className="text-sm font-medium">{t.telegram}</label>
+              <Input id="school-telegram" value={form.telegram} onChange={e => update({ telegram: e.target.value })} placeholder="https://t.me/..." />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="school-instagram" className="text-sm font-medium">{t.instagram}</label>
+              <Input id="school-instagram" value={form.instagram} onChange={e => update({ instagram: e.target.value })} placeholder="https://instagram.com/..." />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="school-facebook" className="text-sm font-medium">{t.facebook}</label>
+              <Input id="school-facebook" value={form.facebook} onChange={e => update({ facebook: e.target.value })} placeholder="https://facebook.com/..." />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="school-tiktok" className="text-sm font-medium">{t.tiktok}</label>
+              <Input id="school-tiktok" value={form.tiktok} onChange={e => update({ tiktok: e.target.value })} placeholder="https://tiktok.com/@..." />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="school-youtube" className="text-sm font-medium">{t.youtube}</label>
+              <Input id="school-youtube" value={form.youtube} onChange={e => update({ youtube: e.target.value })} placeholder="https://youtube.com/..." />
             </div>
           </div>
         </CardContent>

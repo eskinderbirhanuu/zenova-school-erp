@@ -22,6 +22,7 @@ class Parent(Base):
     passport_id = Column(String(100), nullable=True)
     kebele_id = Column(String(100), nullable=True)
     photo_url = Column(String(500), nullable=True)
+    national_id_photo_url = Column(String(500), nullable=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=True)
     user_id = Column(String(36), ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(UTC))

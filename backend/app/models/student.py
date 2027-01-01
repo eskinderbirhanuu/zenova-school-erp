@@ -26,6 +26,8 @@ class Student(Base):
     medical_notes = Column(String(500), nullable=True)
     blood_group = Column(String(10), nullable=True)
     photo_url = Column(String(500), nullable=True)
+    national_id = Column(String(50), nullable=True)
+    national_id_photo_url = Column(String(500), nullable=True)
     emergency_contact = Column(String(50), nullable=True)
     admission_date = Column(Date, nullable=False)
     status = Column(String(20), default="active")
