@@ -166,7 +166,9 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse, isOwner
     : myTeam
       ? [
           {
-            labelKey: "teamsHub" as keyof (typeof COPY)["en"],
+            // The member's "Your team" link goes to their own portal and carries
+            // that team's name ("Finance"), not the generic "Teams hub" label.
+            labelKey: ((TEAM_KEYS as readonly string[]).includes(myTeam) ? myTeam : "teamsHub") as keyof (typeof COPY)["en"],
             href: `/team/${myTeam}`,
             icon: TEAM_ICONS[myTeam] || LayoutGrid,
           },

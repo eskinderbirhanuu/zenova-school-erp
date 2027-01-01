@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ORDER = [
-    "login", "owner-menu", "teams-hub",
+    "login", "owner-menu", "member-menu", "teams-hub",
     "team-printing", "team-finance", "team-support", "team-operations",
     "team-sales", "team-developer", "team-director", "team-manager",
     "no-access", "forbidden-portal",
