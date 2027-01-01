@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Copy, Check, ShieldAlert, Smartphone, KeyRound, Loader2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
+import { useLanguage } from "@/lib/i18n"
 
 interface MfaFlowProps {
   mfaToken: string
@@ -26,6 +27,7 @@ interface MfaFlowProps {
  */
 export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLabel = "Verify" }: MfaFlowProps) {
   const { mfaBootstrapSetup, mfaBootstrapVerify, mfaLogin } = useAuth()
+  const { t } = useLanguage()
   const [phase, setPhase] = useState<"load" | "setup" | "verify" | "codes">(
     setupRequired ? "load" : "verify",
   )
@@ -71,7 +73,7 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
         setPhase("setup")
       })
       .catch(() => {
-        if (!cancelled) setError("Could not start MFA setup. Please try again.")
+        if (!cancelled) setError(t("Could not start MFA setup. Please try again."))
       })
     return () => {
       cancelled = true
@@ -93,7 +95,7 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
         onComplete()
       }
     } catch (err: any) {
-      setError(err.response?.data?.detail || "Invalid verification code. Please try again.")
+      setError(err.response?.data?.detail || t("Invalid verification code. Please try again."))
     } finally {
       setLoading(false)
     }
@@ -107,7 +109,7 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
       await mfaLogin(mfaToken, code)
       onComplete()
     } catch {
-      setError("MFA enabled, but sign-in failed. Please log in again.")
+      setError(t("MFA enabled, but sign-in failed. Please log in again."))
     } finally {
       setLoading(false)
     }
@@ -119,7 +121,7 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast({ title: "Could not copy secret", variant: "destructive" })
+      toast({ title: t("Could not copy secret"), variant: "destructive" })
     }
   }
 
@@ -130,16 +132,16 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
           <>
             <p role="alert" className="text-sm text-destructive">{error}</p>
             <Button type="button" onClick={() => { setError(""); setSetupAttempt((attempt) => attempt + 1) }}>
-              Try again
+              {t("Try again")}
             </Button>
           </>
         ) : (
           <>
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Preparing two-factor authentication...</p>
+            <p className="text-sm text-muted-foreground">{t("Preparing two-factor authentication...")}</p>
           </>
         )}
-        {onBack && <Button type="button" variant="ghost" onClick={onBack}>Back to login</Button>}
+        {onBack && <Button type="button" variant="ghost" onClick={onBack}>{t("Back to login")}</Button>}
       </div>
     )
   }
@@ -155,11 +157,11 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
         <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950/30">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
           <div className="text-sm text-green-800 dark:text-green-200">
-            <p className="font-semibold">Two-factor authentication is now enabled.</p>
-            <p className="mt-1">Save these backup codes somewhere safe. Each code works only once.</p>
+            <p className="font-semibold">{t("Two-factor authentication is now enabled.")}</p>
+            <p className="mt-1">{t("Save these backup codes somewhere safe. Each code works only once.")}</p>
           </div>
         </div>
-        <ul className="grid grid-cols-2 gap-2" aria-label="Backup codes">
+        <ul className="grid grid-cols-2 gap-2" aria-label={t("Backup codes")}>
           {backupCodes.map((c) => (
             <li
               key={c}
@@ -171,11 +173,11 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
         </ul>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button className="w-full" onClick={finish} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continue"}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Continue")}
         </Button>
         {error && onBack && (
           <Button type="button" variant="ghost" className="w-full" onClick={onBack} disabled={loading}>
-            Back to login
+            {t("Back to login")}
           </Button>
         )}
       </div>
@@ -189,9 +191,9 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
           <div className="flex items-start gap-3 rounded-lg border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/30">
             <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
             <div className="text-sm text-indigo-800 dark:text-indigo-200">
-              <p className="font-semibold">Set up two-factor authentication</p>
+              <p className="font-semibold">{t("Set up two-factor authentication")}</p>
               <p className="mt-1">
-                Scan the QR code with your authenticator app, or enter the secret manually.
+                {t("Scan the QR code with your authenticator app, or enter the secret manually.")}
               </p>
             </div>
           </div>
@@ -204,7 +206,7 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
             <code className="font-mono text-sm tracking-widest">{secret}</code>
             <Button type="button" variant="ghost" size="sm" onClick={copySecret}>
               {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
-              <span className="ml-1 text-xs">{copied ? "Copied" : "Copy"}</span>
+              <span className="ml-1 text-xs">{copied ? t("Copied") : t("Copy")}</span>
             </Button>
           </div>
         </>
@@ -213,7 +215,7 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
       <form onSubmit={handleVerify} className="space-y-3">
         <div>
           <label className="text-sm font-medium text-foreground">
-            {setupRequired ? "Enter the 6-digit code" : "Authentication code"}
+            {setupRequired ? t("Enter the 6-digit code") : t("Authentication code")}
           </label>
           <Input
             type="text"
@@ -230,12 +232,12 @@ export function MfaFlow({ mfaToken, setupRequired, onComplete, onBack, submitLab
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="w-full" disabled={loading || code.length !== 6}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : submitLabel}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t(submitLabel)}
         </Button>
         {onBack && (
           <Button type="button" variant="ghost" className="w-full" onClick={onBack} disabled={loading}>
             <KeyRound className="mr-2 h-4 w-4" />
-            Back to login
+            {t("Back to login")}
           </Button>
         )}
       </form>

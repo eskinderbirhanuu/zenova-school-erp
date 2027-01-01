@@ -1,12 +1,14 @@
 "use client"
 
 import { useTheme } from "@/services/theme-context"
+import { useLanguage } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { Monitor, Moon, Sun } from "lucide-react"
 
 /** Quick cycle toggle (auto → light → dark) for the app topbar / login page. */
 export function ThemeToggle() {
   const { theme, resolvedTheme, setTheme } = useTheme()
+  const { t } = useLanguage()
 
   const Icon = theme === "auto" ? Monitor : resolvedTheme === "dark" ? Moon : Sun
 
@@ -21,8 +23,8 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={cycle}
-      title={`Theme: ${theme} (click to change)`}
-      aria-label={`Theme: ${theme}. Click to switch`}
+      title={t("Theme: {theme} (click to change)", { theme: t(theme) })}
+      aria-label={t("Theme: {theme}. Click to switch", { theme: t(theme) })}
     >
       <Icon className="h-4 w-4" />
     </Button>

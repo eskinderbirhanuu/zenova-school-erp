@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
 import { TableSkeleton } from "./loading-state"
+import { useLanguage } from "@/lib/i18n"
 
 type SortDirection = "asc" | "desc"
 type Align = "left" | "right" | "center"
@@ -98,6 +99,7 @@ export function DataTable<T>({
   dense,
   className,
 }: DataTableProps<T>) {
+  const { t } = useLanguage()
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<SortDirection | null>(null)
 
@@ -162,8 +164,8 @@ export function DataTable<T>({
   if (data.length === 0) {
     return (
       <EmptyState
-        title={emptyTitle}
-        description={emptyDescription}
+        title={t(emptyTitle)}
+        description={emptyDescription ? t(emptyDescription) : emptyDescription}
         action={emptyAction}
         icon={
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -193,7 +195,7 @@ export function DataTable<T>({
                       if (el) el.indeterminate = someSelected
                     }}
                     onChange={toggleSelectAll}
-                    aria-label={allSelected ? "Deselect all rows" : "Select all rows"}
+                    aria-label={allSelected ? t("Deselect all rows") : t("Select all rows")}
                     className="h-3.5 w-3.5 cursor-pointer rounded-sm border-border-strong accent-primary"
                   />
                 </th>
@@ -246,7 +248,7 @@ export function DataTable<T>({
               })}
               {rowActions && (
                 <th scope="col" className="w-12 px-3 py-2.5">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("Actions")}</span>
                 </th>
               )}
             </tr>

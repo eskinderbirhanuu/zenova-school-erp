@@ -1,4 +1,7 @@
+"use client"
+
 import { cn } from "@/lib/utils"
+import { useLanguage } from "@/lib/i18n"
 import {
   CheckCircle2, XCircle, AlertTriangle, Info, MinusCircle,
   Clock, PauseCircle, ShieldCheck, Sparkles, type LucideIcon
@@ -73,6 +76,7 @@ function humanize(value: string): string {
 }
 
 export function StatusBadge({ status, variant, className, showIcon = true, size = "sm" }: StatusBadgeProps) {
+  const { t } = useLanguage()
   const key = status?.toLowerCase()
   const resolvedVariant: Variant = variant || autoMap[key] || "default"
   const Icon = statusIconOverride[key] || iconMap[resolvedVariant]
@@ -88,7 +92,7 @@ export function StatusBadge({ status, variant, className, showIcon = true, size 
       role="status"
     >
       {showIcon && <Icon className={cn("shrink-0", size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5")} aria-hidden />}
-      <span>{humanize(status)}</span>
+      <span>{t(humanize(status))}</span>
     </span>
   )
 }

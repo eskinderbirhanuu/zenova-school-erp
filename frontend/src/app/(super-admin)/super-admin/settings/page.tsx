@@ -8,10 +8,12 @@ import { Label } from "@/components/ui/label"
 import { PageHeader } from "@/components/ui/page-header"
 import { Globe, Lock, Bell, Database, Save } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
+import { useLanguage } from "@/lib/i18n"
 
 const tabs = ["General", "Security", "Notifications", "Data"]
 
 export default function SuperAdminSettings() {
+  const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState("General")
 
   const [general, setGeneral] = useState({ systemName: "ZENOVA", timezone: "UTC", defaultLanguage: "English", maintenanceMode: false })
@@ -26,11 +28,11 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>System Name</Label>
+                <Label>{t("System Name")}</Label>
                 <Input value={general.systemName} onChange={(e) => setGeneral({ ...general, systemName: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Timezone</Label>
+                <Label>{t("Timezone")}</Label>
                 <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={general.timezone} onChange={(e) => setGeneral({ ...general, timezone: e.target.value })}>
                   <option>UTC</option>
                   <option>America/New_York</option>
@@ -42,16 +44,17 @@ export default function SuperAdminSettings() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Default Language</Label>
+                <Label>{t("Default Language")}</Label>
                 <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={general.defaultLanguage} onChange={(e) => setGeneral({ ...general, defaultLanguage: e.target.value })}>
-                  <option>English</option>
-                  <option>Spanish</option>
-                  <option>French</option>
-                  <option>German</option>
+                  <option value="English">{t("English")}</option>
+                  <option value="Amharic">{t("Amharic")}</option>
+                  <option value="Spanish">{t("Spanish")}</option>
+                  <option value="French">{t("French")}</option>
+                  <option value="German">{t("German")}</option>
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Maintenance Mode</Label>
+                <Label>{t("Maintenance Mode")}</Label>
                 <div className="flex items-center gap-2 pt-2">
                   <button
                     type="button"
@@ -60,11 +63,11 @@ export default function SuperAdminSettings() {
                   >
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${general.maintenanceMode ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
-                  <span className="text-sm text-muted-foreground">{general.maintenanceMode ? "Enabled" : "Disabled"}</span>
+                  <span className="text-sm text-muted-foreground">{general.maintenanceMode ? t("Enabled") : t("Disabled")}</span>
                 </div>
               </div>
             </div>
-            <Button onClick={() => toast({ title: "Settings saved", description: "General settings updated successfully." })}><Save className="h-4 w-4" /> Save General Settings</Button>
+            <Button onClick={() => toast({ title: t("Settings saved"), description: t("General settings updated successfully.") })}><Save className="h-4 w-4" /> {t("Save General Settings")}</Button>
           </div>
         )
       case "Security":
@@ -72,19 +75,19 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Min Password Length</Label>
+                <Label>{t("Min Password Length")}</Label>
                 <Input type="number" value={security.minPasswordLength} onChange={(e) => setSecurity({ ...security, minPasswordLength: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Session Timeout (minutes)</Label>
+                <Label>{t("Session Timeout (minutes)")}</Label>
                 <Input type="number" value={security.sessionTimeout} onChange={(e) => setSecurity({ ...security, sessionTimeout: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Max Login Attempts</Label>
+                <Label>{t("Max Login Attempts")}</Label>
                 <Input type="number" value={security.maxLoginAttempts} onChange={(e) => setSecurity({ ...security, maxLoginAttempts: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Two-Factor Authentication</Label>
+                <Label>{t("Two-Factor Authentication")}</Label>
                 <div className="flex items-center gap-2 pt-2">
                   <button
                     type="button"
@@ -93,11 +96,11 @@ export default function SuperAdminSettings() {
                   >
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${security.twoFactor ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
-                  <span className="text-sm text-muted-foreground">{security.twoFactor ? "Enabled" : "Disabled"}</span>
+                  <span className="text-sm text-muted-foreground">{security.twoFactor ? t("Enabled") : t("Disabled")}</span>
                 </div>
               </div>
             </div>
-            <Button onClick={() => toast({ title: "Settings saved", description: "Security settings updated successfully." })}><Save className="h-4 w-4" /> Save Security Settings</Button>
+            <Button onClick={() => toast({ title: t("Settings saved"), description: t("Security settings updated successfully.") })}><Save className="h-4 w-4" /> {t("Save Security Settings")}</Button>
           </div>
         )
       case "Notifications":
@@ -105,27 +108,27 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>SMTP Host</Label>
+                <Label>{t("SMTP Host")}</Label>
                 <Input value={notifications.smtpHost} onChange={(e) => setNotifications({ ...notifications, smtpHost: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>SMTP Port</Label>
+                <Label>{t("SMTP Port")}</Label>
                 <Input value={notifications.smtpPort} onChange={(e) => setNotifications({ ...notifications, smtpPort: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>From Email</Label>
+                <Label>{t("From Email")}</Label>
                 <Input type="email" value={notifications.fromEmail} onChange={(e) => setNotifications({ ...notifications, fromEmail: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>SMTP Username</Label>
+                <Label>{t("SMTP Username")}</Label>
                 <Input value={notifications.smtpUser} onChange={(e) => setNotifications({ ...notifications, smtpUser: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>SMTP Password</Label>
+                <Label>{t("SMTP Password")}</Label>
                 <Input type="password" value={notifications.smtpPass} onChange={(e) => setNotifications({ ...notifications, smtpPass: e.target.value })} />
               </div>
             </div>
-            <Button onClick={() => toast({ title: "Settings saved", description: "Notification settings updated successfully." })}><Save className="h-4 w-4" /> Save Notification Settings</Button>
+            <Button onClick={() => toast({ title: t("Settings saved"), description: t("Notification settings updated successfully.") })}><Save className="h-4 w-4" /> {t("Save Notification Settings")}</Button>
           </div>
         )
       case "Data":
@@ -133,24 +136,24 @@ export default function SuperAdminSettings() {
           <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Backup Frequency</Label>
+                <Label>{t("Backup Frequency")}</Label>
                 <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={data.backupFrequency} onChange={(e) => setData({ ...data, backupFrequency: e.target.value })}>
-                  <option>Hourly</option>
-                  <option>Daily</option>
-                  <option>Weekly</option>
-                  <option>Monthly</option>
+                  <option value="Hourly">{t("Hourly")}</option>
+                  <option value="Daily">{t("Daily")}</option>
+                  <option value="Weekly">{t("Weekly")}</option>
+                  <option value="Monthly">{t("Monthly")}</option>
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Log Retention (days)</Label>
+                <Label>{t("Log Retention (days)")}</Label>
                 <Input type="number" value={data.logRetention} onChange={(e) => setData({ ...data, logRetention: e.target.value })} />
               </div>
               <div className="space-y-2">
-                <Label>Max Upload Size (MB)</Label>
+                <Label>{t("Max Upload Size (MB)")}</Label>
                 <Input type="number" value={data.maxUploadSize} onChange={(e) => setData({ ...data, maxUploadSize: e.target.value })} />
               </div>
             </div>
-            <Button onClick={() => toast({ title: "Settings saved", description: "Data settings updated successfully." })}><Save className="h-4 w-4" /> Save Data Settings</Button>
+            <Button onClick={() => toast({ title: t("Settings saved"), description: t("Data settings updated successfully.") })}><Save className="h-4 w-4" /> {t("Save Data Settings")}</Button>
           </div>
         )
     }
@@ -158,7 +161,7 @@ export default function SuperAdminSettings() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="System Settings" description="Configure global system preferences" />
+      <PageHeader title={t("System Settings")} description={t("Configure global system preferences")} />
       <Card>
         <CardContent className="p-0">
           <div className="flex border-b">
@@ -173,7 +176,7 @@ export default function SuperAdminSettings() {
                   {tab === "Security" && <Lock className="h-4 w-4" />}
                   {tab === "Notifications" && <Bell className="h-4 w-4" />}
                   {tab === "Data" && <Database className="h-4 w-4" />}
-                  {tab}
+                  {t(tab)}
                 </span>
               </button>
             ))}
@@ -182,8 +185,8 @@ export default function SuperAdminSettings() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">{activeTab} Settings</CardTitle>
-          <CardDescription>Configure {activeTab.toLowerCase()} preferences for the platform</CardDescription>
+          <CardTitle className="text-lg">{t("{tab} Settings", { tab: t(activeTab) })}</CardTitle>
+          <CardDescription>{t("Configure {tab} preferences for the platform", { tab: t(activeTab.toLowerCase()) })}</CardDescription>
         </CardHeader>
         <CardContent>
           {renderTab()}

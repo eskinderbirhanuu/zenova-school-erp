@@ -6,6 +6,7 @@ import { FadeInUp } from "@/components/3d/micro-animations"
 import { cn } from "@/lib/utils"
 import type { LucideIcon } from "lucide-react"
 import { Bell, AlertTriangle, CheckCircle2, XCircle, Info } from "lucide-react"
+import { useLanguage } from "@/lib/i18n"
 
 interface AlertItem {
   message: string
@@ -51,6 +52,7 @@ export default function AlertCenterCard({
   delay = 0.3,
   emptyMessage = "No alerts",
 }: AlertCenterCardProps) {
+  const { t } = useLanguage()
   return (
     <FadeInUp delay={delay}>
       <Card shadow="colored">
@@ -62,7 +64,7 @@ export default function AlertCenterCard({
         </CardHeader>
         <CardContent>
           {alerts.length > 0 ? (
-            <div className="space-y-2" aria-live="polite" role="region" aria-label="Active alerts">
+            <div className="space-y-2" aria-live="polite" role="region" aria-label={t("Active alerts")}>
               {alerts.map((alert, i) => {
                 const SeverityIcon = alertIcons[alert.severity] || Info
                 return (
@@ -76,7 +78,7 @@ export default function AlertCenterCard({
               })}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">{emptyMessage}</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t(emptyMessage)}</p>
           )}
         </CardContent>
       </Card>

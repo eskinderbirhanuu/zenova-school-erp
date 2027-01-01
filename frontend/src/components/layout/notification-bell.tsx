@@ -9,6 +9,7 @@ import { useMe } from "@/hooks/queries"
 import { getApiUrl, getWsUrl } from "@/lib/runtime-config"
 import { toast } from "@/hooks/use-toast"
 import { resolveNotificationDestination } from "./notification-destination"
+import { useLanguage } from "@/lib/i18n"
 
 interface NotificationItem {
   id: string
@@ -42,6 +43,7 @@ export function NotificationBell() {
   const [activeNotificationId, setActiveNotificationId] = useState<string | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const { data: user } = useMe()
+  const { t } = useLanguage()
   const router = useRouter()
   const API_BASE = getApiUrl()
   const WS_BASE = getWsUrl(API_BASE)
@@ -58,13 +60,13 @@ export function NotificationBell() {
       if (!response.ok) {
         const detail = payload && typeof payload === "object" && "detail" in payload
           ? String(payload.detail)
-          : "Unable to load notifications."
+          : t("Unable to load notifications.")
         throw new Error(detail)
       }
       setLoadError("")
       setNotifications(notificationItems(payload))
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "Unable to load notifications.")
+      setLoadError(error instanceof Error ? error.message : t("Unable to load notifications."))
     } finally {
       setLoading(false)
     }
@@ -88,7 +90,7 @@ export function NotificationBell() {
             ...previous.filter((item) => item.id !== notification.id),
           ].slice(0, 50))
         } catch {
-          setLoadError("A live notification could not be read. Refresh the list to try again.")
+          setLoadError(t("A live notification could not be read. Refresh the list to try again."))
         }
       }
       ws.onclose = () => {
@@ -122,7 +124,7 @@ export function NotificationBell() {
           const payload = await response.json().catch(() => null)
           const detail = payload && typeof payload === "object" && "detail" in payload
             ? String(payload.detail)
-            : "Unable to mark this notification as read."
+            : t("Unable to mark this notification as read.")
           throw new Error(detail)
         }
         setNotifications((previous) => previous.map((item) =>
@@ -132,14 +134,14 @@ export function NotificationBell() {
 
       const destination = resolveNotificationDestination(notification, user?.role)
       if ("reason" in destination) {
-        toast({ title: "Notification can't be opened", description: destination.reason, variant: "destructive" })
+        toast({ title: t("Notification can't be opened"), description: destination.reason, variant: "destructive" })
         return
       }
       router.push(destination.href)
     } catch (error) {
       toast({
-        title: "Notification action failed",
-        description: error instanceof Error ? error.message : "Unable to open this notification.",
+        title: t("Notification action failed"),
+        description: error instanceof Error ? error.message : t("Unable to open this notification."),
         variant: "destructive",
       })
     } finally {
@@ -150,7 +152,7 @@ export function NotificationBell() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+        <Button variant="ghost" size="icon" className="relative" aria-label={t("Notifications")}>
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
@@ -162,7 +164,7 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" className="w-80">
         {loading && notifications.length === 0 && (
           <DropdownMenuItem disabled className="text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading notifications…
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("Loading notifications…")}
           </DropdownMenuItem>
         )}
         {loadError && (
@@ -174,11 +176,11 @@ export function NotificationBell() {
               void load()
             }}
           >
-            {loadError} Retry
+            {loadError} {t("Retry")}
           </DropdownMenuItem>
         )}
         {!loading && !loadError && notifications.length === 0 && (
-          <DropdownMenuItem disabled className="text-muted-foreground">No notifications</DropdownMenuItem>
+          <DropdownMenuItem disabled className="text-muted-foreground">{t("No notifications")}</DropdownMenuItem>
         )}
         {notifications.map((notification) => (
           <DropdownMenuItem
@@ -188,10 +190,10 @@ export function NotificationBell() {
             onClick={() => void openNotification(notification)}
           >
             <span className="flex w-full items-center gap-2 font-medium text-sm">
-              {!notification.is_read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />}
+              {!notification.is_read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-label={t("Unread")} />}
               {notification.title}
               {activeNotificationId === notification.id && <Loader2 className="ml-auto h-3 w-3 animate-spin" />}
-              {notification.is_read && <Check className="ml-auto h-3 w-3 text-muted-foreground" aria-label="Read" />}
+              {notification.is_read && <Check className="ml-auto h-3 w-3 text-muted-foreground" aria-label={t("Read")} />}
             </span>
             {notification.message && <span className="text-xs text-muted-foreground line-clamp-2">{notification.message}</span>}
             {notification.created_at && (

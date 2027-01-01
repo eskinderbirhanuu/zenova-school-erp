@@ -9,9 +9,12 @@ import { MfaFlow } from "@/components/auth/mfa-flow"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { ShieldCheck, Eye, EyeOff, Loader2 } from "lucide-react"
+import { LanguageToggle } from "@/components/layout/language-toggle"
+import { useLanguage } from "@/lib/i18n"
 
 export default function SuperAdminLogin() {
   const router = useRouter()
+  const { t } = useLanguage()
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -31,21 +34,22 @@ export default function SuperAdminLogin() {
       router.push("/super-admin/dashboard")
       router.refresh()
     } catch (err: unknown) {
-      const msg = (err as any)?.response?.data?.detail || "Invalid credentials"
-      toast({ title: "Login failed", description: msg, variant: "destructive" })
+      const msg = (err as any)?.response?.data?.detail || t("Invalid credentials")
+      toast({ title: t("Login failed"), description: msg, variant: "destructive" })
     } finally { setLoading(false) }
   }
 
   if (mfa?.mfaToken) {
     return (
-      <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
+      <div className="org-sidebar relative min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
+        <LanguageToggle className="absolute right-4 top-4" />
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
               <ShieldCheck className="h-5 w-5" />
             </div>
-            <h1 className="text-xl font-semibold tracking-tight text-white">ZENOVA Control Center</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Two-factor authentication</p>
+            <h1 className="text-xl font-semibold tracking-tight text-white">ZENOVA {t("Control Center")}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t("Two-factor authentication")}</p>
           </div>
           <Card className="border border-border bg-card/80 shadow-2xl shadow-black/40">
             <CardContent className="p-6">
@@ -57,12 +61,12 @@ export default function SuperAdminLogin() {
                   router.refresh()
                 }}
                 onBack={() => setMfa(null)}
-                submitLabel="Verify & Sign In"
+                submitLabel={t("Verify & Sign In")}
               />
             </CardContent>
           </Card>
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} ZENOVA. All rights reserved.
+            &copy; {new Date().getFullYear()} ZENOVA. {t("All rights reserved")}
           </p>
         </div>
       </div>
@@ -70,23 +74,24 @@ export default function SuperAdminLogin() {
   }
 
   return (
-    <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
+    <div className="org-sidebar relative min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
+      <LanguageToggle className="absolute right-4 top-4" />
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary shadow-lg shadow-primary/20">
             <ShieldCheck className="h-6 w-6 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">ZENOVA Control Center</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">Enterprise platform access</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">ZENOVA {t("Control Center")}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t("Enterprise platform access")}</p>
           <div className="mt-4 mx-auto w-fit rounded-full border border-border bg-muted/40 px-3 py-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Authorized personnel only</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t("Authorized personnel only")}</p>
           </div>
         </div>
         <Card className="border border-border bg-card/80 shadow-2xl shadow-black/40">
           <CardContent className="p-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-foreground">Email</label>
+                <label className="text-sm font-medium text-foreground">{t("Email")}</label>
                 <Input
                   type="email"
                   placeholder="admin@zenova.com"
@@ -97,11 +102,11 @@ export default function SuperAdminLogin() {
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground">Password</label>
+                <label className="text-sm font-medium text-foreground">{t("Password")}</label>
                 <div className="relative mt-1.5">
                   <Input
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
+                    placeholder={t("Enter your password")}
                     className="pr-9 bg-background/60 border-border focus:border-primary"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -117,18 +122,18 @@ export default function SuperAdminLogin() {
                 </div>
               </div>
               <Button type="submit" className="w-full" disabled={loading || !email || !password}>
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign In"}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("Sign In")}
               </Button>
               <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
                 <p className="text-xs text-muted-foreground">
-                  All login attempts are logged. Unauthorized access is prohibited.
+                  {t("All login attempts are logged. Unauthorized access is prohibited.")}
                 </p>
               </div>
             </form>
           </CardContent>
         </Card>
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} ZENOVA. All rights reserved.
+          &copy; {new Date().getFullYear()} ZENOVA. {t("All rights reserved")}
         </p>
       </div>
     </div>

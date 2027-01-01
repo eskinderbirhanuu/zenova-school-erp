@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { FadeInUp } from "@/components/3d/micro-animations"
 import type { LucideIcon } from "lucide-react"
 import { Activity } from "lucide-react"
+import { useLanguage } from "@/lib/i18n"
 
 interface TableColumn {
   key: string
@@ -29,6 +30,7 @@ export default function ActivityTableCard({
   emptyMessage = "No data yet",
   delay = 0.3,
 }: ActivityTableCardProps) {
+  const { t } = useLanguage()
   return (
     <FadeInUp delay={delay}>
       <Card shadow="colored">
@@ -65,7 +67,7 @@ export default function ActivityTableCard({
               </table>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">{emptyMessage}</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t(emptyMessage)}</p>
           )}
         </CardContent>
       </Card>

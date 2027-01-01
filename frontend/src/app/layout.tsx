@@ -3,6 +3,7 @@ import localFont from "next/font/local"
 import Script from "next/script"
 import { Providers } from "@/services/providers"
 import { ThemeProvider } from "@/services/theme-context"
+import { LanguageProvider } from "@/lib/i18n"
 import { AuthProvider } from "@/services/auth-context"
 import { Toaster } from "@/components/layout/toaster"
 import { PWARegister } from "@/components/pwa/register-sw"
@@ -71,7 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             CSS. Mirrors hooks/use-theme.ts. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var IDS=['day','night','sky','ocean','mint','forest','glass','aurora'];var DARK={night:1,ocean:1,forest:1,glass:1};var SURFS=['flat','glass','clay','neumorph','skeuo'];var t=localStorage.getItem('erp_theme');if(t==='light')t='day';else if(t==='dark')t='night';if(IDS.indexOf(t)<0){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day';}var s=localStorage.getItem('erp_surface');if(SURFS.indexOf(s)<0)s='flat';var r=document.documentElement;for(var i=0;i<8;i++){r.classList.remove('theme-'+IDS[i]);}r.classList.add('theme-'+t);r.classList.toggle('dark',!!DARK[t]);for(i=0;i<SURFS.length;i++){r.classList.remove('surface-'+SURFS[i]);}r.classList.add('surface-'+s);}catch(e){}})();`,
+            __html: `(function(){try{var IDS=['day','night','sky','ocean','mint','forest','glass','aurora'];var DARK={night:1,ocean:1,forest:1,glass:1};var SURFS=['flat','glass','clay','neumorph','skeuo'];var t=localStorage.getItem('erp_theme');if(t==='light')t='day';else if(t==='dark')t='night';if(IDS.indexOf(t)<0){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day';}var s=localStorage.getItem('erp_surface');if(SURFS.indexOf(s)<0)s='flat';var r=document.documentElement;for(var i=0;i<8;i++){r.classList.remove('theme-'+IDS[i]);}r.classList.add('theme-'+t);r.classList.toggle('dark',!!DARK[t]);for(i=0;i<SURFS.length;i++){r.classList.remove('surface-'+SURFS[i]);}r.classList.add('surface-'+s);var lg=localStorage.getItem('zenova-lang');r.lang=(lg==='am')?'am':'en';}catch(e){}})();`,
           }}
         />
         <Script
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ThemeProvider>
+        <LanguageProvider>
         <Providers>
           <AuthProvider>
             {children}
@@ -90,6 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <PWAInstallPrompt />
           </AuthProvider>
         </Providers>
+        </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

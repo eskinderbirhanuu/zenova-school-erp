@@ -7,6 +7,7 @@ import { ListToolbar, SegmentToggle } from "./toolbar"
 import { DataTable, type Column } from "./data-table"
 import { Pagination } from "./pagination"
 import { PageHeader, type Crumb } from "./page-header"
+import { useLanguage } from "@/lib/i18n"
 
 interface GenericListPageProps<T> {
   title: string
@@ -105,6 +106,7 @@ export function GenericListPage<T>({
   defaultPageSize = 25,
   serverPagination,
 }: GenericListPageProps<T>) {
+  const { t } = useLanguage()
   const [searchInput, setSearchInput] = useState("")
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(defaultPageSize)
@@ -152,7 +154,7 @@ export function GenericListPage<T>({
         meta={
           totalItems != null && !loading && !error ? (
             <p className="tnum text-caption text-muted-foreground">
-              {totalItems.toLocaleString()} {totalItems === 1 ? "record" : "records"}
+              {t(totalItems === 1 ? "{count} record" : "{count} records", { count: totalItems.toLocaleString() })}
             </p>
           ) : null
         }
@@ -162,14 +164,14 @@ export function GenericListPage<T>({
             {onExport && (
               <Button variant="outline" size="sm" onClick={onExport}>
                 <Download aria-hidden />
-                <span className="hidden sm:inline">Export</span>
-                <span className="sr-only sm:hidden">Export {title}</span>
+                <span className="hidden sm:inline">{t("Export")}</span>
+                <span className="sr-only sm:hidden">{t("Export {title}", { title })}</span>
               </Button>
             )}
             {onCreateClick && (
               <Button size="sm" onClick={onCreateClick}>
                 <Plus aria-hidden />
-                {onCreateLabel || "New"}
+                {onCreateLabel || t("New")}
               </Button>
             )}
           </>
@@ -184,7 +186,7 @@ export function GenericListPage<T>({
                   value: searchInput,
                   onChange: handleSearch,
                   placeholder: searchPlaceholder,
-                  label: `Search ${title}`,
+                  label: t("Search {title}", { title }),
                 }
               : undefined
           }
@@ -193,7 +195,7 @@ export function GenericListPage<T>({
               {extraFilters}
               {periods && onPeriodChange && selectedPeriod && (
                 <SegmentToggle
-                  label="Time period"
+                  label={t("Time period")}
                   value={selectedPeriod}
                   onChange={onPeriodChange}
                   options={periods.map((p) => ({ label: p.label, value: p.value }))}
@@ -219,15 +221,15 @@ export function GenericListPage<T>({
           loading={loading}
           error={error}
           onRetry={onRetry}
-          emptyTitle={emptyTitle || `No ${title.toLowerCase()} yet`}
+          emptyTitle={emptyTitle || t("No {title} yet", { title: title.toLowerCase() })}
           emptyDescription={
             emptyDescription ||
             (onCreateClick
-              ? "Create the first record to get started, or clear your filters to widen the search."
-              : "Clear your filters to widen the search, or check back once records exist.")
+              ? t("Create the first record to get started, or clear your filters to widen the search.")
+              : t("Clear your filters to widen the search, or check back once records exist."))
           }
           emptyAction={
-            emptyAction ?? (onCreateClick ? { label: onCreateLabel || "Create", onClick: onCreateClick } : undefined)
+            emptyAction ?? (onCreateClick ? { label: onCreateLabel || t("Create"), onClick: onCreateClick } : undefined)
           }
           className="rounded-none border-0 shadow-none"
         />
@@ -239,7 +241,7 @@ export function GenericListPage<T>({
             total={total}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}
-            itemLabel="records"
+            itemLabel={t("records")}
           />
         )}
       </section>

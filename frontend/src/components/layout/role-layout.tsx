@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils"
 import { useAuth } from "@/services/auth-context"
 import { NotificationBell } from "@/components/layout/notification-bell"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
+import { LanguageToggle } from "@/components/layout/language-toggle"
+import { useLanguage, type TranslateFn } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { LogOut, ChevronRight, Menu, X, ChevronDown, Search, type LucideIcon } from "lucide-react"
@@ -23,18 +25,18 @@ interface NavSection {
   items: NavItem[]
 }
 
-function SkipLink() {
+function SkipLink({ t }: { t: TranslateFn }) {
   return (
     <a
       href="#main-content"
       className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-medium focus:shadow-lg"
     >
-      Skip to main content
+      {t("Skip to main content")}
     </a>
   )
 }
 
-function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean }) {
+function SidebarNav({ items, pathname, onNavigate, collapsed, t }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean; t: TranslateFn }) {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() =>
     new Set(items.map((s: any) => s.section))
   )
@@ -49,7 +51,7 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
   }
 
   return (
-    <nav className="flex-1 space-y-1 p-3 overflow-y-auto" aria-label="Main navigation">
+    <nav className="flex-1 space-y-1 p-3 overflow-y-auto" aria-label={t("Main navigation")}>
       {items.map((section: any) => {
         const isExpanded = expandedSections.has(section.section)
         return (
@@ -61,15 +63,15 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
                 collapsed && "justify-center px-0"
               )}
               aria-expanded={isExpanded}
-              aria-label={`${section.section} section`}
+              aria-label={t("{section} section", { section: t(section.section) })}
             >
               {!collapsed && (
                 <>
-                  <span className="flex-1 text-left">{section.section}</span>
+                  <span className="flex-1 text-left">{t(section.section)}</span>
                   <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", !isExpanded && "-rotate-90")} />
                 </>
               )}
-              {collapsed && <span className="sr-only">{section.section}</span>}
+              {collapsed && <span className="sr-only">{t(section.section)}</span>}
             </button>
             {isExpanded && section.items.map((item: any) => {
               const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
@@ -91,8 +93,8 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
                     <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-primary" />
                   )}
                   <item.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground/70 group-hover:text-foreground")} />
-                  {!collapsed && <span>{item.label}</span>}
-                  {collapsed && <span className="sr-only">{item.label}</span>}
+                  {!collapsed && <span>{t(item.label)}</span>}
+                  {collapsed && <span className="sr-only">{t(item.label)}</span>}
                 </Link>
               )
             })}
@@ -103,10 +105,10 @@ function SidebarNav({ items, pathname, onNavigate, collapsed }: { items: NavSect
   )
 }
 
-function Breadcrumbs({ pathname }: { pathname: string }) {
+function Breadcrumbs({ pathname, t }: { pathname: string; t: TranslateFn }) {
   const segments = pathname.split("/").filter(Boolean)
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-muted-foreground">
+    <nav aria-label={t("Breadcrumb")} className="flex items-center gap-1 text-sm text-muted-foreground">
       <ol className="flex items-center gap-1" itemScope itemType="https://schema.org/BreadcrumbList">
         {segments.map((seg, i) => (
           <li
@@ -122,7 +124,7 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
               className={cn(i === segments.length - 1 && "font-medium text-foreground")}
               aria-current={i === segments.length - 1 ? "page" : undefined}
             >
-              {seg.charAt(0).toUpperCase() + seg.slice(1)}
+              {t(seg.charAt(0).toUpperCase() + seg.slice(1))}
             </span>
             <meta itemProp="position" content={String(i + 1)} />
           </li>
@@ -135,6 +137,7 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
 export function RoleLayout({ role, navItems, children }: { role: string; navItems: NavSection[]; children: React.ReactNode }) {
   const pathname = usePathname()
   const { user, logout } = useAuth()
+  const { t } = useLanguage()
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -218,7 +221,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
 
   return (
     <div className="flex min-h-screen">
-      <SkipLink />
+      <SkipLink t={t} />
 
       <aside
         className={cn(
@@ -240,7 +243,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
           {!collapsed && (
             <span className="leading-tight">
               <span className="font-semibold block">ZENOVA</span>
-              {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">Control Center</span>}
+              {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">{t("Control Center")}</span>}
             </span>
           )}
           <button
@@ -249,12 +252,12 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
               "ml-auto h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors",
               collapsed && "ml-0"
             )}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
           >
             <ChevronRight className={cn("h-3.5 w-3.5 transition-transform duration-200", !collapsed && "rotate-180")} />
           </button>
         </div>
-        <SidebarNav items={navItems} pathname={pathname} collapsed={collapsed} />
+        <SidebarNav items={navItems} pathname={pathname} collapsed={collapsed} t={t} />
         <Separator />
         {!collapsed ? (
           <div className="p-3">
@@ -264,7 +267,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             </div>
             <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
-              Sign Out
+              {t("Sign Out")}
             </Button>
           </div>
         ) : (
@@ -275,8 +278,8 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             <button
               onClick={handleLogout}
               className="mt-1 h-8 w-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={t("Sign out")}
+              title={t("Sign out")}
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -291,7 +294,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
             ref={mobileSidebarRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Navigation menu"
+            aria-label={t("Navigation menu")}
             className={cn(
               "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r",
               isOrg ? "org-sidebar bg-background border-r border-border" : "glass"
@@ -307,20 +310,20 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
                 </div>
                 <span className="leading-tight">
                   <span className="font-semibold block">ZENOVA</span>
-                  {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">Control Center</span>}
+                  {isOrg && <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70 block -mt-0.5">{t("Control Center")}</span>}
                 </span>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close navigation">
+              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label={t("Close navigation")}>
                 <X className="h-5 w-5" />
               </Button>
             </div>
-            <SidebarNav items={navItems} pathname={pathname} onNavigate={() => setMobileOpen(false)} collapsed={false} />
+            <SidebarNav items={navItems} pathname={pathname} onNavigate={() => setMobileOpen(false)} collapsed={false} t={t} />
             <Separator />
             <div className="p-4">
               <p className="mb-2 px-3 text-sm font-medium truncate">{user?.full_name}</p>
               <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={handleLogout}>
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                {t("Sign Out")}
               </Button>
             </div>
           </aside>
@@ -329,28 +332,29 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
 
       <div className="flex flex-1 flex-col min-w-0">
         <header className={cn("flex h-14 items-center gap-4 px-4 lg:px-6 glass", isOrg && "org-sidebar border-b border-border")}>
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t("Open navigation")}>
             <Menu className="h-5 w-5" />
           </Button>
-          <Breadcrumbs pathname={pathname} />
+          <Breadcrumbs pathname={pathname} t={t} />
           <div className="ml-auto flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setCommandOpen(true)}
               className="hidden sm:flex gap-2 text-muted-foreground h-8 rounded-lg border border-border/60 px-3 text-xs"
-              aria-label="Open command palette"
+              aria-label={t("Open command palette")}
             >
               <Search className="h-3.5 w-3.5" />
-              <span>Search</span>
+              <span>{t("Search")}</span>
               <kbd className="ml-2 pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
                 <span className="text-xs">⌘</span>K
               </kbd>
             </Button>
             <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2 text-muted-foreground">
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden sm:inline">{t("Sign Out")}</span>
             </Button>
+            <LanguageToggle />
             <NotificationBell />
             <ThemeToggle />
           </div>
@@ -382,10 +386,13 @@ function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose
   const listRef = useRef<HTMLUListElement>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const router = useRouter()
+  const { t } = useLanguage()
 
   const allItems = navItems.flatMap((s: any) => s.items)
-  const filtered = query
-    ? allItems.filter((i: any) => i.label.toLowerCase().includes(query.toLowerCase()))
+  const q = query.trim().toLowerCase()
+  const labelOf = (item: any) => t(item.label)
+  const filtered = q
+    ? allItems.filter((i: any) => labelOf(i).toLowerCase().includes(q) || i.label.toLowerCase().includes(q))
     : allItems
 
   useEffect(() => {
@@ -422,7 +429,7 @@ function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
+        aria-label={t("Command palette")}
         className="relative z-10 w-full max-w-lg rounded-2xl border bg-card shadow-2xl overflow-hidden"
       >
         <div className="flex items-center border-b px-4">
@@ -431,10 +438,10 @@ function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose
             ref={inputRef}
             type="text"
             className="flex-1 h-12 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground"
-            placeholder="Search pages..."
+            placeholder={t("Search pages...")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search pages"
+            aria-label={t("Search pages")}
           />
           <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
             ESC
@@ -455,20 +462,20 @@ function CommandPalette({ navItems, onClose }: { navItems: NavSection[]; onClose
                 onMouseEnter={() => setActiveIndex(i)}
               >
                 <item.icon className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1">{labelOf(item)}</span>
                 <span className="text-xs text-muted-foreground font-mono">{item.href}</span>
               </li>
             ))}
           </ul>
         ) : (
           <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-            No pages found for &ldquo;{query}&rdquo;
+            {t("No pages found for “{q}”", { q: query })}
           </div>
         )}
         <div className="border-t px-4 py-2 flex items-center gap-4 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↑↓</kbd> Navigate</span>
-          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↵</kbd> Open</span>
-          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">ESC</kbd> Close</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↑↓</kbd> {t("Navigate")}</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">↵</kbd> {t("Open")}</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">ESC</kbd> {t("Close")}</span>
         </div>
       </div>
     </div>

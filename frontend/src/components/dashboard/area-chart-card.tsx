@@ -5,6 +5,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { FadeInUp } from "@/components/3d/micro-animations"
 import type { LucideIcon } from "lucide-react"
 import { LineChart } from "lucide-react"
+import { useLanguage } from "@/lib/i18n"
 
 interface AreaSeries {
   dataKey: string
@@ -37,6 +38,7 @@ export default function AreaChartCard({
   gradientId = "areaGradient",
   emptyMessage,
 }: AreaChartCardProps) {
+  const { t } = useLanguage()
   return (
     <FadeInUp delay={delay}>
       <Card shadow="colored">
@@ -77,7 +79,7 @@ export default function AreaChartCard({
             </ResponsiveContainer>
           ) : (
             <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">
-              {emptyMessage || "No data available yet"}
+              {emptyMessage ? t(emptyMessage) : t("No data available yet")}
             </div>
           )}
         </CardContent>

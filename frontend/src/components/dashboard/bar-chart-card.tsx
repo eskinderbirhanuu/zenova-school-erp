@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { FadeInUp } from "@/components/3d/micro-animations"
 import type { LucideIcon } from "lucide-react"
 import { BarChart3 } from "lucide-react"
+import { useLanguage } from "@/lib/i18n"
 
 interface BarChartCardProps {
   title: string
@@ -33,6 +34,7 @@ export default function BarChartCard({
   height = 250,
   emptyMessage,
 }: BarChartCardProps) {
+  const { t } = useLanguage()
   return (
     <FadeInUp delay={delay}>
       <Card shadow="colored">
@@ -55,7 +57,7 @@ export default function BarChartCard({
             </ResponsiveContainer>
           ) : (
             <div className="flex items-center justify-center h-48 text-muted-foreground text-sm">
-              {emptyMessage || "No data available yet"}
+              {emptyMessage ? t(emptyMessage) : t("No data available yet")}
             </div>
           )}
         </CardContent>
