@@ -31,6 +31,8 @@ class StudentCreate(BaseModel):
     medical_notes: str | None = None
     blood_group: str | None = Field(None, pattern="^(A[+-]|B[+-]|AB[+-]|O[+-])$")
     photo_url: str | None = None
+    national_id: str | None = Field(None, max_length=50)
+    national_id_photo_url: str | None = Field(None, max_length=500)
     emergency_contact: str | None = None
     admission_date: date | None = None
     school_id: str | None = None
@@ -116,6 +118,8 @@ class StudentUpdate(BaseModel):
     nationality: str | None = None
     blood_group: str | None = Field(None, pattern="^(A[+-]|B[+-]|AB[+-]|O[+-])$")
     photo_url: str | None = None
+    national_id: str | None = Field(None, max_length=50)
+    national_id_photo_url: str | None = Field(None, max_length=500)
     emergency_contact: str | None = None
     status: str | None = Field(None, pattern="^(active|transferred|graduated|withdrawn)$")
 
@@ -139,6 +143,8 @@ class StudentResponse(BaseModel):
     medical_notes: str | None
     blood_group: str | None
     photo_url: str | None
+    national_id: str | None = None
+    national_id_photo_url: str | None = None
     emergency_contact: str | None
     admission_date: date
     status: str

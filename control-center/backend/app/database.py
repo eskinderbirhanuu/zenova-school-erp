@@ -38,22 +38,30 @@ def init_db():
 
 
 def _ensure_staff_columns():
-    """`staff_users.team` — additive, idempotent (create_all does not migrate).
+    """`staff_users` team + employee profile columns — additive, idempotent.
 
     Written the portable way (inspect, then ALTER ADD COLUMN without the
     Postgres-only IF NOT EXISTS) so the same code runs on SQLite dev/test
     databases and on PostgreSQL in production.
     """
+    import logging
     from sqlalchemy import inspect, text
 
+    logger = logging.getLogger("zenova.cc.db")
     inspector = inspect(engine)
     if "staff_users" not in inspector.get_table_names():
         return
     existing = {col["name"] for col in inspector.get_columns("staff_users")}
-    if "team" in existing:
-        return
+    new_columns = {
+        "team": "VARCHAR(50)",
+        "full_name": "VARCHAR(120) DEFAULT ''",
+        "title": "VARCHAR(120) DEFAULT ''",
+    }
     with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE staff_users ADD COLUMN team VARCHAR(50)"))
+        for col, ddl in new_columns.items():
+            if col not in existing:
+                conn.execute(text(f"ALTER TABLE staff_users ADD COLUMN {col} {ddl}"))
+                logger.info("Added missing column staff_users.%s", col)
 
 
 def _ensure_print_job_columns():

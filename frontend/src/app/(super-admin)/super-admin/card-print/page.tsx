@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { PageHeader } from "@/components/ui/page-header"
 import { KPICard } from "@/components/ui/kpi-card"
 import { TokenBadge } from "@/components/ui/token-badge"
@@ -28,6 +29,9 @@ const COPY = {
     colStatus: "Status", colRequested: "Requested", colActions: "Actions",
     approve: "Approve", reject: "Reject", cardPdf: "Card PDF", markPrinted: "Mark printed",
     markPrintedTitle: "Mark as physically printed", cardQrPreview: "Card QR preview",
+    nfcUid: "NFC card UID", assignNfc: "Write NFC & assign", qrSheet: "QR label sheet (PDF)", qrSheetShort: "QR sheet",
+    nfcAssignedTitle: "NFC card assigned", nfcAssignedDesc: "Card UID is now bound and the request is marked printed.",
+    nfcAssignFailed: "Could not assign the NFC card", enterUid: "Enter the card UID first",
     toastApprovedTitle: "Print approved", toastApprovedDesc: "The card PDF is now ready to download and print.",
     toastRejectedTitle: "Print rejected", toastRejectedDesc: "The print request was rejected.",
     toastPrintedTitle: "Marked as printed", toastPrintedDesc: "The request moved to the printed archive.",
@@ -55,6 +59,9 @@ const COPY = {
     colStatus: "ሁኔታ", colRequested: "የተጠየቀበት", colActions: "ተግባራት",
     approve: "አጽድቅ", reject: "አትቀበል", cardPdf: "የካርድ PDF", markPrinted: "ታትሟል ምልክት አድርግ",
     markPrintedTitle: "በአካል እንደታተመ ምልክት አድርግ", cardQrPreview: "የካርድ QR ቅድመ እይታ",
+    nfcUid: "የNFC ካርድ UID", assignNfc: "NFC ጻፍና ስጥ", qrSheet: "የQR ስቲከር ሉህ (PDF)", qrSheetShort: "QR ሉህ",
+    nfcAssignedTitle: "NFC ካርድ ተመድቧል", nfcAssignedDesc: "የካርድ UID ተመድቦ ጥያቄው ታትሟል ተብሎ ተመዝግቧል።",
+    nfcAssignFailed: "NFC ካርድ መመደብ አልተቻለም", enterUid: "መጀመሪያ የካርድ UID ያስገቡ",
     toastApprovedTitle: "ማተም ጸድቋል", toastApprovedDesc: "የካርዱ PDF አሁን ለማውረድና ለማተም ዝግጁ ነው።",
     toastRejectedTitle: "ማተም ተቀባይነት አላገኘም", toastRejectedDesc: "የማተሚያ ጥያቄው ተቀባይነት አላገኘም።",
     toastPrintedTitle: "ታትሟል ተብሎ ምልክት ተደርጓል", toastPrintedDesc: "ጥያቄው ወደ የታተሙ ማህደር ተዛውሯል።",
@@ -155,6 +162,9 @@ export default function SuperAdminCardPrint() {
   const { data: rawRequests, isLoading } = useNfcPrintRequests(statusFilter)
   const processMutation = useNfcProcessPrintRequest()
   const { data: schools = [] } = useSchoolLookup()
+  const queryClient = useQueryClient()
+  const [nfcUid, setNfcUid] = useState<Record<string, string>>({})
+  const [assigningId, setAssigningId] = useState<string | null>(null)
   const schoolName = (id: string | null | undefined) =>
     (id && schools.find((s: any) => s.id === id)?.name) || "—"
 
@@ -186,6 +196,40 @@ export default function SuperAdminCardPrint() {
       toast({ title: t.toastPrintedTitle, description: t.toastPrintedDesc })
     } catch (err: any) {
       toast({ title: t.toastError, description: err.response?.data?.detail || err.message, variant: "destructive" })
+    }
+  }
+
+  const assignNfc = async (req: any) => {
+    const uid = (nfcUid[req.id] || "").trim()
+    if (!uid) {
+      toast({ title: t.enterUid, variant: "destructive" })
+      return
+    }
+    setAssigningId(req.id)
+    try {
+      await nfcV2Service.printDeskAssign({
+        card_type: req.card_type, reference_id: req.reference_id, card_uid: uid, request_id: req.id,
+      })
+      toast({ title: t.nfcAssignedTitle, description: t.nfcAssignedDesc })
+      setNfcUid((prev) => ({ ...prev, [req.id]: "" }))
+      queryClient.invalidateQueries({ queryKey: ["nfc", "print-requests"] })
+    } catch (err: any) {
+      toast({ title: t.nfcAssignFailed, description: err?.response?.data?.detail || err.message, variant: "destructive" })
+    } finally { setAssigningId(null) }
+  }
+
+  const downloadQrSheet = async (referenceId: string) => {
+    try {
+      const res = await nfcV2Service.printDeskQrSheet([referenceId])
+      const blob = (res as any)?.data || res
+      const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }))
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `qr_labels_${referenceId}.pdf`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err: any) {
+      toast({ title: t.toastDownloadFailed, description: err?.response?.data?.detail || err.message, variant: "destructive" })
     }
   }
 
@@ -324,7 +368,8 @@ export default function SuperAdminCardPrint() {
                       {timeAgo(r.created_at || r.requested_at)}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
+                      <div className="space-y-1.5">
+                      <div className="flex justify-end gap-1 flex-wrap">
                         {r.status === "pending" && (
                           <>
                             <Button size="sm" variant="outline" className="text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10" onClick={() => process(r.id, "approve")} disabled={processMutation.isPending}>
@@ -354,8 +399,28 @@ export default function SuperAdminCardPrint() {
                             <Button size="sm" variant="ghost" title={t.cardQrPreview} onClick={() => window.open(`/api/v1/nfc/card-qr/${encodeURIComponent(r.reference_id)}`, "_blank")}>
                               <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
+                            {r.card_type === "student" && (
+                              <Button size="sm" variant="outline" title={t.qrSheet} onClick={() => downloadQrSheet(r.reference_id)}>
+                                <QrCode className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> {t.qrSheetShort}
+                              </Button>
+                            )}
                           </>
                         )}
+                      </div>
+                      {r.status !== "rejected" && r.card_type !== "employee" && (
+                        <div className="flex justify-end gap-1">
+                          <input
+                            aria-label={`${t.nfcUid} — ${r.reference_id}`}
+                            placeholder={t.nfcUid}
+                            value={nfcUid[r.id] || ""}
+                            onChange={(e) => setNfcUid((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                            className="h-8 w-44 rounded-md border border-input bg-background px-2 text-xs font-mono"
+                          />
+                          <Button size="sm" variant="outline" onClick={() => assignNfc(r)} disabled={assigningId === r.id}>
+                            {t.assignNfc}
+                          </Button>
+                        </div>
+                      )}
                       </div>
                     </td>
                   </tr>

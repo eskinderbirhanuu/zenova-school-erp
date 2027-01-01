@@ -39,6 +39,7 @@ class Permission:
     # Card Printing Permissions
     GRADE_ENTER = "grades.enter"
     CARD_PRINT = "card.print"
+    CARD_PRINT_REQUEST = "card.request"
     CARD_PRINT_ASSIGN = "card.assign"
     CARD_PRINT_REPRINT = "card.reprint"
 
@@ -85,7 +86,7 @@ ROLE_PERMISSIONS = {
         Permission.AUDIT_VIEW, Permission.SETTINGS_MANAGE,
         Permission.INFRASTRUCTURE_VIEW,
         Permission.ATTENDANCE_MARK,
-        Permission.CARD_PRINT, Permission.CARD_PRINT_ASSIGN,
+        Permission.CARD_PRINT, Permission.CARD_PRINT_REQUEST, Permission.CARD_PRINT_ASSIGN,
         Permission.CORPORATE_EMPLOYEE_VIEW, Permission.CORPORATE_DEPARTMENT_VIEW,
         Permission.CORPORATE_DEPARTMENT_MANAGE, Permission.CORPORATE_FINANCE_VIEW,
     ],
@@ -94,13 +95,13 @@ ROLE_PERMISSIONS = {
         Permission.PARENT_CREATE, Permission.PARENT_EDIT,
         Permission.TEACHER_CREATE, Permission.STAFF_CREATE,
         Permission.FINANCE_REPORTS, Permission.AUDIT_VIEW,
-        Permission.CARD_PRINT_ASSIGN,
+        Permission.CARD_PRINT_REQUEST, Permission.CARD_PRINT_ASSIGN,
         Permission.CORPORATE_EMPLOYEE_VIEW, Permission.CORPORATE_DEPARTMENT_VIEW,
     ],
     "REGISTRAR": [
         Permission.STUDENT_CREATE, Permission.STUDENT_EDIT, Permission.STUDENT_VIEW,
         Permission.PARENT_CREATE, Permission.PARENT_EDIT,
-        Permission.AUDIT_VIEW,
+        Permission.AUDIT_VIEW, Permission.CARD_PRINT_REQUEST,
     ],
     "TEACHER": [Permission.STUDENT_VIEW, Permission.GRADE_ENTER, Permission.ATTENDANCE_MARK],
     "FINANCE": [Permission.FINANCE_ENTRY, Permission.FINANCE_REPORTS],

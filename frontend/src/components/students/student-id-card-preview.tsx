@@ -7,6 +7,7 @@ import { CreditCard, Printer } from "lucide-react"
 import type { AcademicYear, Student } from "@/types/api"
 import { useApiQuery } from "@/hooks/use-api"
 import api from "@/services/api"
+import { useOptionalAuth } from "@/services/auth-context"
 import { pick, useLang } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import {
@@ -183,6 +184,14 @@ export function StudentIdCardPreview({ student, qrUuid, editHref }: StudentIdCar
   const [lang] = useLang()
   const t = pick(COPY, lang)
   const [open, setOpen] = useState(false)
+  // Card preview and printing are ZENOVA Control-Center-only. Schools submit a
+  // print request; only ZENOVA staff (superuser or ZENOVA_* role) see this.
+  const auth = useOptionalAuth()
+  const authRoles = auth?.user?.roles?.length ? auth.user.roles : [auth?.user?.role].filter(Boolean)
+  const isControlCenterStaff = Boolean(auth?.user) && (
+    Boolean((auth?.user as { is_superuser?: boolean } | undefined)?.is_superuser) ||
+    authRoles.some((r) => String(r).toUpperCase().startsWith("ZENOVA_"))
+  )
   const { data: school, isLoading: schoolLoading, error: schoolError, refetch } = useApiQuery<SchoolBranding>(
     ["schools", "me"],
     () => api.get("/schools/me"),
@@ -202,6 +211,8 @@ export function StudentIdCardPreview({ student, qrUuid, editHref }: StudentIdCar
     }, { once: true })
     window.print()
   }
+
+  if (!isControlCenterStaff) return null
 
   return (
     <>

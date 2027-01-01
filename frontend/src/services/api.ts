@@ -403,6 +403,19 @@ export const qrService = {
   validate: (uuid: string): ApiResponse<{ valid: boolean; reference_type: string; reference_id: string; message: string }> => api.get(`/qr/${uuid}`),
 }
 
+export const uploadsService = {
+  image: (file: File): ApiResponse<{ url: string }> => {
+    const form = new FormData()
+    form.append("file", file)
+    return api.post("/uploads/image", form, { headers: { "Content-Type": "multipart/form-data" } })
+  },
+  idDocument: (file: File): ApiResponse<{ url: string }> => {
+    const form = new FormData()
+    form.append("file", file)
+    return api.post("/uploads/id-document", form, { headers: { "Content-Type": "multipart/form-data" } })
+  },
+}
+
 export const nfcV2Service = {
   assignStudent: (data: { card_uid: string; student_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/student/assign", { card_uid: data.card_uid, reference_id: data.student_id }),
   assignStaff: (data: { card_uid: string; staff_id: string }): ApiResponse<NfcAssignment> => api.post("/nfc/staff/assign", { card_uid: data.card_uid, reference_id: data.staff_id }),
@@ -428,6 +441,11 @@ export const nfcV2Service = {
   processPrintRequest: (requestId: string, action: string = "approve"): ApiResponse<PrintRequest> =>
     api.patch(`/nfc/print-request/${requestId}/process`, null, { params: { action } }),
   listScanLogs: (): ApiResponse<{ timestamp: string; card_uid: string; status: string }[]> => api.get("/nfc/scan-logs"),
+  // Printing desk (control-center staff only)
+  printDeskAssign: (data: { card_type: string; reference_id: string; card_uid: string; request_id?: string }): ApiResponse<{ detail: string }> =>
+    api.post("/nfc/print-desk/assign-card", data),
+  printDeskQrSheet: (studentIds: string[]): Promise<any> =>
+    api.get("/nfc/print-desk/qr-sheet", { params: { student_ids: studentIds.join(",") }, responseType: "blob" }),
 }
 
 export const cardDesignService = {

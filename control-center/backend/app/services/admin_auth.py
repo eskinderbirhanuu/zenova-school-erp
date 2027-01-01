@@ -189,7 +189,20 @@ def clear_failures(user: StaffUser) -> None:
 
 
 
-def create_team_user(db: Session, email: str, team: str) -> tuple[StaffUser, str]:
+PROFILE_TEXT_LIMIT = 120
+
+
+def clean_profile_text(value: str | None, label: str) -> str:
+    """Trim an employee profile field and refuse an over-long value."""
+    text = (value or "").strip()
+    if len(text) > PROFILE_TEXT_LIMIT:
+        raise ValueError(f"{label} must be at most {PROFILE_TEXT_LIMIT} characters.")
+    return text
+
+
+def create_team_user(
+    db: Session, email: str, team: str, full_name: str = "", title: str = ""
+) -> tuple[StaffUser, str]:
     """Create a staff account for one team with a one-time password.
 
     Unlike bootstrap_admin this does not require an empty staff table: it is the
@@ -204,6 +217,8 @@ def create_team_user(db: Session, email: str, team: str) -> tuple[StaffUser, str
     normalised = tp.normalise_team(team)
     if normalised is not None and normalised not in tp.TEAMS:
         raise ValueError(f"Unknown team: {team}")
+    clean_name = clean_profile_text(full_name, "Full name")
+    clean_title = clean_profile_text(title, "Job title")
     if find_user(db, email) is not None:
         raise ValueError("A staff user with that email already exists.")
 
@@ -212,6 +227,8 @@ def create_team_user(db: Session, email: str, team: str) -> tuple[StaffUser, str
         email=email,
         role="super_admin",
         team=normalised,
+        full_name=clean_name,
+        title=clean_title,
         password_hash=hash_password(password),
         must_change_password=True,
         totp_secret="",

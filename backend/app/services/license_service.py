@@ -280,7 +280,7 @@ def create_school(db: Session, name: str, code: str, address: str | None = None,
 
 def create_branch(db: Session, school_id: str, name: str, code: str,
                   address: str | None = None, phone: str | None = None,
-                  email: str | None = None) -> Branch:
+                  email: str | None = None, logo_url: str | None = None) -> Branch:
     """Create a new branch under a school"""
     school = db.query(School).filter(School.id == school_id).first()
     if not school:
@@ -292,6 +292,7 @@ def create_branch(db: Session, school_id: str, name: str, code: str,
         address=address,
         phone=phone,
         email=email,
+        logo_url=logo_url,
         school_id=school_id,
     )
     db.add(branch)
@@ -514,6 +515,13 @@ def activate_system(
     }
 
 
+def _generate_director_employee_id(db: Session) -> str:
+    while True:
+        eid = f"ZNV-DIR-{secrets.token_hex(3).upper()}"
+        if not db.query(User).filter(User.employee_id == eid).first():
+            return eid
+
+
 def create_branch_with_license(
     db: Session,
     school_id: str,
@@ -523,8 +531,26 @@ def create_branch_with_license(
     address: str | None = None,
     phone: str | None = None,
     principal: str | None = None,
+    logo_url: str | None = None,
+    director_full_name: str | None = None,
+    director_phone: str | None = None,
+    director_email: str | None = None,
+    director_national_id: str | None = None,
+    director_national_id_photo_url: str | None = None,
 ) -> Branch:
-    """Create a branch with branch license validation."""
+    """Create a branch with branch license validation.
+
+    When a director full name is given, a DIRECTOR account is created for this
+    branch (branch_id = the new branch). The national ID photo must live in the
+    private store (private://ids/...) so it can never be served publicly.
+    """
+    if director_national_id_photo_url and not director_national_id_photo_url.startswith("private://ids/"):
+        raise BadRequestException("Director national ID photo must use the private ID store", code=ErrorCode.VALIDATION_GENERIC)
+    if director_national_id and not director_national_id_photo_url:
+        raise BadRequestException("Director national ID photo is required when a national ID is given", code=ErrorCode.VALIDATION_GENERIC)
+    if logo_url and not (logo_url.startswith("/api/v1/uploads/") or logo_url.startswith("/uploads/")):
+        raise BadRequestException("Branch logo must be uploaded through the uploads endpoint", code=ErrorCode.VALIDATION_GENERIC)
+
     result = verify_license(db, license_key)
     if not result["valid"]:
         raise BadRequestException(f"Branch license invalid: {result['message']}", code=ErrorCode.VALIDATION_GENERIC)
@@ -537,13 +563,58 @@ def create_branch_with_license(
 
     branch = create_branch(
         db, school_id=school_id, name=name, code=code,
-        address=address, phone=phone,
+        address=address, phone=phone, logo_url=logo_url,
     )
 
     if lic:
         lic.branch_id = branch.id
         lic.school_id = school_id
-        db.commit()
+
+    if director_full_name:
+        director_role = db.query(Role).filter(Role.name == "DIRECTOR").first()
+        if not director_role:
+            raise BadRequestException("DIRECTOR role not found", code=ErrorCode.VALIDATION_GENERIC)
+
+        email = (director_email or "").strip().lower()
+        if not email:
+            school = db.query(School).filter(School.id == school_id).first()
+            domain = (school.code if school else "school").lower().replace(" ", "")
+            email = f"director.{code.lower()}@{domain}.zenova.local"
+        if db.query(User).filter(User.email == email).first():
+            raise ConflictException("A user with this email already exists", code=ErrorCode.CONFLICT_DUPLICATE_EMAIL)
+
+        temp_password = secrets.token_urlsafe(9) + "Aa1!"
+        director = User(
+            id=str(uuid.uuid4()),
+            email=email,
+            employee_id=_generate_director_employee_id(db),
+            hashed_password=get_password_hash(temp_password),
+            full_name=director_full_name.strip(),
+            phone=director_phone or None,
+            national_id=director_national_id or None,
+            national_id_photo_url=director_national_id_photo_url or None,
+            role_id=director_role.id,
+            school_id=school_id,
+            branch_id=branch.id,
+            is_active=True,
+            is_superuser=False,
+            must_change_password=True,
+        )
+        db.add(director)
+        branch.__dict__["director_id"] = director.id
+        branch.__dict__["director_full_name"] = director.full_name
+        branch.__dict__["director_email"] = director.email
+        branch.__dict__["director_employee_id"] = director.employee_id
+        branch.__dict__["director_temporary_password"] = temp_password
+
+    db.commit()
+    branch = db.query(Branch).filter(Branch.id == branch.id).first()
+    if director_full_name:
+        branch.__dict__["director_id"] = director.id
+        branch.__dict__["director_full_name"] = director.full_name
+        branch.__dict__["director_email"] = director.email
+        branch.__dict__["director_employee_id"] = director.employee_id
+        branch.__dict__["director_temporary_password"] = temp_password
 
     return branch
 

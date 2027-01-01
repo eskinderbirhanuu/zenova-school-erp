@@ -31,6 +31,8 @@ class User(Base):
     full_name = Column(String(255), nullable=False)
     phone = Column(String(50), nullable=True)
     photo_url = Column(String(500), nullable=True)
+    national_id = Column(String(50), nullable=True)
+    national_id_photo_url = Column(String(500), nullable=True)
     is_active = Column(Boolean, default=True)
     is_superuser = Column(Boolean, default=False)
     is_view_only = Column(Boolean, default=False)

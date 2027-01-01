@@ -16,6 +16,7 @@ class Branch(Base):
     address = Column(Text, nullable=True)
     phone = Column(String(50), nullable=True)
     email = Column(String(255), nullable=True)
+    logo_url = Column(String(500), nullable=True)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=False)
     branch_license_key = Column(String(255), nullable=True)
     is_active = Column(Boolean, default=True)

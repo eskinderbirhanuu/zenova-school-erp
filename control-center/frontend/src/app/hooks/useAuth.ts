@@ -37,6 +37,25 @@ export interface TeamMe {
 }
 
 /** Resolve the session's team profile. Returns null when signed out or unreachable. */
+export function getStoredToken(): string {
+  if (typeof window === "undefined") return ""
+  return localStorage.getItem(TOKEN_KEY) || ""
+}
+
+/** The signed-in account's team profile (who am I, which team, what may I open). */
+export interface TeamMe {
+  email: string
+  team: string
+  team_title?: string
+  full_name?: string
+  title?: string
+  is_owner: boolean
+  permissions: string[]
+  teams?: string[]
+  team_titles?: Record<string, string>
+}
+
+/** Resolve the session's team profile. Returns null when signed out or unreachable. */
 export async function fetchTeamMe(token: string): Promise<TeamMe | null> {
   if (!token) return null
   try {
@@ -48,11 +67,6 @@ export async function fetchTeamMe(token: string): Promise<TeamMe | null> {
   } catch {
     return null
   }
-}
-
-export function getStoredToken(): string {
-  if (typeof window === "undefined") return ""
-  return localStorage.getItem(TOKEN_KEY) || ""
 }
 
 async function readError(res: Response): Promise<string> {

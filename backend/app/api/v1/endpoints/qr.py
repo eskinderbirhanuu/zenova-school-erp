@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, require_licensed_feature
 from app.api.v1.deps import rate_limit as _rate_limit
+from app.core.auth_deps import require_control_center_staff
 from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.user import User
@@ -25,7 +26,7 @@ QR_VALIDATE_LIMIT = _rate_limit("qr_validate", limit=60, window_seconds=60)
 def generate_qr(
     data: QRGenerateRequest,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    current_user: User = Depends(require_control_center_staff()),
     _: None = Depends(require_licensed_feature("qr")),
 ):
     qr = qr_service.generate_qr(
@@ -65,7 +66,7 @@ def get_qr_by_reference(
 def generate_qr_batch(
     data: QRBatchGenerateRequest,
     db: Session = Depends(get_db),
-    current_user: User = require_permission(Permission.STUDENT_CREATE),
+    current_user: User = Depends(require_control_center_staff()),
     _: None = Depends(require_licensed_feature("qr")),
 ):
     """Batch-generate QR codes for human-readable student IDs (one per line).

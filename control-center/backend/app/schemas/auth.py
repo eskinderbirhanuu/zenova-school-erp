@@ -18,6 +18,10 @@ class TokenResponse(BaseModel):
     mfa_setup_required: bool = False
     next_step: str = "done"  # done | change_password | mfa_setup | mfa_verify
     recovery_codes: list[str] | None = None
+    # Filled when a full session token is issued: the account's team ("owner"
+    # for the unrestricted owner/admin) and whether it has full console access.
+    team: str | None = None
+    is_owner: bool = True
 
 
 class ChangePasswordRequest(BaseModel):

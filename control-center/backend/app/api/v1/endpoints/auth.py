@@ -115,6 +115,24 @@ def verify_token(credentials: HTTPAuthorizationCredentials | None = Depends(bear
     return payload
 
 
+def require_owner(payload: dict = Depends(verify_token), db: Session = Depends(get_db)) -> dict:
+    """Owner/admin team only: the main console API is closed to team portals.
+
+    A team employee (finance, printing, ...) holds a valid session token but may
+    only call its own `/api/v1/team/*` endpoints. The legacy environment admin
+    (no StaffUser row) is the owner, so existing deployments keep working.
+    """
+    from app.core import team_permissions as _tp
+
+    user = _staff_user(db, payload)
+    if user is not None and not _tp.is_owner(user.team):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not allowed for your team — use your team portal",
+        )
+    return payload
+
+
 def verify_setup_token(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> dict:
     """Accepts full or setup-scope tokens (first-login flow endpoints)."""
     payload = _decode_bearer(credentials)
@@ -151,6 +169,19 @@ def _staff_user(db: Session, payload: dict) -> StaffUser | None:
 
 def _full_token(user: StaffUser) -> str:
     return create_access_token({"sub": "admin", "email": user.email, "uid": user.id}, TOKEN_SCOPE_FULL)
+
+
+def _full_response(user: StaffUser, **extra) -> TokenResponse:
+    """Final session token response with the account's team and owner flag."""
+    from app.core import team_permissions as _tp
+
+    team = _tp.normalise_team(user.team)
+    return TokenResponse(
+        access_token=_full_token(user),
+        team=team or "owner",
+        is_owner=_tp.is_owner(team),
+        **extra,
+    )
 
 
 def _setup_token(user: StaffUser, scope: str) -> str:
@@ -283,7 +314,7 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     )
     db.commit()
     _clear_login_failures(ip)
-    return TokenResponse(access_token=_full_token(user))
+    return _full_response(user)
 
 
 @router.post("/change-password", response_model=TokenResponse)
@@ -378,11 +409,7 @@ def mfa_confirm(
     record_audit(db, "auth.mfa_enrolled", "staff_user", user.id,
                  detail=f"email={user.email}, recovery_codes={len(codes)}", actor=user.email, ip=ip)
     db.commit()
-    return TokenResponse(
-        access_token=_full_token(user),
-        recovery_codes=codes,
-        next_step="done",
-    )
+    return _full_response(user, recovery_codes=codes, next_step="done")
 
 
 @router.post("/mfa/verify", response_model=TokenResponse)
@@ -412,7 +439,7 @@ def mfa_verify(
                  actor=user.email, ip=ip)
     db.commit()
     _clear_login_failures(ip)
-    return TokenResponse(access_token=_full_token(user))
+    return _full_response(user)
 
 
 @router.get("/me")

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.api.v1.endpoints.auth import verify_token
+from app.api.v1.endpoints.auth import require_owner, verify_token
 from app.database import get_db
 from app.models.license import License, LicenseType, LicenseStatus
 from app.models.customer import Customer
@@ -91,7 +91,7 @@ def list_licenses(
     skip: int = 0,
     limit: int = 50,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     query = db.query(License)
     if customer_id:
@@ -108,7 +108,7 @@ def list_licenses(
 def license_audit(
     limit: int = 100, offset: int = 0,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     """Control Center administrative audit history (newest first)."""
     from app.services.audit import list_audit_logs
@@ -135,7 +135,7 @@ def license_audit(
 def create_license(
     data: LicenseCreate,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     # Generate secure license key
     license_key = generate_secure_license_key()
@@ -169,7 +169,7 @@ def create_license(
 def generate_license_key_endpoint(
     data: LicenseKeyGenerateRequest,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     """Generate a license key via external license server and create local record."""
     customer = db.query(Customer).filter(Customer.id == data.customer_id).first()
@@ -226,7 +226,7 @@ def generate_license_key_endpoint(
 def get_license(
     license_id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
@@ -239,7 +239,7 @@ def update_license(
     license_id: int,
     data: LicenseUpdate,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
@@ -287,7 +287,7 @@ def update_license(
 def validate_license(
     req: LicenseValidateRequest,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     """Validate a license key for a school (admin-auth required)."""
     return _validate_local_license(req, db)
@@ -397,7 +397,7 @@ def _validate_local_license(req: LicenseValidateRequest, db: Session, record: bo
 def activate_license(
     license_id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     """Activate a license (set status to ACTIVE and set activated_at)."""
     lic = db.query(License).filter(License.id == license_id).first()
@@ -425,7 +425,7 @@ def activate_license(
 def suspend_license(
     license_id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
@@ -450,7 +450,7 @@ def suspend_license(
 def revoke_license(
     license_id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
@@ -477,7 +477,7 @@ def renew_license(
     license_id: int,
     data: LicenseUpdate,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     """Renew a license by extending its expiry (admin-only).
 
@@ -509,7 +509,7 @@ def renew_license(
 def deactivate_license(
     license_id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     """Legacy endpoint — sets is_active to False."""
     lic = db.query(License).filter(License.id == license_id).first()
@@ -592,7 +592,7 @@ def reveal_license_key(
 def reissue_license_key(
     license_id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     """Rotate a licence key: mint a fresh key, invalidate the old one.
 

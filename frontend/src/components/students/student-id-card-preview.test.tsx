@@ -8,6 +8,15 @@ vi.mock("@/hooks/use-api", () => ({
   useApiQuery: vi.fn(),
 }))
 
+let mockAuthUser: Record<string, unknown> | undefined = {
+  role: "ZENOVA_PRINTING",
+  roles: ["ZENOVA_PRINTING"],
+  is_superuser: false,
+}
+vi.mock("@/services/auth-context", () => ({
+  useOptionalAuth: () => (mockAuthUser ? { user: mockAuthUser } : undefined),
+}))
+
 const student: Student = {
   id: "student-uuid-1",
   student_id: "STU-2026-001",
@@ -27,6 +36,7 @@ const student: Student = {
 describe("StudentIdCardPreview", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockAuthUser = { role: "ZENOVA_PRINTING", roles: ["ZENOVA_PRINTING"], is_superuser: false }
     vi.mocked(useApiQuery).mockImplementation((queryKey) => ({
       data: queryKey[0] === "academic-years"
         ? [{ id: "year-2026", name: "2026/27" }]
@@ -83,5 +93,12 @@ describe("StudentIdCardPreview", () => {
     window.dispatchEvent(new Event("afterprint"))
     await waitFor(() => expect(document.body).not.toHaveClass("student-id-card-printing"))
     print.mockRestore()
+  })
+
+  it("hides the card preview from school users (registrar/admin)", () => {
+    mockAuthUser = { role: "REGISTRAR", roles: ["REGISTRAR"], is_superuser: false }
+    const { container } = render(<StudentIdCardPreview student={student} qrUuid="qr-student-1" />)
+    expect(container).toBeEmptyDOMElement()
+    expect(screen.queryByRole("button", { name: /preview id card/i })).toBeNull()
   })
 })

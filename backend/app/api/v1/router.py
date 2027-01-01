@@ -58,6 +58,7 @@ from app.api.v1.endpoints import (
     teachers,
     telegram,
     timetable,
+    uploads,
     users,
     webauthn,
     ws,
@@ -70,6 +71,7 @@ router.include_router(licenses.router, prefix="", tags=["licenses"])
 router.include_router(activate.router, prefix="", tags=["activate"])
 router.include_router(setup.router, prefix="", tags=["setup"])
 router.include_router(students.router, prefix="", tags=["students"])
+router.include_router(uploads.router, prefix="", tags=["uploads"])
 router.include_router(parents.router, prefix="", tags=["parents"])
 router.include_router(teachers.router, prefix="", tags=["teachers"])
 router.include_router(staff.router, prefix="", tags=["staff"])

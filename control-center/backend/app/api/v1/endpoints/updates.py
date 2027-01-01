@@ -5,7 +5,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 
-from app.api.v1.endpoints.auth import verify_token
+from app.api.v1.endpoints.auth import require_owner
 from app.config import settings
 from app.database import get_db
 from app.models.update import Update
@@ -20,7 +20,7 @@ def _version_key(version: str | None) -> tuple[int, ...]:
 
 
 @router.get("")
-def list_updates(db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def list_updates(db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
     return db.query(Update).order_by(Update.created_at.desc()).all()
 
 
@@ -32,7 +32,7 @@ async def upload_update(
     min_version: str = Form("0.0.0"),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     existing = db.query(Update).filter(Update.version == version).first()
     if existing:
@@ -85,7 +85,7 @@ def latest_update(current_version: str = "0.0.0", db: Session = Depends(get_db))
 def download_update(
     update_id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(verify_token),
+    _admin: dict = Depends(require_owner),
 ):
     from fastapi.responses import FileResponse
 
