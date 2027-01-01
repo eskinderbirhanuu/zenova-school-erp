@@ -357,52 +357,94 @@ async function phaseBootstrap({ context, errors }) {
 
 async function phaseCcPages({ context, errors }) {
   const creds = readJson(CREDS_PATH);
-  const state = readJson(SCHOOL_PATH);
-  if (!creds) throw new Error("missing cc creds — run bootstrap first");
+  if (!creds) throw new Error("missing cc creds — run bootstrap or re-enroll first");
+  const targetSchool = CFG.p1_school_label || "PI-FIX-2026-12-25";
   const page = await context.newPage();
   await ccLogin(page, creds);
-  if (await page.locator("#login-totp").count()) {
-    await page.fill("#login-totp", totp(creds.totp_secret, serverNowMs()));
-    await page.getByRole("button", { name: /sign in/i }).first().click();
-  }
   await page.waitForSelector("text=Service Health", { timeout: 30000 });
+  await page.waitForTimeout(1500);
   record("1", "Control Center login with password + TOTP code", true, "MFA login ok");
 
-  await snap(page, "cc-dashboard", { bannerText: "Step 1: Control Center dashboard (TOTP login) and Service Health" });
-  await checkPage(page, "1b", "Dashboard shows Service Health", { expectText: "Service Health", errors });
+  // Read visible text AND HTML without DOM masking, so a raw key would be caught.
+  const auditMask = async (step, title, { expectMasked = false } = {}) => {
+    const text = (await page.innerText("body").catch(() => "")) || "";
+    const html = (await page.content().catch(() => "")) || "";
+    const hay = text + "\n" + html;
+    const raw = [...new Set(hay.match(/ZNV-[A-Za-z0-9-]{5,}/g) || [])];
+    const masked = [...new Set(text.match(/ZNV-…[A-Za-z0-9]{2,}/g) || [])];
+    const ok = raw.length === 0 && (!expectMasked || masked.length > 0);
+    record(step, title, ok, `rawKeyMatches=${raw.length} maskedKeys=${masked.length}${masked.length ? " sample=" + masked.slice(0, 3).join(",") : ""}`);
+    return { text, masked, raw, ok };
+  };
 
+  // Dashboard
+  const dash = await auditMask("1b", "Dashboard: no raw licence key visible (any shown key is masked)", { expectMasked: false });
+  const dashText = dash.text;
+  await snap(page, "cc-dashboard", { mask: false, bannerText: "Step 1b: Control Center dashboard — no raw licence key visible (product UI, no screenshot masking)" });
+  record("1c", "Dashboard shows Service Health and License Status, and no raw key", /Service Health/i.test(dashText) && /License Status/i.test(dashText) && dash.raw.length === 0, `serviceHealth=${/Service Health/i.test(dashText)} licenseStatus=${/License Status/i.test(dashText)} raw=${dash.raw.length} maskedShown=${dash.masked.length}`);
+
+  // Schools list (registered schools and their license status)
   await page.goto(CFG.cc_url + "/customers", { waitUntil: "domcontentloaded" });
-  await page.waitForSelector("text=Schools", { timeout: 30000 });
-  await page.waitForTimeout(1500);
-  await snap(page, "cc-schools", { bannerText: "Step 2: Schools list including PI-TEST" });
-  await checkPage(page, "2", "Schools list shows PI-TEST", { expectText: "PI-TEST", errors });
+  await page.waitForSelector(`text=${targetSchool}`, { timeout: 30000 });
+  await page.waitForTimeout(1200);
+  const schoolsMask = await auditMask("2", "Schools list: no raw licence key visible", { expectMasked: false });
+  await snap(page, "cc-schools", { mask: false, bannerText: "Step 2: Control Center — schools list and licence status (no screenshot masking)" });
+  record("2b", "Schools list shows licence status for the throwaway school and no raw key", new RegExp(targetSchool, "i").test(schoolsMask.text) && schoolsMask.raw.length === 0, `school=${targetSchool} raw=${schoolsMask.raw.length}`);
 
-  await page.goto(`${CFG.cc_url}/licenses`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector("text=Licenses", { timeout: 30000 });
-  await page.waitForTimeout(1500);
-  await snap(page, "cc-licenses", { bannerText: "Step 3: Licenses list (keys masked in screenshot)" });
-  record("3", "Licences list shows the PI-TEST licence", true);
+  // Customer detail
+  const schoolRow = page.locator("tr", { hasText: targetSchool }).first();
+  let customerHref = await schoolRow.locator('a[href^="/customers/"]').first().getAttribute("href").catch(() => null);
+  if (!customerHref) customerHref = await schoolRow.locator("a").first().getAttribute("href").catch(() => null);
+  if (!customerHref) throw new Error(`school row link not found for ${targetSchool}`);
+  await page.goto(CFG.cc_url + customerHref, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("text=School Identity & Contact", { timeout: 30000 });
+  await page.waitForSelector("text=Licenses", { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const custMask = await auditMask("3", "Customer detail: licence key is masked (no raw key visible)", { expectMasked: true });
+  await snap(page, "cc-customer-detail", { mask: false, bannerText: "Step 3: Control Center — customer detail with masked licence key (no screenshot masking)" });
+  record("3b", "Customer detail shows the school and a masked licence key", new RegExp(targetSchool, "i").test(custMask.text) && custMask.masked.length > 0 && custMask.raw.length === 0, `customer=${customerHref} masked=${custMask.masked.join(",")} raw=${custMask.raw.length}`);
 
-  await page.goto(`${CFG.cc_url}/licenses/${state.license_id}`, { waitUntil: "domcontentloaded" });
+  // Licences list
+  await page.goto(CFG.cc_url + "/licenses", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("text=License Key", { timeout: 30000 });
+  await page.waitForSelector(`text=${targetSchool}`, { timeout: 30000 });
+  await page.waitForTimeout(1200);
+  const listRow = page.locator("tr", { hasText: targetSchool }).first();
+  const rowText = ((await listRow.innerText().catch(() => "")) || "").trim();
+  const rowMasked = [...new Set(rowText.match(/ZNV-…[A-Za-z0-9]{2,}/g) || [])];
+  const listMask = await auditMask("4", "Licences list: licence keys are masked (no raw key visible)", { expectMasked: true });
+  await snap(page, "cc-licenses", { mask: false, bannerText: "Step 4: Control Center — licences list with masked keys (no screenshot masking)" });
+  let licHref = await listRow.locator('a[href^="/licenses/"]').first().getAttribute("href").catch(() => null);
+  if (!licHref) licHref = await listRow.locator("a").first().getAttribute("href").catch(() => null);
+  record("4b", "Licences list row for the throwaway school shows a masked key only", rowMasked.length > 0 && !/ZNV-[A-Za-z0-9-]{5,}/.test(rowText) && listMask.raw.length === 0, `rowMasked=${rowMasked.join(",")} raw=${listMask.raw.length}`);
+
+  // Licence detail
+  if (!licHref) throw new Error("licence link not found in licences list");
+  await page.goto(CFG.cc_url + licHref, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("text=License Details", { timeout: 30000 });
-  await page.waitForTimeout(1500);
-  await snap(page, "cc-license-detail", { bannerText: "Step 4: PI-TEST licence details (key masked in screenshot)" });
-  const detail = (await page.textContent("body")) || "";
-  record("4", "Licence details page opens", /License Details/i.test(detail), `id ${state.license_id} status ${/active|suspended|revoked|expired/i.exec(detail)?.[0] || "?"}`);
+  await page.waitForSelector("text=License Audit History", { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const detMask = await auditMask("5", "Licence detail: licence key is masked (no raw key visible)", { expectMasked: true });
+  const h1 = ((await page.locator("h1", { hasText: "ZNV-" }).first().innerText().catch(() => "")) || "").trim();
+  await snap(page, "cc-license-detail", { mask: false, bannerText: "Step 5: Control Center — licence detail with masked key (no screenshot masking)" });
+  record("5b", "Licence detail heading is the masked key and audit history has no raw key", /^ZNV-…[A-Za-z0-9]{2,}$/.test(h1) && detMask.raw.length === 0, `h1=${h1} raw=${detMask.raw.length}`);
 
+  // Audit log (settings)
   await page.goto(CFG.cc_url + "/settings", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("text=Administrative Audit Log", { timeout: 30000 });
   await page.waitForTimeout(1500);
-  await snap(page, "cc-audit-log", { bannerText: "Step 5: Administrative audit log (who did what, when)" });
-  const audit = (await page.textContent("body")) || "";
-  record("5", "Audit log shows recent actions", /license|school|auth|heartbeat/i.test(audit), "");
+  const auditPage = await auditMask("6", "Audit log page: no raw licence key visible (old rows redacted)", { expectMasked: false });
+  const redactedCount = (auditPage.text.match(/ZNV-…REDACTED/g) || []).length;
+  await snap(page, "cc-audit-log", { mask: false, bannerText: "Step 6: Control Center — administrative audit log (redacted keys, no screenshot masking)" });
+  record("6b", "Audit log shows redacted licence keys and no raw key", auditPage.raw.length === 0 && redactedCount > 0, `raw=${auditPage.raw.length} redactedMarkers=${redactedCount}`);
 
+  // Monitoring
   await page.goto(CFG.cc_url + "/monitoring", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("text=Service Health", { timeout: 30000 });
   await page.waitForTimeout(1500);
-  await snap(page, "cc-monitoring", { bannerText: "Step 6: Monitoring — service health and school heartbeats" });
-  const mon = (await page.textContent("body")) || "";
-  record("6", "Monitoring shows PI-TEST heartbeat", /PI-TEST/i.test(mon), "");
+  const monMask = await auditMask("7", "Monitoring page: no raw licence key visible", { expectMasked: false });
+  await snap(page, "cc-monitoring", { mask: false, bannerText: "Step 7: Control Center — monitoring (no raw licence key visible, no screenshot masking)" });
+  record("7b", "Monitoring shows Service Health with no raw licence key", /Service Health/i.test(monMask.text) && monMask.raw.length === 0, `raw=${monMask.raw.length}`);
 
   if (!KEEP_OPEN) await page.close();
   return page;
