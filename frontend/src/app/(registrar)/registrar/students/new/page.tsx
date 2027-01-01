@@ -399,10 +399,9 @@ export default function RegisterStudentPage() {
               <p className="text-sm text-muted-foreground">{t.searchParents}</p>
               <div className="grid gap-3 md:grid-cols-3">
                 <div className="md:col-span-2">
-                  <Input value={parentQuery} onChange={handleParentQueryChange} placeholder={t.searchHint} />
+                  <Input aria-label={t.searchHint} value={parentQuery} onChange={handleParentQueryChange} placeholder={t.searchHint} />
                 </div>
-                <select value={searchRelationship} onChange={(e) => setSearchRelationship(e.target.value)}
-                  aria-label={t.relationship}
+                <select aria-label={t.relationship} value={searchRelationship} onChange={(e) => setSearchRelationship(e.target.value)}
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
                   {RELATIONSHIPS.map((r) => <option key={r} value={r}>{(t as any)[r] || r}</option>)}
                 </select>

@@ -239,7 +239,7 @@ function ActivateMainContent() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">{t.logo} <span className="text-red-500">*</span></label>
+                  <p className="text-sm font-medium">{t.logo} <span className="text-red-500">*</span></p>
                   <div className="flex gap-2">
                     <Button type="button" size="sm" variant={logoMode === "upload" ? "default" : "outline"} onClick={() => setLogoMode("upload")}>
                       {t.logoUpload}
@@ -279,13 +279,13 @@ function ActivateMainContent() {
                 {field(t.website, "activate-main-website", website, setWebsite, { placeholder: "https://omega.edu.et" })}
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium flex items-center gap-1.5"><Share2 className="h-3.5 w-3.5" /> {t.social}</label>
+                  <p className="text-sm font-medium flex items-center gap-1.5"><Share2 className="h-3.5 w-3.5" /> {t.social}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Input placeholder={t.telegram} value={telegram} onChange={e => setTelegram(e.target.value)} aria-label={t.telegram} />
-                    <Input placeholder={t.instagram} value={instagram} onChange={e => setInstagram(e.target.value)} aria-label={t.instagram} />
-                    <Input placeholder={t.facebook} value={facebook} onChange={e => setFacebook(e.target.value)} aria-label={t.facebook} />
-                    <Input placeholder={t.tiktok} value={tiktok} onChange={e => setTiktok(e.target.value)} aria-label={t.tiktok} />
-                    <Input placeholder={t.youtube} value={youtube} onChange={e => setYoutube(e.target.value)} aria-label={t.youtube} className="sm:col-span-2" />
+                    <Input aria-label={t.telegram} placeholder={t.telegram} value={telegram} onChange={e => setTelegram(e.target.value)} aria-label={t.telegram} />
+                    <Input aria-label={t.instagram} placeholder={t.instagram} value={instagram} onChange={e => setInstagram(e.target.value)} aria-label={t.instagram} />
+                    <Input aria-label={t.facebook} placeholder={t.facebook} value={facebook} onChange={e => setFacebook(e.target.value)} aria-label={t.facebook} />
+                    <Input aria-label={t.tiktok} placeholder={t.tiktok} value={tiktok} onChange={e => setTiktok(e.target.value)} aria-label={t.tiktok} />
+                    <Input aria-label={t.youtube} placeholder={t.youtube} value={youtube} onChange={e => setYoutube(e.target.value)} aria-label={t.youtube} className="sm:col-span-2" />
                   </div>
                 </div>
 
