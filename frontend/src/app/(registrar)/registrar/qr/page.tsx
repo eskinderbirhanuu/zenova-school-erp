@@ -84,6 +84,7 @@ export default function RegistrarQRPage() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-only fetch; loadRequests flips its loading flag before awaiting.
     loadRequests()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

@@ -281,11 +281,11 @@ function ActivateMainContent() {
                 <div className="space-y-2">
                   <p className="text-sm font-medium flex items-center gap-1.5"><Share2 className="h-3.5 w-3.5" /> {t.social}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Input aria-label={t.telegram} placeholder={t.telegram} value={telegram} onChange={e => setTelegram(e.target.value)} aria-label={t.telegram} />
-                    <Input aria-label={t.instagram} placeholder={t.instagram} value={instagram} onChange={e => setInstagram(e.target.value)} aria-label={t.instagram} />
-                    <Input aria-label={t.facebook} placeholder={t.facebook} value={facebook} onChange={e => setFacebook(e.target.value)} aria-label={t.facebook} />
-                    <Input aria-label={t.tiktok} placeholder={t.tiktok} value={tiktok} onChange={e => setTiktok(e.target.value)} aria-label={t.tiktok} />
-                    <Input aria-label={t.youtube} placeholder={t.youtube} value={youtube} onChange={e => setYoutube(e.target.value)} aria-label={t.youtube} className="sm:col-span-2" />
+                    <Input aria-label={t.telegram} placeholder={t.telegram} value={telegram} onChange={e => setTelegram(e.target.value)} />
+                    <Input aria-label={t.instagram} placeholder={t.instagram} value={instagram} onChange={e => setInstagram(e.target.value)} />
+                    <Input aria-label={t.facebook} placeholder={t.facebook} value={facebook} onChange={e => setFacebook(e.target.value)} />
+                    <Input aria-label={t.tiktok} placeholder={t.tiktok} value={tiktok} onChange={e => setTiktok(e.target.value)} />
+                    <Input aria-label={t.youtube} placeholder={t.youtube} value={youtube} onChange={e => setYoutube(e.target.value)} className="sm:col-span-2" />
                   </div>
                 </div>
 

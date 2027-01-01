@@ -76,14 +76,13 @@ export default function ReportCardsPage() {
   const [selectedSemester, setSelectedSemester] = useState("")
 
   // Default to the current academic year; GET /semesters needs one (QA bug B10).
-  useEffect(() => {
-    if (selectedYear || years.length === 0) return
-    const current = years.find((y: any) => y.is_current) ?? years[0]
-    if (current) setSelectedYear(current.id)
-  }, [years, selectedYear])
+  // Derived rather than written from an effect: the first year is the default
+  // until the user (or the fetch) picks another one.
+  const defaultYear = ((years as any[]).find((y: any) => y.is_current) ?? (years as any[])[0])?.id ?? ""
+  const effectiveYear = selectedYear || defaultYear
 
   const { data: semesters = [], isLoading: semestersLoading } = useSemesters(
-    selectedYear ? { academic_year_id: selectedYear } : undefined,
+    effectiveYear ? { academic_year_id: effectiveYear } : undefined,
   )
   const { data: cards = [], isLoading: cardsLoading, refetch: refetchCards } = useReportCards()
   const [generating, setGenerating] = useState(false)
@@ -120,7 +119,7 @@ export default function ReportCardsPage() {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t.academicYear}</label>
               <Select
-                value={selectedYear}
+                value={effectiveYear}
                 onValueChange={(v) => { setSelectedYear(v); setSelectedSemester("") }}
               >
                 <SelectTrigger><SelectValue placeholder={t.selectYear} /></SelectTrigger>

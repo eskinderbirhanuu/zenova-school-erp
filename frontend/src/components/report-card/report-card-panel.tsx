@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -154,12 +154,9 @@ export function ReportCardPanel() {
   const t = pick(COPY, lang)
   const cardsQuery = useMyReportCards()
   const cards = cardsQuery.data ?? []
-  const [activeId, setActiveId] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    if (cards.length === 0) return
-    if (!activeId || !cards.some((card) => card.id === activeId)) setActiveId(cards[0].id)
-  }, [cards, activeId])
+  const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
+  // Fall back to the first card when nothing is selected or the selection vanished.
+  const activeId = cards.some((card) => card.id === selectedId) ? selectedId : cards[0]?.id
 
   const detail = useReportCardDetail(activeId)
 
@@ -173,7 +170,7 @@ export function ReportCardPanel() {
           <CardTitle>{t.list}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ReportCardList cards={cards} activeId={activeId} onSelect={setActiveId} labels={t} />
+          <ReportCardList cards={cards} activeId={activeId} onSelect={setSelectedId} labels={t} />
         </CardContent>
       </Card>
 

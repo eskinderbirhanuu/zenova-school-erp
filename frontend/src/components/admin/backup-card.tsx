@@ -135,6 +135,7 @@ export function BackupCard() {
 
   const ageLabel = (entry: BackupEntry): string => {
     const created = new Date(entry.created_at)
+    // eslint-disable-next-line react-hooks/purity -- "how long ago" is measured against now at render time.
     const hours = (Date.now() - created.getTime()) / 3_600_000
     if (hours < 1) return t.minAgo.replace("{n}", String(Math.max(1, Math.round(hours * 60))))
     if (hours < 24) return t.hoursAgo.replace("{n}", String(Math.round(hours)))

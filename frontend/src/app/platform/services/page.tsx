@@ -169,7 +169,7 @@ export default function PlatformServicesPage() {
       const response = await api.post(`/platform/invoice/${invoiceId}/pay`);
       const { checkout_url } = response.data;
       if (checkout_url) {
-        window.location.href = checkout_url;
+        window.location.assign(checkout_url);
       } else {
         toast({ title: t.noCheckoutUrl, variant: "destructive" });
       }

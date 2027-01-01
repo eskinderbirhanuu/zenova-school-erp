@@ -118,6 +118,7 @@ export default function RegistrarNfcPage() {
     } catch { setRequests([]) }
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-only fetch; the loaders flip their loading flag before awaiting.
   useEffect(() => { loadRecent(); loadRequests() }, [loadRecent, loadRequests])
 
   const filteredStudents = useMemo(() => {
