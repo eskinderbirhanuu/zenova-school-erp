@@ -82,7 +82,11 @@ if [ "$SKIP_FE" != "1" ]; then
     NEXT_PUBLIC_GIT_SHA="$SHA" NEXT_PUBLIC_BUILD_TIME="$BUILD_TIME" \
     npm run build > "${TMPDIR:-/tmp}/cc-fe-build.log" 2>&1 ) || { tail -30 "${TMPDIR:-/tmp}/cc-fe-build.log"; exit 1; }
   STAGE="$(mktemp -d)"
-  cp -r "$FE_DIR/.next/standalone" "$STAGE/standalone"
+  # The tracing root here is the worktree root, so the standalone server sits at
+  # .next/standalone/<path>/server.js (inside the Docker build it is the top).
+  STANDALONE="$(dirname "$(find "$FE_DIR/.next/standalone" -maxdepth 4 -name server.js | head -1)")"
+  echo "standalone root: ${STANDALONE#$FE_DIR/}"
+  cp -r "$STANDALONE" "$STAGE/standalone"
   mkdir -p "$STAGE/static" "$STAGE/public"
   cp -r "$FE_DIR/.next/static/." "$STAGE/static/"
   if [ -d "$FE_DIR/public" ]; then cp -r "$FE_DIR/public/." "$STAGE/public/"; fi
