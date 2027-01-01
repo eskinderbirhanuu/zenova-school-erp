@@ -126,7 +126,7 @@ export default function LoginScreen({ schoolUrl, schoolName, theme, onSignedIn, 
               {t("signIn")}
             </Text>
             <Text style={[styles.subhead, { color: ui.textMuted }]} numberOfLines={2}>
-              {t("signInTo")} {schoolName}
+              {t("signInHint")}
             </Text>
 
             <Card style={styles.card}>

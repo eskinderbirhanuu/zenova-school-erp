@@ -69,7 +69,7 @@ test("sign-in: brand bar with language switch, labelled fields, disabled primary
   await waitFor(() => harness.text().includes("Partners"), { label: "partner strip" })
   const text = harness.text()
 
-  for (const copy of ["ZENOVA", "Sign In", "Sign in to Omega Academy", "Email Address", "Password", "Change school", "Partners"]) {
+  for (const copy of ["ZENOVA", "Sign In", "Use your school account to continue", "Email Address", "Password", "Change school", "Partners"]) {
     assert.ok(text.includes(copy), `missing "${copy}" in: ${text}`)
   }
   assert.equal(harness.findAll((node) => node.props.accessibilityLabel === "Language").length, 1)
@@ -110,14 +110,14 @@ test("the language switch translates the sign-in copy (am, om, ti, en)", async (
   const harness = await mount()
   await press(harness, "Language")
   await press(harness, "አማርኛ")
-  assert.ok(harness.text().includes("ወደ ውስጥ ግባ"), harness.text())
+  assert.ok(harness.text().includes("በትምህርት ቤትዎ መለያ ይቀጥሉ"), harness.text())
   await press(harness, "ቋንቋ")
   await press(harness, "Afaan Oromoo")
-  assert.ok(harness.text().includes("Seeni"), harness.text())
+  assert.ok(harness.text().includes("Herrega mana barumsaa keessaniin itti fufi"), harness.text())
   await press(harness, "Afaan")
   await press(harness, "ትግርኛ")
-  assert.ok(harness.text().includes("እተወይ"), harness.text())
+  assert.ok(harness.text().includes("ብሕሳብ ቤት ትምህርትኹም ቀጽሉ"), harness.text())
   await press(harness, "ቋንቋ")
   await press(harness, "English")
-  assert.ok(harness.text().includes("Sign in to Omega Academy"))
+  assert.ok(harness.text().includes("Use your school account to continue"))
 })
