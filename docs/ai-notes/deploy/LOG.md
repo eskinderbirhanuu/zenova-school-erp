@@ -68,6 +68,23 @@ Next.js `no-store` header through.
 
 ---
 
+## 2027-01-01 — v1.2.0 — third deploy (final; candidate SHA check fixed)
+
+| field | value |
+|---|---|
+| branch / sha | `cc-teams/freebuff-2027-01-01` / `e9f2bd00f15a34568418255e5ac7110d33a0d86c` (`e9f2bd0`) |
+| build time (UTC) | 2027-01-01T09:33:51Z |
+| backend image | `control-center-backend:cc-e9f2bd0` (builder layers cached — build was fast) |
+| frontend image | `control-center-frontend:cc-e9f2bd0` (PC-built bundle) |
+| previous live tags | `cc-e9c0d4d` (kept on U); `final-20261230` also still on U |
+| DB backup | `/home/john/backups/cc-db-20270101T093909Z.sql.gz` + restore test (`staff_users` rows = 2, scratch DB dropped) |
+| candidate | candidate `/api/v1/version` = 1.2.0 `git_sha=e9f2bd0…` (fix verified), candidate HTML `no-store` |
+| live verify | `/api/v1/version` → 1.2.0 `e9f2bd0…`; `/` and `/teams` → `cache-control: no-store, must-revalidate`; `/_next/static/chunks/23fdcucoz_nx2.js` → `public, max-age=31536000, immutable`; containers `cc-backend` and `cc-frontend` on `cc-e9f2bd0` healthy; 0 tracebacks |
+| rollback rehearsal | done on the first deploy (`94ae4de`) |
+| result | live on `cc-e9f2bd0` = branch HEAD |
+
+---
+
 ## One-command rollback
 
 ```

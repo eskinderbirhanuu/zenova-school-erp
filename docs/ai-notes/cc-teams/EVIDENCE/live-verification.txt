@@ -1,10 +1,10 @@
-LIVE VERIFICATION — machine U, 2027-01-01, after deploy e9c0d4d (v1.2.0)
+LIVE VERIFICATION — machine U, 2027-01-01, after deploy e9f2bd0 (v1.2.0, branch HEAD)
 =======================================================================
 
 GET /api/v1/version (public, https://www.control.zenova.test)
   -> {"service":"zenova-control-center","version":"1.2.0",
-      "git_sha":"e9c0d4d4c130ffd84e93107ef604abcce1f8fa05","git_sha_short":"e9c0d4d",
-      "built_at":"2027-01-01T09:21:16Z"}
+      "git_sha":"e9f2bd00f15a34568418255e5ac7110d33a0d86c","git_sha_short":"e9f2bd0",
+      "built_at":"2027-01-01T09:33:51Z"}
 
 Caching (the root cause)
   http://127.0.0.1:3001/            -> 200  Cache-Control: no-store, must-revalidate  (was s-maxage=31536000)
@@ -29,8 +29,8 @@ Routes / permissions
   DB: print_jobs.assigned_to column present in the live CC database
 
 Health / logs
-  zenova-u-cc-backend   Up (healthy), control-center-backend:cc-e9c0d4d
-  zenova-u-cc-frontend  Up (healthy), control-center-frontend:cc-e9c0d4d
+  zenova-u-cc-backend   Up (healthy), control-center-backend:cc-e9f2bd0
+  zenova-u-cc-frontend  Up (healthy), control-center-frontend:cc-e9f2bd0
   zenova-u-cc-db        Up (healthy)
   zenova-u-license      Up (healthy)
   backend tracebacks (last 5m): 0 ; frontend error lines (last 5m): 0
@@ -41,6 +41,7 @@ Database backup before the switch
 
 Rollback rehearsal (first deploy 94ae4de, --rehearse)
   switched live compose to final-20261230 -> /api/v1/health/live OK -> forward again to cc-94ae4de
+  (tags kept on U: final-20261230, cc-94ae4de, cc-e9c0d4d, cc-e9f2bd0)
 
 NOT verified (blocked)
   - candidate CC stack with synthetic team accounts (no Docker daemon on the owner's PC;
