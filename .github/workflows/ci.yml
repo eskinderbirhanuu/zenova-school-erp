@@ -88,20 +88,26 @@ jobs:
 
   test-mobile:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # The mobile unit suite imports only node: builtins and local TS modules,
-      # so it needs no npm install — Node >=22.18 strips the types natively.
+          cache: npm
+          cache-dependency-path: mobile-app/package-lock.json
+      # Node >=22.18 strips the TS types natively, but the screen tests mount
+      # components through the React test renderer, so they resolve `react`
+      # and `react-test-renderer` from node_modules.
+      - run: npm ci
       # Runs through the shared harness so CI and `npm run test:all` agree.
-      - run: bash scripts/test-all.sh mobile
+      - run: bash ../scripts/test-all.sh mobile
       # Node's coverage table only lists modules a test actually loaded, so a
       # green count can hide most of src/. This step names every untested
       # module and gates the measured surface, so blind spots stay visible.
       - name: Unit coverage (names the modules no test loads)
-        working-directory: mobile-app
         run: npm run coverage
 
   typecheck-mobile:

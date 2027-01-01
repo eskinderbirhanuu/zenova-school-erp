@@ -58,7 +58,7 @@ export default function InstallerSelectPage() {
   return (
     <div className="min-h-screen bg-installer flex flex-col items-center justify-center p-4">
       <div className="inline-flex mb-6 p-4 rounded-2xl bg-blue-500/10">
-        <Logo variant="mark" className="w-12 h-12" />
+        <Logo variant="mark" dark className="w-12 h-12" />
       </div>
       <h1 className="text-3xl font-bold text-white mb-2">{t.title}</h1>
       <p className="text-gray-400">

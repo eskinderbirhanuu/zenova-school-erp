@@ -173,6 +173,7 @@ export default function FinanceDashboard() {
   const overdueCount = invoicesList.filter((i) => {
     const due = toDate(i.due_date)
     const outstanding = (Number(i.total_amount) || 0) - (Number(i.paid_amount) || 0)
+    // eslint-disable-next-line react-hooks/purity -- overdue check is relative to now at render time.
     return outstanding > 0 && !Number.isNaN(due) && due < Date.now()
   }).length
 
@@ -187,7 +188,9 @@ export default function FinanceDashboard() {
   for (const i of invoicesList) {
     const outstanding = (Number(i.total_amount) || 0) - (Number(i.paid_amount) || 0)
     if (outstanding <= 0) continue
+    // eslint-disable-next-line react-hooks/purity -- aging buckets are relative to now at render time.
     const ref = toDate(i.due_date) || toDate(i.created_at) || Date.now()
+    // eslint-disable-next-line react-hooks/purity
     const days = Math.max(0, Math.floor((Date.now() - ref) / 86_400_000))
     const bucket = buckets.find((b) => days >= b.min && days <= b.max)
     if (bucket) aging[buckets.indexOf(bucket)].value += outstanding

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import {
   LayoutDashboard, Building2, Key, Activity, Package, Handshake, Settings,
-  ChevronLeft, ChevronRight, Shield, X, LogOut, Users, LayoutGrid,
+  ChevronLeft, ChevronRight, X, LogOut, Users, LayoutGrid,
   Printer, Wallet, LifeBuoy, Cog, TrendingUp, Code2, Briefcase, ClipboardList,
 } from "lucide-react"
 import { usePathname } from "next/navigation"
@@ -262,8 +262,8 @@ export function Sidebar({ onLogout, collapsed = false, onToggleCollapse, isOwner
       >
         {/* Logo */}
         <div className="flex items-center gap-3 px-4 py-5 border-b border-white/10 flex-shrink-0">
-          <div className="sidebar-logo-chip flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur shrink-0">
-            <Shield className="h-5 w-5 text-white" />
+          <div className="sidebar-logo-chip flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 backdrop-blur shrink-0">
+            <img src="/assets/branding/zenova-mark-dark.png" alt="ZENOVA" className="h-8 w-8 object-contain" />
           </div>
           {!collapsed && (
             <div className="flex-1 min-w-0 overflow-hidden">

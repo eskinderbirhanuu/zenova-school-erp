@@ -27,6 +27,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stored = readStoredTheme()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage/matchMedia are browser-only; reading them after mount keeps the server render stable.
     setThemeState(stored)
     setReduceState(readReduceEffects())
     setSystemDark(prefersDark())

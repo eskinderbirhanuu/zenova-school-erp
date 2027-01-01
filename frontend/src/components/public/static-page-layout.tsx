@@ -24,7 +24,7 @@ export function StaticPageLayout({ title, children }: StaticPageLayoutProps) {
         .sp-page p { color: #A9B8CC; line-height: 1.7; font-size: 15px; margin-bottom: 16px; }
       `}</style>
       <div className="sp-wrap">
-        <nav className="sp-nav"><Link href="/" className="sp-logo">ZENOVA</Link></nav>
+        <nav className="sp-nav"><Link href="/" className="sp-logo"><img src="/assets/branding/zenova-logo-dark.png" alt="ZENOVA" style={{ height: 28, width: "auto" }} /></Link></nav>
         <div className="sp-page">
           <h1>{title}</h1>
           {children}

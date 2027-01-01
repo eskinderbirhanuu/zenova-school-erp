@@ -262,7 +262,7 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
           icon={<SearchX className="h-5 w-5" aria-hidden />}
           title={t.noSessionTitle}
           description={t.noSessionDesc}
-          action={{ label: t.backToPayments, onClick: () => { window.location.href = "/parent/payments" } }}
+          action={{ label: t.backToPayments, onClick: () => { window.location.assign("/parent/payments") } }}
         />
       </Shell>
     )
@@ -306,7 +306,7 @@ export function PaymentResult({ expect }: { expect: "success" | "failed" }) {
             icon={<SearchX className="h-5 w-5" aria-hidden />}
             title={t.notFoundTitle}
             description={t.notFoundDesc}
-            action={{ label: t.backToPayments, onClick: () => { window.location.href = "/parent/payments" } }}
+            action={{ label: t.backToPayments, onClick: () => { window.location.assign("/parent/payments") } }}
           />
         </Shell>
       )

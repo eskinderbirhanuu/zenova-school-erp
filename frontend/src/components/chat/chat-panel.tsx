@@ -180,12 +180,9 @@ export function ChatPanel() {
   const queryClient = useQueryClient()
   const threadsQuery = useChatThreads()
   const threads = threadsQuery.data?.items ?? []
-  const [activeId, setActiveId] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    if (threads.length === 0) return
-    if (!activeId || !threads.some((thread) => thread.id === activeId)) setActiveId(threads[0].id)
-  }, [threads, activeId])
+  const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
+  // Fall back to the first thread when nothing is selected or the selection vanished.
+  const activeId = threads.some((thread) => thread.id === selectedId) ? selectedId : threads[0]?.id
 
   const messagesQuery = useChatMessages(activeId)
   const messages = messagesQuery.data?.items ?? []
@@ -208,7 +205,7 @@ export function ChatPanel() {
           <CardTitle>{t.threads}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ChatThreadList threads={threads} activeId={activeId} onSelect={setActiveId} labels={t} />
+          <ChatThreadList threads={threads} activeId={activeId} onSelect={setSelectedId} labels={t} />
         </CardContent>
       </Card>
 

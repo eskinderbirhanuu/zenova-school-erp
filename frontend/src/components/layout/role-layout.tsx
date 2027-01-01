@@ -130,6 +130,18 @@ function SkipLink({ label }: { label: string }) {
   )
 }
 
+function BrandMark({ isOrg }: { isOrg: boolean }) {
+  if (isOrg) {
+    return <img src="/assets/branding/zenova-mark-dark.png" alt="ZENOVA" className="h-8 w-8 object-contain shrink-0" />
+  }
+  return (
+    <>
+      <img src="/assets/branding/zenova-mark.png" alt="ZENOVA" className="h-8 w-8 object-contain shrink-0 dark:hidden" />
+      <img src="/assets/branding/zenova-mark-dark.png" alt="ZENOVA" className="h-8 w-8 object-contain shrink-0 hidden dark:block" />
+    </>
+  )
+}
+
 function SidebarNav({ items, pathname, onNavigate, collapsed, navLabel }: { items: NavSection[]; pathname: string; onNavigate?: () => void; collapsed: boolean; navLabel: string }) {
   const [lang] = useLang()
   const t: ShellCopy = pick(SHELL_COPY, lang)
@@ -344,12 +356,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
               )}
             </div>
           ) : (
-            <div
-              className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white shrink-0"
-              style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
-            >
-              Z
-            </div>
+            <BrandMark isOrg={isOrg} />
           )}
           {!collapsed && (
             <span className="leading-tight">
@@ -423,12 +430,7 @@ export function RoleLayout({ role, navItems, children }: { role: string; navItem
                     )}
                   </div>
                 ) : (
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-lg font-bold text-sm text-white"
-                    style={{ backgroundColor: `hsl(${accent.hue}, 70%, 50%)` }}
-                  >
-                    Z
-                  </div>
+                  <BrandMark isOrg={isOrg} />
                 )}
                 <span className="leading-tight">
                   <span className="font-semibold block truncate max-w-[180px]">{!isOrg && schoolBrand ? schoolBrand.name : "ZENOVA"}</span>

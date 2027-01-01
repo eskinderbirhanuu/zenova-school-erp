@@ -124,6 +124,7 @@ function LicensesInner() {
   const activeCount = all.filter((l) => l.status === "active").length
   const expiringCount = all.filter((l) => {
     if (!l.valid_until) return false
+    // eslint-disable-next-line react-hooks/purity -- expiry warning is relative to now at render time.
     const days = (new Date(l.valid_until).getTime() - Date.now()) / 86_400_000
     return days <= EXPIRY_WARN_DAYS && days > -1
   }).length
@@ -141,6 +142,7 @@ function LicensesInner() {
 
   const expiryMeta = (validUntil: string | null | undefined) => {
     if (!validUntil) return { label: "—", variant: "neutral" as const }
+    // eslint-disable-next-line react-hooks/purity -- days-left label is relative to now at render time.
     const days = Math.floor((new Date(validUntil).getTime() - Date.now()) / 86_400_000)
     if (days < 0) return { label: t.expired, variant: "destructive" as const }
     if (days <= EXPIRY_WARN_DAYS) return { label: t.daysLeft.replace("{days}", String(days)), variant: "warning" as const }

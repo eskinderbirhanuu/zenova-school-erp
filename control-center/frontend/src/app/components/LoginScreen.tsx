@@ -1,7 +1,7 @@
 "use client"
 
 import { FormEvent, useState } from "react"
-import { Shield, Eye, EyeOff, KeyRound, Smartphone, ShieldCheck, Copy, Check } from "lucide-react"
+import { Eye, EyeOff, KeyRound, Smartphone, ShieldCheck, Copy, Check } from "lucide-react"
 import { useAuth } from "@/app/hooks/useAuth"
 import { useToast } from "./Toast"
 import { LanguageSwitch } from "./LanguageSwitch"
@@ -435,7 +435,7 @@ export function LoginScreen() {
 
   const header = (title: string, subtitle: string, icon: React.ReactNode) => (
     <div className="mb-8 flex flex-col items-center text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 shadow-sm">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0B1F4D] shadow-sm">
         {icon}
       </div>
       <h1 className="mt-4 text-h3 text-slate-900 dark:text-white">{title}</h1>
@@ -468,7 +468,7 @@ export function LoginScreen() {
         <div className="fixed right-4 top-4 z-50"><LanguageSwitch /></div>
         <div className="w-full max-w-md">
           {header(t.title, t.tagline,
-            <Shield className="h-6 w-6 text-white" />)}
+            <img src="/assets/branding/zenova-mark-dark.png" alt="ZENOVA" className="h-8 w-8 object-contain" />)}
 
           <div className="card p-8">
             <form onSubmit={handleLogin} noValidate>

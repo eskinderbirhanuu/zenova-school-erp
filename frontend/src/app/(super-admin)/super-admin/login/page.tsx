@@ -8,7 +8,7 @@ import { useAuth, type LoginResult } from "@/services/auth-context"
 import { MfaFlow } from "@/components/auth/mfa-flow"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
-import { ShieldCheck, Eye, EyeOff, Loader2 } from "lucide-react"
+import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { pick, useLang } from "@/lib/i18n"
 
 const COPY = {
@@ -79,8 +79,8 @@ export default function SuperAdminLogin() {
       <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
-            <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
-              <ShieldCheck className="h-5 w-5" />
+            <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-[#0B1F4D]">
+              <img src="/assets/branding/zenova-mark-dark.png" alt="ZENOVA" className="h-7 w-7 object-contain" />
             </div>
             <h1 className="text-xl font-semibold tracking-tight text-white">{t.controlCenter}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{t.twoFactor}</p>
@@ -111,8 +111,8 @@ export default function SuperAdminLogin() {
     <div className="org-sidebar min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary shadow-lg shadow-primary/20">
-            <ShieldCheck className="h-6 w-6 text-primary-foreground" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0B1F4D] shadow-lg shadow-black/30">
+            <img src="/assets/branding/zenova-mark-dark.png" alt="ZENOVA" className="h-8 w-8 object-contain" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">{t.controlCenter}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">{t.enterPlatform}</p>
