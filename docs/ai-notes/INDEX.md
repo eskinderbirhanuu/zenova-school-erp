@@ -42,6 +42,12 @@ Claimed but NOT verified by code in the repo:
 * Audit and risks: `docs/ai-notes/capy/CLOUDFLARE_LICENCE_AUDIT.md`.
 * Multi-node Control Center design + simulation: `docs/ai-notes/capy/MULTINODE_CC_ARCHITECTURE.md`.
 
+## Branches from this round (2027-01-01)
+
+| area | branch | notes |
+|---|---|---|
+| Control Center teams in the main menu (v1.2.0) | `cc-teams/freebuff-2027-01-01` (base `origin/capy/role-dashboards-2026-12-31` @ `1041320`) | `docs/ai-notes/cc-teams/` — `ROOT_CAUSE.md`, `DECISIONS.md`, `PROGRESS.md`, `STATE.md`, `BACKEND_GAPS.md`, `MUST_DO_BY_OWNER.md`; deploy: `scripts/deploy-cc.sh`, `scripts/rollback-cc.sh`, `deploy/u/Caddyfile.template`, log in `docs/ai-notes/deploy/LOG.md` |
+
 ## Where to write
 
 `docs/ai-notes/capy/` only (STATE, LOG, DECISIONS, FINAL_REPORT, TODO_NEXT,

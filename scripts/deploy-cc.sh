@@ -96,9 +96,11 @@ fi
 RHOME="$(ssh_run 'echo $HOME' | tr -d '\r')"
 echo "remote home: $RHOME"
 ssh_run "mkdir -p $RHOME/cc-deploy $RHOME/zenova-src"
-scp_run scripts/cc-deploy/remote-deploy.sh "$HOST:$RHOME/cc-deploy/remote-deploy.sh"
+# scp starts in the remote home directory. A relative target (no leading slash)
+# also avoids MSYS turning "host:/path" into a Windows drive path.
+scp_run scripts/cc-deploy/remote-deploy.sh "$HOST:cc-deploy/remote-deploy.sh"
 if [ -n "$ARTIFACT" ]; then
-  scp_run "$ARTIFACT" "$HOST:$RHOME/cc-deploy/cc-fe-$SHORT.tar.gz"
+  scp_run "$ARTIFACT" "$HOST:cc-deploy/cc-fe-$SHORT.tar.gz"
 fi
 
 REMOTE_ENV="SHA='$SHA' BUILD_TIME='$BUILD_TIME' CC_VERSION='$CC_VERSION' REHEARSE='$REHEARSE' APPLY_CADDY='$APPLY_CADDY'"
