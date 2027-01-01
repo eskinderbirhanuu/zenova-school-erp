@@ -3,10 +3,11 @@
 ## 1. ፍሰቱ (አንድ ጊዜ ብቻ የሚዘጋጅ)
 
 1. **Control Center URL** ይስጡ (አካባቢዎ ከሆነ የPCዎ የLAN አድራሻ)፦
-   `mobile-app/.env` ፋይል ፍጠሩና ይህን ይጻፉ (አድራሻውን በራስዎ ይተኩ)፦
+   `mobile-app/.env.local` ፋይል ፍጠሩና ይህን ይጻፉ (አድራሻውን በራስዎ ይተኩ)፦
    ```
-   EXPO_PUBLIC_CONTROL_CENTER_URL=http://<PC-LAN-IP>:8001
+   EXPO_PUBLIC_CONTROL_CENTER_URL=http://<PC-LAN-IP>:8080
    ```
+   `.env.local` በ`git` አይካተትም (`.gitignore` ውስጥ ነው)። በአፑ ውስጥ **Advanced settings** ላይ በመጻፍም መቀየር ይቻላል — ምንም አድራሻ በኮድ ውስጥ አልተቀበረም።
 2. የሚከተሉትን ያስኪዱ፦
    ```
    cd mobile-app
