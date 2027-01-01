@@ -8,3 +8,4 @@ compose-exit=0
 -- mobile:
 Total findings: 0
 BUDGET: no rule exceeds its baseline.
+-- frontend tsc in clean clone: EXIT=0
