@@ -50,3 +50,22 @@ NOT verified (blocked)
   - Playwright screenshots (desktop+mobile, dark/light, en/am/om/ti), console-error check
   - browser cache test (old build -> new build -> plain reload)
   - authenticated live screenshot (needs the owner's TOTP)
+
+LIVE VERIFICATION — after deploy e6e8215 (2027-01-01)
+====================================================
+
+GET /api/v1/version -> 1.2.0 git_sha e6e8215b1e1528c7b2a4969429da0b3862ad69b1, built_at 2027-01-01T11:04:20Z
+Deploy log checks: backup + restore test ok, FE image guard ok, html cache-control no-store,
+licence ping HTTP 200, backend tracebacks last 2m = 0.
+
+Real browser on the LIVE site (Playwright, Chromium, desktop 1440x900, through an ssh
+tunnel to U:443 with --host-resolver-rules for www.control.zenova.test):
+  - login page renders; build stamp: v1.2.0 · e6e8215 · 2027-01-01 11:04:20 UTC
+  - wrong email/password -> POST /api/v1/auth/login -> 401 -> message "Invalid credentials"
+    (the server is reached; the earlier "Cannot reach the Control Center server" belongs to
+     the old build e9f2bd0, stamp 2027-01-01 09:33:51 UTC, replaced by 8c60fd6 at 09:55 UTC)
+  - no other API error in the page; live chunks in the frontend image contain no Windows path
+  - the build guard + chunk check for 8c60fd6: no "resources/git" in .next/static/chunks
+
+NOT done on the live server: authenticated owner screenshots (owner TOTP). All authenticated
+screens were checked on the candidate stack (see EVIDENCE/screens/README.md).

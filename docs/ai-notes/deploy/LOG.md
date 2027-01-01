@@ -95,3 +95,33 @@ Repoints `/home/john/zenova-deploy/docker-compose.yml` to the given tag, runs
 `docker compose up -d cc-backend cc-frontend`, waits for `/api/v1/health/live`
 and prints the running version. The previous compose file is saved as
 `docker-compose.yml.rollback-<ts>.bak`.
+
+---
+
+## 2027-01-01 — v1.2.0 — fourth deploy (frontend API base fixed)
+
+| field | value |
+|---|---|
+| branch / sha | `cc-teams/freebuff-2027-01-01` / `8c60fd64d4abffddf51fa91774f804e3dd0c2d35` (`8c60fd6`) |
+| build time (UTC) | 2027-01-01T09:55:37Z |
+| images | `control-center-backend:cc-8c60fd6`, `control-center-frontend:cc-8c60fd6` |
+| DB backup | `/home/john/backups/cc-db-20270101T095913Z.sql.gz` + restore test (2 rows) |
+| defect found | the PC-built bundle carried `NEXT_PUBLIC_API_URL` as a Windows path (`C:/…/resources/git/api/v1`) → browser login failed with "Cannot reach the Control Center server" |
+| fix | `scripts/deploy-cc.sh` writes `.env.production.local` (`NEXT_PUBLIC_API_URL=/api/v1`, version, sha, time), removes it after the build; build guard fails on `resources/git` / `[A-Za-z]:/Users/` and requires `"/api/v1"` in the chunks; remote FE image guard repeats the check |
+| live verify | `/api/v1/version` → `8c60fd6`; live HTML `no-store, must-revalidate`; live chunks contain no Windows path; licence ping HTTP 200; 0 tracebacks |
+| result | live on `cc-8c60fd6` = branch HEAD |
+
+---
+
+## 2027-01-01 — v1.2.0 — fifth deploy (member menu + member home; candidate screens reviewed)
+
+| field | value |
+|---|---|
+| branch / sha | `cc-teams/freebuff-2027-01-01` / `e6e8215b1e1528c7b2a4969429da0b3862ad69b1` (`e6e8215`) |
+| build time (UTC) | 2027-01-01T11:04:20Z |
+| images | `control-center-backend:cc-e6e8215`, `control-center-frontend:cc-e6e8215` |
+| changes | (1) Sidebar: a member's own-team link showed the generic "Teams hub" label → now the team name ("Support"); (2) Home: a team member landed on the owner dashboard (every call 403, error toast) → `/team/me` is resolved first and a member is sent to `/team/<team>` |
+| why | screen review on the candidate stack (112 screenshots, en/am/om/ti × desktop/mobile) |
+| live verify | `/api/v1/version` → `e6e8215`; live login page in a real browser: stamp `v1.2.0 · e6e8215 · 2027-01-01 11:04:20 UTC`, wrong password → "Invalid credentials" (POST `/api/v1/auth/login` reaches the server, no "Cannot reach the Control Center server") |
+| candidate | `zenova-ct-*` stack on U, image `cc-e6e8215`, own DB `cc_screens` (live DB not touched); screenshots and review in `docs/ai-notes/cc-teams/EVIDENCE/screens/` |
+| rollback | `scripts/rollback-cc.sh final-20261230` (or `cc-8c60fd6`) |

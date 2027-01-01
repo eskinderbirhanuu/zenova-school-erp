@@ -20,9 +20,12 @@
 - [x] CC backend pytest all pass (see counts in `EVIDENCE/tests.txt`)
 
 ## Phase 3 — verify before deploy
-- [ ] Candidate stack with synthetic team accounts (needs Docker; owner's PC has no daemon)
-- [ ] Playwright screenshots (owner, each team, 1440×900 + 390×844, 4 languages, dark/light)
-- [ ] Browser cache test (old build → new build → plain reload)
+- [x] Candidate stack with synthetic team accounts on U (`zenova-ct-*`, image `cc-e6e8215`, DB `cc_screens`)
+- [x] Playwright screenshots (login, owner menu, member menu, Teams hub, 8 team portals,
+      no-access, forbidden portal; 1440×900 + 390×844; en/am/om/ti) → `EVIDENCE/screens/`
+- [x] Screen review on the candidate stack (findings fixed in `e6e8215`)
+- [ ] Browser cache test (old build → new build → plain reload) — live HTML is `no-store`;
+      not run as a browser test
 - [x] API matrix + licence flows re-checked (`EVIDENCE/tests.txt`, `EVIDENCE/live-verification.txt`)
 
 ## Phase 4 — ship
@@ -33,6 +36,8 @@
 - [x] `MUST_DO_BY_OWNER.md`
 
 ## Gate status
-- Live: v1.2.0 `e9c0d4d` on U, verified by SHA and headers (`EVIDENCE/live-verification.txt`)
-- BLOCKED: candidate synthetic stack + Playwright screenshots + browser cache test + authenticated
-  live screenshot (owner's TOTP). The brief says to report **NOT FINISHED** for these.
+- Live: v1.2.0 `e6e8215` on U, verified by SHA, headers and a browser check of the live login
+  page (`EVIDENCE/live-verification.txt`)
+- DONE: candidate synthetic stack on U + 112 screenshots in 4 languages × 2 viewports +
+  review (`EVIDENCE/screens/README.md`)
+- BLOCKED: authenticated screens of the live server (owner's TOTP) and a full browser cache test.

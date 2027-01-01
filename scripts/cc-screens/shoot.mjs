@@ -3,14 +3,15 @@
 //   BASE=http://127.0.0.1:18080 ACCOUNTS=<accounts.json> OUT=<screens dir> \
 //     node scripts/cc-screens/shoot.mjs
 //
-// Needs the playwright module of the main checkout (createRequire below) and a
-// tunnel to the candidate proxy on U (ssh -L 127.0.0.1:18080:127.0.0.1:28000 u).
+// Needs the playwright module (PW_PKG=<path to a package.json that resolves it>,
+// default: the main checkout frontend) and a tunnel to the candidate proxy on U
+// (ssh -L 127.0.0.1:18080:127.0.0.1:28000 u).
 import { createRequire } from "node:module"
 import { createHmac } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
-const require = createRequire("C:/Users/john/Pictures/ZENOVA/frontend/package.json")
+const require = createRequire(process.env.PW_PKG || "C:/Users/john/Pictures/ZENOVA/frontend/package.json")
 const { chromium } = require("playwright")
 
 const BASE = process.env.BASE || "http://127.0.0.1:18080"
@@ -43,14 +44,19 @@ function totp(secret) {
 async function freshCode(secret) {
   // Avoid landing on the last 3 seconds of a TOTP step.
   const left = 30 - (Math.floor(Date.now() / 1000) % 30)
-  if (left < 4) await new Promise(r => setTimeout(r, (left + 1) * 1000))
+  // Keep a wide margin: the code is filled, then the click follows.
+  if (left < 9) await new Promise(r => setTimeout(r, (left + 1) * 1000))
   return totp(secret)
 }
 
 const problems = []
 
+// Desktop pages are captured full-page; a phone screen is captured as the
+// viewport (a full-page phone shot is a thin strip that is hard to review).
+let FULL_PAGE = true
+
 async function shot(page, name) {
-  await page.screenshot({ path: join(OUT, name + ".jpg"), fullPage: true, type: "jpeg", quality: 72 })
+  await page.screenshot({ path: join(OUT, name + ".jpg"), fullPage: FULL_PAGE, type: "jpeg", quality: 72 })
 }
 
 async function login(page, account) {
@@ -63,8 +69,9 @@ async function login(page, account) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     await page.fill("#login-email", account.email)
     await page.fill("#login-password", account.password)
-    await page.fill("#login-totp", await freshCode(account.totp_secret))
     await page.waitForTimeout(attempt === 1 ? 900 : 300)
+    // The code is computed right before the click, so it cannot expire first.
+    await page.fill("#login-totp", await freshCode(account.totp_secret))
     await page.click("button[type=submit]")
     try {
       // Success = the token is stored. On mobile the sidebar is a closed drawer,
@@ -112,8 +119,14 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
       problems.push(`${lang}/${vpName} console: ${text.slice(0, 300)}`)
     })
     page.on("pageerror", e => problems.push(`${lang}/${vpName} pageerror: ${String(e).slice(0, 300)}`))
+    page.on("response", r => {
+      if (!r.url().includes("/api/") || r.status() < 400) return
+      if (expectForbidden && r.status() === 403) return
+      problems.push(`${lang}/${vpName} http ${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`)
+    })
 
     const tag = `${lang}--${vpName}`
+    FULL_PAGE = vpName === "desktop"
 
     // 1. Login page (build stamp)
     await page.goto(BASE + "/", { waitUntil: "domcontentloaded" })
