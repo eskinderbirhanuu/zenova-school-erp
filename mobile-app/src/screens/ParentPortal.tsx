@@ -12,6 +12,8 @@ import PortalScreen, {
   type PortalTabOption,
 } from "../components/PortalScreen"
 import { PrimaryButton } from "../components/ui/button"
+import { Icon, type IconName } from "../components/ui/icon"
+import { TapPressable } from "../components/ui/pressable"
 import { Hero } from "../components/ui/hero"
 import { TextField } from "../components/ui/text-field"
 import { useCachedResource } from "../hooks/useCachedResource"
@@ -143,6 +145,8 @@ function ParentView({
                   child={child}
                   outstanding={payments.data?.children.find((c) => c.id === child.id)?.outstanding_balance ?? null}
                   onPay={() => setView("pay")}
+                  onReceipts={() => setView("receipts")}
+                  onHistory={() => setView("invoices")}
                 />
               ))
             )}
@@ -230,6 +234,28 @@ function ParentView({
   )
 }
 
+function QuickAction({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string
+  icon: IconName
+  onPress: () => void
+}) {
+  const ui = useTheme()
+  return (
+    <TapPressable label={label} onPress={onPress} style={styles.quickAction}>
+      <View style={[styles.quickIcon, { backgroundColor: ui.accentSurface }]}>
+        <Icon name={icon} size={20} color={ui.accent} />
+      </View>
+      <Text style={[styles.quickLabel, { color: ui.text }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </TapPressable>
+  )
+}
+
 function ParentBehaviourView({
   records,
   loading,
@@ -271,13 +297,22 @@ function ChildCard({
   child,
   outstanding,
   onPay,
+  onReceipts,
+  onHistory,
 }: {
   child: ParentChild
   outstanding: number | null
   onPay: () => void
+  onReceipts: () => void
+  onHistory: () => void
 }) {
   const { t, language } = useI18n()
   const ui = useTheme()
+  const average = child.grades.length
+    ? Math.round(
+        (child.grades.reduce((sum, g) => sum + (g.score ?? 0), 0) / child.grades.length) * 10,
+      ) / 10
+    : null
   return (
     <SectionCard>
       <Text style={[styles.childName, { color: ui.text }]}>{child.full_name}</Text>
@@ -287,10 +322,26 @@ function ChildCard({
         detail={`${child.class_name} • ${child.relationship}`}
         action={{ label: t("payNow"), icon: "wallet", onPress: onPay }}
       />
+      <View style={styles.quickRow}>
+        <QuickAction label={t("payNow")} icon="wallet" onPress={onPay} />
+        <QuickAction label={t("receipts")} icon="id" onPress={onReceipts} />
+        <QuickAction label={t("invoices")} icon="chart" onPress={onHistory} />
+      </View>
       <View style={styles.statRow}>
         <StatTile label={t("attendance")} value={`${child.attendance_pct}%`} />
-        <StatTile label={t("gradesCount")} value={`${child.grades.length}`} />
+        <StatTile label={t("average")} value={average != null ? `${average}` : "—"} />
       </View>
+      {child.grades.length > 0 ? (
+        <View style={[styles.feesList, { borderTopColor: ui.divider }]}>
+          {child.grades.slice(0, 3).map((grade, i) => (
+            <DetailRow
+              key={i}
+              label={grade.subject}
+              value={grade.grade ? `${grade.score ?? "—"} · ${grade.grade}` : `${grade.score ?? "—"}`}
+            />
+          ))}
+        </View>
+      ) : null}
       {child.fees.length > 0 ? (
         <View style={[styles.feesList, { borderTopColor: ui.divider }]}>
           {child.fees.slice(0, 3).map((fee, i) => (
@@ -458,6 +509,10 @@ function formatMoney(n: number): string {
 }
 
 const styles = StyleSheet.create({
+  quickRow: { flexDirection: "row", gap: space.sm, marginTop: space.md },
+  quickAction: { flex: 1, alignItems: "center", gap: space.xs, paddingVertical: space.xs },
+  quickIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  quickLabel: { ...typeScale.caption, textAlign: "center" },
   note: { ...typeScale.caption, marginTop: space.xs },
   action: { marginTop: space.md },
   childName: { ...typeScale.bodyStrong, fontWeight: "800" },
