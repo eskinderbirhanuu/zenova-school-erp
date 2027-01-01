@@ -34,6 +34,7 @@ def init_db():
     _ensure_customer_columns()
     _ensure_license_columns()
     _ensure_staff_columns()
+    _ensure_print_job_columns()
 
 
 def _ensure_staff_columns():
@@ -53,6 +54,23 @@ def _ensure_staff_columns():
         return
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE staff_users ADD COLUMN team VARCHAR(50)"))
+
+
+def _ensure_print_job_columns():
+    """`print_jobs.assigned_to` — additive, idempotent (create_all does not migrate).
+
+    Written the portable way (inspect, then ALTER ADD COLUMN without the
+    server-default clause), the same as `_ensure_staff_columns`.
+    """
+    from sqlalchemy import inspect, text
+
+    insp = inspect(engine)
+    if not insp.has_table("print_jobs"):
+        return
+    columns = {c["name"] for c in insp.get_columns("print_jobs")}
+    if "assigned_to" not in columns:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE print_jobs ADD COLUMN assigned_to VARCHAR(255) DEFAULT ''"))
 
 
 def _ensure_license_columns():
