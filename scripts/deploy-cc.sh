@@ -40,8 +40,20 @@ fi
 
 # SSH alias: zenova-u (owner) or u (from the git-ignored .ssh-config.local).
 SSH_ARGS=()
-if [ -f .ssh-config.local ]; then
-  SSH_ARGS=(-F .ssh-config.local)
+SSH_CFG="${CC_SSH_CONFIG:-}"
+if [ -z "$SSH_CFG" ]; then
+  if [ -f .ssh-config.local ]; then
+    SSH_CFG=.ssh-config.local
+  else
+    # A worktree does not carry the git-ignored file: look in the main checkout.
+    COMMON="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    if [ -n "$COMMON" ] && [ -f "$(dirname "$COMMON")/.ssh-config.local" ]; then
+      SSH_CFG="$(dirname "$COMMON")/.ssh-config.local"
+    fi
+  fi
+fi
+if [ -n "$SSH_CFG" ]; then
+  SSH_ARGS=(-F "$SSH_CFG")
 fi
 if [ -z "$HOST" ]; then
   if ssh "${SSH_ARGS[@]}" -o BatchMode=yes -o ConnectTimeout=5 u true 2>/dev/null; then

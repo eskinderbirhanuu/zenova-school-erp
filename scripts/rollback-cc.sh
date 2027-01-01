@@ -21,7 +21,18 @@ done
 [ -n "$TAG" ] || { echo "usage: scripts/rollback-cc.sh <tag>" >&2; exit 2; }
 
 SSH_ARGS=()
-if [ -f .ssh-config.local ]; then SSH_ARGS=(-F .ssh-config.local); fi
+SSH_CFG="${CC_SSH_CONFIG:-}"
+if [ -z "$SSH_CFG" ]; then
+  if [ -f .ssh-config.local ]; then
+    SSH_CFG=.ssh-config.local
+  else
+    COMMON="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    if [ -n "$COMMON" ] && [ -f "$(dirname "$COMMON")/.ssh-config.local" ]; then
+      SSH_CFG="$(dirname "$COMMON")/.ssh-config.local"
+    fi
+  fi
+fi
+if [ -n "$SSH_CFG" ]; then SSH_ARGS=(-F "$SSH_CFG"); fi
 if [ -z "$HOST" ]; then
   if ssh "${SSH_ARGS[@]}" -o BatchMode=yes -o ConnectTimeout=5 u true 2>/dev/null; then HOST=u; else HOST=zenova-u; fi
 fi
