@@ -31,7 +31,7 @@ export interface StudentDashboard {
   subject_grades: StudentGrade[]
   today_schedule: ScheduleItem[]
   upcoming_assignments: AssignmentItem[]
-  wallet_balance: number
+  wallet_balance: number | null
 }
 
 export interface Assignment {
@@ -89,7 +89,7 @@ export interface StudentPayment {
 export interface StudentFinance {
   student_name: string
   student_id: string
-  wallet_balance: number
+  wallet_balance: number | null
   total_billed: number
   total_paid: number
   outstanding_balance: number

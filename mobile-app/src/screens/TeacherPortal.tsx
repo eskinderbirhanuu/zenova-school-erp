@@ -5,13 +5,13 @@ import PortalScreen, {
   ErrorState,
   FreshnessBadge,
   LoadingState,
-  PortalTabs,
   SectionCard,
-  type PortalTabOption,
 } from "../components/PortalScreen"
 import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { Hero } from "../components/ui/hero"
 import { Avatar } from "../components/ui/avatar"
+import { BottomSheet } from "../components/ui/bottom-sheet"
+import { TabBar, type TabItem } from "../components/ui/tab-bar"
 import { TapPressable } from "../components/ui/pressable"
 import { TextField } from "../components/ui/text-field"
 import { useCachedResource } from "../hooks/useCachedResource"
@@ -93,6 +93,7 @@ export default function TeacherPortal({
   const syncingRef = useRef(false)
   const probingRef = useRef(false)
   const [scanOpen, setScanOpen] = useState(initialScan ?? false)
+  const [moreOpen, setMoreOpen] = useState(false)
   // Bumped after a scan marks someone so the attendance list re-reads the day's
   // records instead of showing a stale pre-scan list.
   const [attendanceEpoch, setAttendanceEpoch] = useState(0)
@@ -266,14 +267,56 @@ export default function TeacherPortal({
     )
   }
 
-  const tabs: PortalTabOption<PortalView>[] = [
-    { value: "subjects", label: t("mySubjects") },
+  // The floating pill bar carries the three things a teacher does every
+  // lesson; the rest sit behind "More" so nothing became unreachable.
+  const barItems: TabItem[] = [
+    { key: "subjects", label: t("mySubjects"), icon: "home" },
+    { key: "attendance", label: t("attendance"), icon: "check" },
+    { key: "marksheet", label: t("marksheet"), icon: "book" },
+    { key: "more", label: t("moreActions"), icon: "more" },
+  ]
+  const activeKey =
+    view === "subjects" || view === "attendance" || view === "marksheet" ? view : "more"
+  const moreDestinations: { value: PortalView; label: string }[] = [
     { value: "roster", label: t("roster") },
     { value: "timetable", label: t("timetable") },
-    { value: "attendance", label: t("markAttendance") },
-    { value: "marksheet", label: t("marksheet") },
     { value: "chat", label: t("conversations") },
   ]
+  const tabBar = (
+    <>
+      <TabBar
+        items={barItems}
+        active={activeKey}
+        onSelect={(key) => {
+          if (key === "more") {
+            setMoreOpen(true)
+            return
+          }
+          setView(key as PortalView)
+        }}
+      />
+      <BottomSheet
+        visible={moreOpen}
+        title={t("moreActions")}
+        closeLabel={t("close")}
+        onClose={() => setMoreOpen(false)}
+      >
+        {moreDestinations.map((destination) => (
+          <TapPressable
+            key={destination.value}
+            label={destination.label}
+            onPress={() => {
+              setMoreOpen(false)
+              setView(destination.value)
+            }}
+            style={styles.moreRow}
+          >
+            <Text style={[styles.moreLabel, { color: ui.text }]}>{destination.label}</Text>
+          </TapPressable>
+        ))}
+      </BottomSheet>
+    </>
+  )
 
   const connectionColor =
     connection === "offline" ? ui.danger : connection === "checking" ? ui.warning : ui.success
@@ -291,7 +334,7 @@ export default function TeacherPortal({
     : []
 
   return (
-    <PortalScreen title={title} onBack={onBack}>
+    <PortalScreen title={title} onBack={onBack} tabBar={tabBar}>
       {nextClass ? (
         <Hero
           label={`${nextClass.start_time.slice(0, 5)}–${nextClass.end_time.slice(0, 5)}`}
@@ -362,8 +405,6 @@ export default function TeacherPortal({
           ) : null}
         </TapPressable>
       ) : null}
-
-      <PortalTabs options={tabs} value={view} onChange={setView} />
 
       {view === "subjects" ? (
         <SubjectsView
@@ -1096,6 +1137,8 @@ function MarksheetBody({
 }
 
 const styles = StyleSheet.create({
+  moreRow: { paddingVertical: space.md },
+  moreLabel: { ...typeScale.label },
   laterRow: {
     flexDirection: "row",
     alignItems: "center",

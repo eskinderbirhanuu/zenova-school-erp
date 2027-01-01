@@ -614,7 +614,8 @@ function BehaviourView({
   )
 }
 
-function formatMoney(n: number): string {
+function formatMoney(n: number | null | undefined): string {
+  if (n === null || n === undefined) return "—"
   return `${n.toLocaleString()} ETB`
 }
 

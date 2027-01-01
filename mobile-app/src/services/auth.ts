@@ -44,6 +44,26 @@ function extractCookie(headers: Headers, name: string): string | null {
 }
 
 /**
+ * The school backend keeps browser sessions in HttpOnly cookies. React Native
+ * cannot read those reliably, so the app identifies itself as a native client
+ * and gets the same tokens in the JSON body.
+ */
+const NATIVE_JSON_HEADERS = {
+  "Content-Type": "application/json",
+  "X-Zenova-Client": "native",
+}
+
+function tokensFrom(
+  headers: Headers,
+  body: { access_token?: string | null; refresh_token?: string | null },
+): { accessToken: string | null; refreshToken: string | null } {
+  return {
+    accessToken: body.access_token ?? extractCookie(headers, "access_token"),
+    refreshToken: body.refresh_token ?? extractCookie(headers, "refresh_token"),
+  }
+}
+
+/**
  * Log in against a school's own ZENOVA backend using the existing
  * `POST /api/v1/auth/login` endpoint. The access token is delivered in a
  * Set-Cookie header; we capture it so subsequent calls can use
@@ -60,7 +80,7 @@ export async function login(
   const url = `${schoolUrl}/api/v1/auth/login`
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: NATIVE_JSON_HEADERS,
     body: JSON.stringify(
       isEmployeeId
         ? { employee_id: identifier, password }
@@ -73,6 +93,8 @@ export async function login(
     mfa_required?: boolean
     mfa_setup_required?: boolean
     mfa_token?: string | null
+    access_token?: string | null
+    refresh_token?: string | null
     detail?: string
   }
 
@@ -81,8 +103,7 @@ export async function login(
     throw new Error(detail)
   }
 
-  const accessToken = extractCookie(res.headers, "access_token")
-  const refreshToken = extractCookie(res.headers, "refresh_token")
+  const { accessToken, refreshToken } = tokensFrom(res.headers, body)
 
   if (body.mfa_required) {
     return {
@@ -168,18 +189,19 @@ export async function mfaLogin(
   const url = `${schoolUrl}/api/v1/auth/mfa/login`
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: NATIVE_JSON_HEADERS,
     body: JSON.stringify({ mfa_token: mfaToken, mfa_code: code }),
   })
   const body = (await res.json().catch(() => ({}))) as {
     role_name?: string | null
+    access_token?: string | null
+    refresh_token?: string | null
     detail?: string
   }
   if (!res.ok) {
     throw new Error(typeof body.detail === "string" ? body.detail : "MFA verification failed")
   }
-  const accessToken = extractCookie(res.headers, "access_token")
-  const refreshToken = extractCookie(res.headers, "refresh_token")
+  const { accessToken, refreshToken } = tokensFrom(res.headers, body)
   await storeLogin(schoolUrl, accessToken, refreshToken, generation)
   return { roleName: body.role_name ?? null }
 }
@@ -196,12 +218,15 @@ export async function refreshSession(schoolUrl: string, expected?: SessionSnapsh
   const refreshToken = current.refreshToken
   const res = await fetch(`${schoolUrl}/api/v1/auth/refresh`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: NATIVE_JSON_HEADERS,
     body: JSON.stringify({ refresh_token: refreshToken }),
   })
   if (!res.ok) return null
-  const accessToken = extractCookie(res.headers, "access_token")
-  const newRefreshToken = extractCookie(res.headers, "refresh_token")
+  const body = (await res.json().catch(() => ({}))) as {
+    access_token?: string | null
+    refresh_token?: string | null
+  }
+  const { accessToken, refreshToken: newRefreshToken } = tokensFrom(res.headers, body)
   if (!accessToken || !await isSessionCurrent(snapshot)) return null
   if (await rotateStoredSession(current, accessToken, newRefreshToken ?? refreshToken)) return accessToken
   return await isSessionCurrent(snapshot) ? (await getSessionSnapshot(schoolUrl))?.accessToken ?? null : null

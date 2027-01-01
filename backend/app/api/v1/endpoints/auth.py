@@ -149,6 +149,18 @@ def _clear_brute_force(redis, ip: str, identifier: str) -> None:
 MAX_CONCURRENT_SESSIONS = 5
 
 
+def _wants_body_tokens(request: Request) -> bool:
+    """Whether the caller asked for its tokens in the response body.
+
+    Browsers keep the session in HttpOnly cookies (`_set_session_cookies`) so
+    page scripts can never read a token. Native apps read the cookies from the
+    response headers instead, which is unreliable across React Native
+    versions — a client that identifies itself with `X-Zenova-Client: native`
+    gets the same tokens in the JSON body.
+    """
+    return (request.headers.get("x-zenova-client") or "").strip().lower() == "native"
+
+
 def _check_concurrent_sessions(redis, user_id: str) -> None:
     """Check user has not exceeded max concurrent sessions. Prune expired first."""
     now = int(datetime.now(UTC).timestamp())
@@ -312,8 +324,8 @@ def login(
     )
 
     return TokenResponse(
-        access_token=None,
-        refresh_token=None,
+        access_token=access_token if _wants_body_tokens(request) else None,
+        refresh_token=refresh_token_str if _wants_body_tokens(request) else None,
         employee_id=user.employee_id,
         role_name=role_name,
     )
@@ -527,7 +539,12 @@ def refresh_token(request: Request, response: Response, data: RefreshRequest, db
         path="/",
         max_age=60 * 60 * 24 * 7,
     )
-    return TokenResponse(access_token=None, refresh_token=None, role_name=role_name)
+    native = _wants_body_tokens(request)
+    return TokenResponse(
+        access_token=new_access if native else None,
+        refresh_token=new_refresh if native else None,
+        role_name=role_name,
+    )
 
 
 @router.post("/logout")
@@ -811,8 +828,8 @@ def mfa_login(
     )
 
     return TokenResponse(
-        access_token=None,
-        refresh_token=None,
+        access_token=access_token if _wants_body_tokens(request) else None,
+        refresh_token=refresh_token_str if _wants_body_tokens(request) else None,
         employee_id=user.employee_id,
         role_name=role_name,
     )
