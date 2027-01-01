@@ -41,10 +41,11 @@ Rules:
   examples (`SCH-0001`, `ZNV-XXXX`), brand/tech tokens (`ZENOVA`, `MIFARE`,
   `DESFire`, `Chapa`), timezone ids and endpoint hints.
 - `node scripts/i18n_review_export.mjs` regenerates `REVIEW_AM.csv`,
-  `REVIEW_OM.csv` and `REVIEW_TI.csv` from every copy block: 3740 Amharic, 3736
-  Afaan Oromoo and 3741 Tigrinya rows, each with the file and key so a reviewer
-  can open the same screen. A native speaker reads those rows before release;
-  the wording is machine-written and not yet approved.
+  `REVIEW_OM.csv` and `REVIEW_TI.csv` from every copy block: 4278 Amharic, 4274
+  Afaan Oromoo and 4099 Tigrinya rows, each with the file and key so a reviewer
+  can open the same screen. The mobile app's `const en = { … }` dictionaries are
+  included too (`mobile-app/src/i18n/index.tsx#…`). A native speaker reads those
+  rows before release; the wording is machine-written and not yet approved.
 - `node scripts/i18n_ti_coverage.mjs` writes `TIGRINYA.md`: every file that
   carries an `om` block also carries a `ti` block (285/285).
 - `GLOSSARY.md` holds the agreed terms; use it so the same word is used in both
@@ -63,6 +64,6 @@ and one regex artefact — no sentence is left in English.
 - Control Center: every page and component, plus `/team/<team>` and
   `/team/staff`.
 - Mobile app: `mobile-app/src/i18n/index.tsx` holds the four dictionaries
-  (263 keys each); the language cycles en → am → om → ti on the login screen and
+  (351 keys each); the language cycles en → am → om → ti on the login screen and
   can be set on the security screen. Tigrinya and Amharic both use the bundled
   Ethiopic font.

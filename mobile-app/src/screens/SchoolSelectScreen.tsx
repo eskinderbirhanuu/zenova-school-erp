@@ -24,6 +24,7 @@ import { control, radius as radiusTokens, space, type as typeScale } from "../th
 import { TapPressable } from "../components/ui/pressable"
 import { Card } from "../components/ui/card"
 import { TextField } from "../components/ui/text-field"
+import { CodeBoxes } from "../components/ui/code-boxes"
 import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { LanguageSwitch } from "../components/ui/language-switch"
 import { ListRow } from "../components/ui/list-row"
@@ -338,18 +339,13 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
                 <Text style={[styles.helper, { color: theme.textMuted }]}>{t("findSchoolHelper")}</Text>
 
                 <Card style={styles.card}>
-              <TextField
+              <CodeBoxes
                 label={t("schoolCode")}
                 value={schoolId}
                 onChangeText={(value) => {
                   setSchoolId(value)
                   if (resolveError) setResolveError("")
                 }}
-                placeholder={t("schoolCodePlaceholder")}
-                autoCorrect={false}
-                autoCapitalize="none"
-                autoComplete="off"
-                returnKeyType="go"
                 onSubmitEditing={handleResolve}
                 error={resolveError || undefined}
               />
@@ -369,26 +365,26 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
                 icon={<Icon name="camera" size={18} color={theme.text} />}
                 style={styles.secondaryAction}
               />
+                </Card>
 
-              <View style={[styles.searchDivider, { borderTopColor: theme.border }]}>
                 <TapPressable
                   label={t("searchByName")}
                   onPress={() => setSearchOpen(true)}
                   style={styles.searchToggle}
                 >
                   <View style={styles.searchToggleInner}>
-                    <Icon name="search" size={18} color={theme.textMuted} />
-                    <Text style={[styles.searchToggleText, { color: theme.text }]}>
-                      {t("searchByName")} ›
+                    <Icon name="search" size={18} color={theme.accent} />
+                    <Text style={[styles.searchToggleText, { color: theme.accent }]}>
+                      {t("searchByName")}
                     </Text>
                   </View>
                 </TapPressable>
               </View>
-                </Card>
-              </View>
             }
             ListFooterComponent={
-            <View style={styles.footActions}>
+              <>
+                <Text style={[styles.privacy, { color: theme.textMuted }]}>{t("dataStays")}</Text>
+                <View style={styles.footActions}>
               <TapPressable
                 label={t("advancedSettings")}
                 onPress={() => setSheetOpen(true)}
@@ -407,7 +403,8 @@ export default function SchoolSelectScreen({ onSelect, onSelectResolved, onStaff
                 </Text>
               </TapPressable>
               ) : null}
-            </View>
+                </View>
+              </>
             }
           />
 
@@ -524,8 +521,12 @@ const styles = StyleSheet.create({
   card: { marginTop: space.xxl, gap: space.md },
   primaryAction: { marginTop: space.xs },
   secondaryAction: { marginTop: 0 },
-  searchDivider: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: space.xs },
-  searchToggle: { minHeight: control.targetComfortable, justifyContent: "center" },
+  searchToggle: {
+    minHeight: control.targetComfortable,
+    justifyContent: "center",
+    alignSelf: "center",
+    marginTop: space.lg,
+  },
   searchToggleInner: { flexDirection: "row", alignItems: "center", gap: space.sm },
   searchToggleText: { ...typeScale.body, fontWeight: "500" },
   searching: { alignItems: "center", paddingVertical: space.sm },
@@ -583,6 +584,7 @@ const styles = StyleSheet.create({
   searchChevron: { ...typeScale.title },
   searchEmpty: { ...typeScale.label, fontWeight: "400", paddingVertical: space.lg },
   searchNote: { ...typeScale.caption, marginTop: space.lg },
+  privacy: { ...typeScale.caption, textAlign: "center", marginTop: space.xl },
   footActions: {
     flexDirection: "row",
     justifyContent: "center",

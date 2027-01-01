@@ -70,12 +70,14 @@ function parsePairs(body) {
 function locales(file) {
   const text = readFileSync(file, "utf8")
   const found = {}
-  const re = /(^|\s)(en|am|om|ti)\s*:\s*\{/g
+  // Both styles in the repo: `en: { ... }` (frontend) and `const en = { ... }`
+  // / `const am: typeof en = { ... }` (mobile i18n).
+  const re = /(?:^|\s)(?:const\s+)?(en|am|om|ti)(?:\s*:\s*[^=\{\n]+)?\s*(?:=|:)\s*\{/g
   let m
   while ((m = re.exec(text))) {
-    const open = m.index + m[1].length + m[2].length
-    const body = blockAfter(text, text.indexOf("{", open))
-    found[m[2]] = parsePairs(body)
+    const brace = m.index + m[0].lastIndexOf("{")
+    const body = blockAfter(text, brace)
+    found[m[1]] = { ...(found[m[1]] ?? {}), ...parsePairs(body) }
   }
   return found
 }
