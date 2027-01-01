@@ -4,7 +4,8 @@ const SCHOOL_KEY = "zenova.schoolUrl"
 const TOKEN_KEY = "zenova.accessToken"
 const REFRESH_KEY = "zenova.refreshToken"
 const BRANDING_KEY = "zenova.schoolBranding"
-const FEED_CACHE_KEY = "zenova.partnerFeedCache"
+const SYNC_SECRET_KEY = "zenova.syncSecret"
+FEED_CACHE_KEY = "zenova.partnerFeedCache"
 
 export async function getStoredSchoolUrl(): Promise<string | null> {
   return SecureStore.getItemAsync(SCHOOL_KEY)

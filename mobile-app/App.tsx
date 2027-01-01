@@ -10,11 +10,14 @@ import {
   getStoredToken,
   setStoredSchoolBranding,
   setStoredSchoolUrl,
+  getStoredSyncSecret,
+  storeSyncSecret,
 } from "./src/services/storage"
 import { fetchRemoteConfig, isVersionAtLeast, type RemoteConfig } from "./src/services/config"
 import { defaultTheme, themeFromBranding, type SchoolTheme } from "./src/theme/colors"
 import { APP_VERSION } from "./src/config/app"
 import type { ResolvedSchool } from "./src/services/resolve"
+import { enqueueSync, enqueueStudentCreate, enqueueAttendanceRecord, enqueuePaymentRecord, enqueueAnnouncement } from "./src/services/syncService"
 import SchoolSelectScreen from "./src/screens/SchoolSelectScreen"
 import LoginScreen from "./src/screens/LoginScreen"
 import MFAScreen from "./src/screens/MFAScreen"
@@ -48,40 +51,33 @@ function Root() {
   const [roleName, setRoleName] = useState<string | null>(null)
   const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [mfaSetupRequired, setMfaSetupRequired] = useState(false)
-  const [remoteConfig, setRemoteConfig] = useState<RemoteConfig>(DEFAULT_CONFIG)
-
-  useEffect(() => {
-    ;(async () => {
-      const [storedUrl, storedToken, storedBranding] = await Promise.all([
+  const [remoteConfig, setRemoteConfig] = useState<RemoteConfig>(DEFAULT_CONFIG)useEffect(() => {
+    ;(async () => {      const [storedUrl, storedToken, storedBranding, storedSyncSecret] = await Promise.all([
         getStoredSchoolUrl(),
         getStoredToken(),
         getStoredSchoolBranding<ResolvedSchool["branding"]>(),
-      ])
-      const config = await fetchRemoteConfig()
-      setRemoteConfig(config)
-      if (config.maintenance_mode) {
-        setStage("update")
-        return
-      }
-      if (!isVersionAtLeast(APP_VERSION, config.minimum_version)) {
-        setStage("update")
-        return
-      }
-      if (storedUrl && storedToken) {
-        setSchoolUrl(storedUrl)
+        getStoredSyncSecret(),
+      ])            // Auto-register a sync secret if none exists (for first-run / fresh installs)      let syncSecret = storedSyncSecret
+      if (!syncSecret) {        // Generate a random 32-byte secret and store it securely        const bytes = new Uint8Array(32)
+        await Crypto.getRandomValuesAsync(bytes)
+        syncSecret = Buffer.from(bytes).toString("base64")
+        await storeSyncSecret(syncSecret)
+      }            const config = await fetchRemoteConfig()
+      setRemoteConfig(config)            if (config.maintenance_mode) {        setStage("update")
+        return      }            if (!isVersionAtLeast(APP_VERSION, config.minimum_version)) {        setStage("update")
+        return      }            if (storedUrl && storedToken) {        setSchoolUrl(storedUrl)
         setSchoolName(storedUrl.replace(/^https?:\/\//, ""))
         setTheme(themeFromBranding(storedBranding))
         setStage("home")
-      } else if (storedUrl) {
-        setSchoolUrl(storedUrl)
+      } else if (storedUrl) {        setSchoolUrl(storedUrl)
         setSchoolName(storedUrl.replace(/^https?:\/\//, ""))
         setTheme(themeFromBranding(storedBranding))
         setStage("login")
-      } else {
-        setStage("school")
+      } else {        setStage("school")
       }
     })()
   }, [])
+
 
   const handleSelectSchool = useCallback(async (url: string, name: string) => {
     await setStoredSchoolUrl(url)
