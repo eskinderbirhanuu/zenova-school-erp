@@ -16,6 +16,8 @@ import { Badge } from "../components/ui/badge"
 import { ProgressRing } from "../components/ui/progress-ring"
 import { Icon, type IconName } from "../components/ui/icon"
 import { TapPressable } from "../components/ui/pressable"
+import { BottomSheet } from "../components/ui/bottom-sheet"
+import { TabBar, type TabItem } from "../components/ui/tab-bar"
 import { Chip } from "../components/ui/chip"
 import { useCachedResource } from "../hooks/useCachedResource"
 import {
@@ -121,20 +123,62 @@ export default function StudentPortal({ schoolUrl, onBack, onSessionExpired, ini
     behaviour: t("behaviour"),
     reportCards: t("reportCards"),
   }
-  const tabs: PortalTabOption<PortalView>[] = [
-    { value: "dashboard", label: t("dashboard") },
+  const ui = useTheme()
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  const barItems: TabItem[] = [
+    { key: "dashboard", label: t("dashboard"), icon: "home" },
+    { key: "exams", label: t("exams"), icon: "chart" },
+    { key: "idCard", label: t("idCard"), icon: "id" },
+    { key: "more", label: t("moreActions"), icon: "more" },
+  ]
+  const primaryKeys: PortalView[] = ["dashboard", "exams", "idCard"]
+  const activeKey = primaryKeys.includes(view) ? view : "more"
+  const moreDestinations: { value: PortalView; label: string }[] = [
     { value: "assignments", label: t("assignments") },
-    { value: "exams", label: t("exams") },
     { value: "finance", label: t("finance") },
     { value: "documents", label: t("documents") },
-    { value: "idCard", label: t("idCard") },
-    { value: "behaviour", label: t("behaviour") },
     { value: "reportCards", label: t("reportCards") },
+    { value: "behaviour", label: t("behaviour") },
   ]
+  const tabBar = (
+    <>
+      <TabBar
+        items={barItems}
+        active={activeKey}
+        onSelect={(key) => {
+          if (key === "more") {
+            setMoreOpen(true)
+            return
+          }
+          setView(key as PortalView)
+        }}
+      />
+      <BottomSheet
+        visible={moreOpen}
+        title={t("moreActions")}
+        closeLabel={t("close")}
+        onClose={() => setMoreOpen(false)}
+      >
+        {moreDestinations.map((destination) => (
+          <TapPressable
+            key={destination.value}
+            label={destination.label}
+            onPress={() => {
+              setMoreOpen(false)
+              setView(destination.value)
+            }}
+            style={styles.moreRow}
+          >
+            <Text style={[styles.moreLabel, { color: ui.text }]}>{destination.label}</Text>
+          </TapPressable>
+        ))}
+      </BottomSheet>
+    </>
+  )
 
   return (
-    <PortalScreen title={viewKey[view]} onBack={onBack}>
-      <PortalTabs options={tabs} value={view} onChange={setView} />
+    <PortalScreen title={viewKey[view]} onBack={onBack} tabBar={tabBar}>
 
       {view === "dashboard" ? (
         <DashboardView
@@ -575,6 +619,8 @@ function formatMoney(n: number): string {
 }
 
 const styles = StyleSheet.create({
+  moreRow: { paddingVertical: space.md },
+  moreLabel: { ...typeScale.label },
   quickRow: { flexDirection: "row", gap: space.sm },
   quickAction: { flex: 1, alignItems: "center", gap: space.xs, paddingVertical: space.xs },
   quickIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },

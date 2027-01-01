@@ -307,6 +307,8 @@ test("empty assignments, exams and documents each say so", async () => {
   await press(harness, "Exams")
   await waitFor(() => harness.text().includes("No exams scheduled."), { label: "the empty exam view" })
 
+  // Documents now live behind the "More" sheet on the floating tab bar.
+  await press(harness, "More")
   await press(harness, "Documents")
   await waitFor(() => harness.text().includes("No documents yet."), { label: "the empty document view" })
 })
