@@ -1,0 +1,51 @@
+LIVE VERIFICATION — machine U, 2027-01-01, after deploy e9c0d4d (v1.2.0)
+=======================================================================
+
+GET /api/v1/version (public, https://www.control.zenova.test)
+  -> {"service":"zenova-control-center","version":"1.2.0",
+      "git_sha":"e9c0d4d4c130ffd84e93107ef604abcce1f8fa05","git_sha_short":"e9c0d4d",
+      "built_at":"2027-01-01T09:21:16Z"}
+
+Caching (the root cause)
+  http://127.0.0.1:3001/            -> 200  Cache-Control: no-store, must-revalidate  (was s-maxage=31536000)
+  http://127.0.0.1:3001/teams       -> 200  Cache-Control: no-store, must-revalidate
+  http://127.0.0.1:3001/_next/static/chunks/23fdcucoz_nx2.js
+                                    -> 200  Cache-Control: public, max-age=31536000, immutable
+  https://www.control.zenova.test/  -> 200  cache-control: no-store, must-revalidate
+  https://www.control.zenova.test/teams -> 200 cache-control: no-store, must-revalidate
+  (the live Caddyfile was not replaced; Next.js already sends the header)
+
+Built chunks / strings in the running frontend image
+  grep team/director|team/manager  -> .next/server/chunks/ssr/control-center_frontend_src_app_team_[team]_page_tsx_1albkyc5-wdh7._.js
+                                      .next/static/chunks/0-ak8fkau-lk-.js
+  grep "Teams hub"                 -> .next/server/chunks/ssr/... and .next/static/chunks/23fdcucoz_nx2.js
+
+Routes / permissions
+  GET  /api/v1/team/overview                  -> 401 {"detail":"Missing bearer token"}
+  GET  /api/v1/team/finance/summary           -> 401
+  GET  /api/v1/health/live                    -> 200 {"status":"ok"}
+  GET  /api/v1/license/ping                   -> 200 {"status":"ok"}   (licence server, unchanged)
+  GET  /api/v1/heartbeat                      -> 405 Method Not Allowed (POST-only route, unchanged)
+  DB: print_jobs.assigned_to column present in the live CC database
+
+Health / logs
+  zenova-u-cc-backend   Up (healthy), control-center-backend:cc-e9c0d4d
+  zenova-u-cc-frontend  Up (healthy), control-center-frontend:cc-e9c0d4d
+  zenova-u-cc-db        Up (healthy)
+  zenova-u-license      Up (healthy)
+  backend tracebacks (last 5m): 0 ; frontend error lines (last 5m): 0
+
+Database backup before the switch
+  /home/john/backups/cc-db-20270101T090907Z.sql.gz (20 KB, first deploy)
+  restore test into cc_restore_test: staff_users rows = 2 -> scratch DB dropped
+
+Rollback rehearsal (first deploy 94ae4de, --rehearse)
+  switched live compose to final-20261230 -> /api/v1/health/live OK -> forward again to cc-94ae4de
+
+NOT verified (blocked)
+  - candidate CC stack with synthetic team accounts (no Docker daemon on the owner's PC;
+    the deploy does start candidate containers on U and smoke-checks them, but the full
+    synthetic-data candidate stack of brief section 5.1 was not set up)
+  - Playwright screenshots (desktop+mobile, dark/light, en/am/om/ti), console-error check
+  - browser cache test (old build -> new build -> plain reload)
+  - authenticated live screenshot (needs the owner's TOTP)

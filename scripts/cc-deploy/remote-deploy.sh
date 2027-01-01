@@ -96,7 +96,9 @@ fi
 
 # ── 4. Candidate stack (own ports, prefix zenova-ct-) ─────────────────────
 LIVE_BE_ENV="$(mktemp)"
-docker inspect zenova-u-cc-backend --format '{{range .Config.Env}}{{println .}}{{end}}' > "$LIVE_BE_ENV"
+# Copy the live env without the build identity: --env-file would override the
+# new image's GIT_SHA/BUILD_TIME and the candidate would report the old SHA.
+docker inspect zenova-u-cc-backend --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -vE '^(GIT_SHA|BUILD_TIME)=' > "$LIVE_BE_ENV"
 docker rm -f zenova-ct-candidate-backend >/dev/null 2>&1 || true
 docker run -d --name zenova-ct-candidate-backend --network zenova-u_default \
   -p "127.0.0.1:$PORT_RANGE:8001" --env-file "$LIVE_BE_ENV" "$BE_IMAGE" >/dev/null

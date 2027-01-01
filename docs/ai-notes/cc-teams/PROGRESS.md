@@ -20,13 +20,19 @@
 - [x] CC backend pytest all pass (see counts in `EVIDENCE/tests.txt`)
 
 ## Phase 3 — verify before deploy
-- [ ] Candidate stack + Playwright screenshots (owner, each team, 1440×900 + 390×844, 4 languages)
-- [ ] Cache test (old build → new build → plain reload)
-- [ ] API matrix + licence flows re-checked
+- [ ] Candidate stack with synthetic team accounts (needs Docker; owner's PC has no daemon)
+- [ ] Playwright screenshots (owner, each team, 1440×900 + 390×844, 4 languages, dark/light)
+- [ ] Browser cache test (old build → new build → plain reload)
+- [x] API matrix + licence flows re-checked (`EVIDENCE/tests.txt`, `EVIDENCE/live-verification.txt`)
 
 ## Phase 4 — ship
-- [ ] Commit + push `cc-teams/freebuff-2027-01-01`
-- [ ] `scripts/deploy-cc.sh` run against U (backup + restore test + candidate + switch + live SHA)
-- [ ] Rollback rehearsal; `scripts/rollback-cc.sh <tag>` documented
-- [ ] `docs/ai-notes/deploy/LOG.md` entry
-- [ ] `MUST_DO_BY_OWNER.md`
+- [x] Commit + push `cc-teams/freebuff-2027-01-01` (last commit keeps the live SHA)
+- [x] `scripts/deploy-cc.sh` run against U (backup + restore test + candidate + switch + live SHA)
+- [x] Rollback rehearsal; `scripts/rollback-cc.sh <tag>` documented
+- [x] `docs/ai-notes/deploy/LOG.md` entry
+- [x] `MUST_DO_BY_OWNER.md`
+
+## Gate status
+- Live: v1.2.0 `e9c0d4d` on U, verified by SHA and headers (`EVIDENCE/live-verification.txt`)
+- BLOCKED: candidate synthetic stack + Playwright screenshots + browser cache test + authenticated
+  live screenshot (owner's TOTP). The brief says to report **NOT FINISHED** for these.
