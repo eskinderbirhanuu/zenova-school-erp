@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<title>ZENOVA · Shared state frames</title>
+<link rel="stylesheet" href="design.css" />
+</head>
+<body>
+<div class="gallery">
+
+  <!-- 1 · Licence lock -->
+  <section class="screen" data-screen="shared-licence-lock">
+    <div class="body" style="justify-content:center;padding-bottom:20px">
+      <div class="avatar" style="width:56px;height:56px;border-radius:28px;font-size:20px">Z</div>
+      <h1 style="font-size:26px;margin:18px 0 0" data-en="Omega Academy is paused" data-am="ኦሜጋ አካዳሚ ለጊዜው ቆሟል">Omega Academy is paused</h1>
+      <div class="note" data-en="The school's ZENOVA licence has expired. Ask the school office to renew it — your data is safe and nothing is lost." data-am="የትምህርት ቤቱ የዜኖቫ ፈቃድ አልፏል። እንዲታደስ ቢሮውን ይጠይቁ — መረጃዎ ደህንነቱ የተጠበቀ ነው።">The school's ZENOVA licence has expired. Ask the school office to renew it — your data is safe and nothing is lost.</div>
+      <div class="card tight"><div class="row"><div class="grow"><div class="title" data-en="Contact the school" data-am="ትምህርት ቤቱን ያግኙ">Contact the school</div><div class="meta">+251 11 555 0100</div></div><span class="pill accent" data-en="Call" data-am="ደውል">Call</span></div></div>
+      <div class="btn ghost" data-en="Change school" data-am="ትምህርት ቤት ቀይር">Change school</div>
+    </div>
+  </section>
+
+  <!-- 2 · Module not included -->
+  <section class="screen" data-screen="shared-module-off" hidden>
+    <div class="head"><div><h1 data-en="Installment plans" data-am="የክፍያ እቅድ">Installment plans</h1><div class="sub" data-en="Omega Academy · plan" data-am="ኦሜጋ አካዳሚ · ፕላን">Omega Academy · plan</div></div><div class="avatar">2</div></div>
+    <div class="body" style="justify-content:center">
+      <div class="card" style="text-align:center;padding:26px">
+        <div class="pill neutral" style="margin-bottom:12px" data-en="Not in your plan" data-am="በእቅድዎ ውስጥ የለም">Not in your plan</div>
+        <div class="title" style="font-size:17px" data-en="Installment plans are not included" data-am="የክፍያ እቅድ አልተካተተም">Installment plans are not included</div>
+        <div class="note" data-en="Contact the school office to add this module. You can still pay the full amount now." data-am="ይህን ሞጁል ለማከል የትምህርት ቤቱን ቢሮ ያግኙ። አሁን ሙሉውን መክፈል ይችላሉ።">Contact the school office to add this module. You can still pay the full amount now.</div>
+      </div>
+      <div class="btn" data-en="Pay 2,400 ETB now" data-am="2,400 ብር አሁን ክፈል">Pay 2,400 ETB now</div>
+      <div class="btn ghost" data-en="Call the office" data-am="ቢሮውን ደውል">Call the office</div>
+    </div>
+  </section>
+
+  <!-- 3 · Offline / empty / error -->
+  <section class="screen" data-screen="shared-offline" hidden>
+    <div class="head"><div><h1 data-en="Money" data-am="ገንዘብ">Money</h1><div class="sub" data-en="Offline · as of 07:42" data-am="ከመስመር ውጭ · እስከ 07:42">Offline · as of 07:42</div></div><div class="avatar">3</div></div>
+    <div class="body">
+      <div class="card tight" style="border-color:var(--warn)">
+        <div class="row"><span class="dot warn"></span><div class="grow"><div class="title" data-en="You are offline" data-am="ከመስመር ውጭ ነዎት">You are offline</div><div class="meta" data-en="Showing the last saved numbers — they may be out of date." data-am="የመጨረሻው የተቀመጠ ቁጥር ይታያል — ያረጀ ሊሆን ይችላል።">Showing the last saved numbers — they may be out of date.</div></div><span class="pill accent" data-en="Retry" data-am="እንደገና">Retry</span></div>
+      </div>
+      <div class="hero" style="opacity:.75">
+        <div class="label" data-en="Collected this week" data-am="በዚህ ሳምንት የተሰበሰበ">Collected this week</div>
+        <div class="big mono">126,300</div>
+        <div class="note" data-en="as of 07:42" data-am="እስከ 07:42">as of 07:42</div>
+      </div>
+      <div class="card" style="text-align:center;padding:26px">
+        <div class="title" data-en="Nothing here yet" data-am="እስካሁን ምንም የለም">Nothing here yet</div>
+        <div class="note" data-en="When payments are recorded they will appear here." data-am="ክፍያዎች ሲመዘገቡ እዚህ ይታያሉ።">When payments are recorded they will appear here.</div>
+      </div>
+      <div class="card" style="text-align:center;padding:26px;border-color:var(--danger)">
+        <div class="title" style="color:var(--danger)" data-en="Something went wrong" data-am="የተሳሳተ ነገር ተፈጥሯል">Something went wrong</div>
+        <div class="note" data-en="We could not load this screen. Your data is safe." data-am="ይህን ገጽ ማምጣት አልቻልንም። መረጃዎ ደህንነቱ የተጠበቀ ነው።">We could not load this screen. Your data is safe.</div>
+        <span class="pill accent" data-en="Try again" data-am="እንደገና ሞክር">Try again</span>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><i></i><span data-en="Today" data-am="ዛሬ">Today</span></div>
+      <div class="tab on"><i></i><span data-en="Money" data-am="ገንዘብ">Money</span></div>
+      <div class="tab"><i></i><span data-en="People" data-am="ሰዎች">People</span></div>
+      <div class="tab"><i></i><span data-en="More" data-am="ተጨማሪ">More</span></div>
+    </div>
+  </section>
+
+</div>
+<script src="render.js"></script>
+</body>
+</html>

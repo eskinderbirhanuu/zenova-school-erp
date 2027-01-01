@@ -1,0 +1,61 @@
+role,id,feature,status,priority,effort,market_value,licence_flag,backend,privacy_risk
+DIRECTOR,D1,School pulse hero,PARTIAL,P0,S,H,-,extend /director/overview,low
+DIRECTOR,D2,Alerts needs-you feed,NEW,P0,M,H,FEATURE_DIRECTOR_ALERTS,GET /director/alerts,low
+DIRECTOR,D3,Approvals queue,NEW,P0,L,H,FEATURE_APPROVALS,GET/POST /approvals,money audit
+DIRECTOR,D4,Finance snapshot + reminders,PARTIAL,P0,M,H,FEATURE_FINANCE_SNAPSHOT,GET /director/finance/snapshot,reminder spam
+DIRECTOR,D5,Academic snapshot,PARTIAL,P1,M,H,FEATURE_ACADEMIC_INSIGHTS,GET /director/academics/snapshot,no public teacher ranking
+DIRECTOR,D6,Early-warning list,PARTIAL,P1,M,H,FEATURE_EARLY_WARNING,extend /director/at-risk-students,high privacy
+DIRECTOR,D7,Staff view,PARTIAL,P1,M,M,FEATURE_STAFF_INSIGHTS,GET /director/staff/overview,low
+DIRECTOR,D8,Live campus gate,PARTIAL,P2,M,H,FEATURE_GATE,GET /director/campus/live,visitor personal data
+DIRECTOR,D9,Broadcast composer,PARTIAL,P1,M,H,FEATURE_BROADCAST,POST /broadcasts,human approves translation
+DIRECTOR,D10,17:00 Amharic digest,NEW,P1,M,H,FEATURE_DIRECTOR_DIGEST,GET /director/digest,numbers must be server-computed
+DIRECTOR,D11,Complaints inbox,NEW,P2,M,M,FEATURE_FEEDBACK,GET/POST /feedback,moderation
+DIRECTOR,D12,Calendar am+greg,PARTIAL,P2,S,M,-,reuse /events,low
+DIRECTOR,D13,Multi-campus switcher,NEW,P2,L,H,FEATURE_MULTI_CAMPUS,GET /owner/schools,cross-school leakage
+DIRECTOR,D14,Emergency alert,NEW,P2,S,M,FEATURE_EMERGENCY,POST /emergency,two-person confirm
+DIRECTOR,D15,Roles + quiet hours,NEW,P2,M,M,FEATURE_POLICY,extend roles.py,misconfiguration
+TEACHER,T1,Home next-class hero,PARTIAL,P0,S,H,-,/timetable/by-teacher,none
+TEACHER,T2,Attendance 2.0 offline,PARTIAL,P0,M,H,FEATURE_ATTENDANCE_SCAN,POST /attendance/undo,window rule server-side
+TEACHER,T3,Gradebook entry,PARTIAL,P0,M,H,-,/exam-results,grades audit + lock
+TEACHER,T4,Homework create/submit,PARTIAL,P1,M,H,FEATURE_HOMEWORK,POST /assignments,file storage size
+TEACHER,T5,Lesson plans + coverage,NEW,P2,L,M,FEATURE_LESSON_PLANS,GET/POST /lesson-plans,low
+TEACHER,T6,Class message templates,NEW,P1,M,H,FEATURE_CLASS_MESSAGES,POST /messages/template,"moderation, logging"
+TEACHER,T7,Parent-teacher chat,PARTIAL,P1,S,M,-,/chat/threads,"logged, hours-limited"
+TEACHER,T8,Behaviour points,PARTIAL,P1,S,M,FEATURE_BEHAVIOR,exists,negative notes staff-only
+TEACHER,T9,Leave + cover duties,PARTIAL,P1,M,M,FEATURE_STAFF_SELF_SERVICE,extend hr.py,director approval
+TEACHER,T10,Student profile card,PARTIAL,P1,S,M,FEATURE_STUDENT_CARD,GET /students/{id}/card,"high privacy, access log"
+TEACHER,T11,Exam duties + deadlines,NEW,P2,M,M,FEATURE_EXAMS,GET /teachers/me/duties,low
+TEACHER,T12,Payslip + own attendance,NEW,P2,S,L,FEATURE_PAYSLIP,GET /staff/me/payslip,payroll sensitive
+TEACHER,T13,AI report-comment drafts,NEW,P2,M,H,FEATURE_AI,POST /ai/report-comment,"draft only, teacher confirms"
+TEACHER,T14,Smart nudges,NEW,P1,S,M,FEATURE_DIRECTOR_ALERTS,derived,max 1/day
+STUDENT,S1,Today hero + timetable,PARTIAL,P0,S,H,-,/student-portal/dashboard,low
+STUDENT,S2,Home-screen widget,NEW,P2,M,M,-,device widget,battery/data
+STUDENT,S3,Assignments + submit,PARTIAL,P1,M,H,FEATURE_HOMEWORK,POST /assignments/{id}/submit,file limits
+STUDENT,S4,Exams + results trend,PARTIAL,P1,S,M,-,/exams,no public ranking
+STUDENT,S5,Report card PDF,PARTIAL,P1,S,M,FEATURE_REPORT_CARDS,exists,locked until published
+STUDENT,S6,Attendance private streak,PARTIAL,P1,S,M,-,exists,no leaderboards
+STUDENT,S7,Digital ID QR,EXISTS,P0,S,H,FEATURE_QR,/student-portal/id-card,short-lived QR
+STUDENT,S8,Wallet + menu + pre-order,PARTIAL,P1,M,H,FEATURE_CAFETERIA,extend cafeteria.py,limit server-side
+STUDENT,S9,Library loans,PARTIAL,P2,S,M,FEATURE_LIBRARY,exists,low
+STUDENT,S10,Study planner,NEW,P2,M,M,FEATURE_STUDY_PLANNER,GET /study-plan,never guilt-trip
+STUDENT,S11,Ask a teacher,PARTIAL,P1,S,M,FEATURE_CLASS_MESSAGES,/chat/threads,"logged, hours-limited"
+STUDENT,S12,Speak-up anonymous,NEW,P1,M,H,FEATURE_SPEAK_UP,POST /safety-reports,anonymity must be real
+STUDENT,S13,Wellbeing check-in,NEW,P2,S,M,FEATURE_WELLBEING,POST /wellbeing/checkin,aggregate only k>=5
+STUDENT,S14,Notice board + clubs,PARTIAL,P2,S,L,-,/announcements /events,no ads to students
+STUDENT,S15,National-exam practice,NEW,P2,L,H,FEATURE_EXAM_PRACTICE,content service,paid partner content
+PARENT,P1,ZENOVA Pay card + child chips,PARTIAL,P0,S,H,FEATURE_CHAPA,exists,idempotent payments
+PARENT,P2,Pay in app Telebirr/CBE/Chapa,PARTIAL,P0,M,H,"FEATURE_TELEBIRR,FEATURE_CHAPA",exists,server receipts
+PARENT,P3,Installment plans,NEW,P1,L,H,FEATURE_INSTALLMENTS,POST /parent-portal/installment-plan,plan is a contract
+PARENT,P4,Bank-slip upload,NEW,P1,M,H,FEATURE_SLIP_UPLOAD,POST /parent-portal/payments/slip,"fraud, finance approves"
+PARENT,P5,Receipt PDF share,PARTIAL,P1,S,M,-,exists,none
+PARENT,P6,Arrival/absence alert,PARTIAL,P1,M,H,FEATURE_GATE_ALERTS,GET /parent-portal/arrivals,false alarms worse than silence
+PARENT,P7,Absence notice 2 taps,NEW,P1,S,H,FEATURE_ATTENDANCE_NOTICES,POST /parent-portal/absence-notice,1 per child per day
+PARENT,P8,Child progress insights,PARTIAL,P1,M,H,FEATURE_ACADEMIC_INSIGHTS,GET /parent-portal/child-insights,never another child's marks
+PARENT,P9,Talk to school templates,PARTIAL,P1,M,H,FEATURE_CLASS_MESSAGES,POST /messages/template,"moderation, logging"
+PARENT,P10,Family wallet limits,PARTIAL,P1,M,H,FEATURE_CAFETERIA,extend cafeteria.py,limit enforced server-side
+PARENT,P11,Pickup authorisation QR,NEW,P2,M,H,FEATURE_PICKUP,POST /parent-portal/pickup-passes,"one-time, expires, logged"
+PARENT,P12,AI assistant (am first),NEW,P1,M,H,FEATURE_AI,POST /ai/parent-assistant,"own data only, show source"
+PARENT,P13,Meeting booking,NEW,P2,M,M,FEATURE_MEETINGS,POST /parent-portal/meetings,low
+PARENT,P14,Calendar am+greg,PARTIAL,P2,S,M,-,reuse /events,low
+PARENT,P15,Read-aloud,NEW,P2,M,H,FEATURE_READ_ALOUD,device TTS,"TTS quality, experimental"
+PARENT,P16,Private school feedback,NEW,P2,S,M,FEATURE_FEEDBACK,POST /feedback,never public ratings
