@@ -211,6 +211,12 @@ export const Image = host("Image");
  * `openSettings` resolves (the scanner's "permanently denied" path calls it) and
  * every call is recorded on the shared test handle.
  */
+export const Share = {
+  share: async () => ({ action: "sharedAction" }),
+  sharedAction: "sharedAction",
+  dismissedAction: "dismissedAction",
+};
+
 export const Linking = {
   async openSettings() {
     globalThis.__zenovaRnTest.openedSettings = (globalThis.__zenovaRnTest.openedSettings ?? 0) + 1;

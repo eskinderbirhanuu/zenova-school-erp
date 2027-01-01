@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from "react-native"
+import { Share, StyleSheet, Text, View } from "react-native"
 import { DetailRow } from "../components/PortalScreen"
-import { PrimaryButton } from "../components/ui/button"
+import { PrimaryButton, SecondaryButton } from "../components/ui/button"
 import { Icon } from "../components/ui/icon"
 import { useI18n, type Language } from "../i18n"
 import { formatDisplayDate } from "../lib/ethiopian-date"
@@ -50,6 +50,23 @@ export default function PaymentSuccessScreen({ result, onDone }: PaymentSuccessS
         </View>
 
         <PrimaryButton label={t("done")} onPress={onDone} style={styles.action} />
+        <SecondaryButton
+          label={t("shareReceipt")}
+          onPress={() =>
+            Share.share({
+              message: [
+                t("paymentReceived"),
+                formatMoney(result.amount),
+                result.payment_number ? `${t("receiptRef")} ${result.payment_number}` : "",
+                `${t("paidWith")}: ${result.payment_method}`,
+                formatPaidDate(result.payment_date, language),
+              ]
+                .filter(Boolean)
+                .join("\n"),
+            }).catch(() => {})
+          }
+          style={styles.action}
+        />
       </View>
     </View>
   )
