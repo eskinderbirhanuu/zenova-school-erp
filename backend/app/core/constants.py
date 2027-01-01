@@ -7,7 +7,10 @@ Values that belong in env config go in ``config.py`` instead.
 # ─── Rate Limits ──────────────────────────────────────────────────────
 AUTH_RATE_LIMIT_COUNT = 10
 AUTH_RATE_WINDOW = 60
-LOGIN_RATE_LIMIT_COUNT = 5
+# A whole school signs in from one shared NAT address at the bell, so the
+# per-IP ceiling must be school-sized; brute-force protection is enforced per
+# account (see _check_brute_force) and is what keeps a single account safe.
+LOGIN_RATE_LIMIT_COUNT = 150
 LOGIN_RATE_WINDOW = 300
 MFA_LOGIN_RATE_LIMIT_COUNT = 10
 MFA_LOGIN_RATE_WINDOW = 300

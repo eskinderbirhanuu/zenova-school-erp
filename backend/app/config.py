@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     auth_rate_window_seconds: int = 60
     api_rate_limit: int = 200
     api_rate_window_seconds: int = 60
-    brute_force_max_per_ip: int = 20
+    brute_force_max_per_ip: int = 120
     brute_force_max_per_id: int = 5
     brute_force_lockout_seconds: int = 900
     license_offline_grace_days: int = 45
