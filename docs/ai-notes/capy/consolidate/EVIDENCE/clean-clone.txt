@@ -1,0 +1,10 @@
+clean clone: 74f9c8533faa96fb626f40b77775b7d51274a752
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+14 passed, 1 warning in 24.12s
+EXIT2=0
+c8d0e2f6b3a5 (head)
+EXIT=0
+compose-exit=0
+-- mobile:
+Total findings: 0
+BUDGET: no rule exceeds its baseline.
