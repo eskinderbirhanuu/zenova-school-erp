@@ -18,3 +18,12 @@ Branch: `cc-teams/freebuff-2027-01-01` (worktree `.worktrees/cc-teams`)
 ## Done in this branch (code + tests)
 
 See `PROGRESS.md` (checklist) and `DECISIONS.md`.
+
+## Live state (2027-01-01)
+
+- Live tags: `final-20261230` → `cc-94ae4de` → `cc-e9c0d4d` → `cc-e9f2bd0` → `cc-8c60fd6` →
+  `cc-e6e8215` (current). Rollback: `scripts/rollback-cc.sh final-20261230`.
+- Candidate stack for screen checks: `zenova-ct-db/backend/frontend/proxy` (image `cc-e6e8215`,
+  volume `zenova-ct-db-data`, proxy `127.0.0.1:28000`). Stop with `docker rm -f zenova-ct-*`;
+  the live stack is not touched.
+- Screenshots: `docs/ai-notes/cc-teams/EVIDENCE/screens/` (112 shots + contact sheets).

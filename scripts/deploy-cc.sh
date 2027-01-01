@@ -77,10 +77,31 @@ ARTIFACT=""
 if [ "$SKIP_FE" != "1" ]; then
   FE_DIR="control-center/frontend"
   echo "== building the Control Center frontend =="
-  ( cd "$FE_DIR" && \
-    NEXT_PUBLIC_API_URL=/api/v1 NEXT_PUBLIC_CC_VERSION="$CC_VERSION" \
-    NEXT_PUBLIC_GIT_SHA="$SHA" NEXT_PUBLIC_BUILD_TIME="$BUILD_TIME" \
-    npm run build > "${TMPDIR:-/tmp}/cc-fe-build.log" 2>&1 ) || { tail -30 "${TMPDIR:-/tmp}/cc-fe-build.log"; exit 1; }
+  # The build env goes into .env.production.local, NOT into the command line:
+  # Git Bash (MSYS) rewrites an inline NEXT_PUBLIC_API_URL=/api/v1 into a Windows
+  # path (C:/.../resources/git/api/v1) and the bundle then calls file:// URLs.
+  ENV_FILE="$FE_DIR/.env.production.local"
+  {
+    echo "NEXT_PUBLIC_API_URL=/api/v1"
+    echo "NEXT_PUBLIC_CC_VERSION=$CC_VERSION"
+    echo "NEXT_PUBLIC_GIT_SHA=$SHA"
+    echo "NEXT_PUBLIC_BUILD_TIME=$BUILD_TIME"
+  } > "$ENV_FILE"
+  BUILD_LOG="${TMPDIR:-/tmp}/cc-fe-build.log"
+  ( cd "$FE_DIR" && npm run build > "$BUILD_LOG" 2>&1 ); BUILD_RC=$?
+  rm -f "$ENV_FILE"
+  if [ "$BUILD_RC" != "0" ]; then tail -30 "$BUILD_LOG"; exit 1; fi
+  # Guard: a mangled (Windows path) API base must never ship, and the relative
+  # base must be present. (Next.js itself contains a harmless "file:///" string,
+  # so only a Windows path is treated as mangled.)
+  if grep -rqs "resources/git\|[A-Za-z]:/Users/" "$FE_DIR/.next/static/chunks"; then
+    echo "BUILD GUARD FAILED: the bundle carries a Windows-path API base" >&2
+    exit 1
+  fi
+  if ! grep -rqs "\"/api/v1\"" "$FE_DIR/.next/static/chunks"; then
+    echo "BUILD GUARD FAILED: the relative /api/v1 base is missing from the bundle" >&2
+    exit 1
+  fi
   STAGE="$(mktemp -d)"
   # The tracing root here is the worktree root, so the standalone server sits at
   # .next/standalone/<path>/server.js (inside the Docker build it is the top).

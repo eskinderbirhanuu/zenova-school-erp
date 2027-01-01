@@ -2,6 +2,7 @@
 
 import { maskLicenseKey } from "../lib/mask";
 import { useCallback, useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import Link from "next/link"
 import {
   Building2, Key, Wifi, AlertTriangle, ShieldCheck, Activity, ArrowRight,
@@ -10,7 +11,7 @@ import { AppShell } from "./components/AppShell"
 import { LoginScreen } from "./components/LoginScreen"
 import { StatCard } from "./components/StatCard"
 import { DataTable, Column } from "./components/DataTable"
-import { useAuth } from "./hooks/useAuth"
+import { useAuth, fetchTeamMe, getStoredToken } from "./hooks/useAuth"
 import { useToast } from "./components/Toast"
 import { pick, useLang } from "@/lib/i18n"
 
@@ -490,10 +491,34 @@ function loadingBadge(ok: boolean) {
 
 export default function Home() {
   const { token, ready } = useAuth()
+  const router = useRouter()
   const [lang] = useLang()
   const t = pick(COPY, lang)
+  // The dashboard calls owner-only endpoints. A team member gets 403 on all of
+  // them, so resolve the role first and send a member to their own portal.
+  const [checked, setChecked] = useState(false)
+  const [redirecting, setRedirecting] = useState(false)
 
-  if (!ready) {
+  useEffect(() => {
+    if (!ready || !token) return
+    let alive = true
+    const stored = getStoredToken()
+    if (!stored) {
+      setChecked(true)
+      return
+    }
+    fetchTeamMe(stored).then((profile) => {
+      if (!alive) return
+      if (profile && !profile.is_owner && profile.team) {
+        setRedirecting(true)
+        router.replace(`/team/${profile.team}`)
+      }
+      setChecked(true)
+    })
+    return () => { alive = false }
+  }, [ready, token, router])
+
+  if (!ready || (token && (!checked || redirecting))) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
         <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
