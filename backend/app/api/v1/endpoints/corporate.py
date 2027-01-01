@@ -119,7 +119,6 @@ def create_employee(
             role = Role(id=str(_uuid.uuid4()), name="CORPORATE_EMPLOYEE")
             db.add(role)
             db.flush()
-        base_local = data.email.split("@")[0].lower()
         email = data.email.lower()
         if db.query(User).filter(User.email == email).first():
             raise HTTPException(status_code=status.HTTP_409_CONFLICT,

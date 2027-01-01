@@ -1,7 +1,6 @@
 import hmac
-import json
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user

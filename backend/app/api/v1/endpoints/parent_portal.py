@@ -27,9 +27,9 @@ def _build_attendance_summary(db: Session, student_ids: list, school_id: str) ->
         Attendance.school_id == school_id,
     ).group_by(Attendance.student_id, Attendance.status).all()
     att_by_student = {}
-    for sid, status, cnt in att_rows:
+    for sid, att_status, cnt in att_rows:
         a = att_by_student.setdefault(sid, {})
-        a[status] = cnt
+        a[att_status] = cnt
         a["_total"] = a.get("_total", 0) + cnt
     return att_by_student
 

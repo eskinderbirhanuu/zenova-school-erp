@@ -28,7 +28,7 @@ from app.models.subject import Subject
 from app.models.teacher_profile import TeacherProfile
 from app.models.timetable import TimetableEntry
 from app.models.user import User
-from app.services import behavior_service, timetable_service
+from app.services import behavior_service
 
 
 def _pct(part: int, total: int) -> float:

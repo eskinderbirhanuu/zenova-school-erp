@@ -4,8 +4,7 @@ Offline-safe enterprise password recovery with hierarchy-based approval chain.
 Supports future Email, SMS, and 2FA providers via Protocol interfaces.
 """
 import logging
-from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.api.v1.deps import get_current_user, get_client_ip, get_user_agent
@@ -18,7 +17,6 @@ from app.schemas.password_recovery import (
     ApproveRecoveryRequest,
     GenerateTempPasswordRequest,
     GenerateTempPasswordResponse,
-    GenerateRecoveryCodesRequest,
     GenerateRecoveryCodesResponse,
     ListRecoveryCodesResponse,
     RecoveryCodeItem,
@@ -31,7 +29,6 @@ from app.schemas.password_recovery import (
     EmergencyApplyRequest,
     EmergencyApplyResponse,
     ListAuditResponse,
-    PasswordAuditEntry,
 )
 from app.services import password_recovery_service as prs
 

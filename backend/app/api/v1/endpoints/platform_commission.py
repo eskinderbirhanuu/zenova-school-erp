@@ -28,7 +28,6 @@ from app.services.platform_commission_service import (
 
     verify_platform_invoice_payment,
     PlatformCommissionError,
-    PLATFORM_FEE_PER_TRANSACTION,
 )
 
 router = APIRouter(tags=["platform-commission"])

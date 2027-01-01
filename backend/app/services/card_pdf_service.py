@@ -17,15 +17,6 @@ from app.models.parent import Parent
 from app.models.user import User
 from app.models.school import School
 from app.models.card_design import CardDesign
-from app.models.employee_card import EmployeeCard
-from app.models.parent import Parent
-from app.models.parent_card import ParentCard
-from app.models.school import School
-from app.models.staff_card import StaffCard
-from app.models.staff_profile import StaffProfile
-from app.models.student import Student
-from app.models.student_card import StudentCard
-from app.models.user import User
 
 CARD_W = 85 * mm
 CARD_H = 54 * mm

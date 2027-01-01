@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.v1.deps import get_client_ip, get_current_user
+from app.api.v1.deps import get_client_ip
 from app.core.audit import log_audit
 from app.core.permissions import Permission, require_permission
 from app.database import engine, get_db
@@ -63,10 +63,6 @@ def create_backup(
         return {"success": True, "backup": entry}
     except RuntimeError as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
-
-
-class RestoreRequest(BaseModel):
-    confirm: bool = False
 
 
 @router.post("/backups/{filename}/verify")

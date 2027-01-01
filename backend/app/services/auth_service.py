@@ -1,12 +1,11 @@
 from datetime import datetime, timedelta, timezone
 import secrets
-from jose import jwt, JWTError
+from jose import jwt
 from jose.exceptions import JOSEError
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.core.security import verify_password, get_password_hash, validate_password_strength
 from app.models.user import User, PasswordHistory, PASSWORD_HISTORY_LIMIT
-from app.models.role import Role
 from app.models.audit_log import AuditLog
 from app.services.sync_service import enqueue_sync
 from app.core.exceptions import BadRequestException
@@ -274,7 +273,6 @@ def get_user_role_names(user: User) -> list[str]:
     """Return ALL role names for a user (multi-role support)."""
     if user.is_superuser:
         return ["SUPER_ADMIN"]
-    from app.core.permissions import ROLE_PERMISSIONS
     names = user.get_role_names()
     if not names and user.role:
         names = [user.role.name]

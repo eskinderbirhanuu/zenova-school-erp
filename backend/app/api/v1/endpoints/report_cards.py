@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user
-from app.core.permissions import Permission, has_permission, require_permission
+from app.core.permissions import Permission, require_permission
 from app.database import get_db
 from app.models.academic_year import Semester
 from app.models.class_ import ClassGrade

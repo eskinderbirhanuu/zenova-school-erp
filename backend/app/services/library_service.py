@@ -1,4 +1,4 @@
-from datetime import date, UTC, datetime
+from datetime import date
 
 from sqlalchemy.orm import Session
 
@@ -120,7 +120,7 @@ def return_book(db: Session, borrowing_id: str, user_id: str, school_id: str = N
         db.add(fine)
         db.flush()
     log_audit(db, user_id, "BOOK_RETURNED", "book_borrowing", borrowing_id,
-              f"Book returned" + (f" — overdue {days_overdue}d, fine {fine.amount}" if fine else ""),
+              "Book returned" + (f" — overdue {days_overdue}d, fine {fine.amount}" if fine else ""),
               school_id=school_id)
     db.commit()
     return br

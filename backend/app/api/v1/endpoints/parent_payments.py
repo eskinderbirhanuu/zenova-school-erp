@@ -21,14 +21,6 @@ from app.models.student import Student
 from app.models.user import User
 from app.services.parent_payment_service import (
     verify_chapa_against_session,
-    get_parent_dashboard,
-    get_parent_children_invoices,
-    create_payment_session,
-    process_chapa_payment,
-    request_refund,
-    approve_refund,
-    process_refund,
-    get_receipt_by_id,
     PaymentError,
     approve_refund,
     create_payment_session,
@@ -40,7 +32,6 @@ from app.services.parent_payment_service import (
     request_refund,
 )
 from app.services.receipt_service import generate_receipt_pdf
-from app.core.audit import log_audit
 from app.core.permissions import require_permission, Permission
 
 router = APIRouter(tags=["parent-payments"])

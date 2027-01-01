@@ -1,3 +1,4 @@
+import logging
 import os
 import json
 import shutil
@@ -8,6 +9,8 @@ from typing import Optional
 from app.config import settings
 from app.core.constants import BACKUP_RETENTION_HOURLY, BACKUP_RETENTION_DAILY, BACKUP_RETENTION_WEEKLY
 from app.utils.circuit_breaker import CircuitBreaker
+
+logger = logging.getLogger(__name__)
 
 BACKUP_DIR = (
     os.path.abspath(settings.backup_dir)

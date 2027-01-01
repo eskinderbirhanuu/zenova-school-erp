@@ -181,7 +181,7 @@ def link_parent(
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
 
-    link = parent_service.link_parent_to_student(
+    parent_service.link_parent_to_student(
         db, parent_id, data.student_id, data.relationship, data.is_primary, current_user.school_id, user_id=current_user.id,
     )
     return {"message": "Parent linked to student", "parent_id": parent_id, "student_id": data.student_id}
