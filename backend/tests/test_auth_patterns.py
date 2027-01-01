@@ -24,7 +24,7 @@ class TestUnifiedAuth:
     def test_no_inline_permission_gates_in_endpoints(self):
         offenders = []
         for path in sorted(ENDPOINTS_DIR.glob("*.py")):
-            src = path.read_text()
+            src = path.read_text(encoding="utf-8")
             if "if not has_permission(" in src or "if not (current_user.is_superuser or has_permission(" in src:
                 offenders.append(path.name)
         assert not offenders, f"inline permission gates found (use require_permission dependency): {offenders}"
@@ -41,7 +41,7 @@ class TestServicesLayerPurity:
     def test_no_fastapi_http_imports_in_services(self):
         offenders = []
         for path in sorted(SERVICES_DIR.glob("*.py")):
-            if "from fastapi" in path.read_text():
+            if "from fastapi" in path.read_text(encoding="utf-8"):
                 offenders.append(path.name)
         assert not offenders, f"services import fastapi (keep HTTP concerns in endpoints): {offenders}"
 
@@ -51,7 +51,7 @@ class TestAlembicChain:
     def _parse_revisions():
         revisions = {}
         for path in sorted(ALEMBIC_VERSIONS.glob("*.py")):
-            tree = ast.parse(path.read_text())
+            tree = ast.parse(path.read_text(encoding="utf-8"))
             rev = down = None
             for node in ast.walk(tree):
                 targets = []
@@ -90,7 +90,7 @@ class TestAlembicChain:
     def test_runtime_does_not_create_schema(self):
         offenders = []
         for path in sorted((BACKEND_ROOT / "app").rglob("*.py")):
-            src = path.read_text()
+            src = path.read_text(encoding="utf-8")
             if "create_all" in src and path.name != "backup_service.py":
                 offenders.append(str(path.relative_to(BACKEND_ROOT)))
         assert not offenders, (

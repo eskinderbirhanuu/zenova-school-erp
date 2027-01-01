@@ -1,4 +1,5 @@
 """Tests for id_service — retry logic on first-insert race conditions."""
+from datetime import datetime
 from unittest.mock import MagicMock
 
 import pytest
@@ -15,7 +16,7 @@ class TestGenerateId:
         seq.prefix = "STU"
         db.query.return_value.filter.return_value.with_for_update.return_value.first.return_value = seq
         result = generate_id(db, "student", "school-1")
-        assert result == "STU-2026-00006"
+        assert result == f"STU-{datetime.now().year}-00006"
 
     def test_first_insert_then_succeed(self):
         db = MagicMock()
@@ -32,7 +33,7 @@ class TestGenerateId:
         ]
 
         result = generate_id(db, "student", "school-1")
-        assert result.startswith("STU-2026-")
+        assert result.startswith(f"STU-{datetime.now().year}-")
         assert db.rollback.called
 
     def test_all_attempts_exhausted_raises(self):

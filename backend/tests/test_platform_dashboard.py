@@ -38,9 +38,10 @@ def db():
 
 
 def _seed(db):
+    now = datetime.now(timezone.utc)
     db.add_all([
-        School(id="sch-1", name="Alpha", code="AL1", is_active=True, created_at=datetime(2026, 1, 15)),
-        School(id="sch-2", name="Beta", code="BE1", is_active=False, created_at=datetime(2026, 3, 2)),
+        School(id="sch-1", name="Alpha", code="AL1", is_active=True, created_at=now),
+        School(id="sch-2", name="Beta", code="BE1", is_active=False, created_at=now - timedelta(days=60)),
         User(id="u-1", email="a@zv.test", full_name="A", hashed_password="x", school_id="sch-1"),
     ])
     db.add_all([
@@ -49,14 +50,13 @@ def _seed(db):
     ])
     txn = SchoolTransaction(id="txn-1", school_id="sch-1", payment_method="chapa",
                        amount=Decimal("100"), transaction_reference="TXN-TEST-1",
-                       payment_date=datetime(2026, 12, 1))
+                       payment_date=now)
     db.add(txn)
     db.add(PlatformFee(id="pf-1", school_id="sch-1", transaction_id="txn-1", fee_amount=Decimal("25.5"),
-                       status="paid", month=12, year=2026))
+                       status="paid", month=now.month, year=now.year))
     db.add(PlatformFee(id="pf-2", school_id="sch-1", transaction_id="txn-1", fee_amount=Decimal("10"),
-                       status="pending", month=12, year=2026))
+                       status="pending", month=now.month, year=now.year))
     # heartbeat: Alpha reported 2h ago (healthy), Beta 3 days ago (stale)
-    now = datetime.now(timezone.utc)
     db.add(SchoolHeartbeat(server_id="srv-a", school_code="AL1", received_at=now - timedelta(hours=2)))
     db.add(SchoolHeartbeat(server_id="srv-b", school_code="BE1", received_at=now - timedelta(days=3)))
     db.commit()
@@ -87,8 +87,8 @@ def test_schools_growth_counts_new_schools_per_month(db):
     result = get_super_admin_dashboard(db)
     growth = result["schools_growth"]
     assert len(growth) == 12
-    jan = next(g for g in growth if g["month"].endswith("-01"))
-    assert jan["schools"] == 1  # Alpha created 2026-01-15
+    month = growth[-1]["month"]
+    assert next(g for g in growth if g["month"] == month)["schools"] == 1  # Alpha created now
 
 
 def test_heartbeat_alerts_flag_stale_schools(db):
