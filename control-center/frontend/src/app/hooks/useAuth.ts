@@ -37,19 +37,6 @@ export interface TeamMe {
 }
 
 /** Resolve the session's team profile. Returns null when signed out or unreachable. */
-export async function fetchTeamMe(token: string): Promise<TeamMe | null> {
-  if (!token) return null
-  try {
-    const res = await fetch(`${API}/team/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    if (!res.ok) return null
-    return (await res.json()) as TeamMe
-  } catch {
-    return null
-  }
-}
-
 export function getStoredToken(): string {
   if (typeof window === "undefined") return ""
   return localStorage.getItem(TOKEN_KEY) || ""
