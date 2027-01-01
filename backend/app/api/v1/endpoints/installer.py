@@ -3,8 +3,6 @@ import hmac
 import uuid
 import secrets
 import logging
-import secrets
-import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status

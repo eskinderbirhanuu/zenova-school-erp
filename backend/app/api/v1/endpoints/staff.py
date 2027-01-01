@@ -4,7 +4,7 @@ import secrets
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.v1.deps import get_current_user, get_include_deleted
+from app.api.v1.deps import get_include_deleted
 from app.core.permissions import Permission, require_permission, require_staff_viewer
 from app.database import get_db
 from app.models.user import User

@@ -115,10 +115,8 @@ def _tpm_seal(data: bytes) -> bytes | None:
             return sealed
 
         elif system == "Windows":
-            import ctypes
 
             try:
-                tpm = ctypes.windll.tpmvscmgr
                 return None
             except AttributeError:
                 return None

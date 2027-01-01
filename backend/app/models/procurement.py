@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import DECIMAL, Column, Date, DateTime, ForeignKey, String, Text
 

@@ -13,19 +13,18 @@ import hashlib
 import hmac as _hmac
 import time as _time
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Protocol
+from typing import Protocol
 
 from sqlalchemy.orm import Session
-from sqlalchemy import func, false
+from sqlalchemy import false
 
 from app.config import settings
 from app.core.security import get_password_hash, verify_password, validate_password_strength
 from app.models.user import User
-from app.models.role import Role
 from app.models.password_recovery import PasswordResetRequest, RecoveryCode, PasswordAudit
 from app.models.audit_log import AuditLog
 from app.services.auth_service import reset_password as _reset_password, _record_password_history
-from app.core.exceptions import NotFoundException, ConflictException, BadRequestException
+from app.core.exceptions import NotFoundException
 from app.core.error_codes import ErrorCode
 
 logger = logging.getLogger(__name__)

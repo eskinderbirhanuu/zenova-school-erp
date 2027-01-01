@@ -258,7 +258,7 @@ def check_timetable_conflicts(db: Session, school_id: str, day_of_week: int, sta
 
 
 def create_timetable_entry(db: Session, school_id: str, data, user_id: str):
-    conflicts = check_timetable_conflicts(
+    check_timetable_conflicts(
         db, school_id, data.day_of_week, data.start_time, data.end_time,
         teacher_id=data.teacher_id, section_id=data.section_id, classroom_id=data.classroom_id,
     )
@@ -290,7 +290,7 @@ def update_timetable_entry(db: Session, entry_id: str, data, user_id: str, schoo
     tid = data.teacher_id if data.teacher_id is not None else entry.teacher_id
     sid = data.section_id if data.section_id is not None else entry.section_id
     cid = data.classroom_id if data.classroom_id is not None else entry.classroom_id
-    conflicts = check_timetable_conflicts(db, school_id, day, st, et, teacher_id=tid, section_id=sid, classroom_id=cid, exclude_id=entry_id)
+    check_timetable_conflicts(db, school_id, day, st, et, teacher_id=tid, section_id=sid, classroom_id=cid, exclude_id=entry_id)
     if data.day_of_week is not None:
         entry.day_of_week = data.day_of_week
     if data.start_time is not None:

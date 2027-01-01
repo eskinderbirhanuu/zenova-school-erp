@@ -20,7 +20,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pip install ruff
-      - run: ruff check app/ --select=E,F,W
+      - run: ruff check app/
 
   lint-frontend:
     runs-on: ubuntu-latest

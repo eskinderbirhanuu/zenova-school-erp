@@ -297,7 +297,6 @@ def _scan_via_qr(db: Session, qr, scan_type: str, reader_location: str | None) -
     Mirrors the NFC scan response shape so one reader flow handles both
     physical card UIDs and printed QR identity codes.
     """
-    from app.models.qr_code import QRCode as _QRCode
     ref_type = qr.reference_type
     ref_id = qr.reference_id
     person_name = None
@@ -373,7 +372,7 @@ def list_recent_cards(db: Session, school_id: str | None = None, limit: int = 10
                 "status": c.status,
                 "assigned_at": c.created_at,
             })
-    results.sort(key=lambda r: r["assigned_at"] or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+    results.sort(key=lambda r: r["assigned_at"] or datetime.min.replace(tzinfo=UTC), reverse=True)
     return results[:limit]
 
 

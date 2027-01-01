@@ -98,7 +98,6 @@ def generate_receipt_pdf(db: Session, receipt_id: str, school_id: str | None = N
     if not receipt:
         raise NotFoundException("Receipt not found", code=ErrorCode.NOT_FOUND_GENERIC)
 
-    payment = db.query(Payment).filter(Payment.id == receipt.payment_id).first()
     student = db.query(Student).filter(Student.id == receipt.student_id).first()
     parent = db.query(Parent).filter(Parent.id == receipt.parent_id).first()
     school = db.query(School).filter(School.id == receipt.school_id).first()
@@ -197,7 +196,6 @@ def get_receipt_details(db: Session, receipt_id: str, school_id: str | None = No
     if not receipt:
         raise NotFoundException("Receipt not found", code=ErrorCode.NOT_FOUND_GENERIC)
 
-    payment = db.query(Payment).filter(Payment.id == receipt.payment_id).first()
     student = db.query(Student).filter(Student.id == receipt.student_id).first()
     parent = db.query(Parent).filter(Parent.id == receipt.parent_id).first()
     lines = db.query(ReceiptLine).filter(ReceiptLine.receipt_id == receipt.id).all()
@@ -246,7 +244,7 @@ def cancel_receipt(db: Session, receipt_id: str, reason: str, cancelled_by: str,
 def email_receipt_pdf(db: Session, receipt_id: str, recipient_email: str, school_id: str | None = None) -> bool:
     """Generate PDF receipt and send via email."""
     try:
-        pdf_bytes = generate_receipt_pdf(db, receipt_id, school_id=school_id)
+        generate_receipt_pdf(db, receipt_id, school_id=school_id)
         q = db.query(Receipt).filter(Receipt.id == receipt_id)
         if school_id:
             q = q.filter(Receipt.school_id == school_id)

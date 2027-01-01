@@ -6,7 +6,6 @@ from app.core.auth_deps import AuthContext
 from app.core.exceptions import NotFoundException
 from app.core.pagination import build_paginated_response, paginate
 from app.core.permissions import Permission
-from app.models.inventory import InventoryItem
 from app.models.procurement import (
     PurchaseOrder,
     SupplierPayment,
@@ -311,7 +310,6 @@ def supplier_statement_excel(
 
     Sheet 1: ledger events. Sheet 2: summary + aging buckets.
     """
-    from app.utils.excel import generate_excel
 
     ctx.require_permission(*_VIEW)
     stmt = procurement_service.supplier_statement(db, ctx.school_id, supplier_id)

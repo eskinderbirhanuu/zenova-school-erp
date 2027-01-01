@@ -8,7 +8,6 @@ from app.core.permissions import Permission, require_permission
 from app.models.account import Account
 from app.models.budget import Budget, BudgetItem
 from app.models.fee import FeeAssignment, FeeStructure, FeeType
-from app.models.payment import Payment
 from app.models.payroll import PayrollRun
 from app.models.period import AccountingPeriod
 from app.models.scholarship import Scholarship

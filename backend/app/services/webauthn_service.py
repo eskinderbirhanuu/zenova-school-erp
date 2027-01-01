@@ -184,14 +184,10 @@ def verify_attestation(
         if rp_id_hash != expected_rp_hash:
             return None
 
-        flags = auth_data[32]
-        counter = struct.unpack(">I", auth_data[33:37])[0]
-
         att_start = 37
         if len(auth_data) < att_start + 18:
             return None
 
-        aaguid = auth_data[att_start:att_start+16]
         cred_id_len = struct.unpack(">H", auth_data[att_start+16:att_start+18])[0]
         cred_id = auth_data[att_start+18:att_start+18+cred_id_len]
 

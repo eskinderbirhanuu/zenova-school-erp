@@ -11,6 +11,7 @@ with real unit costs. Receiving a PO:
 Receiving is idempotent per line: a line cannot receive more than
 ``quantity - quantity_received``.
 """
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func
@@ -916,7 +917,7 @@ def supplier_statement(db: Session, school_id: str, supplier_id: str) -> dict:
     buckets = {"current": 0.0, "d31_60": 0.0, "d61_90": 0.0, "d90_plus": 0.0}
     remaining = outstanding
     if remaining > 0:
-        running = _d(0)
+        _d(0)
         for po in pos:
             received = (_d(po.total_amount or 0) if po.status == "received"
                         else sum(_d(l.unit_cost) * _d(l.quantity_received or 0)

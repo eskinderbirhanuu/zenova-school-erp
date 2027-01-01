@@ -38,7 +38,6 @@ def get_overview_totals(db: Session, school_id: str | None):
         parents = _count(Parent, school_id=school_id)
         branches = _count(Branch, school_id=school_id, deleted_at=None)
 
-    now = datetime.now(UTC)
     events = _count(Event) if is_super else _count(Event, school_id=school_id)
 
     rev_filter = [] if is_super else [Payment.school_id == school_id]

@@ -172,7 +172,7 @@ def assign_teacher_grade(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.TEACHER_CREATE),
 ):
-    assignment = teacher_service.assign_grade(db, teacher_id, data.grade_id, current_user.school_id)
+    teacher_service.assign_grade(db, teacher_id, data.grade_id, current_user.school_id)
     return {"message": "Grade assigned", "teacher_id": teacher_id, "grade_id": data.grade_id}
 
 
@@ -183,7 +183,7 @@ def assign_teacher_section(
     db: Session = Depends(get_db),
     current_user: User = require_permission(Permission.TEACHER_CREATE),
 ):
-    assignment = teacher_service.assign_section(db, teacher_id, data.section_id, current_user.school_id)
+    teacher_service.assign_section(db, teacher_id, data.section_id, current_user.school_id)
     return {"message": "Section assigned", "teacher_id": teacher_id, "section_id": data.section_id}
 
 

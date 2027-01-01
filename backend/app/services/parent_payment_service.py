@@ -335,7 +335,7 @@ def process_chapa_payment(
                 invoice.status = "partial"
 
     # Create receipt
-    receipt = _create_receipt(db, payment, session)
+    _create_receipt(db, payment, session)
 
     # Create journal entry
     je = _create_payment_journal_entry(db, payment, session.school_id)

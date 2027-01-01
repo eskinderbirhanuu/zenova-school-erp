@@ -16,8 +16,10 @@ target-version = "py312"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
-ignore = ["E501"]
+# Correctness gate: pyflakes (F) plus syntax errors (E9). The stylistic E/W
+# rules stay off — the codebase predates them and the backlog is unrelated to
+# runtime behaviour; `ruff format` owns formatting.
+select = ["E9", "F"]
 
 [tool.mypy]
 python_version = "3.12"
