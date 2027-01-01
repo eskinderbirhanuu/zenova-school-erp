@@ -93,17 +93,19 @@ if [ "$SKIP_FE" != "1" ]; then
 fi
 
 # ── Ship + run the remote step ─────────────────────────────────────────────
-ssh_run "mkdir -p ~/cc-deploy ~/zenova-src"
-scp_run scripts/cc-deploy/remote-deploy.sh "$HOST:~/cc-deploy/remote-deploy.sh"
+RHOME="$(ssh_run 'echo $HOME' | tr -d '\r')"
+echo "remote home: $RHOME"
+ssh_run "mkdir -p $RHOME/cc-deploy $RHOME/zenova-src"
+scp_run scripts/cc-deploy/remote-deploy.sh "$HOST:$RHOME/cc-deploy/remote-deploy.sh"
 if [ -n "$ARTIFACT" ]; then
-  scp_run "$ARTIFACT" "$HOST:~/cc-deploy/cc-fe-$SHORT.tar.gz"
+  scp_run "$ARTIFACT" "$HOST:$RHOME/cc-deploy/cc-fe-$SHORT.tar.gz"
 fi
 
 REMOTE_ENV="SHA='$SHA' BUILD_TIME='$BUILD_TIME' CC_VERSION='$CC_VERSION' REHEARSE='$REHEARSE' APPLY_CADDY='$APPLY_CADDY'"
 if [ -n "$ARTIFACT" ]; then
-  REMOTE_ENV="$REMOTE_ENV FE_ARTIFACT=\"\$HOME/cc-deploy/cc-fe-$SHORT.tar.gz\""
+  REMOTE_ENV="$REMOTE_ENV FE_ARTIFACT='$RHOME/cc-deploy/cc-fe-$SHORT.tar.gz'"
 fi
-ssh_run "$REMOTE_ENV bash ~/cc-deploy/remote-deploy.sh"
+ssh_run "$REMOTE_ENV bash $RHOME/cc-deploy/remote-deploy.sh"
 
 echo "== deploy finished: $SHORT =="
 echo "Live check:   https://www.control.zenova.test/api/v1/version"
