@@ -52,9 +52,17 @@ is met on the host.
    above, and the app's per-school namespacing is verified in code, but a
    scripted walkthrough that switches between the seeded schools inside the app
    (branding changes, no data leakage) has not been run yet.
-2. **Per-school-code rate limits under a shared school NAT IP.** The per-IP
-   buckets exist (`ratelimit:login:<ip>`); school-code scoped limits are not
-   implemented.
+2. **Rate limits behind a shared school NAT — a real risk, found in code.**
+   `backend/app/core/rate_limit.py` keys every bucket on the client IP only
+   (`ratelimit:login:<ip>`) and `LOGIN_RATE_LIMIT_COUNT = 5` per window with
+   fail-closed behaviour. A school whose 400 students share one NAT address
+   would exhaust that bucket in seconds at the morning bell.
+   **Proposed fix (not implemented — security-sensitive):** keep a per-IP
+   ceiling, but add a per-account bucket
+   (`ratelimit:login:<ip>:<sha256(account)>`, limit 5) so one student cannot
+   brute-force an account while the school as a whole can still sign in, and
+   raise the per-IP ceiling to a school-sized number (e.g. 120 / 5 min) with a
+   test that 60 logins from one IP with 60 different accounts all succeed.
 3. **Push relay** (D-004) — design recorded, relay not built; the app works
    without push.
 4. **Directory asset size limits** for logos (URLs only today, no base64).

@@ -13,3 +13,5 @@ here is faked: the block is simply not rendered.
 | Homework creation | TEACHER | assignments are read-only | `POST /assignments` | P2 |
 | Leave request | TEACHER | HR leave exists for staff but has no self-service route exposed to the app role | `POST /leave-requests` (self) | P3 |
 | Wallet limits (parent-controlled) | STUDENT | wallet has no limit model | `GET/PUT /wallet/{id}/limits` | P3 |
+| Marksheet entry | TEACHER | `POST /exam-results` requires `students.create`; teachers hold `grades.enter` only | allow `GRADE_ENTER` on a teacher-scoped result route | P1 |
+| Login behind a school NAT | ALL | login bucket is per-IP only (5 per window) — a whole school can be locked out at the morning bell | per-account bucket + school-sized per-IP ceiling | P1 |
