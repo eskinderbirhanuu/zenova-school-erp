@@ -178,11 +178,24 @@ async def activate_license_on_server(
 
 
 async def _license_state_change_on_server(path: str, payload: dict) -> Optional[dict]:
-    """Shared helper for suspend/revoke/renew state changes on the license server."""
+    """Shared helper for suspend/revoke/renew state changes on the license server.
+
+    A 200 response can still refuse the change (``{"ok": false, ...}`` e.g.
+    suspending a revoked licence). Treat that as a failed propagation so the
+    caller records "propagation FAILED" instead of assuming success.
+    """
     try:
         resp = await _make_authenticated_request("POST", f"{settings.license_server_url}{path}", json=payload)
         if resp and resp.status_code == 200:
-            return resp.json()
+            try:
+                body = resp.json()
+            except ValueError:
+                logger.error("License server returned a non-JSON state change response")
+                return None
+            if isinstance(body, dict) and body.get("ok") is False:
+                logger.error(f"License state change rejected by server: {body.get('message')}")
+                return None
+            return body
         if resp:
             logger.error(f"License state change failed: {resp.status_code} {resp.text}")
         else:
@@ -198,11 +211,12 @@ async def update_license_on_server(
     max_branches: Optional[int] = None,
     plan: Optional[str] = None,
     features: Optional[dict] = None,
+    valid_until: Optional[str] = None,
 ) -> Optional[dict]:
-    """Propagate seat / branch / plan changes to the licence authority.
+    """Propagate seat / branch / plan / feature / expiry changes to the authority.
 
     Without this, PATCH /licenses/{id} changed only the Control Center row and
-    the schools kept the old seats and plan from the authority.
+    the schools kept the old seats, plan, features and expiry from the authority.
     """
     payload: dict = {"key": license_key}
     if max_users is not None:
@@ -213,6 +227,8 @@ async def update_license_on_server(
         payload["plan"] = plan
     if features is not None:
         payload["features"] = features
+    if valid_until is not None:
+        payload["valid_until"] = valid_until
     return await _license_state_change_on_server("/api/v1/license/update", payload)
 
 

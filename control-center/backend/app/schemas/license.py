@@ -23,6 +23,30 @@ class LicenseStatus(str, Enum):
     PENDING = "pending"
 
 
+def _check_iso_datetime(value):
+    """Reject unparseable expiry strings at the API boundary (422, not 500)."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.isoformat()
+    try:
+        datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        raise ValueError("must be an ISO-8601 datetime") from None
+    return value
+
+
+def _check_status(value):
+    if value is None:
+        return None
+    raw = value.value if isinstance(value, LicenseStatus) else str(value).strip().lower()
+    try:
+        return LicenseStatus(raw).value
+    except ValueError:
+        valid = ", ".join(member.value for member in LicenseStatus)
+        raise ValueError(f"status must be one of: {valid}") from None
+
+
 class LicenseCreate(BaseModel):
     customer_id: int
     license_type: LicenseType = LicenseType.MAIN
@@ -33,6 +57,13 @@ class LicenseCreate(BaseModel):
     expires_at: str
     notes: str = ""
 
+    @field_validator("expires_at")
+    @classmethod
+    def _validate_expires_at(cls, value):
+        if value is None:
+            raise ValueError("expires_at is required")
+        return _check_iso_datetime(value)
+
 
 class LicenseUpdate(BaseModel):
     plan: Optional[str] = None
@@ -41,6 +72,16 @@ class LicenseUpdate(BaseModel):
     expires_at: Optional[str] = None
     notes: Optional[str] = None
     status: Optional[str] = None
+
+    @field_validator("expires_at")
+    @classmethod
+    def _validate_expires_at(cls, value):
+        return _check_iso_datetime(value)
+
+    @field_validator("status")
+    @classmethod
+    def _validate_status(cls, value):
+        return _check_status(value)
 
 
 class LicenseResponse(BaseModel):
@@ -121,6 +162,13 @@ class LicenseKeyGenerateRequest(BaseModel):
     seats: int = Field(default=500, ge=1)
     expires_at: str
     notes: str = ""
+
+    @field_validator("expires_at")
+    @classmethod
+    def _validate_expires_at(cls, value):
+        if value is None:
+            raise ValueError("expires_at is required")
+        return _check_iso_datetime(value)
 
 
 class LicenseKeyGenerateResponse(BaseModel):

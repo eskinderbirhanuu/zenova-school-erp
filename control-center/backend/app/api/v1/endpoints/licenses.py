@@ -1,7 +1,6 @@
 import asyncio
 import secrets
 import hashlib
-import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -10,8 +9,11 @@ from app.api.v1.endpoints.auth import verify_token
 from app.database import get_db
 from app.models.license import License, LicenseType, LicenseStatus
 from app.models.customer import Customer
-from app.services.audit import record_audit
+from app.services.audit import (
+    audit_context, count_audit_logs, list_audit_logs, record_audit,
+)
 from app.services import license_features
+from app.services.license_keys import mask_license_key, mask_license_keys
 from app.schemas.license import (
     LicenseCreate,
     LicenseResponse,
@@ -23,13 +25,29 @@ from app.schemas.license import (
     LicenseUpdate,
 )
 from app.services.license_server_service import (
-    generate_license_on_server, verify_license_on_server_public,
+    generate_license_on_server, verify_license_on_server, verify_license_on_server_public,
     suspend_license_on_server, revoke_license_on_server, renew_license_on_server,
     reactivate_license_on_server, update_license_on_server,
 )
 from app.config import settings
 
 router = APIRouter()
+
+
+def _masked(lic: License) -> LicenseResponse:
+    """Read/update response for a license: the raw key is shown only once,
+    by the endpoints that issue it. Stored/returned values stay masked here."""
+    response = LicenseResponse.model_validate(lic)
+    response.license_key = mask_license_key(lic.license_key)
+    return response
+
+
+def _as_utc(value):
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 def generate_secure_license_key() -> str:
@@ -94,8 +112,8 @@ def list_licenses(
     if customer_id:
         query = query.filter(License.customer_id == customer_id)
     total = query.count()
-    licenses = query.order_by(License.created_at.desc()).offset(skip).limit(limit).all()
-    return LicenseListResponse(items=licenses, total=total)
+    licenses = query.order_by(License.created_at.desc(), License.id.desc()).offset(skip).limit(limit).all()
+    return LicenseListResponse(items=[_masked(lic) for lic in licenses], total=total)
 
 
 @router.get("/audit")
@@ -105,7 +123,6 @@ def license_audit(
     _admin: dict = Depends(verify_token),
 ):
     """Control Center administrative audit history (newest first)."""
-    from app.services.audit import list_audit_logs
     events = list_audit_logs(db, limit=limit, offset=offset)
     return {
         "events": [
@@ -115,22 +132,24 @@ def license_audit(
                 "action": e.action,
                 "entity_type": e.entity_type,
                 "entity_id": e.entity_id,
-                "detail": e.detail,
+                "detail": mask_license_keys(e.detail or ""),
                 "ip": e.ip,
                 "created_at": e.created_at.isoformat() if e.created_at else None,
             }
             for e in events
         ],
-        "total": len(events),
+        "total": count_audit_logs(db),
     }
 
 
 @router.post("", response_model=LicenseResponse, status_code=201)
 def create_license(
     data: LicenseCreate,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
+    actor, ip = audit_context(request, _admin)
     # Generate secure license key
     license_key = generate_secure_license_key()
     features = (
@@ -154,7 +173,8 @@ def create_license(
     db.commit()
     db.refresh(lic)
     record_audit(db, "license.create", "license", lic.id,
-                 detail=f"customer_id={data.customer_id} type={data.license_type.value}")
+                 detail=f"customer_id={data.customer_id} type={data.license_type.value}",
+                 actor=actor, ip=ip)
     db.commit()
     return lic
 
@@ -162,10 +182,12 @@ def create_license(
 @router.post("/generate-key", response_model=LicenseResponse, status_code=201)
 def generate_license_key_endpoint(
     data: LicenseKeyGenerateRequest,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
     """Generate a license key via external license server and create local record."""
+    actor, ip = audit_context(request, _admin)
     customer = db.query(Customer).filter(Customer.id == data.customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -175,7 +197,6 @@ def generate_license_key_endpoint(
         else license_features.plan_features(data.plan)
     )
     # Call external license server to generate license
-    import asyncio
     result = asyncio.run(generate_license_on_server(
         school_id=str(data.customer_id),
         license_type=data.license_type.value if hasattr(data.license_type, 'value') else str(data.license_type),
@@ -211,7 +232,8 @@ def generate_license_key_endpoint(
     db.commit()
     db.refresh(lic)
     record_audit(db, "license.issue", "license", lic.id,
-                 detail=f"customer_id={data.customer_id} type={data.license_type.value} (issued via license server)")
+                 detail=f"customer_id={data.customer_id} type={data.license_type.value} (issued via license server)",
+                 actor=actor, ip=ip)
     db.commit()
     return lic
 
@@ -225,56 +247,122 @@ def get_license(
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
-    return lic
+    return _masked(lic)
 
 
 @router.patch("/{license_id}", response_model=LicenseResponse)
 def update_license(
     license_id: int,
     data: LicenseUpdate,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
+    actor, ip = audit_context(request, _admin)
 
-    update_data = data.model_dump(exclude_unset=True)
-    if "expires_at" in update_data and update_data["expires_at"]:
-        update_data["expires_at"] = datetime.fromisoformat(
-            update_data["expires_at"].replace("Z", "+00:00")
-        )
-    if "status" in update_data and update_data["status"]:
-        update_data["status"] = LicenseStatus(update_data["status"])
+    raw_update = data.model_dump(exclude_unset=True)
+    requested_fields = sorted(raw_update.keys())
+    update_data = dict(raw_update)
+    previous_status = lic.status
+    now = datetime.now(timezone.utc)
 
-    terms_changed = any(k in update_data for k in ("seats", "plan", "features"))
+    new_status = update_data.pop("status", None)
+    if new_status is not None:
+        new_status = LicenseStatus(new_status)
+
+    target_expires = None
+    if "expires_at" in update_data:
+        raw_exp = update_data["expires_at"]
+        if raw_exp is None:
+            raise HTTPException(status_code=422, detail="expires_at must be an ISO-8601 datetime")
+        parsed = datetime.fromisoformat(str(raw_exp).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        target_expires = parsed.astimezone(timezone.utc)
+        update_data["expires_at"] = target_expires.replace(tzinfo=None)
+
+    # Validate lifecycle transitions before touching the row. Revocation is
+    # permanent and expiry can never be moved into the past behind the
+    # authority's back.
+    if new_status is not None:
+        if lic.status == LicenseStatus.REVOKED and new_status != LicenseStatus.REVOKED:
+            raise HTTPException(
+                status_code=409,
+                detail="License has been revoked and cannot be changed to another status",
+            )
+        if new_status == LicenseStatus.ACTIVE:
+            if lic.status == LicenseStatus.EXPIRED and target_expires is None:
+                raise HTTPException(status_code=409, detail="License has expired; renew it instead")
+            effective_expiry = target_expires or _as_utc(lic.expires_at)
+            if effective_expiry is not None and effective_expiry <= now:
+                raise HTTPException(status_code=409, detail="License has expired; renew it instead")
+
+    if target_expires is not None:
+        if lic.status == LicenseStatus.REVOKED:
+            raise HTTPException(
+                status_code=409,
+                detail="License has been revoked; its expiry cannot be changed",
+            )
+        if target_expires <= now:
+            raise HTTPException(status_code=422, detail="expires_at must be in the future")
+
     features_value = None
     if "features" in update_data:
         # The column stores JSON text; None clears back to legacy (all allowed).
         features_value = license_features.normalise_features(update_data["features"])
         update_data["features"] = license_features.dump_features(features_value)
+
     for key, val in update_data.items():
         setattr(lic, key, val)
+
+    if new_status is not None:
+        lic.status = new_status
+        if new_status == LicenseStatus.ACTIVE:
+            lic.is_active = True
+            if lic.activated_at is None:
+                lic.activated_at = now
+        elif new_status == LicenseStatus.REVOKED:
+            lic.is_active = False
+            if lic.revoked_at is None:
+                lic.revoked_at = now
+        else:
+            # suspended / expired / pending are not usable states.
+            lic.is_active = False
+
     db.commit()
     db.refresh(lic)
 
-    # Seats, plan and features live in the authority too: a change here must
-    # reach the licence server, otherwise schools keep the old limits/features.
-    synced = None
-    if terms_changed:
-        synced = asyncio.run(update_license_on_server(
+    # Seats, plan, features and expiry live in the authority too: a change here
+    # must reach the licence server, otherwise schools keep the old terms.
+    propagated = True
+    if any(k in update_data for k in ("seats", "plan", "features", "expires_at")):
+        synced_terms = asyncio.run(update_license_on_server(
             lic.license_key,
             max_users=lic.seats if "seats" in update_data else None,
             plan=lic.plan if "plan" in update_data else None,
             features=features_value if "features" in update_data else None,
+            valid_until=target_expires.isoformat() if target_expires is not None else None,
         ))
+        propagated = propagated and bool(synced_terms)
+
+    if new_status == LicenseStatus.SUSPENDED:
+        propagated = propagated and bool(asyncio.run(suspend_license_on_server(lic.license_key)))
+    elif new_status == LicenseStatus.ACTIVE and previous_status != LicenseStatus.ACTIVE:
+        propagated = propagated and bool(asyncio.run(reactivate_license_on_server(lic.license_key)))
+    elif new_status == LicenseStatus.REVOKED and previous_status != LicenseStatus.REVOKED:
+        propagated = propagated and bool(asyncio.run(revoke_license_on_server(lic.license_key)))
+
     record_audit(
         db, "license.update", "license", lic.id,
-        detail=("fields=" + ",".join(sorted(update_data))
-                + ("" if (not terms_changed or synced) else " (license server propagation FAILED)")),
+        detail=("fields=" + ",".join(requested_fields)
+                + ("" if propagated else " (license server propagation FAILED)")),
+        actor=actor, ip=ip,
     )
     db.commit()
-    return lic
+    return _masked(lic)
 
 
 @router.post("/validate", response_model=LicenseValidateResponse)
@@ -304,15 +392,34 @@ def validate_license_public(req: LicenseValidateRequest, db: Session = Depends(g
         return LicenseValidateResponse(valid=False, message=result.get("message") or "License invalid")
 
     lic.last_validated = datetime.now(timezone.utc)
-    db.commit()
     if result is not None:
         # The authority's entitlement set wins over the local copy, so a
-        # feature change made on the licence server reaches the school too.
+        # feature/plan/seat/expiry change made on the licence server reaches
+        # the school AND persists locally for later reads.
         authority_features = result.get("features")
         if isinstance(authority_features, dict):
-            local.features = {
-                str(k): bool(v) for k, v in authority_features.items()
-            }
+            normalised = {str(k): bool(v) for k, v in authority_features.items()}
+            lic.features = license_features.dump_features(normalised)
+            local.features = normalised
+        plan = result.get("plan")
+        if isinstance(plan, str) and plan.strip():
+            lic.plan = plan.strip()
+            local.plan = lic.plan
+        seats = result.get("max_users")
+        if isinstance(seats, int) and not isinstance(seats, bool) and seats >= 1:
+            lic.seats = seats
+            local.seats = seats
+        valid_until = result.get("valid_until")
+        if isinstance(valid_until, str) and valid_until.strip():
+            try:
+                parsed = datetime.fromisoformat(valid_until.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=timezone.utc)
+                lic.expires_at = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+                local.expires_at = lic.expires_at.isoformat()
+            except ValueError:
+                pass
+    db.commit()
     local.message = (
         "License is valid (verified by license server)"
         if result is not None else "License is valid (local fallback)"
@@ -387,6 +494,7 @@ def _validate_local_license(req: LicenseValidateRequest, db: Session, record: bo
 @router.post("/{license_id}/activate", response_model=LicenseResponse)
 def activate_license(
     license_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
@@ -394,10 +502,16 @@ def activate_license(
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
+    actor, ip = audit_context(request, _admin)
+    if lic.status == LicenseStatus.REVOKED:
+        raise HTTPException(status_code=409, detail="License has been revoked and cannot be reactivated")
+    now = datetime.now(timezone.utc)
+    if lic.status == LicenseStatus.EXPIRED or (_as_utc(lic.expires_at) is not None and _as_utc(lic.expires_at) <= now):
+        raise HTTPException(status_code=409, detail="License has expired; renew it instead")
 
     previous_status = lic.status.value
     lic.status = LicenseStatus.ACTIVE
-    lic.activated_at = datetime.now(timezone.utc)
+    lic.activated_at = now
     lic.is_active = True
     db.commit()
     db.refresh(lic)
@@ -407,20 +521,25 @@ def activate_license(
     synced = asyncio.run(reactivate_license_on_server(lic.license_key))
     record_audit(db, "license.activate", "license", lic.id,
                  detail=(f"status {previous_status} -> active"
-                         + ("" if synced else " (license server propagation FAILED)")))
+                         + ("" if synced else " (license server propagation FAILED)")),
+                 actor=actor, ip=ip)
     db.commit()
-    return lic
+    return _masked(lic)
 
 
 @router.post("/{license_id}/suspend", response_model=LicenseResponse)
 def suspend_license(
     license_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
+    actor, ip = audit_context(request, _admin)
+    if lic.status == LicenseStatus.REVOKED:
+        raise HTTPException(status_code=409, detail="License has been revoked and cannot be suspended")
 
     previous_status = lic.status.value
     lic.status = LicenseStatus.SUSPENDED
@@ -432,25 +551,29 @@ def suspend_license(
     synced = asyncio.run(suspend_license_on_server(lic.license_key))
     record_audit(db, "license.suspend", "license", lic.id,
                  detail=(f"status {previous_status} -> suspended"
-                         + ("" if synced else " (license server propagation FAILED)")))
+                         + ("" if synced else " (license server propagation FAILED)")),
+                 actor=actor, ip=ip)
     db.commit()
-    return lic
+    return _masked(lic)
 
 
 @router.post("/{license_id}/revoke", response_model=LicenseResponse)
 def revoke_license(
     license_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
+    actor, ip = audit_context(request, _admin)
 
     previous_status = lic.status.value
     lic.status = LicenseStatus.REVOKED
     lic.is_active = False
-    lic.revoked_at = datetime.now(timezone.utc)
+    if lic.revoked_at is None:
+        lic.revoked_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(lic)
     # Best-effort propagation: a revoked license must never verify VALID at the
@@ -458,15 +581,17 @@ def revoke_license(
     synced = asyncio.run(revoke_license_on_server(lic.license_key))
     record_audit(db, "license.revoke", "license", lic.id,
                  detail=(f"status {previous_status} -> revoked"
-                         + ("" if synced else " (license server propagation FAILED)")))
+                         + ("" if synced else " (license server propagation FAILED)")),
+                 actor=actor, ip=ip)
     db.commit()
-    return lic
+    return _masked(lic)
 
 
 @router.post("/{license_id}/renew", response_model=LicenseResponse)
 def renew_license(
     license_id: int,
     data: LicenseUpdate,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
@@ -477,12 +602,20 @@ def renew_license(
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
+    actor, ip = audit_context(request, _admin)
     if not data.expires_at:
         raise HTTPException(status_code=400, detail="expires_at is required for renewal")
+    if lic.status == LicenseStatus.REVOKED:
+        raise HTTPException(status_code=409, detail="License has been revoked and cannot be renewed")
 
     previous_status = lic.status.value
     new_expires = datetime.fromisoformat(data.expires_at.replace("Z", "+00:00"))
-    lic.expires_at = new_expires
+    if new_expires.tzinfo is None:
+        new_expires = new_expires.replace(tzinfo=timezone.utc)
+    new_expires = new_expires.astimezone(timezone.utc)
+    if new_expires <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=422, detail="expires_at must be in the future")
+    lic.expires_at = new_expires.replace(tzinfo=None)
     if lic.status == LicenseStatus.EXPIRED:
         lic.status = LicenseStatus.ACTIVE
         lic.is_active = True
@@ -491,14 +624,57 @@ def renew_license(
     synced = asyncio.run(renew_license_on_server(lic.license_key, lic.expires_at.isoformat()))
     record_audit(db, "license.renew", "license", lic.id,
                  detail=(f"expires_at={lic.expires_at.isoformat()} (was {previous_status})"
-                         + ("" if synced else " (license server propagation FAILED)")))
+                         + ("" if synced else " (license server propagation FAILED)")),
+                 actor=actor, ip=ip)
     db.commit()
-    return lic
+    return _masked(lic)
+
+
+@router.delete("/{license_id}")
+def delete_license(
+    license_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    _admin: dict = Depends(verify_token),
+):
+    """Delete a revoked/suspended/expired/pending license row (never an active one).
+
+    Active licenses must be revoked first. Before deleting, the authority is
+    asked to revoke the key (and confirm it is not valid) so a deleted row can
+    never leave a live key at the license server.
+    """
+    lic = db.query(License).filter(License.id == license_id).first()
+    if not lic:
+        raise HTTPException(status_code=404, detail="License not found")
+    actor, ip = audit_context(request, _admin)
+    if lic.status == LicenseStatus.ACTIVE or lic.is_active:
+        raise HTTPException(
+            status_code=409,
+            detail="License is active. Revoke the license before deleting it.",
+        )
+    revoked = asyncio.run(revoke_license_on_server(lic.license_key))
+    if not revoked:
+        check = asyncio.run(verify_license_on_server(lic.license_key))
+        if not isinstance(check, dict) or check.get("valid") is not False:
+            raise HTTPException(
+                status_code=409,
+                detail=("Could not confirm the license is invalid at the license authority; "
+                        "license was not deleted"),
+            )
+    lic_id = lic.id
+    status_value = lic.status.value
+    db.delete(lic)
+    db.commit()
+    record_audit(db, "license.delete", "license", lic_id,
+                 detail=f"deleted license (was {status_value})", actor=actor, ip=ip)
+    db.commit()
+    return {"ok": True}
 
 
 @router.post("/{license_id}/deactivate")
 def deactivate_license(
     license_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     _admin: dict = Depends(verify_token),
 ):
@@ -506,8 +682,10 @@ def deactivate_license(
     lic = db.query(License).filter(License.id == license_id).first()
     if not lic:
         raise HTTPException(status_code=404, detail="License not found")
+    actor, ip = audit_context(request, _admin)
     lic.is_active = False
     db.commit()
-    record_audit(db, "license.deactivate", "license", lic.id, detail="is_active -> false")
+    record_audit(db, "license.deactivate", "license", lic.id, detail="is_active -> false",
+                 actor=actor, ip=ip)
     db.commit()
     return {"ok": True}

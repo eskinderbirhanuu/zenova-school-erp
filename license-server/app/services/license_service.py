@@ -217,13 +217,14 @@ def update_license_terms(db: Session, key: str,
                          max_branches: Optional[int] = None,
                          plan: Optional[str] = None,
                          features: Optional[dict] = None,
+                         valid_until: Optional[str] = None,
                          actor: Optional[str] = None) -> dict:
-    """Update the licence terms (seats, branches, plan) after issue.
+    """Update the licence terms (seats, branches, plan, features, expiry) after issue.
 
     The Control Center's PATCH /licenses/{id} used to change only its own row,
-    so a seat or plan change never reached the authority or the schools. Only
-    supplied fields are changed; at least one must be supplied. The key, status
-    and expiry are not touched here (use suspend/reactivate/revoke/renew).
+    so a seat, plan or expiry change never reached the authority or the schools.
+    Only supplied fields are changed; at least one must be supplied. Status
+    transitions stay on suspend/reactivate/revoke/renew.
     """
     lic = db.query(SchoolLicense).filter(SchoolLicense.key == key).first()
     if not lic:
@@ -256,16 +257,32 @@ def update_license_terms(db: Session, key: str,
         if current != clean_features:
             lic.features = clean_features
             changed["features"] = json.dumps(features, sort_keys=True)
+    if valid_until is not None:
+        try:
+            until = datetime.fromisoformat(str(valid_until).replace("Z", "+00:00"))
+        except (ValueError, TypeError):
+            return {"ok": False, "message": "Invalid valid_until datetime"}
+        if until.tzinfo is not None:
+            until = until.replace(tzinfo=None)
+        if until <= _utcnow():
+            return {"ok": False, "message": "valid_until must be in the future"}
+        if lic.valid_until != until:
+            lic.valid_until = until
+            changed["valid_until"] = until.isoformat()
+    response = {
+        "ok": True, "message": "No licence terms changed", "status": lic.status,
+        "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan,
+        "features": _licence_features(lic),
+        "valid_until": lic.valid_until.isoformat() if lic.valid_until else None,
+    }
     if not changed:
-        return {"ok": True, "message": "No licence terms changed", "status": lic.status,
-                "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan,
-                "features": _licence_features(lic)}
+        return response
     record_license_audit(db, lic, "update", previous_status=lic.status, new_status=lic.status,
                          actor=actor, detail=", ".join(f"{k}={v}" for k, v in changed.items()))
     db.commit()
-    return {"ok": True, "message": "License terms updated", "status": lic.status,
-            "max_users": lic.max_users, "max_branches": lic.max_branches, "plan": lic.plan,
-            "features": _licence_features(lic), "changed": changed}
+    response["message"] = "License terms updated"
+    response["changed"] = changed
+    return response
 
 
 def suspend_license(db: Session, key: str, actor: Optional[str] = None,

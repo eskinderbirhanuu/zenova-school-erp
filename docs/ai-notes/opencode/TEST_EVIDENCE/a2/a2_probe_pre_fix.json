@@ -1,0 +1,236 @@
+{
+  "summary": {
+    "label": "own-stack-pre-fix",
+    "generated_at": "2026-12-24T19:40:15.118300+00:00",
+    "pass": 27,
+    "fail": 17,
+    "info": 1
+  },
+  "checks": [
+    {
+      "name": "health.live",
+      "status": "PASS",
+      "detail": "HTTP 200 status=ok"
+    },
+    {
+      "name": "health.ready",
+      "status": "PASS",
+      "detail": "HTTP 200 status=ok"
+    },
+    {
+      "name": "auth.full_scope",
+      "status": "PASS",
+      "detail": "HTTP 200 email=admin@oc.test"
+    },
+    {
+      "name": "customer.create",
+      "status": "PASS",
+      "detail": "HTTP 200 name=OC-TEST-20261224-301"
+    },
+    {
+      "name": "license.generate",
+      "status": "PASS",
+      "detail": "HTTP 201 id=1 key=ZNV-M-...A360 (len=59) status=active is_active=True effective=active features={'id_card': False, 'import': True, 'nfc': False, 'qr': True}"
+    },
+    {
+      "name": "license.detail_masked",
+      "status": "FAIL",
+      "detail": "HTTP 200 full_key_in_body=True masked=ZNV-M-...A360 (len=59)"
+    },
+    {
+      "name": "license.list_masked",
+      "status": "FAIL",
+      "detail": "HTTP 200 full_key_in_body=True total=1"
+    },
+    {
+      "name": "validate.initial",
+      "status": "PASS",
+      "detail": "HTTP 200 valid=True plan=standard seats=25 features={'qr': True, 'nfc': False, 'id_card': False, 'import': True} msg=License is valid (verified by license server)"
+    },
+    {
+      "name": "authority.initial",
+      "status": "PASS",
+      "detail": "valid=True max_users=25 plan=standard features={'qr': True, 'nfc': False, 'id_card': False, 'import': True}"
+    },
+    {
+      "name": "patch.terms_local",
+      "status": "FAIL",
+      "detail": "HTTP 200 seats=40 plan=premium features={'id_card': False, 'import': True, 'nfc': True, 'qr': True} full_key_in_body=True"
+    },
+    {
+      "name": "patch.terms_authority",
+      "status": "PASS",
+      "detail": "valid=True max_users=40 plan=premium features={'id_card': False, 'import': True, 'nfc': True, 'qr': True}"
+    },
+    {
+      "name": "validate.after_patch",
+      "status": "PASS",
+      "detail": "HTTP 200 valid=True plan=premium seats=40 features={'id_card': False, 'import': True, 'nfc': True, 'qr': True}"
+    },
+    {
+      "name": "patch.expiry_local",
+      "status": "PASS",
+      "detail": "HTTP 200 expires_at=2027-08-21T19:40:13 want=2027-08-21T19:40:13+00:00"
+    },
+    {
+      "name": "patch.expiry_authority",
+      "status": "FAIL",
+      "detail": "valid=True authority_valid_until=2027-06-22T19:40:13 want=2027-08-21T19:40:13+00:00"
+    },
+    {
+      "name": "patch.status_suspend_local",
+      "status": "FAIL",
+      "detail": "HTTP 200 status=suspended is_active=True effective=suspended"
+    },
+    {
+      "name": "patch.status_suspend_authority",
+      "status": "FAIL",
+      "detail": "valid=True status=active msg=License is valid"
+    },
+    {
+      "name": "patch.status_active_local",
+      "status": "PASS",
+      "detail": "HTTP 200 status=active is_active=True effective=active"
+    },
+    {
+      "name": "patch.status_active_authority",
+      "status": "PASS",
+      "detail": "valid=True status=active msg=License is valid"
+    },
+    {
+      "name": "patch.invalid_status_rejected",
+      "status": "FAIL",
+      "detail": "HTTP 500 (want 4xx, not 5xx)"
+    },
+    {
+      "name": "patch.invalid_expiry_rejected",
+      "status": "FAIL",
+      "detail": "HTTP 500 (want 4xx, not 5xx)"
+    },
+    {
+      "name": "suspend.local",
+      "status": "PASS",
+      "detail": "HTTP 200 status=suspended is_active=False effective=suspended"
+    },
+    {
+      "name": "suspend.authority",
+      "status": "PASS",
+      "detail": "valid=False status=None msg=License has been suspended"
+    },
+    {
+      "name": "suspend.validate_public_false",
+      "status": "PASS",
+      "detail": "HTTP 200 valid=False status=suspended msg=License is deactivated"
+    },
+    {
+      "name": "activate.local",
+      "status": "PASS",
+      "detail": "HTTP 200 status=active is_active=True effective=active"
+    },
+    {
+      "name": "activate.authority",
+      "status": "PASS",
+      "detail": "valid=True status=active msg=License is valid"
+    },
+    {
+      "name": "activate.validate_public_true",
+      "status": "PASS",
+      "detail": "HTTP 200 valid=True msg=License is valid (verified by license server)"
+    },
+    {
+      "name": "renew.local",
+      "status": "PASS",
+      "detail": "HTTP 200 status=active expires_at=2027-12-24T19:40:14 want=2027-12-24T19:40:14+00:00"
+    },
+    {
+      "name": "renew.authority",
+      "status": "PASS",
+      "detail": "valid=True authority_valid_until=2027-12-24T19:40:14 want=2027-12-24T19:40:14+00:00"
+    },
+    {
+      "name": "renew.validate_public_true",
+      "status": "PASS",
+      "detail": "HTTP 200 valid=True msg=License is valid (verified by license server)"
+    },
+    {
+      "name": "revoke.local",
+      "status": "PASS",
+      "detail": "HTTP 200 status=revoked is_active=False effective=revoked"
+    },
+    {
+      "name": "revoke.authority",
+      "status": "PASS",
+      "detail": "valid=False status=None msg=License has been revoked"
+    },
+    {
+      "name": "revoke.validate_public_false",
+      "status": "PASS",
+      "detail": "HTTP 200 valid=False status=revoked msg=License is deactivated"
+    },
+    {
+      "name": "revoked.activate_rejected",
+      "status": "FAIL",
+      "detail": "HTTP 200 status_after=active is_active=True"
+    },
+    {
+      "name": "revoked.activate_authority_stays_revoked",
+      "status": "PASS",
+      "detail": "valid=False status=None msg=License has been revoked"
+    },
+    {
+      "name": "revoked.renew_rejected",
+      "status": "FAIL",
+      "detail": "HTTP 200 status_after=revoked expires_unchanged=False"
+    },
+    {
+      "name": "school_with_license.create",
+      "status": "PASS",
+      "detail": "HTTP 200 customer_id=2 license_id=2 key=ZNV-M-...42E4 (len=59) license_type=main"
+    },
+    {
+      "name": "audit.events_present",
+      "status": "PASS",
+      "detail": "HTTP 200 events_total_page=21 ours=21 actions=['auth.mfa_enrolled', 'auth.mfa_setup_started', 'auth.password_changed', 'license.activate', 'license.issue', 'license.renew', 'license.revoke', 'license.suspend', 'license.update', 'school.create', 'school.create_with_license']"
+    },
+    {
+      "name": "audit.total_is_overall",
+      "status": "FAIL",
+      "detail": "HTTP 200 total_with_limit_1=1 events_on_full_page=21"
+    },
+    {
+      "name": "audit.actor_is_admin_email",
+      "status": "FAIL",
+      "detail": "actors=['admin', 'admin@oc.test'] want=admin@oc.test"
+    },
+    {
+      "name": "audit.ip_recorded",
+      "status": "FAIL",
+      "detail": "ips=['', '172.27.0.1']"
+    },
+    {
+      "name": "audit.no_raw_key_in_detail",
+      "status": "FAIL",
+      "detail": "HTTP 200 raw_key_present=True"
+    },
+    {
+      "name": "cleanup.delete_active_license_guarded",
+      "status": "FAIL",
+      "detail": "HTTP 405 (want 409)"
+    },
+    {
+      "name": "cleanup.note",
+      "status": "INFO",
+      "detail": "active license delete answered HTTP 405"
+    },
+    {
+      "name": "cleanup.license_delete",
+      "status": "FAIL",
+      "detail": "license_a HTTP 405 license_b HTTP 405"
+    },
+    {
+      "name": "cleanup.customer_delete",
+      "status": "FAIL",
+      "detail": "HTTP 409 (guard blocks school delete while its license remains; cleanup needs license delete)"
+    }
+  ]
+}

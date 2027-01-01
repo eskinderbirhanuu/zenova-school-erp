@@ -98,3 +98,4 @@ class LicenseUpdateRequest(BaseModel):
     max_branches: Optional[int] = None
     plan: Optional[str] = None
     features: Optional[dict] = None
+    valid_until: Optional[str] = None

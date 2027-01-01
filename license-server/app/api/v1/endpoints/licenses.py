@@ -185,13 +185,14 @@ def get_school_licenses(school_id: str, db: Session = Depends(get_db), admin: st
 
 @router.post("/update")
 def update(data: LicenseUpdateRequest, db: Session = Depends(get_db), admin: str = Depends(get_current_admin)):
-    """Update licence terms (seats, branches, plan, features) after issue (admin-only)."""
+    """Update licence terms (seats, branches, plan, features, expiry) after issue (admin-only)."""
     if (data.max_users is None and data.max_branches is None
-            and data.plan is None and data.features is None):
-        raise HTTPException(status_code=422, detail="Supply at least one of max_users, max_branches, plan, features")
+            and data.plan is None and data.features is None
+            and data.valid_until is None):
+        raise HTTPException(status_code=422, detail="Supply at least one of max_users, max_branches, plan, features, valid_until")
     return update_license_terms(
         db, data.key, max_users=data.max_users, max_branches=data.max_branches,
-        plan=data.plan, features=data.features, actor=admin,
+        plan=data.plan, features=data.features, valid_until=data.valid_until, actor=admin,
     )
 
 

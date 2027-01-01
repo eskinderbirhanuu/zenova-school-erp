@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import verify_token
@@ -15,7 +15,7 @@ from app.schemas.customer import (
     SchoolCreateWithLicenseResponse,
 )
 from app.services.license_server_service import generate_license_on_server
-from app.services.audit import record_audit
+from app.services.audit import audit_context, record_audit
 from app.services import license_features, license_status
 import asyncio
 
@@ -52,7 +52,7 @@ def list_customers(search: str = "", skip: int = 0, limit: int = 50, db: Session
 
 
 @router.post("", response_model=CustomerResponse)
-def create_customer(data: CustomerCreate, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def create_customer(data: CustomerCreate, request: Request, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
     existing = db.query(Customer).filter(Customer.domain == data.domain).first()
     if existing:
         raise HTTPException(status_code=400, detail="Domain already registered")
@@ -64,14 +64,16 @@ def create_customer(data: CustomerCreate, db: Session = Depends(get_db), _admin:
     db.add(customer)
     db.commit()
     db.refresh(customer)
+    actor, ip = audit_context(request, _admin)
     record_audit(db, "school.create", "school", customer.id,
-                 detail=f"name={customer.name} school_code={customer.school_code or ''}")
+                 detail=f"name={customer.name} school_code={customer.school_code or ''}",
+                 actor=actor, ip=ip)
     db.commit()
     return customer
 
 
 @router.post("/school-with-license", response_model=SchoolCreateWithLicenseResponse)
-def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def create_school_with_license(data: SchoolCreateWithLicense, request: Request, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
     """Create a school and generate a license in a single atomic operation."""
     # Check domain uniqueness
     existing = db.query(Customer).filter(Customer.domain == data.domain).first()
@@ -136,10 +138,15 @@ def create_school_with_license(data: SchoolCreateWithLicense, db: Session = Depe
     db.commit()
     db.refresh(school)
     db.refresh(lic)
+    actor, ip = audit_context(request, _admin)
+    # record_audit masks license-shaped tokens in detail; keep the raw key out
+    # of the audit trail entirely (the key is handed out only in this response).
     record_audit(db, "school.create_with_license", "school", school.id,
-                 detail=f"name={school.name} license_key={lic.license_key} type={lic.license_type.value}")
+                 detail=f"name={school.name} license_key={lic.license_key} type={lic.license_type.value}",
+                 actor=actor, ip=ip)
     record_audit(db, "license.issue", "license", lic.id,
-                 detail=f"customer_id={school.id} type={lic.license_type.value} (issued via license server)")
+                 detail=f"customer_id={school.id} type={lic.license_type.value} (issued via license server)",
+                 actor=actor, ip=ip)
     db.commit()
     
     return SchoolCreateWithLicenseResponse(
@@ -168,7 +175,7 @@ def get_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict =
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
-def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def update_customer(customer_id: int, data: CustomerUpdate, request: Request, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -176,8 +183,10 @@ def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depend
         setattr(customer, key, val)
     db.commit()
     db.refresh(customer)
+    actor, ip = audit_context(request, _admin)
     record_audit(db, "school.update", "school", customer.id,
-                 detail=f"fields={','.join(data.model_dump(exclude_unset=True).keys())}")
+                 detail=f"fields={','.join(data.model_dump(exclude_unset=True).keys())}",
+                 actor=actor, ip=ip)
     db.commit()
     # Enriched like the read endpoints, so a client that renders the response of
     # its own update does not show the derived licence status as "unknown".
@@ -185,7 +194,7 @@ def update_customer(customer_id: int, data: CustomerUpdate, db: Session = Depend
 
 
 @router.delete("/{customer_id}")
-def delete_customer(customer_id: int, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
+def delete_customer(customer_id: int, request: Request, db: Session = Depends(get_db), _admin: dict = Depends(verify_token)):
     customer = db.query(Customer).filter(Customer.id == customer_id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -202,9 +211,12 @@ def delete_customer(customer_id: int, db: Session = Depends(get_db), _admin: dic
                 "or deactivate the school instead."
             ),
         )
+    actor, ip = audit_context(request, _admin)
+    deleted_id, deleted_name, deleted_code = customer.id, customer.name, customer.school_code
     db.delete(customer)
     db.commit()
-    record_audit(db, "school.delete", "school", customer.id,
-                 detail=f"name={customer.name} school_code={customer.school_code or ''}")
+    record_audit(db, "school.delete", "school", deleted_id,
+                 detail=f"name={deleted_name} school_code={deleted_code or ''}",
+                 actor=actor, ip=ip)
     db.commit()
     return {"ok": True}

@@ -1,0 +1,82 @@
+# ZENOVA opencode lane — isolated Control Center + license authority stack.
+# Project: zenova-oc-a2 (never the real zenova-u / W dev stacks).
+# Ports 18000-18999, volumes oc_*. Secrets come from a git-ignored --env-file
+# generated at runtime; no secret values live in this file.
+name: zenova-oc-a2
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${OC_DB_USER:-oc_cc}
+      POSTGRES_PASSWORD: ${OC_DB_PASSWORD:?OC_DB_PASSWORD required}
+      POSTGRES_DB: ${OC_DB_NAME:-oc_control}
+    ports:
+      - "18011:5432"
+    volumes:
+      - oc_a2_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${OC_DB_USER:-oc_cc} -d ${OC_DB_NAME:-oc_control}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: "no"
+
+  license:
+    build:
+      context: ../../../license-server
+    image: oc/license-server:local
+    environment:
+      SECRET_KEY: ${OC_LS_SECRET_KEY:?OC_LS_SECRET_KEY required}
+      SUPER_ADMIN_EMAIL: ${OC_LS_ADMIN_EMAIL:?OC_LS_ADMIN_EMAIL required}
+      SUPER_ADMIN_PASSWORD: ${OC_LS_ADMIN_PASSWORD:?OC_LS_ADMIN_PASSWORD required}
+      HEARTBEAT_SECRET: ${OC_LS_HEARTBEAT_SECRET:?OC_LS_HEARTBEAT_SECRET required}
+      DATABASE_URL: sqlite:////app/data/oc_license.db
+      ENVIRONMENT: production
+      CORS_ORIGINS: '["http://localhost:18301"]'
+    ports:
+      - "18012:8000"
+    volumes:
+      - oc_a2_lsdata:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/license/ping').read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: "no"
+
+  cc-backend:
+    build:
+      context: ../../../control-center/backend
+    image: oc/cc-backend:local
+    environment:
+      DATABASE_URL: postgresql://${OC_DB_USER:-oc_cc}:${OC_DB_PASSWORD}@db:5432/${OC_DB_NAME:-oc_control}
+      ENVIRONMENT: production
+      SECRET_KEY: ${OC_CC_SECRET_KEY:?OC_CC_SECRET_KEY required}
+      SUPER_ADMIN_EMAIL: ${OC_CC_ADMIN_EMAIL:?OC_CC_ADMIN_EMAIL required}
+      SUPER_ADMIN_PASSWORD: ${OC_CC_ADMIN_PASSWORD:?OC_CC_ADMIN_PASSWORD required}
+      SUPER_ADMIN_TOTP_SECRET: ${OC_CC_STATIC_TOTP:?OC_CC_STATIC_TOTP required}
+      LICENSE_SERVER_URL: http://license:8000
+      LICENSE_SERVER_ADMIN_EMAIL: ${OC_LS_ADMIN_EMAIL:?OC_LS_ADMIN_EMAIL required}
+      LICENSE_SERVER_ADMIN_PASSWORD: ${OC_LS_ADMIN_PASSWORD:?OC_LS_ADMIN_PASSWORD required}
+      ALLOWED_ORIGINS: http://localhost:18301,http://127.0.0.1:18301
+      FIRST_LOGIN_FILE: /run/zenova/FIRST_LOGIN.txt
+    ports:
+      - "18001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+      license:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/api/v1/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: "no"
+
+volumes:
+  oc_a2_pgdata:
+    name: oc_a2_pgdata
+  oc_a2_lsdata:
+    name: oc_a2_lsdata
