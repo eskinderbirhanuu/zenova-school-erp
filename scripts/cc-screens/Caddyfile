@@ -1,0 +1,17 @@
+# Plain-HTTP front door for the SCREENING candidate stack (not production).
+# Same routing as the live Caddyfile for the Control Center: /api -> backend, the rest -> frontend.
+{
+	admin off
+	auto_https off
+}
+:8080 {
+	handle /api/* {
+		reverse_proxy zenova-ct-backend:8001
+	}
+	handle /api {
+		reverse_proxy zenova-ct-backend:8001
+	}
+	handle {
+		reverse_proxy zenova-ct-frontend:3001
+	}
+}

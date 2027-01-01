@@ -21,7 +21,6 @@ SRC="$SRC_ROOT/$SHORT"
 DEPLOY="$HOME/zenova-deploy"
 COMPOSE="$DEPLOY/docker-compose.yml"
 BACKUPS="$HOME/backups"
-NAMES_FILE="$DEPLOY/names.env"
 REHEARSE="${REHEARSE:-0}"
 APPLY_CADDY="${APPLY_CADDY:-0}"
 PORT_RANGE="${CC_CANDIDATE_PORT:-28001}"
@@ -86,13 +85,14 @@ DOCKERFILE
     --build-arg GIT_SHA="$SHA" --build-arg BUILD_TIME="$BUILD_TIME" --build-arg CC_VERSION="$CC_VERSION" \
     -t "$FE_IMAGE" "$FE_CTX"
   echo "built $FE_IMAGE from shipped artifact"
-else
-  docker build -q \
-    --build-arg NEXT_PUBLIC_API_URL=/api/v1 --build-arg CC_VERSION="$CC_VERSION" \
-    --build-arg GIT_SHA="$SHA" --build-arg BUILD_TIME="$BUILD_TIME" \
-    -t "$FE_IMAGE" "$SRC/control-center/frontend"
-  echo "built $FE_IMAGE from source"
 fi
+
+# Guard: the shipped frontend must carry the relative API base, never a file:// URL.
+if docker run --rm --entrypoint sh "$FE_IMAGE" -c 'grep -rqs "file:///" .next/static/chunks'; then
+  echo "FAIL: $FE_IMAGE calls a file:// API base — rebuild the frontend bundle"
+  exit 1
+fi
+echo "frontend api base guard ok"
 
 # ── 4. Candidate stack (own ports, prefix zenova-ct-) ─────────────────────
 LIVE_BE_ENV="$(mktemp)"
@@ -150,13 +150,19 @@ case "$LIVE_VERSION" in
   *) echo "FAIL: live version does not carry $SHA"; exit 1 ;;
 esac
 curl -fsS http://127.0.0.1:8001/api/v1/health/live >/dev/null && echo "health live ok"
+# The frontend answers a moment after the backend; wait for it before reading a header.
+for _ in $(seq 1 20); do
+  if curl -fsS -o /dev/null http://127.0.0.1:3001/ 2>/dev/null; then break; fi
+  sleep 2
+done
 LIVE_HTML_CC="$(curl -sS -D - -o /dev/null http://127.0.0.1:3001/ | tr -d '\r' | grep -i '^cache-control' || true)"
 echo "live html cache-control: ${LIVE_HTML_CC:-<none>}"
 CHUNKS="$(docker exec zenova-u-cc-frontend sh -c 'grep -rl "team/director" .next/static/chunks 2>/dev/null | head -3' || true)"
 echo "chunks with team/director: ${CHUNKS:-<none found in static chunks>}"
 docker exec zenova-u-cc-frontend sh -c 'grep -rlo "Teams hub\|teamsHub" .next 2>/dev/null | head -3' || true
-docker exec zenova-u-license sh -c 'cat /dev/null' >/dev/null 2>&1 || true
-curl -fsS http://127.0.0.1:8080/api/v1/license/ping >/dev/null 2>&1 && echo "licence ping (public) ok" || echo "licence ping via :8080 not used"
+# Licence authority routes go through Caddy to the licence server (unchanged by this deploy).
+LIC_PING="$(curl -sS -k -m 10 -o /dev/null -w '%{http_code}' https://www.control.zenova.test/api/v1/license/ping || true)"
+echo "licence ping via Caddy: HTTP ${LIC_PING:-000}"
 TRACEBACKS="$(docker logs --since 2m zenova-u-cc-backend 2>&1 | grep -ci traceback || true)"
 echo "backend tracebacks in last 2m: ${TRACEBACKS:-0}"
 
