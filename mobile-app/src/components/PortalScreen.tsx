@@ -12,6 +12,8 @@ interface PortalScreenProps {
   title: string
   subtitle?: string
   onBack: () => void
+  /** Optional floating pill tab bar pinned under the content. */
+  tabBar?: React.ReactNode
   children: React.ReactNode
 }
 
@@ -23,7 +25,7 @@ interface PortalScreenProps {
  * scheme follows automatically. The partner strip is never shown on these
  * screens.
  */
-export default function PortalScreen({ title, subtitle, onBack, children }: PortalScreenProps) {
+export default function PortalScreen({ title, subtitle, onBack, tabBar, children }: PortalScreenProps) {
   const { t } = useI18n()
   const ui = useTheme()
   return (
@@ -42,6 +44,7 @@ export default function PortalScreen({ title, subtitle, onBack, children }: Port
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {children}
         </ScrollView>
+        {tabBar ? <View style={styles.tabBarSlot}>{tabBar}</View> : null}
       </View>
     </View>
   )
@@ -211,6 +214,7 @@ export function EmptyNote({ children }: { children: string }) {
 }
 
 const styles = StyleSheet.create({
+  tabBarSlot: { paddingHorizontal: space.md, paddingBottom: space.md },
   container: { flex: 1 },
   frame: { flex: 1, width: "100%", maxWidth: 480, alignSelf: "center" },
   header: {

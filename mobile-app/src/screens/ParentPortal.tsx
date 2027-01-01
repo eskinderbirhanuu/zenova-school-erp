@@ -15,6 +15,8 @@ import { PrimaryButton } from "../components/ui/button"
 import { Icon, type IconName } from "../components/ui/icon"
 import { TapPressable } from "../components/ui/pressable"
 import { ProgressRing } from "../components/ui/progress-ring"
+import { BottomSheet } from "../components/ui/bottom-sheet"
+import { TabBar, type TabItem } from "../components/ui/tab-bar"
 import { Hero } from "../components/ui/hero"
 import { TextField } from "../components/ui/text-field"
 import { useCachedResource } from "../hooks/useCachedResource"
@@ -87,6 +89,8 @@ function ParentView({
   onSessionExpired: () => void
 }) {
   const { t, language } = useI18n()
+  const ui = useTheme()
+  const [moreOpen, setMoreOpen] = useState(false)
 
   const dash = useCachedResource(
     useCallback(() => fetchParentDashboard(schoolUrl), [schoolUrl]),
@@ -109,27 +113,59 @@ function ParentView({
     onSessionExpired()
   }
 
-  const tabs: PortalTabOption<ParentTab>[] = [
-    { value: "dashboard", label: t("menuMyChildren") },
-    { value: "invoices", label: t("invoices") },
-    { value: "receipts", label: t("receipts") },
+  // The floating pill bar carries the four destinations the design shows; the
+  // rest live behind "More" so nothing became unreachable.
+  const barItems: TabItem[] = [
+    { key: "dashboard", label: t("menuMyChildren"), icon: "home" },
+    { key: "invoices", label: t("invoices"), icon: "wallet" },
+    { key: "receipts", label: t("receipts"), icon: "id" },
+    { key: "more", label: t("moreActions"), icon: "more" },
+  ]
+  const activeKey = view === "pay" ? "invoices" : view === "dashboard" || view === "invoices" || view === "receipts" ? view : "more"
+  const moreDestinations: { value: PortalView; label: string }[] = [
     { value: "behaviour", label: t("behaviour") },
     { value: "chat", label: t("conversations") },
     { value: "reportCards", label: t("reportCards") },
   ]
-  const activeTab: ParentTab = view === "pay" ? "invoices" : view
   const tabBar = (
-    <PortalTabs
-      options={tabs}
-      value={activeTab}
-      onChange={(next) => setView(next)}
-    />
+    <>
+      <TabBar
+        items={barItems}
+        active={activeKey}
+        onSelect={(key) => {
+          if (key === "more") {
+            setMoreOpen(true)
+            return
+          }
+          setView(key as ParentTab)
+        }}
+      />
+      <BottomSheet
+        visible={moreOpen}
+        title={t("moreActions")}
+        closeLabel={t("close")}
+        onClose={() => setMoreOpen(false)}
+      >
+        {moreDestinations.map((destination) => (
+          <TapPressable
+            key={destination.value}
+            label={destination.label}
+            onPress={() => {
+              setMoreOpen(false)
+              setView(destination.value)
+            }}
+            style={styles.moreRow}
+          >
+            <Text style={[styles.moreLabel, { color: ui.text }]}>{destination.label}</Text>
+          </TapPressable>
+        ))}
+      </BottomSheet>
+    </>
   )
 
   if (view === "dashboard") {
     return (
-      <PortalScreen title={t("menuMyChildren")} subtitle={schoolName} onBack={onBack}>
-        {tabBar}
+      <PortalScreen title={t("menuMyChildren")} subtitle={schoolName} onBack={onBack} tabBar={tabBar}>
         {dash.loading && !dash.data ? <LoadingState /> : null}
         {dash.error && !dash.data ? <ErrorState message={dash.error} onRetry={dash.reload} /> : null}
         {dash.data ? (
@@ -159,8 +195,7 @@ function ParentView({
 
   if (view === "invoices") {
     return (
-      <PortalScreen title={t("invoices")} subtitle={schoolName} onBack={() => setView("dashboard")}>
-        {tabBar}
+      <PortalScreen title={t("invoices")} subtitle={schoolName} onBack={() => setView("dashboard")} tabBar={tabBar}>
         <InvoicesView
           payments={payments.data}
           loading={payments.loading}
@@ -175,8 +210,7 @@ function ParentView({
 
   if (view === "behaviour") {
     return (
-      <PortalScreen title={t("behaviour")} subtitle={schoolName} onBack={() => setView("dashboard")}>
-        {tabBar}
+      <PortalScreen title={t("behaviour")} subtitle={schoolName} onBack={() => setView("dashboard")} tabBar={tabBar}>
         <ParentBehaviourView
           records={behaviour.data}
           loading={behaviour.loading}
@@ -190,8 +224,7 @@ function ParentView({
 
   if (view === "reportCards") {
     return (
-      <PortalScreen title={t("reportCards")} subtitle={schoolName} onBack={() => setView("dashboard")}>
-        {tabBar}
+      <PortalScreen title={t("reportCards")} subtitle={schoolName} onBack={() => setView("dashboard")} tabBar={tabBar}>
         <ReportCardsView baseUrl={schoolUrl} />
       </PortalScreen>
     )
@@ -199,8 +232,7 @@ function ParentView({
 
   if (view === "chat") {
     return (
-      <PortalScreen title={t("conversations")} subtitle={schoolName} onBack={() => setView("dashboard")}>
-        {tabBar}
+      <PortalScreen title={t("conversations")} subtitle={schoolName} onBack={() => setView("dashboard")} tabBar={tabBar}>
         <ChatView baseUrl={schoolUrl} />
       </PortalScreen>
     )
@@ -208,7 +240,7 @@ function ParentView({
 
   if (view === "pay") {
     return (
-      <PortalScreen title={t("payNow")} subtitle={schoolName} onBack={() => setView("invoices")}>
+      <PortalScreen title={t("payNow")} subtitle={schoolName} onBack={() => setView("invoices")} tabBar={tabBar}>
         <PayFlow
           schoolUrl={schoolUrl}
           onDone={() => {
@@ -222,8 +254,7 @@ function ParentView({
   }
 
   return (
-    <PortalScreen title={t("receipts")} subtitle={schoolName} onBack={() => setView("dashboard")}>
-      {tabBar}
+    <PortalScreen title={t("receipts")} subtitle={schoolName} onBack={() => setView("dashboard")} tabBar={tabBar}>
       <ReceiptsView
         receipts={receipts.data}
         loading={receipts.loading}
@@ -518,6 +549,8 @@ function formatMoney(n: number): string {
 }
 
 const styles = StyleSheet.create({
+  moreRow: { paddingVertical: space.md },
+  moreLabel: { ...typeScale.label },
   statCol: { flex: 1, gap: space.xs },
   quickRow: { flexDirection: "row", gap: space.sm, marginTop: space.md },
   quickAction: { flex: 1, alignItems: "center", gap: space.xs, paddingVertical: space.xs },
