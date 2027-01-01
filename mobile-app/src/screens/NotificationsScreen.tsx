@@ -5,6 +5,7 @@ import { TapPressable } from "../components/ui/pressable"
 import { Card } from "../components/ui/card"
 import { EmptyState } from "../components/ui/empty-state"
 import { useCachedResource } from "../hooks/useCachedResource"
+import { fetchAnnouncements } from "../services/announcements"
 import {
   fetchNotifications,
   fetchMessages,
@@ -61,13 +62,18 @@ export default function NotificationsScreen({
     useCallback(() => fetchMessages(schoolUrl, false), [schoolUrl]),
     MESSAGES_CACHE,
   )
+  const announcements = useCachedResource(
+    useCallback(() => fetchAnnouncements(schoolUrl), [schoolUrl]),
+    "zenova.cache.announcements",
+  )
 
-  if (notifications.sessionExpired || messages.sessionExpired) {
+  if (notifications.sessionExpired || messages.sessionExpired || announcements.sessionExpired) {
     onSessionExpired()
   }
 
   const handleMarkNotificationRead = useCallback(
     async (n: Notification) => {
+      if (n.notification_type === "announcement") return
       if (!n.is_read) {
         try {
           await markNotificationRead(schoolUrl, n.id)
@@ -105,6 +111,26 @@ export default function NotificationsScreen({
 
   const notifItems = notifications.data?.items ?? []
   const messageItems = messages.data?.items ?? []
+
+  // School announcements share the inbox: one place to read what the school
+  // said and what the system flagged. They arrive already read, so the unread
+  // dot and "mark all read" only ever touch real notifications.
+  const announcementItems = (announcements.data ?? []).map((a) => ({
+    id: `announcement-${a.id}`,
+    user_id: "",
+    title: a.title,
+    message: a.content,
+    notification_type: "announcement",
+    reference_type: "announcement",
+    reference_id: a.id,
+    is_read: true,
+    read_at: null,
+    created_at: a.created_at ?? null,
+  }))
+
+  const inboxItems = [...notifItems, ...announcementItems].sort(
+    (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
+  )
 
   const tabButton = (value: Tab, label: string) => {
     const active = tab === value
@@ -148,8 +174,8 @@ export default function NotificationsScreen({
           {notifications.error && !notifications.data ? (
             <ErrorState message={notifications.error} onRetry={notifications.reload} />
           ) : null}
-          {notifications.data && notifItems.length === 0 ? <EmptyState title={t("noNotifications")} /> : null}
-          {notifItems.map((n) => (
+          {notifications.data && inboxItems.length === 0 ? <EmptyState title={t("noNotifications")} /> : null}
+          {inboxItems.map((n) => (
             <TapPressable key={n.id} label={n.title} onPress={() => handleMarkNotificationRead(n)} style={styles.item}>
               <Card style={styles.card}>
                 <View style={styles.row}>
