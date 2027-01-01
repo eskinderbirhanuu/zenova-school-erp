@@ -252,8 +252,8 @@ function LoginForm() {
           ) : (
             <>
               <div className="inline-flex mb-5">
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary shadow-sm">
-                  <Logo variant="mark" className="w-9 h-9" />
+                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#0B1F4D] shadow-sm">
+                  <Logo variant="mark" dark className="w-9 h-9" />
                 </div>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white mb-1.5">{t.welcome}</h1>

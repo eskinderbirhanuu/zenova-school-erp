@@ -2,6 +2,10 @@
 
 Consolidated documentation is in `docs/` (indexed in `docs/README.md`). Originals archived at `docs/archive/`.
 
+## branding
+
+The official ZENOVA logo is the ram-head mark (navy/white ram inside the gold horn arc) with the "Zenova" wordmark. Brand navy `#0B1F4D`, gold `#F2B705`. The full logo kit is in `docs/branding/kit/`; the mapping of every kit file to its repo path and where it is used is in [`docs/BRANDING.md`](docs/BRANDING.md). Use `frontend/src/components/branding/Logo.tsx` (`variant="mark"` for the square, lockup variants for the full logo, `dark` for dark surfaces) — never the old "Z + star" SVGs or a "Z" letter tile.
+
 ## enterprise-architecture
 
 ZENOVA follows enterprise-grade architecture patterns. All work must respect these:

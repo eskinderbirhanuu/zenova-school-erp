@@ -11,6 +11,10 @@ export const metadata: Metadata = {
     description: "Enterprise School ERP Management Platform",
     type: "website",
   },
+  icons: {
+    icon: "/favicon.ico",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 }
 
 // Every page is rendered per request so the HTML is never a year-old static
