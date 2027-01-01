@@ -1,0 +1,6 @@
+FAILED tests/test_id_service.py::TestGenerateId::test_first_insert_then_succeed
+FAILED tests/test_platform_dashboard.py::test_revenue_trend_has_twelve_months_with_real_paid_fees
+FAILED tests/test_platform_dashboard.py::test_schools_growth_counts_new_schools_per_month
+FAILED tests/test_platform_dashboard.py::test_fee_pipeline_fields_present - a...
+10 failed, 1413 passed, 5 skipped, 17 warnings in 1469.41s (0:24:29)
+EXIT=1

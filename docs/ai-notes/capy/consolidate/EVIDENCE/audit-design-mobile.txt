@@ -1,0 +1,4 @@
+Total findings: 0
+
+BUDGET: no rule exceeds its baseline.
+EXIT=0

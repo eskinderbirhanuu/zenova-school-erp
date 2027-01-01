@@ -1,0 +1,3 @@
+npm notice run mobile-app@2.0.0 npx
+npm notice run tsc --noEmit
+EXIT=0

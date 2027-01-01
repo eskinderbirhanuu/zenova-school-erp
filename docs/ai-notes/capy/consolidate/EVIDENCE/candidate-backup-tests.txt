@@ -1,0 +1,690 @@
+C:\Users\john\AppData\Roaming\Python\Python314\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.....FF........F                                                         [100%]
+================================== FAILURES ===================================
+______________ TestRestoreBackup.test_full_backup_restore_cycle _______________
+
+self = <sqlalchemy.engine.base.Connection object at 0x0000027B9397B980>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B93969F90>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B949A4350>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B93969F90>
+cursor = <sqlite3.Cursor object at 0x0000027B949B2A40>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B949A4350>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.OperationalError: database is locked
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\default.py:952: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_backup_restore.TestRestoreBackup object at 0x0000027B8FA574D0>
+sqlite_db = (<sqlalchemy.orm.session.Session object at 0x0000027B92329E80>, Engine(sqlite:///C:\Users\john\AppData\Local\Temp\pytest-of-john\pytest-173\test_full_backup_restore_cycle0\app.db))
+backup_dir = WindowsPath('C:/Users/john/AppData/Local/Temp/pytest-of-john/pytest-173/test_full_backup_restore_cycle0')
+
+    def test_full_backup_restore_cycle(self, sqlite_db, backup_dir):
+        db, engine = sqlite_db
+        backup_service.create_backup()
+        entry = backup_service.list_backups()[0]
+    
+        # damage the live DB: delete all students, add a junk school
+        db.query(Student).delete()
+        db.add(School(id="sch-junk", name="Junk", code="JUNK"))
+        db.commit()
+        assert db.query(Student).count() == 0
+    
+>       result = backup_service.restore_backup(entry["filename"], created_by="tester", confirm=True)
+
+tests\test_backup_restore.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+app\services\backup_service.py:580: in restore_backup
+    loaded = _restore_json_into_engine(payload, engine)
+app\services\backup_service.py:523: in _restore_json_into_engine
+    target_cols = {c["name"] for c in insp.get_columns(table_name)}
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\reflection.py:870: in get_columns
+    col_defs = self.dialect.get_columns(
+<string>:2: in get_columns
+    ???
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\reflection.py:107: in cache
+    ret = fn(self, con, *args, **kw)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\dialects\sqlite\base.py:2390: in get_columns
+    info = self._get_table_pragma(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\dialects\sqlite\base.py:3042: in _get_table_pragma
+    cursor = connection.exec_driver_sql(statement)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1781: in exec_driver_sql
+    ret = self._execute_context(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B93969F90>
+cursor = <sqlite3.Cursor object at 0x0000027B949B2A40>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B949A4350>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+E       [SQL: PRAGMA main.table_xinfo("webauthn_credentials")]
+E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\default.py:952: OperationalError
+_________ TestRestoreBackup.test_restore_creates_pre_restore_snapshot _________
+
+self = <sqlalchemy.engine.base.Connection object at 0x0000027B928DF6B0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B938C8050>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B92803410>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B938C8050>
+cursor = <sqlite3.Cursor object at 0x0000027B94A5F140>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B92803410>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.OperationalError: database is locked
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\default.py:952: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_backup_restore.TestRestoreBackup object at 0x0000027B8F1A3BB0>
+sqlite_db = (<sqlalchemy.orm.session.Session object at 0x0000027B92123A10>, Engine(sqlite:///C:\Users\john\AppData\Local\Temp\pytest-of-john\pytest-173\test_restore_creates_pre_resto0\app.db))
+backup_dir = WindowsPath('C:/Users/john/AppData/Local/Temp/pytest-of-john/pytest-173/test_restore_creates_pre_resto0')
+
+    def test_restore_creates_pre_restore_snapshot(self, sqlite_db, backup_dir):
+        backup_service.create_backup()
+        entry = backup_service.list_backups()[0]
+>       result = backup_service.restore_backup(entry["filename"], confirm=True)
+
+tests\test_backup_restore.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+app\services\backup_service.py:580: in restore_backup
+    loaded = _restore_json_into_engine(payload, engine)
+app\services\backup_service.py:523: in _restore_json_into_engine
+    target_cols = {c["name"] for c in insp.get_columns(table_name)}
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\reflection.py:870: in get_columns
+    col_defs = self.dialect.get_columns(
+<string>:2: in get_columns
+    ???
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\reflection.py:107: in cache
+    ret = fn(self, con, *args, **kw)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\dialects\sqlite\base.py:2390: in get_columns
+    info = self._get_table_pragma(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\dialects\sqlite\base.py:3042: in _get_table_pragma
+    cursor = connection.exec_driver_sql(statement)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1781: in exec_driver_sql
+    ret = self._execute_context(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B938C8050>
+cursor = <sqlite3.Cursor object at 0x0000027B94A5F140>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B92803410>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+E       [SQL: PRAGMA main.table_xinfo("webauthn_credentials")]
+E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\default.py:952: OperationalError
+____________ TestVerifyRestoreEndpoints.test_restore_with_confirm _____________
+
+self = <sqlalchemy.engine.base.Connection object at 0x0000027B94BAB890>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B94C05F90>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B94DBD610>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B94C05F90>
+cursor = <sqlite3.Cursor object at 0x0000027B94DECC40>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B94DBD610>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.OperationalError: database is locked
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\default.py:952: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+self = <tests.test_backup_endpoints.TestVerifyRestoreEndpoints object at 0x0000027B9212B5C0>
+client = <starlette.testclient.TestClient object at 0x0000027B94C163F0>
+
+    def test_restore_with_confirm(self, client):
+        client, db = client
+        entry = _make_backup()
+        # damage live data: wipe students, add a junk school
+        db.query(Student).delete()
+        db.add(School(id="sch-junk", name="Junk", code="JUNK"))
+        db.commit()
+>       r = client.post(f"/api/v1/backups/{entry['filename']}/restore", json={"confirm": True})
+
+tests\test_backup_endpoints.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\testclient.py:555: in post
+    return super().post(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\httpx\_client.py:1144: in post
+    return self.request(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\testclient.py:454: in request
+    return super().request(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\httpx\_client.py:914: in send
+    response = self._send_handling_auth(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\httpx\_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\httpx\_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\httpx\_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\testclient.py:356: in handle_request
+    raise exc
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\testclient.py:353: in handle_request
+    portal.call(self.app, scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\anyio\from_thread.py:338: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+C:\Python314\Lib\concurrent\futures\_base.py:450: in result
+    return self.__get_result()
+C:\Python314\Lib\concurrent\futures\_base.py:395: in __get_result
+    raise self._exception
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\anyio\from_thread.py:263: in _call_func
+    retval = await retval_or_awaitable
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\applications.py:90: in __call__
+    await self.middleware_stack(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\routing.py:660: in __call__
+    await self.middleware_stack(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:2531: in app
+    await route.handle(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:1700: in handle
+    await self.original_router.handle(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:2586: in handle
+    await included_router._handle_selected(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:1720: in _handle_selected
+    await original_route.handle(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:1239: in handle
+    await app(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:150: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:136: in app
+    response = await f(request)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:690: in app
+    raw_response = await run_endpoint_function(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\routing.py:346: in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\anyio\to_thread.py:63: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\anyio\_backends\_asyncio.py:2592: in run_sync_in_worker_thread
+    return await future
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\anyio\_backends\_asyncio.py:1029: in run
+    result = context.run(func, *args)
+app\api\v1\endpoints\backup.py:157: in restore_backup
+    result = backup_service.restore_backup(filename, created_by=current_user.id, confirm=True)
+app\services\backup_service.py:580: in restore_backup
+    loaded = _restore_json_into_engine(payload, engine)
+app\services\backup_service.py:523: in _restore_json_into_engine
+    target_cols = {c["name"] for c in insp.get_columns(table_name)}
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\reflection.py:870: in get_columns
+    col_defs = self.dialect.get_columns(
+<string>:2: in get_columns
+    ???
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\reflection.py:107: in cache
+    ret = fn(self, con, *args, **kw)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\dialects\sqlite\base.py:2390: in get_columns
+    info = self._get_table_pragma(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\dialects\sqlite\base.py:3042: in _get_table_pragma
+    cursor = connection.exec_driver_sql(statement)
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1781: in exec_driver_sql
+    ret = self._execute_context(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000027B94C05F90>
+cursor = <sqlite3.Cursor object at 0x0000027B94DECC40>
+statement = 'PRAGMA main.table_xinfo("webauthn_credentials")', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000027B94DBD610>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+E       [SQL: PRAGMA main.table_xinfo("webauthn_credentials")]
+E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\sqlalchemy\engine\default.py:952: OperationalError
+============================== warnings summary ===============================
+app\config.py:281
+  C:\Users\john\.capy\work\cand\backend\app\config.py:281: RuntimeWarning: SECRET_KEY is weak or too short. Generate a strong key for production with: python -c "import secrets; print(secrets.token_urlsafe(48))"
+    warnings.warn(
+
+..\..\..\..\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1
+  C:\Users\john\AppData\Roaming\Python\Python314\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_backup_restore.py::TestRestoreBackup::test_full_backup_restore_cycle
+FAILED tests/test_backup_restore.py::TestRestoreBackup::test_restore_creates_pre_restore_snapshot
+FAILED tests/test_backup_endpoints.py::TestVerifyRestoreEndpoints::test_restore_with_confirm
+3 failed, 13 passed, 2 warnings in 180.77s (0:03:00)
+EXIT=1

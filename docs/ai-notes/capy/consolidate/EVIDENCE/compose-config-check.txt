@@ -1,0 +1,7 @@
+docker-compose.yml => OK
+control-center/docker-compose.yml => OK
+deploy/docker-compose.cc.yml => error while interpolating services.backend.environment.LICENSE_SERVER_ADMIN_EMAIL: required variable CC_LICENSE_SERVER_ADMIN_EMAIL is missing a value: CC_LICENSE_SERVER_ADMIN_EMAIL required
+error while interpolating services.backend.environment.LICENSE_SERVER_ADMIN_PASSWORD: required variable CC_LICENSE_SERVER_ADMIN_PASSWORD is missing a value: CC_LICENSE_SERVER_ADMIN_PASSWORD required
+deploy/docker-compose.org.yml => OK
+deploy/docker-compose.three-systems.yml => OK
+deploy/docker-compose.vps.yml => OK

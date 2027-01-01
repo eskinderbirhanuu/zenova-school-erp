@@ -1,0 +1,6 @@
+  C:\Users\john\.capy\work\cand\control-center\backend\app\api\v1\endpoints\teams.py:802: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    req.decided_at = _dt.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+291 passed, 56 warnings in 570.25s (0:09:30)
+EXIT=0

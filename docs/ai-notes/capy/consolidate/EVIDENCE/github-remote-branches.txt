@@ -1,0 +1,118 @@
+origin|3fb6063e114c7df896fbee3042eb8a2589c3d8fc|2026-08-24 10:10:03 +0300|feat: two-IP architecture design + complete project analysis
+origin/arena/1b90da18-zenova-school-erp|36477bef1484c5d3f061121ac1a9bff9497033a1|2026-12-30 08:10:55 +0000|audit: align SUMMARY module rows with the generated matrix
+origin/arena/1c540f59-zenova-school-erp|539f365274dbf36d1fc823478c82d1e016870c25|2026-12-30 13:27:23 +0000|fix(install): make fresh-Ubuntu install work end-to-end + corrected guide
+origin/arena/27e7c7b8-zenova-school-erp|8f75912b41075d817efa9032c0961e0c68bb8b85|2026-12-27 11:30:02 +0000|docs(review): findings, review report and owner actions for integration/2026-12-26
+origin/arena/3cbc5e22-zenova-school-erp|16c3cdf2bca038e712560bf6421f119c988a08c3|2026-12-31 08:38:02 +0000|feat(today): elevate the wireframes into a real "periods 1-7" spine
+origin/arena/849b259d-zenova-school-erp|b2dbcfa9fff4c114fa539969d00af517d3c3157c|2026-12-26 13:09:18 +0000|Port app shell chrome to tokens with EN/Amharic labels (owner-approved)
+origin/capy/final-2026-12-30|1fd3d6696bd63bd4279da1a71cb1d79b87580674|2026-12-30 12:40:57 +0300|docs(capy): record the pushed SHAs
+origin/capy/i18n-a|e0fc073070dac7ff81d04fe9486bf9fa1ef1cf82|2026-12-28 15:07:07 +0300|feat(i18n): am/om for design, activation, fleet, new school and reconciliation pages
+origin/capy/i18n-aa|dd018c48be8e35d40da2bbc43deb9ed3bdf19475|2026-12-28 21:09:58 +0300|feat(i18n): am/om for director audit, hr leave requests, academic promotion, inventory categories, student import
+origin/capy/i18n-ab|e539e8cf5fd4c95e50d78ea17ab72b578f9cc258|2026-12-28 22:19:07 +0300|feat(i18n): am/om for school-year-progress-card, cafeteria pos, corporate setup, academic, forgot-password
+origin/capy/i18n-ac|e4e9ce2b9dab7e04d9d17e7f97b0df3862eb8fdc|2026-12-28 22:18:43 +0300|feat(i18n): am/om for student timetable, teacher timetable, theme-picker, appearance-settings, admin branch edit
+origin/capy/i18n-ad|acf6291001272d0bda8fcfbab3f756ec0fc5bf40|2026-12-28 22:17:46 +0300|feat(i18n): am/om for finance ap-aging, approvals, inventory procurement, parent wallet, registrar student detail
+origin/capy/i18n-ae|df1307e684dcbe3eeff795b0ddd8f05f780b03ee|2026-12-28 22:53:08 +0300|feat(i18n): am/om for branches, activity-feed, kpi-grid, notification-bell, director cafeteria
+origin/capy/i18n-af|e5c01da6b9f04fe214168cf34b00ebc49292f0f8|2026-12-28 22:53:27 +0300|feat(i18n): am/om for director hr, recovery codes, registrar students, super-admin admins and audit pages
+origin/capy/i18n-ag|158eb8001baf5d85667077296b8bd8f50bb28adc|2026-12-29 09:34:57 +0300|feat(i18n): am/om for super-admin licenses/users, parent receipts, data-table, dialog
+origin/capy/i18n-ah|f917f431ad7d8b5389526e0fe33c57231355828e|2026-12-29 09:52:20 +0300|feat(i18n): am/om for admin dashboard, exports, students, auth-context
+origin/capy/i18n-ai|171e201b88ce6c470995403a3140d5350e0bdcc3|2026-12-29 09:51:32 +0300|feat(i18n): am/om for finance/invoices and public about, careers, documentation, license pages
+origin/capy/i18n-aj|3cf8cc0bae351ed853dff80ff2910bac67a63b40|2026-12-29 09:51:08 +0300|feat(i18n): am/om for press, teacher attendance, passkey manager, class attendance card, install prompt
+origin/capy/i18n-ak|1d991676a4fd6eeb45401f37220863fe5159dd72|2026-12-29 10:08:49 +0300|feat(i18n): am/om for admin audit, admin directors, cafeteria orders, director registrars
+origin/capy/i18n-al|d03bfe2e1a8bdb29fb5614cf223e29aec88e1269|2026-12-29 10:08:51 +0300|feat(i18n): am/om for director staff/teachers, finance payments, hr employees, academic timetable
+origin/capy/i18n-am|bb220dd886daffa0d3a4758b8a7873f5d21d58b8|2026-12-29 10:07:59 +0300|feat(i18n): am/om for unauthorized, super-admin reports, teacher grades/results, my-roster-card
+origin/capy/i18n-an|adb806585ed640d61ca177a99f6fe95fdb3ca5fd|2026-12-29 10:27:05 +0300|feat(i18n): am/om for dashboard cards, chart widgets and confirm dialog
+origin/capy/i18n-ao|34f0048a4d035b138573e2511ceb28e895b42d83|2026-12-29 10:37:54 +0300|feat(i18n): am/om for ui digital-card, generic-list-page, loading-state
+origin/capy/i18n-ap|9373696277b562d3c13eebd20a83f0944b69bd1f|2026-12-29 10:50:19 +0300|feat(i18n): am/om for toolbar, admin branches, admin reports, auditor logs, auditor reports
+origin/capy/i18n-aq|89680b8497616ea2f8cfcd0c26741fa19a4e9fe2|2026-12-29 11:27:57 +0300|feat(i18n): am/om for auditor security, cafeteria reports/sales/wallet, corporate audit pages
+origin/capy/i18n-ar|20404fcc441208568da61c780ce7ee5a7feb9b61|2026-12-29 11:50:12 +0300|feat(i18n): am/om for director reports and finance billing/budgets/expenses/journal
+origin/capy/i18n-as|95cf0692458f0ead1824c3d574719671376c2a33|2026-12-29 11:31:17 +0300|feat(i18n): am/om for finance ledger, payroll, reports, wallets and hr attendance pages
+origin/capy/i18n-at|c375e58b5b08ba2c26fb15a1be36e76fc93cd461|2026-12-29 12:32:55 +0300|feat(i18n): am/om for HR contracts and reports, inventory assets, reports and transfers
+origin/capy/i18n-au|94e6ca789d06ef600e8b9705a8ad8275582fbd07|2026-12-29 12:34:11 +0300|feat(i18n): am/om for library fines, members, reports and parent attendance, children
+origin/capy/i18n-av|db619a3f22e849db42b5e7952840137399d92686|2026-12-29 12:33:17 +0300|feat(i18n): am/om for parent results, student assignments, attendance, results and wallet pages
+origin/capy/i18n-aw|8868b984bf762f0beef41c813929e356167a20ee|2026-12-29 12:23:47 +0300|feat(i18n): Afaan Oromoo for the mobile app
+origin/capy/i18n-ax|5de215dc2f7c0e5ea2cc052dba4358fdce148e46|2026-12-29 13:10:26 +0300|feat(i18n): am/om for inventory purchases, registrar new student, admin telegram
+origin/capy/i18n-ay|1e866de8a39cba569b0a8fda1f07033c37db3f26|2026-12-29 13:11:26 +0300|feat(i18n): am/om for admin setup, registrar student edit, super-admin monitoring, parent payments
+origin/capy/i18n-az|ab88fd1e2fc3f3247382ea008e3f49ee2a88c602|2026-12-29 13:10:16 +0300|feat(i18n): am/om for installer home and director staff new
+origin/capy/i18n-b|73bdee7bd25d69024906f8264f20595079e5fa49|2026-12-28 15:08:37 +0300|feat(i18n): am/om for card design, printing, suppliers and license pages
+origin/capy/i18n-ba|e195247574912e0190ea757023e329477b90f6fa|2026-12-29 13:50:37 +0300|feat(i18n): am/om for library returns, teacher students, role guard, alert center, quick actions
+origin/capy/i18n-bb|9ce16a7187c7d04009f4d0204efce0dc8f547356|2026-12-29 14:10:45 +0300|feat(i18n): am/om for shared dashboard, layout, system and UI components
+origin/capy/i18n-bc|e60ede595f9f9687a5979a0b53ef6efc77f62618|2026-12-29 14:10:42 +0300|feat(i18n): am/om for shared components
+origin/capy/i18n-c|3df81b9da6d698175c0ddc55a66428c8fe91d705|2026-12-28 15:08:40 +0300|feat(i18n): am/om for parent, finance, installer, card-print and director messages pages
+origin/capy/i18n-ca|38f0c5365bf0a0299fdd159bcae15b103516ea31|2026-12-29 14:12:48 +0300|feat(i18n): cc am/om for AppShell, Breadcrumb, ConfirmModal, DataTable, Header
+origin/capy/i18n-cb|0c07531130e2adf0ff6df37f18bc190dc290e69a|2026-12-29 14:14:05 +0300|feat(i18n): cc am/om for LanguageSwitch, LoginScreen, Sidebar, customers pages
+origin/capy/i18n-cc|35a829d5c6f9473e07ae68e2b795a59aee444317|2026-12-29 14:16:10 +0300|feat(i18n): cc am/om for licenses, licenses/[id], monitoring, dashboard, settings, updates
+origin/capy/i18n-d|f3df803171bbf4920432a5938c42fe991ed8f3b4|2026-12-28 15:31:06 +0300|feat(i18n): am/om for support, analytics, timetable, GRN and parent profile pages
+origin/capy/i18n-e|564bb1c21a6880f6b3662a79de0a7a492ba794a5|2026-12-28 15:30:00 +0300|feat(i18n): am/om for student profile, new branch, trial balance, installer branch, activate admin
+origin/capy/i18n-f|1a39f32a69aaff18d41d88ad9d1584c8a39475d8|2026-12-28 15:30:04 +0300|feat(i18n): am/om for teacher profile, payment result, student dashboard, QR scan, fee collection
+origin/capy/i18n-g|a13d64fad3be430bfa32b342d6775b771123832a|2026-12-28 15:52:35 +0300|feat(i18n): am/om for activate, super-admin dashboard/revenue, teacher messages, academic years
+origin/capy/i18n-h|8563de4843a9a321ebf4e945e47f2c6a2470368a|2026-12-28 15:52:43 +0300|feat(i18n): am/om for admin school, super-admin schools, platform services, classes, subjects
+origin/capy/i18n-i|f9c23e58cd60b5e62a1c35180a785b957d04fb7c|2026-12-28 15:43:51 +0300|feat(i18n): am/om for employees/new, teachers/new, exams, timetable-editor, platform admin
+origin/capy/i18n-j|a871434499f92a865184a82d4bf211ebbd090e44|2026-12-28 16:25:38 +0300|feat(i18n): am/om for directors-new, transcript, audit dashboard, cafeteria dashboard, nfc-scan
+origin/capy/i18n-k|f11d1958fd7e8cc4004710e3987ce638976651b3|2026-12-28 16:56:20 +0300|feat(i18n): am/om for director dashboard/finance, installer super-admin, inventory dashboard, procurement
+origin/capy/i18n-l|89f198aeeb12db702bf168f13678aea84830e4cf|2026-12-28 16:30:27 +0300|feat(i18n): am/om for library dashboard, parent notifications, backups, student ID card and import
+origin/capy/i18n-m|63d3c8c79c4780fb1a1f72349a55319a1960ea58|2026-12-28 17:30:37 +0300|feat(i18n): am/om for admin password recovery, report cards, corporate employees and inventory items
+origin/capy/i18n-n|530e73b80ae2a4e3c79056e24eb91c56092fc5b4|2026-12-28 17:31:18 +0300|feat(i18n): am/om for registrar subjects, reset password, privacy, dashboard, nfc
+origin/capy/i18n-o|30f9ed288df2801485923ecaea7188063bb954ed|2026-12-28 17:28:19 +0300|feat(i18n): am/om for grade entry, pagination, new branch, new registrar, parent messages
+origin/capy/i18n-p|4619b00c456fad952b285a97608e177387bcaa7b|2026-12-28 18:21:19 +0300|feat(i18n): am/om for terms, device-changes, teacher dashboard, marksheet and role layout
+origin/capy/i18n-q|fa678c723d053d69881179d2b0ef2f5ccaf6a843|2026-12-28 18:18:15 +0300|feat(i18n): am/om for director inventory, finance ar-aging, hr dashboard/payroll/performance
+origin/capy/i18n-r|25fd92ae9b60d728e9bc832ee01717da9e4a3af7|2026-12-28 18:19:54 +0300|feat(i18n): am/om for cookies, QR, library, new invoice, recruitment
+origin/capy/i18n-s|84876ec7db0d93b2161dc5f021498601510addbc|2026-12-28 19:56:32 +0300|feat(i18n): am/om for calendar, branch activation, emergency recovery, parents, transfers
+origin/capy/i18n-t|b46bba48958e72bf7401ce5fb3b3af9380f437d2|2026-12-28 19:56:42 +0300|feat(i18n): am/om for dashboard, settings, bulk-assign, classes and gradebook
+origin/capy/i18n-ti-01|bf2a429651e35a62ae15a8f698699328b719b230|2026-12-29 16:06:52 +0300|feat(i18n): Tigrinya for auth and layout
+origin/capy/i18n-ti-02|4270e0763552fba80624e9a13e96391a9bf7c421|2026-12-29 16:16:03 +0300|feat(i18n): Tigrinya for dashboards
+origin/capy/i18n-ti-03|5fce3f5fa607ae093836c3217802c1509d76f046|2026-12-29 16:16:18 +0300|feat(i18n): Tigrinya for dashboard pages
+origin/capy/i18n-ti-04|c613e1b184c6640329aee66c12a82a469c14ad2a|2026-12-29 16:17:32 +0300|feat(i18n): Tigrinya for dashboard cards
+origin/capy/i18n-ti-05|f8f74448c357da82dc672ce771319efa566991d3|2026-12-29 16:09:26 +0300|feat(i18n): Tigrinya for dashboard widgets and portal views
+origin/capy/i18n-ti-06|09dcefb2482378b73fd1a13c49f218c1332ab193|2026-12-29 17:15:38 +0300|feat(i18n): Tigrinya for control-center components and backup card
+origin/capy/i18n-ti-07|71df7a03b0fe41413278714e4fdaea9cfaa4fc11|2026-12-29 17:18:12 +0300|feat(i18n): Tigrinya for shared component copy (ti-07)
+origin/capy/i18n-ti-08|9049124873b3ef5be7259943d1995f695ef11e0f|2026-12-29 17:18:43 +0300|feat(i18n): Tigrinya for ui components
+origin/capy/i18n-ti-09|bf3e281da5364f4bd5acdc2affe5089de1f0bdf3|2026-12-29 17:14:15 +0300|feat(i18n): Tigrinya for shared UI primitives and school detail page
+origin/capy/i18n-ti-10|59485875debd26a419b4c97898e84dba2d2894cb|2026-12-29 17:16:39 +0300|feat(i18n): Tigrinya for control-center core pages
+origin/capy/i18n-ti-11|536903b0cf3e33d46f64f0484a8ac1fcf1a513b6|2026-12-29 18:58:19 +0300|feat(i18n): Tigrinya for control center and admin pages
+origin/capy/i18n-ti-12|1e84b87b892ff15b66e3980644d8cfe0e4ad9794|2026-12-29 18:39:45 +0300|feat(i18n): Tigrinya for admin pages
+origin/capy/i18n-ti-13|bd191b1c1419d9722447c0e8b0e4f5cab3da93f5|2026-12-29 18:41:25 +0300|feat(i18n): Tigrinya for admin reports, school, settings, setup and students pages
+origin/capy/i18n-ti-14|1d7197bc96d7b776c11fa1e6928f094a5aa4855b|2026-12-29 18:58:41 +0300|feat(i18n): Tigrinya for admin and audit pages
+origin/capy/i18n-ti-15|816538c18fd92cadd3d1730d2c10a9520e3bec4d|2026-12-29 18:41:38 +0300|feat(i18n): Tigrinya for cafeteria and corporate pages
+origin/capy/i18n-ti-16|140c4e485b885d0fb40a8493f1131459f8ebf2db|2026-12-29 20:16:25 +0300|feat(i18n): Tigrinya for corporate card-printing, departments, employees and scans
+origin/capy/i18n-ti-17|b4302c05650f7ac666ef7f3cf9d10ed6c1308578|2026-12-29 20:41:47 +0300|feat(i18n): Tigrinya for corporate reports and director dashboards
+origin/capy/i18n-ti-18|70feefc39303d884cec3259b7e0558debb2163e4|2026-12-29 19:58:53 +0300|feat(i18n): Tigrinya for director pages
+origin/capy/i18n-ti-19|5f84d2b39ee229b28db965d4971117fc6f980e68|2026-12-29 20:42:26 +0300|feat(i18n): Tigrinya for director teachers and finance pages
+origin/capy/i18n-ti-20|972b512bfcbd7470bcde865960b9242ad3565706|2026-12-29 20:19:10 +0300|feat(i18n): Tigrinya for finance
+origin/capy/i18n-ti-21|d804d6b5ae2c123334106111117d1ed3d8e5194c|2026-12-29 20:59:29 +0300|feat(i18n): Tigrinya for finance and HR
+origin/capy/i18n-ti-22|980a19fa11fd9aa2476e5426f62d02fea072d6e4|2026-12-29 20:59:08 +0300|feat(i18n): Tigrinya for hr payroll/performance/recruitment/reports and installer pages
+origin/capy/i18n-ti-23|9f5ae8efb6461db24125b52cb57e4245c0662868|2026-12-29 20:59:05 +0300|feat(i18n): Tigrinya for installer and inventory pages
+origin/capy/i18n-ti-24|82b0aaf34a7f0f4dc2211b274f48906cdd3d792e|2026-12-29 21:19:04 +0300|feat(i18n): Tigrinya for academic and inventory pages
+origin/capy/i18n-ti-25|77348c471eb2035fb2df636e615db380900257b6|2026-12-29 21:18:33 +0300|feat(i18n): Tigrinya for academic, calendar, inventory, procurement, library
+origin/capy/i18n-ti-26|f7a37b3c72b7f72f0039cf77aeecdf40ff6ee8a6|2026-12-29 21:36:10 +0300|feat(i18n): Tigrinya for library pages and parent portal
+origin/capy/i18n-ti-27|a491261037455e13dacc5430d73f69537a863bf5|2026-12-29 21:37:55 +0300|feat(i18n): Tigrinya for parent portal and public activation pages
+origin/capy/i18n-ti-28|c8fd39cf24e88b24f833ca46e54154021518f700|2026-12-29 21:37:37 +0300|feat(i18n): Tigrinya for public pages
+origin/capy/i18n-ti-29|957d05f6fbe7eb84f2132d9c8e7ea549c23636d9|2026-12-29 21:56:14 +0300|feat(i18n): Tigrinya for public recovery and registrar pages
+origin/capy/i18n-ti-30|f5f157a8a0d93c8f8a4154326a04b019d6760c0f|2026-12-29 21:45:13 +0300|feat(i18n): Tigrinya for registrar students and records
+origin/capy/i18n-ti-31|9df0a735396395897024f04809aa4ee868c905a0|2026-12-29 22:14:28 +0300|feat(i18n): Tigrinya for student pages and super-admin admins/audit
+origin/capy/i18n-ti-32|173eccdc99abf54b5fffd38141a88023c002f1aa|2026-12-29 22:14:08 +0300|feat(i18n): Tigrinya for super-admin operations
+origin/capy/i18n-ti-33|a7b0672804d987c8fbce7ff362548bf4c65e0756|2026-12-29 22:15:00 +0300|feat(i18n): Tigrinya for super-admin monitoring, reports, revenue, schools, settings, support, users
+origin/capy/i18n-ti-34|8bddc1e92e8efbff11ff0978d76d7928176f3e0b|2026-12-29 22:15:30 +0300|feat(i18n): Tigrinya for teacher area
+origin/capy/i18n-ti-35|177a4d67c78a2ab3c0b96445b6eb1952de30e680|2026-12-29 22:26:55 +0300|feat(i18n): Tigrinya for teacher pages and app shell
+origin/capy/i18n-ti-36|78ad1a869a94de818c09ec0764d6ac882fd0a88a|2026-12-29 22:30:44 +0300|feat(i18n): Tigrinya for parent, platform and app pages
+origin/capy/i18n-ti-mobile|41f8f1966807560b8abc91efc66c2d279cceb916|2026-12-29 16:11:10 +0300|feat(i18n): Tigrinya dictionary for the mobile app
+origin/capy/i18n-u|feea305b1f8403dc4406c6a924f49135a2f6c338|2026-12-28 19:40:55 +0300|feat(i18n): am/om for library books, reset password, registrar documents, super-admin settings, backup card
+origin/capy/i18n-v|d4540e834cef72e670fc841a33f3e95b7b4809c6|2026-12-28 20:49:17 +0300|feat(i18n): am/om for mfa-flow, Logo, cafeteria products, corporate departments, scan-logs
+origin/capy/i18n-w|b0c4a4eeb169b0549769259d6fba112c5cadd479|2026-12-28 20:34:32 +0300|feat(i18n): am/om for academic sections, super-admin login, announcements, device-changes, report-card detail
+origin/capy/i18n-x|a1ce2257b3b9abfbaf9eca2f238e79bdb7f4b3c5|2026-12-28 20:49:01 +0300|feat(i18n): am/om for corporate dashboard, departments, reports, scan-monitor
+origin/capy/i18n-y|ef010452f4fb56e3877cc7289a18f1aa4e3e01f1|2026-12-28 21:28:09 +0300|feat(i18n): am/om for leave-requests/new, installer/school, library/borrow, registrar/promotions, teacher/attendance/mark
+origin/capy/i18n-z|74ba703ad1403531445aa06c9f502312c6e2ad39|2026-12-28 21:26:36 +0300|feat(i18n): am/om for scanner, landing, approvals inbox, now-teaching card, admin student detail
+origin/capy/mobile-pro-2026-12-31|472e968da399b8daea7ec4b89bbf354a25e75242|2026-12-31 11:36:25 +0300|feat(mobile): Amharic and Tigrinya dates follow the Ethiopian calendar; refresh review sheets
+origin/capy/portals-i18n-2026-12-27|3e3b131486be205e418cd88552b0c2eb3160c2f1|2026-12-29 23:07:50 +0300|docs(i18n): Tigrinya browser evidence (login, ti) and mobile test confirmation
+origin/capy/role-dashboards-2026-12-31|10413200be69e115a6a9e12e84bf97da6f19f8c3|2026-12-31 23:35:55 +0300|fix(deploy): stop the browser caching old HTML after a deploy
+origin/cc-teams/freebuff-2027-01-01|94ae4dee974722cd481b6e6460fecd6c31a1d437|2027-01-01 12:04:09 +0300|fix(deploy): use the nested standalone server.js of a worktree build
+origin/feature/mobile-design-audit-cleanup|ad1b1e111dd239a10cea74181fa6eb0def78baeb|2026-11-03 07:34:41 +0300|test(mobile): e2e runner for CC link/staff, test harness and coverage gate
+origin/feature/round3-real-school|7ccbcd44002fba85d10d8c6976fdd75b27254c07|2026-12-26 14:01:31 +0600|docs(prove-it): record P1 licence fixes and fresh matrix evidence
+origin/feature/two-machine-license-test|91fd45a26c5d2fd8d057d3ba3f85ef4782d87eb2|2026-12-20 22:53:39 +0600|Record the final backend image 8aac8d7ec50a (LF entrypoint + alembic migration c7f2a9e4b1d6), the second archive-build failure, and the 14/14 matrix rerun on it
+origin/feature/ui-integration-2026-12-26|b1987dc13ec78ef7481423cf601f52a9d7225bbb|2026-12-27 17:11:35 +0600|docs(ui): axe + Lighthouse results for the super-admin console, failures in BACKLOG
+origin/freebuff/deploy-2026-12-27|88a4dd9721542f77deca485ffd5a48c0c6fc467b|2026-12-28 11:35:52 +0300|docs(ai-notes): U reboot moved the DHCP clash to .5; script drops leftover pool address
+origin/integration/2026-12-26|b88db0cf47d13f7d5298beae6dc995d297c3e04c|2026-12-27 16:56:14 +0600|ops: report the release version to the Control Center (BUILD_ID in the school compose)
+origin/integration/capy-licence-2026-12-30|19ca15f48fee18f4d0cb0d02efa4ccb82dfa5868|2026-12-31 00:26:33 +0300|docs(capy): record the coordinated deploy (CC on U, both schools on S, APK)
+origin/licence-remote/particle1-2026-12-28|54cc921a50651b8243b1bf0ad51654a0512bfb23|2026-12-29 21:16:43 +0300|docs(licence-remote): fresh WSL school install verified through the Worker
+origin/main|3fb6063e114c7df896fbee3042eb8a2589c3d8fc|2026-08-24 10:10:03 +0300|feat: two-IP architecture design + complete project analysis
+origin/mobile-ui/freebuff-2026-12-29|c50bef2915b84ee34a6156c8067b890d28be29f7|2026-12-30 16:59:08 +0300|docs: mark CC /partners polish as done in TODO_NEXT
+origin/mobile-v2/capy-2027-01-01|406c401e73970a0ed36cecd0012f637be886cc5f|2027-01-01 11:37:24 +0300|docs(mobile-v2): record the 2.0.0 release build
+origin/review/particle1-2026-12-27|11cd7fc8583830aa9a06a80fdcfeccb1d82e5265|2026-12-27 22:02:43 +0600|fix(review): Control Center frontend image lost NEXT_PUBLIC_API_URL

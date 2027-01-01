@@ -164,3 +164,21 @@ short-lived slices can be deleted once the owner is happy with that line. Also
 | `main` | `3fb6063e1` | 2026-08-24 | contained |
 | `mobile-ui/freebuff-2026-12-29` | `ec4b9ae16` | 2026-12-29 | unique:7 |
 | `review/particle1-2026-12-27` | `11cd7fc85` | 2026-12-27 | unique:4 |
+
+---
+
+## 2027-01-01 — consolidated into `main`
+
+Everything above is now history of `main`. The consolidation merged
+`mobile-v2/capy-2027-01-01` (which already contained every `capy/*` slice on this page) plus
+Freebuff's `cc-teams/freebuff-2027-01-01` into `main` by fast-forward, after scrubbing leaked
+server credentials. Full detail, proofs and the delete-eligibility list for every branch:
+
+* `docs/ai-notes/capy/consolidate/MAIN_MERGE_REPORT.md` (what shipped, test counts)
+* `docs/ai-notes/capy/consolidate/BRANCH_DELETE_LIST.md` (A = deletable, B = keep, C = other tools)
+* `docs/ai-notes/capy/consolidate/NOT_MERGED.md` (the 6 conflicting other-tool lines)
+* `BRANCHING.md` at the repo root (the rule that prevents another 117-branch sprawl)
+
+`capy/portals-i18n-2026-12-27`, `capy/final-2026-12-30` and the `capy/i18n-*` slices are
+superseded: their content is in `main`, and their tips are preserved under
+`archive/<branch-name>` tags.

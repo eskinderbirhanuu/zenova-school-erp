@@ -1,0 +1,5 @@
+FAILED tests/test_backup_restore.py::TestRestoreBackup::test_full_backup_restore_cycle
+FAILED tests/test_backup_restore.py::TestRestoreBackup::test_restore_creates_pre_restore_snapshot
+FAILED tests/test_backup_endpoints.py::TestVerifyRestoreEndpoints::test_restore_with_confirm
+3 failed, 13 passed, 2 warnings in 164.77s (0:02:44)
+EXIT=1

@@ -1,0 +1,95 @@
+=== cc-teams/freebuff-2027-01-01 rc=0
+Automatic merge went well; stopped before committing as requested
+--- conflicts:
+--- staged file count:
+39
+=== arena/3cbc5e22-zenova-school-erp rc=1
+CONFLICT (content): Merge conflict in mobile-app/src/screens/StudentPortal.tsx
+Auto-merging mobile-app/src/screens/TeacherPortal.tsx
+CONFLICT (content): Merge conflict in mobile-app/src/screens/TeacherPortal.tsx
+Auto-merging mobile-app/src/services/student.ts
+Automatic merge failed; fix conflicts and then commit the result.
+--- conflicts:
+backend/app/api/v1/endpoints/behavior.py
+backend/app/api/v1/endpoints/chat.py
+backend/app/api/v1/endpoints/parent_portal.py
+backend/app/api/v1/endpoints/student_portal.py
+backend/app/api/v1/endpoints/timetable.py
+backend/app/api/v1/router.py
+backend/app/models/__init__.py
+backend/app/models/behavior.py
+backend/app/models/chat.py
+backend/app/services/behavior_service.py
+backend/app/services/chat_service.py
+backend/app/services/rank_service.py
+backend/app/services/timetable_service.py
+backend/app/services/viewer_scope.py
+frontend/src/app/(parent)/parent/dashboard/page.tsx
+frontend/src/app/(student)/student/dashboard/page.tsx
+frontend/src/app/(teacher)/teacher/dashboard/page.tsx
+frontend/src/components/dashboard/today-periods-card.tsx
+frontend/src/hooks/queries.ts
+mobile-app/src/i18n/index.tsx
+mobile-app/src/screens/ParentPortal.tsx
+mobile-app/src/screens/StudentPortal.tsx
+mobile-app/src/screens/TeacherPortal.tsx
+--- staged file count:
+36
+=== arena/1c540f59-zenova-school-erp rc=1
+Auto-merging deploy/install.sh
+CONFLICT (content): Merge conflict in deploy/install.sh
+Auto-merging docs/INSTALL_FROM_ZERO.md
+CONFLICT (add/add): Merge conflict in docs/INSTALL_FROM_ZERO.md
+Automatic merge failed; fix conflicts and then commit the result.
+--- conflicts:
+backend/app/api/v1/endpoints/installer.py
+deploy/.env.vps.example
+deploy/docker-compose.vps.yml
+deploy/install.sh
+docs/INSTALL_FROM_ZERO.md
+--- staged file count:
+7
+=== arena/27e7c7b8-zenova-school-erp rc=1
+Auto-merging frontend/src/lib/runtime-config.ts
+CONFLICT (content): Merge conflict in frontend/src/lib/runtime-config.ts
+Auto-merging mobile-app/src/theme/tokens.ts
+CONFLICT (content): Merge conflict in mobile-app/src/theme/tokens.ts
+Automatic merge failed; fix conflicts and then commit the result.
+--- conflicts:
+frontend/src/app/(library)/library/returns/page.tsx
+frontend/src/lib/runtime-config.ts
+mobile-app/src/theme/tokens.ts
+--- staged file count:
+9
+=== review/particle1-2026-12-27 rc=1
+Auto-merging frontend/src/test/runtime-config-ws.test.ts
+CONFLICT (add/add): Merge conflict in frontend/src/test/runtime-config-ws.test.ts
+Auto-merging mobile-app/src/theme/tokens.ts
+CONFLICT (content): Merge conflict in mobile-app/src/theme/tokens.ts
+Automatic merge failed; fix conflicts and then commit the result.
+--- conflicts:
+control-center/frontend/Dockerfile
+frontend/src/test/runtime-config-ws.test.ts
+mobile-app/src/theme/tokens.ts
+--- staged file count:
+9
+=== feature/round3-real-school rc=1
+Auto-merging docs/ai-notes/freebuff/DECISIONS.md
+CONFLICT (content): Merge conflict in docs/ai-notes/freebuff/DECISIONS.md
+Auto-merging docs/ai-notes/freebuff/STATE.md
+CONFLICT (content): Merge conflict in docs/ai-notes/freebuff/STATE.md
+Automatic merge failed; fix conflicts and then commit the result.
+--- conflicts:
+docs/ai-notes/freebuff/CHANGELOG.md
+docs/ai-notes/freebuff/DECISIONS.md
+docs/ai-notes/freebuff/STATE.md
+--- staged file count:
+6
+=== feature/ui-integration-2026-12-26 rc=1
+Auto-merging docs/ai-notes/freebuff/STATE.md
+CONFLICT (content): Merge conflict in docs/ai-notes/freebuff/STATE.md
+Automatic merge failed; fix conflicts and then commit the result.
+--- conflicts:
+docs/ai-notes/freebuff/STATE.md
+--- staged file count:
+17

@@ -1,0 +1,1239 @@
+[
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA",
+  "sha": "19ca15f48fee18f4d0cb0d02efa4ccb82dfa5868",
+  "branch": "zenova-final",
+  "modified": 70,
+  "untracked": 92,
+  "inMV2": true,
+  "files": [
+   " M .gitignore",
+   " M backend/.dockerignore",
+   " M backend/app/api/v1/endpoints/activate.py",
+   " M backend/app/api/v1/endpoints/branches.py",
+   " M backend/app/api/v1/endpoints/nfc.py",
+   " M backend/app/api/v1/endpoints/nfc_v2.py",
+   " M backend/app/api/v1/endpoints/parents.py",
+   " M backend/app/api/v1/endpoints/qr.py",
+   " M backend/app/api/v1/endpoints/schools.py",
+   " M backend/app/api/v1/endpoints/setup.py",
+   " M backend/app/api/v1/endpoints/students.py",
+   " M backend/app/api/v1/endpoints/teachers.py",
+   " M backend/app/api/v1/router.py",
+   " M backend/app/core/permissions.py",
+   " M backend/app/models/branch.py",
+   " M backend/app/models/parent.py",
+   " M backend/app/models/school.py",
+   " M backend/app/models/student.py",
+   " M backend/app/models/user.py",
+   " M backend/app/schemas/license.py",
+   " M backend/app/schemas/nfc_v2.py",
+   " M backend/app/schemas/parent.py",
+   " M backend/app/schemas/student.py",
+   " M backend/app/schemas/teacher.py",
+   " M backend/app/services/card_pdf_service.py",
+   " M backend/app/services/license_service.py",
+   " M backend/app/services/parent_service.py",
+   " M backend/app/services/student_service.py",
+   " M backend/app/services/teacher_service.py",
+   " M control-center/backend/app/api/v1/endpoints/auth.py"
+  ]
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MATX5RED7GAC74DEYGYZA64B/zenova-school-erp",
+  "sha": "3fb6063e114c7df896fbee3042eb8a2589c3d8fc",
+  "branch": "(detached)",
+  "modified": 5,
+  "untracked": 0,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAVC4AZPMB9AXHBSJFDTGRAA/zenova-school-erp",
+  "sha": "406c401e73970a0ed36cecd0012f637be886cc5f",
+  "branch": "mobile-v2/capy-2027-01-01",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAY85TCVAT1TRP5FEQ8DQHPA/zenova-school-erp",
+  "sha": "e0fc073070dac7ff81d04fe9486bf9fa1ef1cf82",
+  "branch": "capy/i18n-a",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAY85TF9B7VEFDJN6FXR7KA9/zenova-school-erp",
+  "sha": "73bdee7bd25d69024906f8264f20595079e5fa49",
+  "branch": "capy/i18n-b",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAY85TGTR71F5CVTCWPJKVMM/zenova-school-erp",
+  "sha": "3df81b9da6d698175c0ddc55a66428c8fe91d705",
+  "branch": "capy/i18n-c",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAY9DVJPKX0SC3V86H3W0BVH/zenova-school-erp",
+  "sha": "f3df803171bbf4920432a5938c42fe991ed8f3b4",
+  "branch": "capy/i18n-d",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAY9DVMRJW40N6Q16YGRG2F2/zenova-school-erp",
+  "sha": "564bb1c21a6880f6b3662a79de0a7a492ba794a5",
+  "branch": "capy/i18n-e",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAY9DVP1RB3HECR2VD5W1BAX/zenova-school-erp",
+  "sha": "1a39f32a69aaff18d41d88ad9d1584c8a39475d8",
+  "branch": "capy/i18n-f",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYABNBR8FN0YYW1QNWB4NMZ/zenova-school-erp",
+  "sha": "a13d64fad3be430bfa32b342d6775b771123832a",
+  "branch": "capy/i18n-g",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYABNE81MN0P1G1554JKGHA/zenova-school-erp",
+  "sha": "8563de4843a9a321ebf4e945e47f2c6a2470368a",
+  "branch": "capy/i18n-h",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYABNGA4PC1M3H5NB4MH6TK/zenova-school-erp",
+  "sha": "f9c23e58cd60b5e62a1c35180a785b957d04fb7c",
+  "branch": "capy/i18n-i",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYBPPME7PTA6S3VY5H52FGD/zenova-school-erp",
+  "sha": "a871434499f92a865184a82d4bf211ebbd090e44",
+  "branch": "capy/i18n-j",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYBPPVVSRP2B4646DC9YTQF/zenova-school-erp",
+  "sha": "f11d1958fd7e8cc4004710e3987ce638976651b3",
+  "branch": "capy/i18n-k",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYBPPXJXR3QRXNXGKGXTK2D/zenova-school-erp",
+  "sha": "89f198aeeb12db702bf168f13678aea84830e4cf",
+  "branch": "capy/i18n-l",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYFH39K88ZQN8Z6F4ZK0HP1/zenova-school-erp",
+  "sha": "63d3c8c79c4780fb1a1f72349a55319a1960ea58",
+  "branch": "capy/i18n-m",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYFH3BRZX4BYZF9NX89X477/zenova-school-erp",
+  "sha": "530e73b80ae2a4e3c79056e24eb91c56092fc5b4",
+  "branch": "capy/i18n-n",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYFH3D2QMF7MZX6BQSF5VF7/zenova-school-erp",
+  "sha": "30f9ed288df2801485923ecaea7188063bb954ed",
+  "branch": "capy/i18n-o",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYJ19FB21F21TTCJ0E4S8YJ/zenova-school-erp",
+  "sha": "4619b00c456fad952b285a97608e177387bcaa7b",
+  "branch": "capy/i18n-p",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYJ19H8ZYBY1DY19KHP4WBQ/zenova-school-erp",
+  "sha": "fa678c723d053d69881179d2b0ef2f5ccaf6a843",
+  "branch": "capy/i18n-q",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYJ19JG8NA87HYPPQE7GZQK/zenova-school-erp",
+  "sha": "25fd92ae9b60d728e9bc832ee01717da9e4a3af7",
+  "branch": "capy/i18n-r",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYPY0ZTWF9RQTAG6X8HPQKY/zenova-school-erp",
+  "sha": "84876ec7db0d93b2161dc5f021498601510addbc",
+  "branch": "capy/i18n-s",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYPY11GD170AP9BKZ9VP838/zenova-school-erp",
+  "sha": "b46bba48958e72bf7401ce5fb3b3af9380f437d2",
+  "branch": "capy/i18n-t",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYPY12ZK2EMMHDQ7HC0RD19/zenova-school-erp",
+  "sha": "feea305b1f8403dc4406c6a924f49135a2f6c338",
+  "branch": "capy/i18n-u",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYT98FNYYFE5ZF634EXFT36/zenova-school-erp",
+  "sha": "d4540e834cef72e670fc841a33f3e95b7b4809c6",
+  "branch": "capy/i18n-v",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYT98J7PFABAQ14TNBQVKXW/zenova-school-erp",
+  "sha": "b0c4a4eeb169b0549769259d6fba112c5cadd479",
+  "branch": "capy/i18n-w",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYT98MXBSRVZ2EZG8CB36F1/zenova-school-erp",
+  "sha": "a1ce2257b3b9abfbaf9eca2f238e79bdb7f4b3c5",
+  "branch": "capy/i18n-x",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYWDJME7BJDH3AZXAZB8VYN/zenova-school-erp",
+  "sha": "ef010452f4fb56e3877cc7289a18f1aa4e3e01f1",
+  "branch": "capy/i18n-y",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYWDJNSKW5VPT852CQ3RKV5/zenova-school-erp",
+  "sha": "74ba703ad1403531445aa06c9f502312c6e2ad39",
+  "branch": "capy/i18n-z",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYWDJQ8D4ZQFWC0VJW5H5YK/zenova-school-erp",
+  "sha": "dd018c48be8e35d40da2bbc43deb9ed3bdf19475",
+  "branch": "capy/i18n-aa",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYZZE9538NS81T5PHG3BDVV/zenova-school-erp",
+  "sha": "e539e8cf5fd4c95e50d78ea17ab72b578f9cc258",
+  "branch": "capy/i18n-ab",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYZZEBMH8BTEM6CAY6Z2FXM/zenova-school-erp",
+  "sha": "e4e9ce2b9dab7e04d9d17e7f97b0df3862eb8fdc",
+  "branch": "capy/i18n-ac",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAYZZEDAK8Q6ZG2EPTT5AX25/zenova-school-erp",
+  "sha": "acf6291001272d0bda8fcfbab3f756ec0fc5bf40",
+  "branch": "capy/i18n-ad",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAZ1XCTX2VKA67QYYMF6Y0MS/zenova-school-erp",
+  "sha": "df1307e684dcbe3eeff795b0ddd8f05f780b03ee",
+  "branch": "capy/i18n-ae",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAZ1XCWWPYA0717KA1GPHGWX/zenova-school-erp",
+  "sha": "e5c01da6b9f04fe214168cf34b00ebc49292f0f8",
+  "branch": "capy/i18n-af",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MAZ1XCY5ASAXS8D8T4C910KX/zenova-school-erp",
+  "sha": "158eb8001baf5d85667077296b8bd8f50bb28adc",
+  "branch": "capy/i18n-ag",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0877403AQF2VGG4SRCM9GB/zenova-school-erp",
+  "sha": "f917f431ad7d8b5389526e0fe33c57231355828e",
+  "branch": "capy/i18n-ah",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0877742CQ1SVN3RC86C1QX/zenova-school-erp",
+  "sha": "171e201b88ce6c470995403a3140d5350e0bdcc3",
+  "branch": "capy/i18n-ai",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB08778W1MS52XBE2PT505VC/zenova-school-erp",
+  "sha": "3cf8cc0bae351ed853dff80ff2910bac67a63b40",
+  "branch": "capy/i18n-aj",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0982BWQM3K4JA8RG60YZ6W/zenova-school-erp",
+  "sha": "1d991676a4fd6eeb45401f37220863fe5159dd72",
+  "branch": "capy/i18n-ak",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0982E9SFVKRAEMZVT1GXQM/zenova-school-erp",
+  "sha": "d03bfe2e1a8bdb29fb5614cf223e29aec88e1269",
+  "branch": "capy/i18n-al",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0982FNBNQGRJ0R32XZBK3C/zenova-school-erp",
+  "sha": "bb220dd886daffa0d3a4758b8a7873f5d21d58b8",
+  "branch": "capy/i18n-am",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0A8R3DPXXH0QGB0D4ABYMV/zenova-school-erp",
+  "sha": "adb806585ed640d61ca177a99f6fe95fdb3ca5fd",
+  "branch": "capy/i18n-an",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0A8R749NRW87N609EKAPD8/zenova-school-erp",
+  "sha": "34f0048a4d035b138573e2511ceb28e895b42d83",
+  "branch": "capy/i18n-ao",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0A8R8MF3AZHZ5VEQRE83AN/zenova-school-erp",
+  "sha": "9373696277b562d3c13eebd20a83f0944b69bd1f",
+  "branch": "capy/i18n-ap",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0D1Z4GHD5VAQ3AKPWMQCEN/zenova-school-erp",
+  "sha": "89680b8497616ea2f8cfcd0c26741fa19a4e9fe2",
+  "branch": "capy/i18n-aq",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0D1Z6X82XRJ2T2Z9EDWFF5/zenova-school-erp",
+  "sha": "20404fcc441208568da61c780ce7ee5a7feb9b61",
+  "branch": "capy/i18n-ar",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0D1Z8QCAFJPYN8CCC2761Z/zenova-school-erp",
+  "sha": "95cf0692458f0ead1824c3d574719671376c2a33",
+  "branch": "capy/i18n-as",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0GQD2TWR18Z3T39K1C34HG/zenova-school-erp",
+  "sha": "c375e58b5b08ba2c26fb15a1be36e76fc93cd461",
+  "branch": "capy/i18n-at",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0GQD4VJPHK9VKV61R68MMJ/zenova-school-erp",
+  "sha": "94e6ca789d06ef600e8b9705a8ad8275582fbd07",
+  "branch": "capy/i18n-au",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0GQD63K73846BWQFB444JY/zenova-school-erp",
+  "sha": "db619a3f22e849db42b5e7952840137399d92686",
+  "branch": "capy/i18n-av",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0GW9Y0EPPV0SY9DZP34X96/zenova-school-erp",
+  "sha": "8868b984bf762f0beef41c813929e356167a20ee",
+  "branch": "capy/i18n-aw",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0JJB452TEQJHMMZCPRP8RG/zenova-school-erp",
+  "sha": "5de215dc2f7c0e5ea2cc052dba4358fdce148e46",
+  "branch": "capy/i18n-ax",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0JJB96VQ3DR76H3JXDMM9C/zenova-school-erp",
+  "sha": "1e866de8a39cba569b0a8fda1f07033c37db3f26",
+  "branch": "capy/i18n-ay",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0JJBDNZEDQ1W87Y79N28MM/zenova-school-erp",
+  "sha": "ab88fd1e2fc3f3247382ea008e3f49ee2a88c602",
+  "branch": "capy/i18n-az",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0NC7E1VDS4YMJPY3176C7R/zenova-school-erp",
+  "sha": "e195247574912e0190ea757023e329477b90f6fa",
+  "branch": "capy/i18n-ba",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0NC7JCW008RX61NX9F3SEA/zenova-school-erp",
+  "sha": "9ce16a7187c7d04009f4d0204efce0dc8f547356",
+  "branch": "capy/i18n-bb",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0NC7KY2STN8D5JZCQG4937/zenova-school-erp",
+  "sha": "e60ede595f9f9687a5979a0b53ef6efc77f62618",
+  "branch": "capy/i18n-bc",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0QAPGEF8T5X8ET7N6NEGJB/zenova-school-erp",
+  "sha": "38f0c5365bf0a0299fdd159bcae15b103516ea31",
+  "branch": "capy/i18n-ca",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0QAPJRWJEPVB3CDSD8HKVH/zenova-school-erp",
+  "sha": "0c07531130e2adf0ff6df37f18bc190dc290e69a",
+  "branch": "capy/i18n-cb",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0QAPM92SENDNTDCDD4GS40/zenova-school-erp",
+  "sha": "35a829d5c6f9473e07ae68e2b795a59aee444317",
+  "branch": "capy/i18n-cc",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0WSBCKJK0X7ME26MTNVWXR/zenova-school-erp",
+  "sha": "bf2a429651e35a62ae15a8f698699328b719b230",
+  "branch": "capy/i18n-ti-01",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0WSBF5FWJYMSGW6359V9KB/zenova-school-erp",
+  "sha": "4270e0763552fba80624e9a13e96391a9bf7c421",
+  "branch": "capy/i18n-ti-02",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0WSBGWVDAFWVE53MS1PM4V/zenova-school-erp",
+  "sha": "5fce3f5fa607ae093836c3217802c1509d76f046",
+  "branch": "capy/i18n-ti-03",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0WSBJB53RVRSWE6TVPH32X/zenova-school-erp",
+  "sha": "c613e1b184c6640329aee66c12a82a469c14ad2a",
+  "branch": "capy/i18n-ti-04",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0WSBKQ0DG5N4XQGQC4A60E/zenova-school-erp",
+  "sha": "f8f74448c357da82dc672ce771319efa566991d3",
+  "branch": "capy/i18n-ti-05",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0WSF0XB9EENP9AM173KXQV/zenova-school-erp",
+  "sha": "41f8f1966807560b8abc91efc66c2d279cceb916",
+  "branch": "capy/i18n-ti-mobile",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0ZTBKC7720PA9X54GG7Y51/zenova-school-erp",
+  "sha": "09dcefb2482378b73fd1a13c49f218c1332ab193",
+  "branch": "capy/i18n-ti-06",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0ZTBNY8TKN7NHDZP8CQ235/zenova-school-erp",
+  "sha": "71df7a03b0fe41413278714e4fdaea9cfaa4fc11",
+  "branch": "capy/i18n-ti-07",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0ZTBQJ8GYDQ4QK797H6SEF/zenova-school-erp",
+  "sha": "9049124873b3ef5be7259943d1995f695ef11e0f",
+  "branch": "capy/i18n-ti-08",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0ZTBS3RKTBC462JGGXD2XK/zenova-school-erp",
+  "sha": "bf3e281da5364f4bd5acdc2affe5089de1f0bdf3",
+  "branch": "capy/i18n-ti-09",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB0ZTBTQV7SFRCWKCA6DNEFD/zenova-school-erp",
+  "sha": "59485875debd26a419b4c97898e84dba2d2894cb",
+  "branch": "capy/i18n-ti-10",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1416NDSY3NYC9M23753SGZ/zenova-school-erp",
+  "sha": "536903b0cf3e33d46f64f0484a8ac1fcf1a513b6",
+  "branch": "capy/i18n-ti-11",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1416RWHK4GBBH9AM266ZEM/zenova-school-erp",
+  "sha": "1e84b87b892ff15b66e3980644d8cfe0e4ad9794",
+  "branch": "capy/i18n-ti-12",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1416TCANF3S8HH9EZ6FV55/zenova-school-erp",
+  "sha": "bd191b1c1419d9722447c0e8b0e4f5cab3da93f5",
+  "branch": "capy/i18n-ti-13",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1416VX0ZGKWW7D5CVYQKS0/zenova-school-erp",
+  "sha": "1d7197bc96d7b776c11fa1e6928f094a5aa4855b",
+  "branch": "capy/i18n-ti-14",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1416XBDHWBRBHEJWA8C87D/zenova-school-erp",
+  "sha": "816538c18fd92cadd3d1730d2c10a9520e3bec4d",
+  "branch": "capy/i18n-ti-15",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB18AK5MMKK1SHKJ5KMSQ2GN/zenova-school-erp",
+  "sha": "140c4e485b885d0fb40a8493f1131459f8ebf2db",
+  "branch": "capy/i18n-ti-16",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB18AK8ANVT31V6TQBZKAQ84/zenova-school-erp",
+  "sha": "b4302c05650f7ac666ef7f3cf9d10ed6c1308578",
+  "branch": "capy/i18n-ti-17",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB18AK9VWPMKTD0ZAKEQBSNW/zenova-school-erp",
+  "sha": "70feefc39303d884cec3259b7e0558debb2163e4",
+  "branch": "capy/i18n-ti-18",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB18DD3DDY5C64BFMJZ8Y7VF/zenova-school-erp",
+  "sha": "5f84d2b39ee229b28db965d4971117fc6f980e68",
+  "branch": "capy/i18n-ti-19",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB19K7V7HRWSV3AF58Z0ZFW4/zenova-school-erp",
+  "sha": "972b512bfcbd7470bcde865960b9242ad3565706",
+  "branch": "capy/i18n-ti-20",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1DDWK5RE5Q9HPNWYT5WB9X/zenova-school-erp",
+  "sha": "d804d6b5ae2c123334106111117d1ed3d8e5194c",
+  "branch": "capy/i18n-ti-21",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1DDWPR5YYNPAB6RJEW38NR/zenova-school-erp",
+  "sha": "980a19fa11fd9aa2476e5426f62d02fea072d6e4",
+  "branch": "capy/i18n-ti-22",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1DDWR80H9088DR2TD85H5D/zenova-school-erp",
+  "sha": "9f5ae8efb6461db24125b52cb57e4245c0662868",
+  "branch": "capy/i18n-ti-23",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1F02D7S6YY17BD42XXEH0R/zenova-school-erp",
+  "sha": "82b0aaf34a7f0f4dc2211b274f48906cdd3d792e",
+  "branch": "capy/i18n-ti-24",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1F02F7JG8XNERQT7DEPN07/zenova-school-erp",
+  "sha": "77348c471eb2035fb2df636e615db380900257b6",
+  "branch": "capy/i18n-ti-25",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1G0B3Z1XJHF3BM0J0VMGB2/zenova-school-erp",
+  "sha": "f7a37b3c72b7f72f0039cf77aeecdf40ff6ee8a6",
+  "branch": "capy/i18n-ti-26",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1G0B8FY7GV0PG7DVFW8VV1/zenova-school-erp",
+  "sha": "a491261037455e13dacc5430d73f69537a863bf5",
+  "branch": "capy/i18n-ti-27",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1G0B9SNK793QAJTF1NQ5CA/zenova-school-erp",
+  "sha": "c8fd39cf24e88b24f833ca46e54154021518f700",
+  "branch": "capy/i18n-ti-28",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1H07KT62S43BVV8VM162R7/zenova-school-erp",
+  "sha": "957d05f6fbe7eb84f2132d9c8e7ea549c23636d9",
+  "branch": "capy/i18n-ti-29",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1H07RF9KQRPZ2CBCRF30JX/zenova-school-erp",
+  "sha": "f5f157a8a0d93c8f8a4154326a04b019d6760c0f",
+  "branch": "capy/i18n-ti-30",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1J6WCRHNX0ACN620SF2YK2/zenova-school-erp",
+  "sha": "9df0a735396395897024f04809aa4ee868c905a0",
+  "branch": "capy/i18n-ti-31",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1J6WHHV0FM1YQ3YK4HZSZQ/zenova-school-erp",
+  "sha": "173eccdc99abf54b5fffd38141a88023c002f1aa",
+  "branch": "capy/i18n-ti-32",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1J6WJV82AZTVVTHD3XV4H5/zenova-school-erp",
+  "sha": "a7b0672804d987c8fbce7ff362548bf4c65e0756",
+  "branch": "capy/i18n-ti-33",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1J6WN2B60SR3GCTENKDWRX/zenova-school-erp",
+  "sha": "8bddc1e92e8efbff11ff0978d76d7928176f3e0b",
+  "branch": "capy/i18n-ti-34",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1K5X53SFFQA8GHRNBET2ZP/zenova-school-erp",
+  "sha": "177a4d67c78a2ab3c0b96445b6eb1952de30e680",
+  "branch": "capy/i18n-ti-35",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB1M286AQX4W485WK4SVNQ3Y/zenova-school-erp",
+  "sha": "78ad1a869a94de818c09ec0764d6ac882fd0a88a",
+  "branch": "capy/i18n-ti-36",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB3ZQZ20HXJBD5D4ANK753DV/zenova-school-erp",
+  "sha": "3fb6063e114c7df896fbee3042eb8a2589c3d8fc",
+  "branch": "(detached)",
+  "modified": 5,
+  "untracked": 0,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB5HM7J9WK67QVEFRSWD7QCD/zenova-school-erp",
+  "sha": "3fb6063e114c7df896fbee3042eb8a2589c3d8fc",
+  "branch": "(detached)",
+  "modified": 5,
+  "untracked": 0,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/.capy/worktrees/jam_01MB6TJTCRVB5EBAFZ081FZTXG/zenova-school-erp",
+  "sha": "3fb6063e114c7df896fbee3042eb8a2589c3d8fc",
+  "branch": "(detached)",
+  "modified": 5,
+  "untracked": 0,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/.local/share/kilo/worktree-pool/zenova-447687d3dd89/booming-forsythia",
+  "sha": "3fb6063e114c7df896fbee3042eb8a2589c3d8fc",
+  "branch": "(detached)",
+  "modified": 5,
+  "untracked": 1,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json",
+   "?? graphify-out/graph.html"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA/.kilo/worktrees/deluxe-second",
+  "sha": "280e0488fc76b71c99da61219d13da61df55eed0",
+  "branch": "deluxe-second",
+  "modified": 5,
+  "untracked": 0,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA/.kilo/worktrees/highly-preface",
+  "sha": "3fb6063e114c7df896fbee3042eb8a2589c3d8fc",
+  "branch": "highly-preface",
+  "modified": 1,
+  "untracked": 0,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/cache/stat-index.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA/.kilo/worktrees/midnight-libra",
+  "sha": "3fb6063e114c7df896fbee3042eb8a2589c3d8fc",
+  "branch": "midnight-libra",
+  "modified": 5,
+  "untracked": 0,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA/.worktrees/cc-teams",
+  "sha": "94ae4dee974722cd481b6e6460fecd6c31a1d437",
+  "branch": "cc-teams/freebuff-2027-01-01",
+  "modified": 2,
+  "untracked": 0,
+  "inMV2": false,
+  "files": [
+   " M control-center/frontend/next-env.d.ts",
+   " M control-center/frontend/tsconfig.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA-audit",
+  "sha": "7ccbcd44002fba85d10d8c6976fdd75b27254c07",
+  "branch": "feature/round3-real-school",
+  "modified": 1,
+  "untracked": 0,
+  "inMV2": false,
+  "files": [
+   " M scripts/prove-it/prove-it.mjs"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA-merge",
+  "sha": "b88db0cf47d13f7d5298beae6dc995d297c3e04c",
+  "branch": "integration/2026-12-26",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/Pictures/zenova-opencode",
+  "sha": "2f65adc59a7c24bf1796b813541f490659a5e2c4",
+  "branch": "opencode/cc-license-hardening",
+  "modified": 14,
+  "untracked": 5,
+  "inMV2": false,
+  "files": [
+   " M control-center/backend/app/api/v1/endpoints/customers.py",
+   " M control-center/backend/app/api/v1/endpoints/licenses.py",
+   " M control-center/backend/app/schemas/license.py",
+   " M control-center/backend/app/services/audit.py",
+   " M control-center/backend/app/services/license_server_service.py",
+   " M docs/ai-notes/opencode/DECISIONS.md",
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json",
+   " M license-server/app/api/v1/endpoints/licenses.py",
+   " M license-server/app/schemas.py",
+   " M license-server/app/services/license_service.py",
+   "?? control-center/backend/app/services/license_keys.py",
+   "?? control-center/backend/app/services/license_status.py",
+   "?? docs/ai-notes/opencode/TEST_EVIDENCE/a2/",
+   "?? scripts/opencode/a2_probe.py",
+   "?? scripts/opencode/stacks/"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/zenova-opencode-app",
+  "sha": "9b5107bf1e4dbac376e3cd51445ff23f09fc5c90",
+  "branch": "opencode/mobile-app-check",
+  "modified": 1,
+  "untracked": 2,
+  "inMV2": false,
+  "files": [
+   " M mobile-app/package.json",
+   "?? docs/ai-notes/opencode-app/",
+   "?? mobile-app/e2e/"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA-ui",
+  "sha": "b1987dc13ec78ef7481423cf601f52a9d7225bbb",
+  "branch": "feature/ui-integration-2026-12-26",
+  "modified": 26,
+  "untracked": 7,
+  "inMV2": false,
+  "files": [
+   " M docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-card-print-360-dark-am.png",
+   " M docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-dashboard-360-dark-am.png",
+   " M docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-dashboard-768-light-am.png",
+   " M docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-login-360-dark-am.png",
+   " M docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-settings-360-dark-am.png",
+   " M frontend/src/app/(super-admin)/super-admin/card-print/page.tsx",
+   " M frontend/src/app/(super-admin)/super-admin/dashboard/page.tsx",
+   " M frontend/src/app/(super-admin)/super-admin/licenses/page.tsx",
+   " M frontend/src/app/(super-admin)/super-admin/login/page.tsx",
+   " M frontend/src/app/(super-admin)/super-admin/schools/page.tsx",
+   " M frontend/src/app/(super-admin)/super-admin/settings/page.tsx",
+   " M frontend/src/app/layout.tsx",
+   " M frontend/src/components/auth/mfa-flow.tsx",
+   " M frontend/src/components/dashboard/activity-table-card.tsx",
+   " M frontend/src/components/dashboard/alert-center-card.tsx",
+   " M frontend/src/components/dashboard/area-chart-card.tsx",
+   " M frontend/src/components/dashboard/bar-chart-card.tsx",
+   " M frontend/src/components/layout/notification-bell.tsx",
+   " M frontend/src/components/layout/role-layout.tsx",
+   " M frontend/src/components/layout/theme-toggle.tsx",
+   " M frontend/src/components/ui/data-table.tsx",
+   " M frontend/src/components/ui/generic-list-page.tsx",
+   " M frontend/src/components/ui/pagination.tsx",
+   " M frontend/src/components/ui/status-badge.tsx",
+   " M frontend/src/components/ui/toolbar.tsx",
+   " M frontend/src/lib/time-ago.ts",
+   "?? docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-dashboard-768-light-en.png",
+   "?? docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-licenses-360-dark-am.png",
+   "?? docs/ui/org-console-a11y-lighthouse-2026-12-26/axe-schools-360-dark-am.png",
+   "?? frontend/src/components/layout/language-toggle.tsx"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA.worktrees/fix-license-activation",
+  "sha": "637218f7875fa213043dca136b86f1b5f28d7290",
+  "branch": "fix/license-activation-hmac",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": false,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA.worktrees/freebuff-deploy",
+  "sha": "88a4dd9721542f77deca485ffd5a48c0c6fc467b",
+  "branch": "freebuff/deploy-2026-12-27",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA.worktrees/freebuff-mobile-ui",
+  "sha": "c50bef2915b84ee34a6156c8067b890d28be29f7",
+  "branch": "mobile-ui/freebuff-2026-12-29",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA.worktrees/hi",
+  "sha": "ebdb7740c32dac9a57ab8d8475fc3d5fe04d949b",
+  "branch": "agents/hi",
+  "modified": 7,
+  "untracked": 854,
+  "inMV2": true,
+  "files": [
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json",
+   " M mobile-app/App.tsx",
+   " M mobile-app/src/services/storage.ts",
+   "?? graphify-out/cache/ast/v0.8.44/001d38b0e431a75bdbfe184a0478586af2827d35767f760ad55bc8256eb6598c.json",
+   "?? graphify-out/cache/ast/v0.8.44/009661baa4acfb3ba2957a3ebd688dfdbdb3c780d229a4f5b622c83601cd2501.json",
+   "?? graphify-out/cache/ast/v0.8.44/00a0eba281c77cc7dab39799764d1e84775131046d537d956ff80058494feca2.json",
+   "?? graphify-out/cache/ast/v0.8.44/018cff0b80490eec213c1609011d01092137daaaa825ff069585b87bb080a3de.json",
+   "?? graphify-out/cache/ast/v0.8.44/019d4712ccf451becff32253870d7b2545c2984cd8c11c033461c5fda0ebe2af.json",
+   "?? graphify-out/cache/ast/v0.8.44/02277a9c3d821d2fb02ed07bdf863b5dd6a5850e2ebec6266acc3d2c0eb09472.json",
+   "?? graphify-out/cache/ast/v0.8.44/02455b7adf1fdbd1b5c2d4776b502bb831208840affcf209274704df61881af4.json",
+   "?? graphify-out/cache/ast/v0.8.44/0251584aa4e834d29c029b636b1cf2217541a28371464ab1d64af2ce031faf17.json",
+   "?? graphify-out/cache/ast/v0.8.44/02537173d5a68ff9194d7be8aa7bb9b96def87647bce878973532b117ea8c512.json",
+   "?? graphify-out/cache/ast/v0.8.44/02a73d96f471a49e36e58c1c537795b8f81c92bb1bd037f9f75868d319648476.json",
+   "?? graphify-out/cache/ast/v0.8.44/02b5cb8d3481a61cf9e36f3b598d5cefab7cba3248196cc95d3dd8d45b81fa20.json",
+   "?? graphify-out/cache/ast/v0.8.44/02eab44a05b3bdadd3edddd52b923a2ba2535e5024af30c2c649409dfe3e37dc.json",
+   "?? graphify-out/cache/ast/v0.8.44/03061f71cfe189a62077312104857cea4e91f0ecccc8259bbbd6772ad234b3a6.json",
+   "?? graphify-out/cache/ast/v0.8.44/0310a6d7984b9822464bba0edd9a061679f87f2e1138222864c2f5475b7f83de.json",
+   "?? graphify-out/cache/ast/v0.8.44/031b79b7179a27a7f19e1222246c85b93526a074a29dbb0e0f38eedb7f32f78f.json",
+   "?? graphify-out/cache/ast/v0.8.44/03280336c1df47ae43141e72c972c832d0f9144e3f0fe1c79cbb68833dcb60b0.json",
+   "?? graphify-out/cache/ast/v0.8.44/0388e075153c6810015df2a23c9ce41df5de426374fddc960113cfdd0b728cf8.json",
+   "?? graphify-out/cache/ast/v0.8.44/03c71a178ba972044c1aa829a095005090a743850bb51cc8118fe332e1679c42.json",
+   "?? graphify-out/cache/ast/v0.8.44/05833a3eee3c6b43b92199fbb5ebf209f12bc69de9a0fa4dd1e1b300a72a79f5.json",
+   "?? graphify-out/cache/ast/v0.8.44/05da8ef58eeea83828f727f7f2ab22a35b88e000b1a922d934f1de13df68a851.json",
+   "?? graphify-out/cache/ast/v0.8.44/05e0e4f4de22214945d4f489f28902b198440a9c9816e42e702beb692761067c.json",
+   "?? graphify-out/cache/ast/v0.8.44/06457b58f416b7fe11e50d43976e4209d64d0f7f8e6834e9e70097363a002677.json",
+   "?? graphify-out/cache/ast/v0.8.44/06b9b9f4dd85b0fd93e1c7ad6688c4a1aa66d38f1da970a61b76a3c5bc43750d.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/Pictures/ZENOVA.worktrees/round2-live",
+  "sha": "3e8dc56922c35b8c1d8aeb7030cc80661acfb184",
+  "branch": "feature/round2-live-verify",
+  "modified": 7,
+  "untracked": 0,
+  "inMV2": false,
+  "files": [
+   " M docs/ui/cc-login/03-mfa-setup.png",
+   " M docs/ui/cc-login/04-recovery-codes.png",
+   " M graphify-out/.graphify_labels.json",
+   " M graphify-out/GRAPH_REPORT.md",
+   " M graphify-out/cache/stat-index.json",
+   " M graphify-out/graph.json",
+   " M graphify-out/manifest.json"
+  ]
+ },
+ {
+  "path": "C:/Users/john/zenova-latest",
+  "sha": "221a90d3f0c23573406fdf65a39fa2bd53ecdf7f",
+  "branch": "(detached)",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ },
+ {
+  "path": "C:/Users/john/zenova-lr-particle1",
+  "sha": "54cc921a50651b8243b1bf0ad51654a0512bfb23",
+  "branch": "licence-remote/particle1-2026-12-28",
+  "modified": 0,
+  "untracked": 0,
+  "inMV2": true,
+  "files": []
+ }
+]

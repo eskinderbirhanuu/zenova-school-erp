@@ -58,3 +58,13 @@ Screenshots in `docs/ui/capy-2026-12-30/`.
 
 `integration/capy-licence-2026-12-30` merges the licence-remote line into
 `capy/final-2026-12-30`; conflict list and resolutions: `INTEGRATION_NOTES.md`.
+
+---
+
+## 2027-01-01 — one line again
+
+`main` now holds every Capy line, the Freebuff/particle1 work Capy had integrated and
+Freebuff's CC team pages (fast-forward on 2027-01-01; old main tagged
+`pre-main-merge-2027-01-01`, new main tagged `main-2027-01-01-consolidated`).
+Read `docs/ai-notes/capy/consolidate/MAIN_MERGE_REPORT.md` first, then `BRANCHING.md` at the
+repo root. `mobile-v2/capy-2027-01-01` is no longer "the newest line" — `main` is.
