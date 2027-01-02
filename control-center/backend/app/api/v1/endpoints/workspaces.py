@@ -564,6 +564,14 @@ def finance_invoices(db: Session = Depends(get_db), payload: dict = Depends(veri
     return {"items": rows, "total": len(rows)}
 
 
+@router.get("/workspace/finance/schools")
+def finance_schools(db: Session = Depends(get_db), payload: dict = Depends(verify_token)):
+    """School picker for the invoice form (finance only)."""
+    _authorize(db, payload, "finance")
+    rows = _school_picker_rows(db)
+    return {"items": rows, "total": len(rows)}
+
+
 class InvoiceItemBody(BaseModel):
     description: str = Field(..., min_length=1, max_length=255)
     kind: str = "plan"

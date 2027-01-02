@@ -1,268 +1,311 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
-import { Settings, ShieldCheck } from "lucide-react"
-import { AppShell } from "../components/AppShell"
-import { LoginScreen } from "../components/LoginScreen"
-import { useAuth } from "../hooks/useAuth"
-import { SURFACES, THEMES, useTheme } from "../hooks/useTheme"
-import { useToast } from "../components/Toast"
-import { pick, useLang } from "@/lib/i18n"
+import { useState } from "react"
+import { Download, Monitor, Moon, Search, Sun } from "lucide-react"
+import { useT, LANGS, useLang } from "@/lib/i18n"
+import { useApi, useSession } from "@/lib/session"
+import { api } from "@/lib/api"
+import { useTheme, type Accent, type ThemeMode } from "@/lib/theme"
+import { formatDateTime, formatRelative } from "@/lib/format"
+import { AppShell } from "@/app/components/AppShell"
+import { Badge, Banner, Button, Card, CardHeader, DetailRow, EmptyState, Input, PageHeader, Segmented, Select, Tabs, cx } from "@/app/components/ui"
+import { DataTable } from "@/app/components/DataTable"
+import { useEffect } from "react"
 
-const COPY = {
-  en: {
-    title: "Settings", subtitle: "Configuration and audit log",
-    heading2: "Configuration, appearance, and administrative audit log",
-    loadFailed: "Could not load audit log", checkServer: "Check the Control Center server.",
-    configuration: "Configuration", apiBase: "API base URL", theme: "Theme",
-    themeNote: "Telegram-style themes, persisted per browser (cc_theme)",
-    dark: "Dark", light: "Light",
-    surface: "Surface style", surfaceNote: "Depth/appearance axis — composes with any color theme (cc_surface)",
-    session: "Session", sessionNote: "Bearer token (cc_token) with automatic 401 sign-out",
-    active: "Active", account: "Administrator Account", administrator: "Administrator",
-    roleNote: "Role and permission management is enforced by the backend on every endpoint (see the permission matrix in docs/). Account management UI is not part of the current architecture.",
-    auditLog: "Administrative Audit Log", noEvents: "No audit events yet",
-    noEventsDesc: "School and license state changes are recorded here, newest first.",
-    time: "Time", actor: "Actor", action: "Action", entity: "Entity", detail: "Detail",
-    loading: "Loading", colorTheme: "Color theme", superAdmin: "super admin",
-  },
-  am: {
-    title: "ቅንብሮች", subtitle: "ውቅርና የኦዲት መዝገብ",
-    heading2: "ውቅር፣ አቀራረብና የአስተዳደር ኦዲት መዝገብ",
-    loadFailed: "የኦዲት መዝገቡን መጫን አልተቻለም", checkServer: "የቁጥጥር ማዕከል አገልጋዩን ያረጋግጡ።",
-    configuration: "ውቅር", apiBase: "የ API መሠረት አድራሻ", theme: "ገጽታ",
-    themeNote: "የቴሌግራም ዓይነት ገጽታዎች፤ በአሳሽ ይቀመጣሉ (cc_theme)",
-    dark: "ጨለማ", light: "ብርሃን",
-    surface: "የገጽ ዘይቤ", surfaceNote: "የጥልቀት/አቀራረብ ዘንግ — ከማንኛውም ገጽታ ጋር ይሰራል (cc_surface)",
-    session: "ክፍለ ጊዜ", sessionNote: "Bearer ቶከን (cc_token) ከራስ-ሰር የ401 ውጣት ጋር",
-    active: "ንቁ", account: "የአስተዳዳሪ መለያ", administrator: "አስተዳዳሪ",
-    roleNote: "የሚናና ፈቃድ አስተዳደር በእያንዳንዱ የ API ነጥብ ላይ በባክኤንድ ይገደባል። የመለያ አስተዳደር ገጽ በአሁኑ አርክቴክቸር አልተካተተም።",
-    auditLog: "የአስተዳደር ኦዲት መዝገብ", noEvents: "እስካሁን የኦዲት ክስተት የለም",
-    noEventsDesc: "የትምህርት ቤትና የፍቃድ ሁኔታ ለውጦች እዚህ ይመዘገባሉ፤ አዲሱ መጀመሪያ።",
-    time: "ሰዓት", actor: "ፈጻሚ", action: "እርምጃ", entity: "አካል", detail: "ዝርዝር",
-    loading: "በመጫን ላይ", colorTheme: "የቀለም ገጽታ", superAdmin: "ሱፐር አድሚን",
-  },
-  om: {
-    title: "Qindaa'ina", subtitle: "Qindaa'ina fi galmee odiitii",
-    heading2: "Qindaa'ina, mul'ata fi galmee odiitii bulchiinsaa",
-    loadFailed: "Galmee odiitii fe'uu hin dandeenye", checkServer: "Seervara giddu-gala to'annoo ilaalaa.",
-    configuration: "Qindaa'ina", apiBase: "Teessoo bu'uuraa API", theme: "Bifa",
-    themeNote: "Bifoota akka Telegram, browseriin tokkoon tokkoon ni olkaa'amu (cc_theme)",
-    dark: "Dukkana", light: "Ifa",
-    surface: "Bifa fuulaa", surfaceNote: "Axxisii gadi-fagoo/mul'ataa — bifa halluu kamiin waliin hojjeta (cc_surface)",
-    session: "Yeroo", sessionNote: "Token Bearer (cc_token) ba'uu 401 ofiin waliin",
-    active: "Hojii irra", account: "Herrega Bulchaa", administrator: "Bulchaa",
-    roleNote: "Bulchiinsi gahee fi eeyyamaa endpoint hunda irratti backendiin ni raawwatama. Fuulli bulchiinsa herregaa arsiteekchara ammaa keessa hin jiru.",
-    auditLog: "Galmee Odiitii Bulchiinsaa", noEvents: "Ammaaf taateen odiitii hin jiru",
-    noEventsDesc: "Jijjiiramni haala mana barnootaa fi eeyyamaa asitti galmeeffama, haaraan dursa.",
-    time: "Yeroo", actor: "Raawwataa", action: "Gocha", entity: "Qaama", detail: "Bal'ina",
-    loading: "Fe'aa jira", colorTheme: "Bifa Halluu", superAdmin: "bulchaa ol'aanaa",
-  },
-
-  ti: {
-    title: "ቅንብራት", subtitle: "ውቅርን መዝገብ ኦዲትን",
-    heading2: "ውቅር፣ ኣቀራርባን ናይ ኣስተዳደር መዝገብ ኦዲትን",
-    loadFailed: "መዝገብ ኦዲት ክጽዕን ኣይተኻእለን", checkServer: "ኣገልጋሊ ማእከል ቁጥጥር ኣረጋግጹ።",
-    configuration: "ውቅር", apiBase: "መሰረታዊ URL ናይ API", theme: "ገጽታ",
-    themeNote: "ከም ቴሌግራም ዝኣክሉ ገጽታታት፣ በበይነ ኣሳሽ ይዕቀቡ (cc_theme)",
-    dark: "ጸልማት", light: "ብርሃን",
-    surface: "ዓይነት ንጣፍ", surfaceNote: "ኣክሲስ ጥልቀት/ኣቀራርባ — ምስ ክንዲ ቀለም ገጽታ ይሰርሕ (cc_surface)",
-    session: "ክፍለ-ግዜ", sessionNote: "Bearer ቶከን (cc_token) ምስ ራስ-ሰር 401 ምውጻእ",
-    active: "ንቑሕ", account: "ኣካውንት ኣስተዳዳሪ", administrator: "ኣስተዳዳሪ",
-    roleNote: "ኣስተዳደር ድርሻን ፍቓድን ኣብ ነፍሲ ወከፍ ነጥቢ ባክኤንድ ይትግበር። ናይ ኣካውንት ኣስተዳደር ገጽ ኣብ ህሉው ኣርክቴክቸር ኣልተኻተተን።",
-    auditLog: "መዝገብ ኦዲት ኣስተዳደር", noEvents: "ክሳብ ሕጂ ክስተት ኦዲት የለን",
-    noEventsDesc: "ለውጥታት ኩነታት ቤት ትምህርቲን ፍቓድን ኣብዚ ይመዝገቡ፣ ዝሓደሱ ቀዳማይ።",
-    time: "ሰዓት", actor: "ፈጻሚ", action: "ተግባር", entity: "ኣካል", detail: "ዝርዝር",
-    loading: "ይጽዕን", colorTheme: "ቀለም ገጽታ", superAdmin: "ሱፐር ኣድሚን",
-  },
-}
-
-interface AuditEvent {
+interface AuditRow {
   id: number
   actor: string
   action: string
   entity_type: string
-  entity_id: number
+  entity_id: string
   detail: string
   ip: string
   created_at: string
+  sentence: string
 }
 
-function SettingsContent() {
-  const [lang] = useLang()
-  const tx = pick(COPY, lang)
-  const { apiFetch, apiBase } = useAuth()
-  const { showToast } = useToast()
-  const { theme, setTheme, surface, setSurface } = useTheme()
-  const [audit, setAudit] = useState<AuditEvent[]>([])
-  const [loading, setLoading] = useState(true)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    const res = await apiFetch("/licenses/audit?limit=50")
-    if (res && !res.__error) setAudit(res.events || [])
-    else showToast({ type: "error", title: tx.loadFailed, message: tx.checkServer })
-    setLoading(false)
-  }, [apiFetch, showToast])
-
-  useEffect(() => { load() }, [load])
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-h3">{tx.title}</h1>
-        <p className="mt-0.5 text-body-sm text-slate-500 dark:text-slate-400">{tx.heading2}</p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="card">
-          <div className="card-header"><h2 className="text-h4">{tx.configuration}</h2></div>
-          <div className="card-body space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.apiBase}</p>
-                <p className="font-mono text-caption text-slate-500 dark:text-slate-400">{apiBase}</p>
-              </div>
-              <span className="badge badge-neutral">NEXT_PUBLIC_API_URL</span>
-            </div>
-            <div className="border-t border-slate-200 pt-4 dark:border-slate-700">
-              <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.theme}</p>
-              <p className="text-caption text-slate-500 dark:text-slate-400">{tx.themeNote}</p>
-              <div role="radiogroup" aria-label={tx.colorTheme} className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {THEMES.map((t) => {
-                  const active = theme === t.id
-                  return (
-                    <button
-                      key={t.id}
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setTheme(t.id)}
-                      className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors
-                        ${active
-                          ? "border-brand-500 ring-2 ring-brand-500/30 text-slate-900 dark:text-white"
-                          : "border-slate-200 text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600"}
-                      `}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="h-7 w-7 shrink-0 rounded-full border border-black/10 shadow-sm"
-                        style={{ background: t.swatch }}
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate">{t.name}</span>
-                        <span className="block text-caption font-normal text-slate-500 dark:text-slate-400">
-                          {t.mode === "dark" ? tx.dark : tx.light}
-                        </span>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <div className="border-t border-slate-200 pt-4 dark:border-slate-700">
-              <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.surface}</p>
-              <p className="text-caption text-slate-500 dark:text-slate-400">{tx.surfaceNote}</p>
-              <div role="radiogroup" aria-label={tx.surface} className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {SURFACES.map((s) => {
-                  const active = surface === s.id
-                  return (
-                    <button
-                      key={s.id}
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setSurface(s.id)}
-                      className={`rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors
-                        ${active
-                          ? "border-brand-500 ring-2 ring-brand-500/30 text-slate-900 dark:text-white"
-                          : "border-slate-200 text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600"}
-                      `}
-                    >
-                      <span className="block">{s.name}</span>
-                      <span className="block text-caption font-normal text-slate-500 dark:text-slate-400">{s.description}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
-              <div>
-                <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.session}</p>
-                <p className="text-caption text-slate-500 dark:text-slate-400">{tx.sessionNote}</p>
-              </div>
-              <span className="badge badge-success">{tx.active}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-header"><h2 className="text-h4">{tx.account}</h2></div>
-          <div className="card-body space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-900/30">
-                <ShieldCheck className="h-5 w-5 text-brand-700 dark:text-brand-300" />
-              </div>
-              <div>
-                <p className="text-body-sm font-medium text-slate-900 dark:text-white">{tx.administrator}</p>
-                <p className="text-caption text-slate-500 dark:text-slate-400">admin@zenova.app · {tx.superAdmin}</p>
-              </div>
-            </div>
-            <p className="text-caption text-slate-500 dark:text-slate-400">{tx.roleNote}</p>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <h2 className="text-h4 mb-3">{tx.auditLog}</h2>
-        <div className="card overflow-hidden">
-          {loading ? (
-            <div className="p-8"><div className="skeleton h-24" /></div>
-          ) : audit.length === 0 ? (
-            <div className="empty-state">
-              <ShieldCheck className="empty-state-icon" />
-              <p className="empty-state-title">{tx.noEvents}</p>
-              <p className="empty-state-desc">{tx.noEventsDesc}</p>
-            </div>
-          ) : (
-            <div className="table-container">
-              <table className="table">
-                <thead>
-                  <tr><th>{tx.time}</th><th>{tx.actor}</th><th>{tx.action}</th><th>{tx.entity}</th><th>{tx.detail}</th></tr>
-                </thead>
-                <tbody>
-                  {audit.map(e => (
-                    <tr key={e.id}>
-                      <td className="whitespace-nowrap">{e.created_at ? new Date(e.created_at).toLocaleString() : "—"}</td>
-                      <td>{e.actor}</td>
-                      <td><span className="font-mono text-xs">{e.action}</span></td>
-                      <td>{e.entity_type} #{e.entity_id}</td>
-                      <td className="max-w-xs break-words">{e.detail}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
+function downloadCsv(rows: AuditRow[]) {
+  const header = ["id", "created_at", "actor", "action", "entity_type", "entity_id", "detail", "ip", "sentence"]
+  const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`
+  const csv = [header.join(","), ...rows.map((r) => header.map((h) => escape((r as any)[h])).join(","))].join("\n")
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = "audit-log.csv"
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
 }
 
 export default function SettingsPage() {
-  const { token, ready } = useAuth()
-  const [lang] = useLang()
-  const tx = pick(COPY, lang)
-  if (!ready) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={tx.loading} />
-      </div>
-    )
-  }
-  if (!token) return <LoginScreen />
+  const t = useT()
+  const [lang, setLang] = useLang()
+  const theme = useTheme()
+  const { me } = useSession()
+  const [tab, setTab] = useState("general")
+  const [version, setVersion] = useState<any>(null)
+
+  useEffect(() => {
+    api("/version", { auth: false }).then((res) => {
+      if (res.ok) setVersion(res.data)
+    })
+  }, [])
+
   return (
-    <AppShell title={tx.title} subtitle={tx.subtitle}>
-      <SettingsContent />
+    <AppShell>
+      <PageHeader title={t("set.title")} subtitle={t("set.subtitle")} />
+      <Tabs
+        className="mb-5"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "general", label: t("set.general") },
+          { id: "appearance", label: t("set.appearance") },
+          { id: "security", label: t("set.security") },
+          { id: "audit", label: t("set.audit") },
+        ]}
+      />
+
+      {tab === "general" ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title={t("set.language")} />
+            <div className="space-y-4 p-5">
+              <p className="text-sm text-muted">{t("set.appearanceNote")}</p>
+              <div className="max-w-xs">
+                <label className="label" htmlFor="set-lang">
+                  {t("common.language")}
+                </label>
+                <Select id="set-lang" value={lang} onChange={(e) => setLang(e.target.value as typeof lang)}>
+                  {LANGS.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title={t("set.about")} />
+            <dl className="px-5 py-2">
+              <DetailRow label={t("set.product")}>{t("app.name")}</DetailRow>
+              <DetailRow label={t("common.version")}>
+                <span className="tabular">v{version?.version || process.env.NEXT_PUBLIC_CC_VERSION || "1.3.0"}</span>
+              </DetailRow>
+              <DetailRow label={t("common.build")}>
+                <span className="tabular">{version?.git_sha || process.env.NEXT_PUBLIC_GIT_SHA || "—"}</span>
+              </DetailRow>
+              {version?.build_time || version?.built_at ? (
+                <DetailRow label={t("common.date")}>{formatDateTime(version.build_time || version.built_at)}</DetailRow>
+              ) : null}
+            </dl>
+          </Card>
+        </div>
+      ) : null}
+
+      {tab === "appearance" ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title={t("set.mode")} />
+            <div className="space-y-4 p-5">
+              <p className="text-sm text-muted">{t("set.appearanceNote")}</p>
+              <Segmented
+                ariaLabel={t("set.mode")}
+                value={theme.mode}
+                onChange={(v) => theme.setMode(v as ThemeMode)}
+                options={[
+                  { id: "light", label: t("common.light") },
+                  { id: "dark", label: t("common.dark") },
+                  { id: "system", label: t("common.system") },
+                ]}
+              />
+              <div className="grid grid-cols-3 gap-3">
+                {(
+                  [
+                    { id: "light", label: t("common.light"), icon: Sun, dark: false },
+                    { id: "dark", label: t("common.dark"), icon: Moon, dark: true },
+                    { id: "system", label: t("common.system"), icon: Monitor, dark: false },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => theme.setMode(m.id)}
+                    aria-pressed={theme.mode === m.id}
+                    className={cx("rounded-card border p-3 text-left transition", theme.mode === m.id ? "border-brand-500 ring-2 ring-brand-500/25" : "border-line hover:border-brand-300")}
+                  >
+                    <div className={cx("mb-2 flex h-14 items-end gap-1 rounded-control p-2", m.dark ? "bg-brand-950" : "bg-canvas")}>
+                      <span className={cx("h-2 w-2 rounded-full", m.dark ? "bg-gold-400" : "bg-brand-700")} />
+                      <span className={cx("ml-auto h-6 w-12 rounded", m.dark ? "bg-panel2" : "bg-panel")} />
+                    </div>
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-ink">
+                      <m.icon className="h-3.5 w-3.5" aria-hidden /> {m.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title={t("set.accent")} />
+            <div className="space-y-3 p-5">
+              <div className="grid grid-cols-3 gap-3">
+                {(
+                  [
+                    { id: "navy", label: t("set.accentNavy"), color: "#2a4696", soft: "#e8eefb" },
+                    { id: "gold", label: t("set.accentGold"), color: "#c7880a", soft: "#fdf3d7" },
+                    { id: "teal", label: t("set.accentTeal"), color: "#0e7e78", soft: "#d9f2ef" },
+                  ] as const
+                ).map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => theme.setAccent(a.id as Accent)}
+                    aria-pressed={theme.accent === a.id}
+                    className={cx("rounded-card border p-3 transition", theme.accent === a.id ? "border-brand-500 ring-2 ring-brand-500/25" : "border-line hover:border-brand-300")}
+                  >
+                    <div className="flex h-10 items-center gap-2 rounded-control px-2" style={{ background: a.soft }}>
+                      <span className="h-5 w-5 rounded-full" style={{ background: a.color }} />
+                      <span className="h-2 w-12 rounded-full" style={{ background: a.color }} />
+                    </div>
+                    <span className="mt-2 block text-xs font-medium text-ink">{a.label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-subtle">{t("set.appearanceNote")}</p>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
+      {tab === "security" ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader title={t("set.account")} />
+            <dl className="px-5 py-2">
+              <DetailRow label={t("set.signedInAs")}>{me?.email}</DetailRow>
+              <DetailRow label={t("common.name")}>{me?.full_name || "—"}</DetailRow>
+              <DetailRow label={t("staff.team")}>
+                <Badge tone={me?.is_owner ? "gold" : "brand"}>{me?.is_owner ? t("nav.owner") : me?.team_title || me?.team}</Badge>
+              </DetailRow>
+              {me?.title ? <DetailRow label={t("staff.jobTitle")}>{me.title}</DetailRow> : null}
+              <DetailRow label={t("staff.mfa")}>
+                <Badge tone="success" dot>
+                  {t("sec.check.staff_mfa")}
+                </Badge>
+              </DetailRow>
+            </dl>
+          </Card>
+          <Card>
+            <CardHeader title={t("set.licenceServer")} />
+            <div className="space-y-3 p-5 text-sm text-muted">
+              <p>{t("set.licenceServerNote")}</p>
+              <p className="rounded-control border border-line bg-panel2 p-3 text-xs">{t("login.footer")}</p>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
+      {tab === "audit" ? <AuditTab /> : null}
     </AppShell>
+  )
+}
+
+function AuditTab() {
+  const t = useT()
+  const [q, setQ] = useState("")
+  const [actor, setActor] = useState("")
+  const [query, setQuery] = useState({ q: "", actor: "" })
+  const path = `/admin/audit-log?q=${encodeURIComponent(query.q)}&actor=${encodeURIComponent(query.actor)}&limit=100`
+  const audit = useApi<{ items: AuditRow[]; total: number }>(path)
+  const rows = audit.data?.items || []
+  const forbidden = audit.status === 403
+
+  const apply = () => setQuery({ q: q.trim(), actor: actor.trim() })
+
+  return (
+    <div className="space-y-4">
+      {forbidden ? <Banner tone="warning">{t("common.forbidden")}</Banner> : null}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-[200px] flex-1">
+          <label className="label" htmlFor="audit-q">
+            {t("set.auditSearch")}
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" aria-hidden />
+            <Input
+              id="audit-q"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") apply()
+              }}
+              className="pl-9"
+            />
+          </div>
+        </div>
+        <div className="w-48">
+          <label className="label" htmlFor="audit-actor">
+            {t("set.auditActor")}
+          </label>
+          <Input
+            id="audit-actor"
+            value={actor}
+            onChange={(e) => setActor(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") apply()
+            }}
+          />
+        </div>
+        <Button onClick={apply}>{t("common.search")}</Button>
+        <Button variant="secondary" icon={Download} disabled={rows.length === 0} onClick={() => downloadCsv(rows)}>
+          {t("set.auditExport")}
+        </Button>
+      </div>
+
+      {rows.length === 0 && !audit.loading && !audit.error && !forbidden ? (
+        <Card>
+          <EmptyState title={t("set.auditEmpty")} />
+        </Card>
+      ) : (
+        <DataTable
+          rows={rows}
+          rowKey={(r) => r.id}
+          loading={audit.loading}
+          error={forbidden ? "" : audit.error}
+          onRetry={audit.reload}
+          pageSize={12}
+          mobileTitle={(r) => r.sentence || r.action}
+          columns={[
+            {
+              key: "sentence",
+              header: t("set.audit"),
+              render: (r) => (
+                <div className="max-w-xl">
+                  <p className="text-ink">{r.sentence || `${r.action} ${r.entity_type} ${r.entity_id}`}</p>
+                  <p className="font-mono text-[11px] text-subtle">{r.action}</p>
+                </div>
+              ),
+              sortValue: (r) => r.action,
+            },
+            { key: "actor", header: t("common.owner"), render: (r) => <span className="text-xs">{r.actor || "admin"}</span>, sortValue: (r) => r.actor },
+            {
+              key: "when",
+              header: t("common.date"),
+              align: "right",
+              render: (r) => (
+                <span title={formatDateTime(r.created_at)} className="whitespace-nowrap text-xs text-muted">
+                  {formatRelative(r.created_at)}
+                </span>
+              ),
+              sortValue: (r) => r.created_at || "",
+            },
+          ]}
+        />
+      )}
+    </div>
   )
 }

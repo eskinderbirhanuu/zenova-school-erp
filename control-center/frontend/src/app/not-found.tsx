@@ -1,47 +1,16 @@
-"use client"
-
 import Link from "next/link"
-import { LanguageSwitch } from "@/app/components/LanguageSwitch"
-import { pick, useLang } from "@/lib/i18n"
-
-const COPY = {
-  en: {
-    title: "Page not found",
-    body: "The page you're looking for doesn't exist or has been moved.",
-    back: "Back to Dashboard",
-  },
-  am: {
-    title: "ገጹ አልተገኘም",
-    body: "የሚፈልጉት ገጽ የለም ወይም ተዛውሯል።",
-    back: "ወደ ዳሽቦርድ ተመለስ",
-  },
-  om: {
-    title: "Fuulli hin argamne",
-    body: "Fuulli isin barbaaddan hin jiru yookaan ni socho'eera.",
-    back: "Gara Daashboordii deebi'i",
-  },
-
-  ti: {
-    title: "ገጽ ኣይተረኽበን",
-    body: "ትደልይዎ ዘለኹም ገጽ የለን ወይ ተመጻብዑ እዩ።",
-    back: "ናብ ዳሽቦርድ ተመለስ",
-  },
-}
+import Image from "next/image"
 
 export default function NotFound() {
-  const [lang] = useLang()
-  const t = pick(COPY, lang)
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-900">
-      <div className="fixed right-4 top-4 z-50">
-        <LanguageSwitch />
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="card w-full max-w-md p-8 text-center">
-        <p className="badge badge-neutral mx-auto mb-4 w-fit">404</p>
-        <h1 className="text-h3 text-slate-900 dark:text-white">{t.title}</h1>
-        <p className="mt-2 text-body-sm text-slate-500 dark:text-slate-400">{t.body}</p>
-        <Link href="/" className="btn btn-md btn-primary mx-auto mt-6 w-fit">
-          {t.back}
+        <Image src="/assets/branding/zenova-mark.png" alt="ZENOVA" width={44} height={44} className="mx-auto h-11 w-11" />
+        <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-subtle">404</p>
+        <h1 className="mt-1 text-xl font-semibold text-ink">Page not found</h1>
+        <p className="mt-1.5 text-sm text-muted">The page you asked for does not exist in the Control Center.</p>
+        <Link href="/" className="mt-5 inline-flex h-10 items-center rounded-control bg-brand-800 px-4 text-sm font-medium text-white hover:bg-brand-700">
+          Go to the dashboard
         </Link>
       </div>
     </div>

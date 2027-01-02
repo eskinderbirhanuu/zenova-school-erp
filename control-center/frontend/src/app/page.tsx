@@ -1,536 +1,195 @@
 "use client"
 
-import { maskLicenseKey } from "../lib/mask";
-import { useCallback, useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
-  Building2, Key, Wifi, AlertTriangle, ShieldCheck, Activity, ArrowRight,
+  AlertTriangle,
+  BadgeCheck,
+  CircleDollarSign,
+  Clock,
+  GraduationCap,
+  Radio,
+  TrendingUp,
+  Wallet,
+  WifiOff,
 } from "lucide-react"
-import { AppShell } from "./components/AppShell"
-import { LoginScreen } from "./components/LoginScreen"
-import { StatCard } from "./components/StatCard"
-import { DataTable, Column } from "./components/DataTable"
-import { useAuth, fetchTeamMe, getStoredToken } from "./hooks/useAuth"
-import { useToast } from "./components/Toast"
-import { pick, useLang } from "@/lib/i18n"
+import { useT } from "@/lib/i18n"
+import { useApi, useSession } from "@/lib/session"
+import { formatCompactMoney, formatMoney, formatMonth, formatNumber, formatRelative } from "@/lib/format"
+import { AppShell } from "@/app/components/AppShell"
+import { Badge, Banner, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton, StatCard, type Tone } from "@/app/components/ui"
+import { ChartCard, Donut, GroupedBars, TrendArea } from "@/app/components/charts"
+import { DataTable } from "@/app/components/DataTable"
 
-const COPY = {
-  en: {
-    dashboard: "Dashboard",
-    dashboardSub: "ZENOVA Control Center — schools, licenses, and monitoring",
-    schools: "Registered Schools",
-    activeLicenses: "Active Licenses",
-    expiring: "Expiring (30 days)",
-    onlineWindow: "Online (last {h} h)",
-    serviceHealth: "Service Health",
-    backend: "Control Center backend",
-    database: "Database",
-    licenseServer: "License server",
-    demo: "Demo environment",
-    checking: "Checking…",
-    responding: "API responding",
-    unreachable: "Unreachable",
-    notSeeded: "Not seeded",
-    ok: "OK",
-    down: "Down",
-    licenseStatus: "License Status",
-    noLicenses: "No licenses issued yet.",
-    trialSchools: "Trial / pending schools",
-    expiringTitle: "Expiring Licenses",
-    noExpiring: "No active licenses expire in the next 30 days.",
-    manageSchools: "Manage schools",
-    manageLicenses: "Manage licenses",
-    monitoring: "Monitoring",
-    recentSchools: "Recent Schools",
-    noSchools: "No schools registered yet. Add your first school from the Schools page.",
-    loadFailed: "Could not load licenses",
-    loadFailedBody: "Check the Control Center server.",
-    dbFailed: "Database health check failed.",
-    licenseUnreachable: "License server unreachable — license validation falls back to local checks.",
-    school: "School",
-    domain: "Domain",
-    code: "Code",
-    version: "Version",
-    loading: "Loading",
-    recentActivity: "Recent Administrative Activity",
-    noActivity: "No activity yet",
-    noActivityDesc: "Administrative actions (school changes, license state changes) appear here.",
-    demoActive: " (active)", demoInactive: " (inactive)",
-  },
-  am: {
-    dashboard: "ዳሽቦርድ",
-    dashboardSub: "ZENOVA የቁጥጥር ማዕከል — ትምህርት ቤቶች፣ ፍቃዶች እና ክትትል",
-    schools: "የተመዘገቡ ትምህርት ቤቶች",
-    activeLicenses: "ንቁ ፍቃዶች",
-    expiring: "በሚቀጥሉት 30 ቀናት የሚያልቁ",
-    onlineWindow: "በመስመር ላይ (ያለፉት {h} ሰዓት)",
-    serviceHealth: "የአገልግሎት ጤና",
-    backend: "የቁጥጥር ማዕከል ባክኤንድ",
-    database: "ዳታቤዝ",
-    licenseServer: "የፍቃድ አገልጋይ",
-    demo: "የሙከራ አካባቢ",
-    checking: "በመመርመር ላይ…",
-    responding: "API እየሰራ ነው",
-    unreachable: "አይደረስበትም",
-    notSeeded: "አልተዘጋጀም",
-    ok: "ጥሩ",
-    down: "ወድቋል",
-    licenseStatus: "የፍቃድ ሁኔታ",
-    noLicenses: "እስካሁን ፍቃድ አልተሰጠም።",
-    trialSchools: "የሙከራ / በመጠባበቅ ላይ ትምህርት ቤቶች",
-    expiringTitle: "የሚያልቁ ፍቃዶች",
-    noExpiring: "በሚቀጥሉት 30 ቀናት የሚያልቅ ንቁ ፍቃድ የለም።",
-    manageSchools: "ትምህርት ቤቶችን አስተዳድር",
-    manageLicenses: "ፍቃዶችን አስተዳድር",
-    monitoring: "ክትትል",
-    recentSchools: "የቅርብ ጊዜ ትምህርት ቤቶች",
-    noSchools: "እስካሁን የተመዘገበ ትምህርት ቤት የለም። የመጀመሪያውን ትምህርት ቤት ከትምህርት ቤቶች ገጽ ያክሉ።",
-    loadFailed: "ፍቃዶችን መጫን አልተቻለም",
-    loadFailedBody: "የቁጥጥር ማዕከል አገልጋዩን ያረጋግጡ።",
-    dbFailed: "የዳታቤዝ ጤና ምርመራ አልተሳካም።",
-    licenseUnreachable: "የፍቃድ አገልጋይ አይደረስበትም — የፍቃድ ማረጋገጫ በአካባቢ ምርመራ ይቀጥላል።",
-    school: "ትምህርት ቤት",
-    domain: "ዶሜይን",
-    code: "ኮድ",
-    version: "ስሪት",
-    loading: "በመጫን ላይ",
-    recentActivity: "የቅርብ ጊዜ የአስተዳደር እንቅስቃሴ",
-    noActivity: "እስካሁን እንቅስቃሴ የለም",
-    noActivityDesc: "የአስተዳደር እርምጃዎች (የትምህርት ቤት ለውጦች፣ የፍቃድ ሁኔታ ለውጦች) እዚህ ይታያሉ።",
-    demoActive: " (ንቁ)", demoInactive: " (ያልነቃ)",
-  },
-  om: {
-    dashboard: "Daashboordii",
-    dashboardSub: "ZENOVA Giddu-gala To'annoo — manneen barnootaa, eeyyama fi hordoffii",
-    schools: "Manneen Barnootaa Galmaa'an",
-    activeLicenses: "Eeyyama Hojii Irra Jiran",
-    expiring: "Kanu Dhufan 30 Guyyaa Keessatti Xumuraman",
-    onlineWindow: "Toora irra (sa'aatii {h} darbe)",
-    serviceHealth: "Fayyaa Tajaajilaa",
-    backend: "Backend giddu-gala to'annoo",
-    database: "Kuusaa Deetaa",
-    licenseServer: "Seervara eeyyamaa",
-    demo: "Naannoo yaalii",
-    checking: "Sakatta'aa jira…",
-    responding: "API deebisaa jira",
-    unreachable: "Hin dhaqqabamu",
-    notSeeded: "Hin qindeeffamne",
-    ok: "Gaarii",
-    down: "Gad bu'eera",
-    licenseStatus: "Haala Eeyyamaa",
-    noLicenses: "Eeyyamni ammaaf hin kennamne.",
-    trialSchools: "Manneen barnootaa yaalii / eeggachaa jiran",
-    expiringTitle: "Eeyyama Xumuraman",
-    noExpiring: "Guyyoota 30 dhufan keessatti eeyyamni hojii irra jiru hin xumuramu.",
-    manageSchools: "Manneen barnootaa bulchi",
-    manageLicenses: "Eeyyama bulchi",
-    monitoring: "Hordoffii",
-    recentSchools: "Manneen Barnootaa Dhihoo",
-    noSchools: "Ammaaf mana barnootaa hin galmaa'ne. Mana barnootaa jalqabaa fuula Manneen Barnootaa irraa dabalaa.",
-    loadFailed: "Eeyyama fe'uu hin dandeenye",
-    loadFailedBody: "Seervara giddu-gala to'annoo ilaalaa.",
-    dbFailed: "Sakatta'insi fayyaa kuusaa deetaa hin milkoofne.",
-    licenseUnreachable: "Seervarri eeyyamaa hin dhaqqabamu — mirkaneessi eeyyamaa sakatta'iinsa naannoo irratti hirkata.",
-    school: "Mana Barnootaa",
-    domain: "Domeenii",
-    code: "Koodii",
-    version: "Fooyya'insa",
-    loading: "Fe'aa jira",
-    recentActivity: "Sochii Bulchiinsaa Dhihoo",
-    noActivity: "Ammaaf sochiin hin jiru",
-    noActivityDesc: "Gochawwan bulchiinsaa (jijjiirama mana barnootaa, jijjiirama haala eeyyamaa) asitti mul'atu.",
-    demoActive: " (hojii irra)", demoInactive: " (hojii irra hin jiru)",
-  },
+const LICENCE_TONES: Record<string, Tone> = { active: "success", pending: "info", suspended: "warning", expired: "danger", revoked: "neutral" }
 
-  ti: {
-    dashboard: "ዳሽቦርድ",
-    dashboardSub: "ZENOVA ማእከል ቁጥጥር — ኣብያተ ትምህርቲ፣ ፍቓዳትን ቁጥጥርን",
-    schools: "ዝተመዝገቡ ኣብያተ ትምህርቲ",
-    activeLicenses: "ንቑሓት ፍቓዳት",
-    expiring: "ኣብ 30 መዓልቲ ዝውዳኡ",
-    onlineWindow: "ኣብ መስመር (ኣብ ዝሓለፈ {h} ሰዓት)",
-    serviceHealth: "ጥዕና ኣገልግሎት",
-    backend: "ባክኤንድ ማእከል ቁጥጥር",
-    database: "ዳታቤዝ",
-    licenseServer: "ኣገልጋሊ ፍቓድ",
-    demo: "ኣካባቢ ማሳያ",
-    checking: "ይምርምር ኣሎ…",
-    responding: "API ይምልሽ ኣሎ",
-    unreachable: "ዘይብጻሕ",
-    notSeeded: "ኣይተዘርኤን",
-    ok: "ጽቡቕ",
-    down: "ወዲቑ",
-    licenseStatus: "ኩነታት ፍቓድ",
-    noLicenses: "ክሳብ ሕጂ ፍቓድ ኣይተውሃበን።",
-    trialSchools: "ናይ ፈተነ / ተጻዊሩ ዘሎ ኣብያተ ትምህርቲ",
-    expiringTitle: "ዝውዳኡ ፍቓዳት",
-    noExpiring: "ኣብ ዝመጹ 30 መዓልቲ ዝውዳእ ንቑሕ ፍቓድ የለን።",
-    manageSchools: "ኣብያተ ትምህርቲ ኣስተዳድሩ",
-    manageLicenses: "ፍቓዳት ኣስተዳድሩ",
-    monitoring: "ቁጥጥር",
-    recentSchools: "ናይ ቀረባ እዋን ኣብያተ ትምህርቲ",
-    noSchools: "ክሳብ ሕጂ ዝተመዝገበ ቤት ትምህርቲ የለን። ንመጀመርታ ቤት ትምህርትኩም ካብ ገጽ ኣብያተ ትምህርቲ ወስኹ።",
-    loadFailed: "ፍቓዳት ክጽዕኑ ኣይተኻእለን",
-    loadFailedBody: "ኣገልጋሊ ማእከል ቁጥጥር ኣረጋግጹ።",
-    dbFailed: "ምርመራ ጥዕና ዳታቤዝ ፈሺሉ።",
-    licenseUnreachable: "ኣገልጋሊ ፍቓድ ኣይብጻሕን — ምርግጋጽ ፍቓድ ናብ ከባቢያዊ ምርመራ ይምለስ።",
-    school: "ቤት ትምህርቲ",
-    domain: "ዶሜይን",
-    code: "ኮድ",
-    version: "ስሪት",
-    loading: "ይጽዕን",
-    recentActivity: "ናይ ቀረባ እዋን ናይ ኣስተዳደር ንጥፈት",
-    noActivity: "ክሳብ ሕጂ ንጥፈት የለን",
-    noActivityDesc: "ናይ ኣስተዳደር ተግባራት (ለውጥታት ቤት ትምህርቲ፣ ለውጥታት ኩነታት ፍቓድ) ኣብዚ ይርአዩ።",
-    demoActive: " (ንቑሕ)", demoInactive: " (ዘይንቑሕ)",
-  },
-}
-
-interface DashboardStats {
-  total_customers: number
-  active_licenses: number
-  online_now: number
-  online_window_minutes?: number
-}
-
-interface ServiceHealth {
-  status: string
-  database: string
-  license_server: { reachable: boolean; authenticated?: boolean; detail: string }
-  demo: { configured: boolean; school_name: string | null; active: boolean }
-}
-
-interface LicenseRow {
-  id: number
-  customer_id: number
-  license_key: string
-  license_type: string
-  plan: string
-  seats: number
-  status: string
-  // Server-derived: a stored "active" row past its expiry reads "expired".
-  effective_status: string
-  expires_at: string
-}
-
-interface CustomerRow {
-  id: number
-  name: string
-  domain: string
-  school_code: string
-  version: string
-}
-
-interface AuditEvent {
-  id: number
-  actor: string
-  action: string
-  entity_type: string
-  entity_id: number
-  detail: string
-  created_at: string
-}
-
-function DashboardContent() {
-  const { apiFetch } = useAuth()
-  const { showToast } = useToast()
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [health, setHealth] = useState<ServiceHealth | null>(null)
-  const [licenses, setLicenses] = useState<LicenseRow[]>([])
-  const [customers, setCustomers] = useState<CustomerRow[]>([])
-  const [audit, setAudit] = useState<AuditEvent[]>([])
-  const [loading, setLoading] = useState(true)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    const [d, h, l, c, a] = await Promise.all([
-      apiFetch("/monitoring/dashboard"),
-      apiFetch("/health/services"),
-      apiFetch("/licenses?limit=200"),
-      apiFetch("/customers?limit=10"),
-      apiFetch("/licenses/audit?limit=8"),
-    ])
-    if (d && !d.__error) setStats(d)
-    if (h && !h.__error) setHealth(h)
-    if (l && !l.__error) setLicenses(Array.isArray(l) ? l : l.items || [])
-    else showToast({ type: "error", title: t.loadFailed, message: t.loadFailedBody })
-    if (c && !c.__error) setCustomers(c.items || [])
-    if (a && !a.__error) setAudit(a.events || [])
-    setLoading(false)
-  }, [apiFetch, showToast])
+export default function DashboardPage() {
+  const t = useT()
+  const router = useRouter()
+  const { me } = useSession()
+  const { data, loading, error, status, reload } = useApi<any>("/admin/overview")
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (me && !me.is_owner) router.replace(`/team/${me.team}`)
+  }, [me, router])
 
-  const [lang] = useLang()
-  const copy = pick(COPY, lang)
-  const t = { ...copy, online: copy.onlineWindow.replace("{h}", String(Math.round((stats?.online_window_minutes ?? 120) / 60))) }
-  const now = Date.now()
-  const in30 = now + 30 * 24 * 3600 * 1000
-  const effective = (l: LicenseRow) => l.effective_status || l.status
-  const statusCounts = licenses.reduce<Record<string, number>>((acc, l) => {
-    const s = effective(l)
-    acc[s] = (acc[s] || 0) + 1
-    return acc
-  }, {})
-  const expiringSoon = licenses.filter(l => {
-    if (effective(l) !== "active" || !l.expires_at) return false
-    const t = new Date(l.expires_at).getTime()
-    return t > now && t <= in30
-  })
-  const trialSchools = statusCounts["pending"] || 0
+  if (me && !me.is_owner) return null
 
-  const customerColumns: Column<CustomerRow>[] = [
-    {
-      key: "name",
-      header: t.school,
-      render: (row) => (
-        <Link href={`/customers/${row.id}`} className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
-          {row.name}
-        </Link>
-      ),
-    },
-    { key: "domain", header: t.domain },
-    { key: "school_code", header: t.code, render: (row) => <span className="font-mono text-xs">{row.school_code || "—"}</span> },
-    { key: "version", header: t.version },
-  ]
+  if (error && !loading) {
+    return (
+      <AppShell>
+        <PageHeader title={t("dash.title")} />
+        <ErrorState message={status === 403 ? t("common.forbidden") : error} onRetry={reload} />
+      </AppShell>
+    )
+  }
+
+  const kpis = data?.kpis || {}
+  const growth = (data?.schools_growth || []).map((g: any) => ({ month: formatMonth(g.month), schools: g.schools }))
+  const revenue = (data?.revenue || []).map((r: any) => ({ month: formatMonth(r.month), billed: r.billed, collected: r.collected }))
+  const mix = (data?.licence_mix || []).filter((m: any) => m.count > 0).map((m: any) => ({ name: t(`lic.status.${m.status}`), value: m.count }))
+  const risks: any[] = data?.risks || []
+  const activity: any[] = data?.activity || []
+  const fleet: any[] = data?.fleet || []
+
+  const riskTone: Record<string, Tone> = { high: "danger", medium: "warning", low: "info" }
 
   return (
-    <div className="space-y-6">
-      {/* Alerts */}
-      {health && (!health.license_server?.reachable || health.database !== "ok") && (
-        <div className="flex items-start gap-3 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 dark:border-warning-800 dark:bg-warning-900/20">
-          <AlertTriangle className="h-5 w-5 shrink-0 text-warning-600 dark:text-warning-400" />
-          <div className="text-body-sm text-warning-800 dark:text-warning-200">
-            {health.database !== "ok" && <p>{t.dbFailed}</p>}
-            {!health.license_server?.reachable && (
-              <p>{t.licenseUnreachable} {health.license_server?.detail}</p>
-            )}
-          </div>
-        </div>
-      )}
+    <AppShell>
+      <PageHeader title={t("dash.title")} subtitle={t("dash.subtitle")} badge={<span className="text-xs text-subtle">{t("dash.estimate")}</span>} />
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={t.schools} value={stats?.total_customers ?? 0} loading={loading}
-          icon={<Building2 />} color="text-brand-600" bg="bg-brand-50 dark:bg-brand-900/30" />
-        <StatCard label={t.activeLicenses} value={stats?.active_licenses ?? 0} loading={loading}
-          icon={<Key />} color="text-success-600" bg="bg-success-50 dark:bg-success-900/30" />
-        {/* Presence, not http pings: a school reports hourly, so the window is
-            measured in the school's own reporting interval. */}
-        <StatCard label={t.online} value={stats?.online_now ?? 0} loading={loading}
-          icon={<Wifi />} color="text-info-600" bg="bg-info-50 dark:bg-info-900/30" />
-        <StatCard label={t.expiring} value={expiringSoon.length} loading={loading}
-          icon={<AlertTriangle />} color="text-warning-600" bg="bg-warning-50 dark:bg-warning-900/30" />
+      {kpis.test_schools > 0 ? (
+        <Banner tone="neutral" className="mb-4">
+          {t("dash.testHidden", { count: kpis.test_schools })}
+        </Banner>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label={t("dash.kpi.schools")} value={formatNumber(kpis.schools)} icon={GraduationCap} tone="brand" loading={loading} hint={kpis.offline ? `${t("mon.offline")}: ${kpis.offline}` : undefined} />
+        <StatCard label={t("dash.kpi.activeLicences")} value={formatNumber(kpis.active_licences)} icon={BadgeCheck} tone="success" loading={loading} hint={`${t("dash.kpi.expiring")}: ${formatNumber(kpis.expiring_30_days)}`} />
+        <StatCard label={t("dash.kpi.online")} value={formatNumber(kpis.online_now)} icon={Radio} tone="info" loading={loading} />
+        <StatCard label={t("dash.kpi.mrr")} value={formatCompactMoney(kpis.mrr_estimate)} icon={TrendingUp} tone="gold" loading={loading} />
+        <StatCard label={t("dash.kpi.billed")} value={formatCompactMoney(kpis.billed)} icon={CircleDollarSign} loading={loading} />
+        <StatCard label={t("dash.kpi.collected")} value={formatCompactMoney(kpis.collected)} icon={Wallet} tone="success" loading={loading} />
+        <StatCard label={t("dash.kpi.outstanding")} value={formatCompactMoney(kpis.outstanding)} icon={Clock} tone="warning" loading={loading} hint={`${t("dash.kpi.overdue")}: ${formatNumber(kpis.overdue_count)}`} />
+        <StatCard label={t("dash.kpi.netProfit")} value={formatCompactMoney(kpis.net_profit)} icon={TrendingUp} tone={Number(kpis.net_profit) >= 0 ? "success" : "danger"} loading={loading} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        {/* Service health */}
-        <div className="card xl:col-span-1">
-          <div className="card-header">
-            <h2 className="text-h4 flex items-center gap-2"><Activity className="h-4 w-4 text-brand-600" /> {t.serviceHealth}</h2>
-          </div>
-          <div className="card-body space-y-4">
-            <HealthRow label={t.backend} ok={health?.status === "ok"} detail={loading ? t.checking : health ? t.responding : t.unreachable} />
-            <HealthRow label={t.database} ok={health?.database === "ok"} detail={health?.database ?? "—"} />
-            <HealthRow
-              label={t.licenseServer}
-              ok={health?.license_server?.reachable ?? false}
-              detail={health?.license_server?.detail ?? "—"}
-            />
-            <HealthRow
-              label={t.demo}
-              ok={health?.demo?.configured ?? false}
-              detail={health?.demo?.configured ? `${health.demo.school_name ?? "ETA-DEMO"}${health.demo.active ? t.demoActive : t.demoInactive}` : t.notSeeded}
-            />
-          </div>
-        </div>
-
-        {/* License status breakdown */}
-        <div className="card xl:col-span-1">
-          <div className="card-header">
-            <h2 className="text-h4 flex items-center gap-2"><Key className="h-4 w-4 text-brand-600" /> {t.licenseStatus}</h2>
-          </div>
-          <div className="card-body">
-            {loading ? (
-              <div className="space-y-3">
-                <div className="skeleton h-8" /><div className="skeleton h-8" /><div className="skeleton h-8" />
-              </div>
-            ) : licenses.length === 0 ? (
-              <p className="text-body-sm text-slate-500 dark:text-slate-400">{t.noLicenses}</p>
-            ) : (
-              <ul className="space-y-3">
-                {["active", "pending", "suspended", "expired", "revoked"].map(s =>
-                  statusCounts[s] ? (
-                    <li key={s} className="flex items-center justify-between">
-                      <span className={`status-badge status-${s}`}>{s}</span>
-                      <span className="text-body font-semibold text-slate-900 dark:text-white">{statusCounts[s]}</span>
-                    </li>
-                  ) : null
-                )}
-                <li className="flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-700">
-                  <span className="text-body-sm text-slate-500 dark:text-slate-400">{t.trialSchools}</span>
-                  <span className="text-body-sm font-medium text-slate-700 dark:text-slate-300">{trialSchools}</span>
-                </li>
-              </ul>
-            )}
-          </div>
-        </div>
-
-        {/* Expiration alerts + quick actions */}
-        <div className="card xl:col-span-1">
-          <div className="card-header">
-            <h2 className="text-h4 flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-warning-600" /> {t.expiringTitle}</h2>
-          </div>
-          <div className="card-body">
-            {loading ? (
-              <div className="skeleton h-16" />
-            ) : expiringSoon.length === 0 ? (
-              <p className="text-body-sm text-slate-500 dark:text-slate-400">{t.noExpiring}</p>
-            ) : (
-              <ul className="space-y-2">
-                {expiringSoon.slice(0, 5).map(l => (
-                  <li key={l.id}>
-                    <Link href={`/licenses/${l.id}`} className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">
-                      <span className="truncate font-mono text-xs text-slate-700 dark:text-slate-300">{maskLicenseKey(l.license_key)}</span>
-                      <span className="ml-2 shrink-0 text-caption text-warning-700 dark:text-warning-400">
-                        {new Date(l.expires_at).toLocaleDateString()}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
-              <Link href="/customers" className="flex items-center justify-between rounded-lg px-2 py-2 text-body-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
-                <span className="flex items-center gap-2"><Building2 className="h-4 w-4 text-brand-600" /> {t.manageSchools}</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
-              </Link>
-              <Link href="/licenses" className="flex items-center justify-between rounded-lg px-2 py-2 text-body-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
-                <span className="flex items-center gap-2"><Key className="h-4 w-4 text-brand-600" /> {t.manageLicenses}</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
-              </Link>
-              <Link href="/monitoring" className="flex items-center justify-between rounded-lg px-2 py-2 text-body-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">
-                <span className="flex items-center gap-2"><Activity className="h-4 w-4 text-brand-600" /> {t.monitoring}</span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent schools */}
-      <div>
-        <h2 className="text-h4 mb-3">{t.recentSchools}</h2>
-        <DataTable
-          data={customers}
-          columns={customerColumns}
-          loading={loading}
-          pagination={false}
-          emptyMessage={t.noSchools}
-          emptyIcon={<Building2 className="empty-state-icon" />}
-        />
-      </div>
-
-      {/* Recent audit activity */}
-      <div>
-        <h2 className="text-h4 mb-3">{t.recentActivity}</h2>
-        <div className="card overflow-hidden">
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <ChartCard title={t("dash.chart.revenue")} className="lg:col-span-2">
           {loading ? (
-            <div className="p-8"><div className="skeleton h-16" /></div>
-          ) : audit.length === 0 ? (
-            <div className="empty-state">
-              <ShieldCheck className="empty-state-icon" />
-              <p className="empty-state-title">{t.noActivity}</p>
-              <p className="empty-state-desc">{t.noActivityDesc}</p>
-            </div>
+            <Skeleton className="h-[240px] w-full" />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-700/50">
-              {audit.map(e => (
-                <li key={e.id} className="flex items-start justify-between gap-4 px-5 py-3">
-                  <div className="min-w-0">
-                    <p className="text-body-sm">
-                      <span className="font-medium text-slate-900 dark:text-white">{e.action}</span>
-                      {e.detail && <span className="ml-2 text-slate-500 dark:text-slate-400">{e.detail}</span>}
-                    </p>
-                    <p className="text-caption text-slate-400">{e.actor} · {new Date(e.created_at).toLocaleString()}</p>
+            <GroupedBars
+              data={revenue}
+              xKey="month"
+              series={[
+                { key: "billed", name: t("dash.kpi.billed") },
+                { key: "collected", name: t("dash.kpi.collected"), color: "#0e9384" },
+              ]}
+            />
+          )}
+        </ChartCard>
+        <ChartCard title={t("dash.chart.licenceMix")}>
+          {loading ? <Skeleton className="h-[240px] w-full" /> : <Donut data={mix} height={240} />}
+        </ChartCard>
+        <ChartCard title={t("dash.chart.growth")} className="lg:col-span-3">
+          {loading ? <Skeleton className="h-[220px] w-full" /> : <TrendArea data={growth} xKey="month" series={[{ key: "schools", name: t("dash.kpi.schools") }]} height={220} />}
+        </ChartCard>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader title={t("dash.risks")} action={<Link href="/schools" className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">{t("common.viewAll")}</Link>} />
+          {loading ? (
+            <div className="space-y-3 p-5">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : risks.length === 0 ? (
+            <EmptyState title={t("dash.noRisks")} />
+          ) : (
+            <ul className="divide-y divide-line">
+              {risks.map((r, i) => (
+                <li key={i} className="flex items-start gap-3 px-5 py-3">
+                  <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-control ${r.severity === "high" ? "bg-danger-50 text-danger-600" : r.severity === "medium" ? "bg-warning-50 text-warning-700" : "bg-info-50 text-info-700"}`}>
+                    {r.kind === "school_offline" ? <WifiOff className="h-3.5 w-3.5" aria-hidden /> : <AlertTriangle className="h-3.5 w-3.5" aria-hidden />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-ink">{r.title}</p>
+                    <p className="text-xs text-muted">{t(`dash.risk.${r.kind}`)}</p>
                   </div>
-                  <span className="badge badge-neutral shrink-0">{e.entity_type}</span>
+                  <Badge tone={riskTone[r.severity] || "neutral"}>{r.detail}</Badge>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </Card>
+
+        <Card>
+          <CardHeader title={t("dash.activity")} action={<Link href="/settings" className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">{t("common.viewAll")}</Link>} />
+          {loading ? (
+            <div className="space-y-3 p-5">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : activity.length === 0 ? (
+            <EmptyState title={t("dash.noActivity")} />
+          ) : (
+            <ul className="divide-y divide-line">
+              {activity.map((a) => (
+                <li key={a.id} className="px-5 py-2.5">
+                  <p className="text-sm text-ink">{a.sentence || a.action}</p>
+                  <p className="mt-0.5 text-xs text-subtle">
+                    {a.actor || "admin"} · {formatRelative(a.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
-    </div>
-  )
-}
 
-function HealthRow({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
-  const [lang] = useLang()
-  const copy = pick(COPY, lang)
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-body-sm font-medium text-slate-900 dark:text-white">{label}</p>
-        <p className="truncate text-caption text-slate-500 dark:text-slate-400">{detail}</p>
+      <div className="mt-6">
+        <h2 className="mb-2 text-sm font-semibold text-ink">{t("dash.fleet")}</h2>
+        <DataTable
+          rows={fleet}
+          rowKey={(r) => r.id}
+          loading={loading}
+          pageSize={10}
+          emptyTitle={t("schools.emptyTitle")}
+          mobileTitle={(r) => r.name}
+          columns={[
+            {
+              key: "name",
+              header: t("common.school"),
+              render: (r) => (
+                <Link href={`/schools/${r.id}`} className="font-medium text-brand-700 hover:underline dark:text-brand-300">
+                  {r.name}
+                </Link>
+              ),
+            },
+            { key: "code", header: t("schools.code"), render: (r) => <span className="font-mono text-xs">{r.school_code}</span> },
+            { key: "version", header: t("common.version"), render: (r) => <span className="tabular">{r.version || "—"}</span> },
+            {
+              key: "presence",
+              header: t("schools.presence"),
+              render: (r) => (
+                <Badge tone={r.presence === "online" ? "success" : r.presence === "stale" ? "warning" : "danger"} dot>
+                  {t(`ops.presence.${r.presence}`)}
+                </Badge>
+              ),
+            },
+            {
+              key: "licence",
+              header: t("schools.licence"),
+              render: (r) => <Badge tone={LICENCE_TONES[r.licence_status] || "neutral"}>{t(`lic.status.${r.licence_status}`)}</Badge>,
+            },
+            { key: "seen", header: t("schools.lastSeen"), render: (r) => <span className="text-xs text-muted">{r.last_seen_at ? formatRelative(r.last_seen_at) : "—"}</span> },
+          ]}
+        />
       </div>
-      <span className={`badge shrink-0 ${ok ? "badge-success" : loadingBadge(ok)}`}>
-        <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-success-500" : "bg-error-500"}`} aria-hidden="true" />
-        {ok ? copy.ok : copy.down}
-      </span>
-    </div>
-  )
-}
-
-function loadingBadge(ok: boolean) {
-  return ok ? "badge-success" : "badge-error"
-}
-
-export default function Home() {
-  const { token, ready } = useAuth()
-  const router = useRouter()
-  const [lang] = useLang()
-  const t = pick(COPY, lang)
-  // The dashboard calls owner-only endpoints. A team member gets 403 on all of
-  // them, so resolve the role first and send a member to their own portal.
-  const [checked, setChecked] = useState(false)
-  const [redirecting, setRedirecting] = useState(false)
-
-  useEffect(() => {
-    if (!ready || !token) return
-    let alive = true
-    const stored = getStoredToken()
-    if (!stored) {
-      setChecked(true)
-      return
-    }
-    fetchTeamMe(stored).then((profile) => {
-      if (!alive) return
-      if (profile && !profile.is_owner && profile.team) {
-        setRedirecting(true)
-        router.replace(`/team/${profile.team}`)
-      }
-      setChecked(true)
-    })
-    return () => { alive = false }
-  }, [ready, token, router])
-
-  if (!ready || (token && (!checked || redirecting))) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="animate-spin h-8 w-8 border-2 border-brand-600 border-t-transparent rounded-full" aria-label={t.loading} />
-      </div>
-    )
-  }
-
-  if (!token) return <LoginScreen />
-
-  return (
-    <AppShell title={t.dashboard} subtitle={t.dashboardSub}>
-      <DashboardContent />
     </AppShell>
   )
 }
