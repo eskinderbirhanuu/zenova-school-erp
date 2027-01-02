@@ -1,0 +1,72 @@
+# Gate B — real-flow integration evidence (redacted)
+# Date: 2027-01-02
+# Stack: scratch CC http://127.0.0.1:27001 + school http://127.0.0.1:27000 (real Postgres zenova_m2 / zenova_m2_cc, real Redis)
+# Runner: mobile-app/scripts/e2e/gate-b-real-flows.mjs (imports the app's own src/services/* modules via node --import ./scripts/test/register-hooks.mjs)
+# Output redacts tokens/passwords (only 'present'/'missing' markers are printed).
+
+
+CC: http://127.0.0.1:27001   school: e2etest   school base: http://127.0.0.1:27000
+
+PASS - CC resolve(e2etest) ΓåÆ found with branding :: name=E2E Test Academy
+PASS - pickBaseUrl picks the reachable school local_url :: base=http://127.0.0.1:27000
+PASS - PARENT login returns real tokens + role :: role=PARENT accessToken=present
+PASS - session bound to the account identity :: userId=present schoolUrl=http://127.0.0.1:27000
+PASS - PARENT /auth/me returns the DB user :: email=roleparent@zenova.app
+PASS - PARENT dashboard shows children from the DB :: children=Abebe Kebede, Tigist Hailu
+PASS - PARENT invoices load from the DB :: n=1 pending=INV-2025-00001 bal=2200
+PASS - PARENT payment dashboard totals from the DB :: outstanding=2200 paid=1800
+PASS - mid-session licence refusal surfaces as SchoolLockedError :: error=SchoolLockedError status=403 code=LICENCE_LOCKED
+PASS - session survives the mid-session lock (kept, not signed out)
+PASS - retry after the lock is lifted succeeds (real POST) :: payment=PAY-2027-00005 amount=100 receipt=RCP-2027-00003 status=completed
+PASS - payment row is persisted in Postgres (amount, invoice, student) :: row=100.00|236c97f613ba29e225e34e4641fa0d86|6418ad154ebb9818f293d3e616246f77
+PASS - receipt exists after paying (real Receipt row, shown in the list) :: receipt=RCP-2027-00003 amount=100 status=active
+PASS - receipt row is persisted in Postgres and linked to the payment :: row=100.00|active|86a0187f-ab8b-4f27-b88f-7390d9b0a34b
+PASS - invoice balance reduced by the payment :: before=2200 after=2100
+PASS - payment dashboard outstanding balance reflects the payment :: before=2200 after=2100
+PASS - expired/rotated token refreshes from the refresh token :: rotated=true
+PASS - TEACHER login :: role=TEACHER
+PASS - old session snapshot is no longer current after switching account
+PASS - account-scoped storage keys differ per school+user
+PASS - TEACHER subjects come from the DB :: subjects=Mathematics
+PASS - TEACHER timetable comes from the DB :: periods=2
+PASS - STUDENT login :: role=STUDENT
+PASS - STUDENT dashboard comes from the DB :: student=Abebe Kebede attendance=0
+PASS - STUDENT exams endpoint answers :: exams=1
+PASS - DIRECTOR login :: role=DIRECTOR
+PASS - DIRECTOR overview comes from the DB :: keys=hero,totals,attendance_today_pct,attendance_today,gradebooks_complete_pct,alerts
+PASS - DIRECTOR at-risk students endpoint answers :: items=4
+PASS - ADMIN login :: role=ADMIN
+PASS - ADMIN is not a supported mobile dashboard role
+PASS - MFA setup returns a TOTP secret (real session) :: status=200 len=32
+PASS - MFA verify enables MFA and issues 10 backup codes :: status=200 n=10
+PASS - app login with MFA on returns a challenge (mfaRequired + mfaToken, no access token) :: mfaRequired=true token=present access=null
+PASS - MFA challenge stores no session yet
+PASS - wrong TOTP code is rejected cleanly by mfaLogin :: message="Invalid MFA code"
+PASS - app mfaLogin with a real TOTP completes the sign-in :: role=ADMIN
+PASS - session after mfaLogin is a real session :: email=roleadmin@zenova.app
+PASS - MFA is disabled again after the test (cleanup) :: status=200
+PASS - login without MFA works again after cleanup
+PASS - wrong password is rejected cleanly :: message="Invalid email/employee_id or password"
+PASS - failed login left no session
+PASS - suspended school resolves LOCKED with the operator message :: locked=true status=suspended msg="This school's licence is suspended. Cont"
+PASS - CC operator reactivates the licence (DB) :: status=ACTIVE
+PASS - reactivated school resolves UNLOCKED (Try again unlocks) :: locked=false status=active
+PASS - CC operator suspends the licence again (restored) :: status=SUSPENDED
+PASS - suspended school locks again :: locked=true
+PASS - inactive school is not served (not_found) :: kind=not_found
+PASS - login still works after lock is lifted
+PASS - CC remote config feeds the app version gate :: minimum_version=1.0.0
+PASS - raised minimum_version trips the update gate :: minimum_version=9.9.9
+PASS - maintenance_mode reaches the app with its message :: maintenance=true msg="Scheduled maintenance"
+PASS - remote config restored after the gate test :: min=1.0.0 maint=false
+PASS - CC down ΓåÆ resolve reports network, never "not found" :: kind=network
+PASS - CC down ΓåÆ cached school branding still available :: name=E2E Test Academy
+PASS - CC down ΓåÆ saved school still signs in :: role=PARENT
+PASS - CC down ΓåÆ saved school data still loads :: children=2
+PASS - school down ΓåÆ local probe reports unreachable
+PASS - school down ΓåÆ pickBaseUrl falls back to api_url :: base=https://e2etest.zenova.test
+PASS - school down ΓåÆ request rejects (no hung UI) :: err=fetch failed
+
+PAYMENT_IDS=86a0187f-ab8b-4f27-b88f-7390d9b0a34b
+
+== gate-b-real-flows: 59/59 checks passed ==

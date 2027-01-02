@@ -277,6 +277,10 @@ def parent_make_payment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from app.models.receipt import Receipt
+    from app.services.parent_service import get_parent_for_user
+    from app.services.receipt_service import create_receipt_from_payment
+
     student_ids = get_linked_student_ids(db, current_user)
     invoice = db.query(Invoice).filter(
         Invoice.id == data.invoice_id,
@@ -291,7 +295,31 @@ def parent_make_payment(
 
     if not data.idempotency_key:
         data.idempotency_key = f"parent:{current_user.id}:{invoice.id}:{int(datetime.now(UTC).timestamp() // 60)}"
+    # The payment always belongs to the invoice's student, whether or not the
+    # client echoed the id back. A mismatched id is a client bug, not a choice.
+    if data.student_id and data.student_id != invoice.student_id:
+        raise HTTPException(status_code=400, detail="Payment student does not match the invoice")
+    data.student_id = invoice.student_id
     payment = finance_service.record_payment(db, current_user.school_id, data, current_user.id)
+
+    # Every payment the parent makes must show up in their receipts list
+    # (GET /parent-payments/receipts reads Receipt rows, not Payment rows), so
+    # the receipt is created here in the same request. An idempotent replay of
+    # the same payment reuses its receipt instead of minting a second one.
+    receipt = db.query(Receipt).filter(
+        Receipt.payment_id == payment.id,
+        Receipt.school_id == current_user.school_id,
+    ).first()
+    if receipt is None:
+        parent = get_parent_for_user(db, current_user.id, current_user.school_id)
+        if parent is None:
+            raise HTTPException(status_code=400, detail="User is not linked to a parent profile")
+        receipt = create_receipt_from_payment(
+            db, payment, invoice.student_id, parent.id, current_user.school_id, invoice.id
+        )
+        db.commit()
+        db.refresh(receipt)
+
     return {
         "id": payment.id,
         "payment_number": payment.payment_number,
@@ -299,6 +327,8 @@ def parent_make_payment(
         "payment_method": payment.payment_method,
         "payment_date": payment.payment_date.isoformat() if payment.payment_date else None,
         "status": "completed",
+        "receipt_id": receipt.id,
+        "receipt_number": receipt.receipt_number,
     }
 
 

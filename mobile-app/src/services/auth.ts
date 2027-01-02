@@ -1,4 +1,5 @@
 import { clearStoredSession, getSessionGeneration, getSessionSnapshot, isSessionCurrent, normalizeSchoolUrl, rotateStoredSession, setStoredSession, type SessionSnapshot } from "./storage"
+import { csrfHeaders } from "./csrf"
 
 async function storeLogin(schoolUrl: string, accessToken: string | null, refreshToken: string | null, generation: number): Promise<void> {
   if (!accessToken) throw new Error("Login did not return an access token")
@@ -138,7 +139,8 @@ export async function mfaBootstrapSetup(
 ): Promise<MfaBootstrapSetup> {
   const res = await fetch(`${schoolUrl}/api/v1/auth/mfa/bootstrap/setup`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await csrfHeaders(schoolUrl)) },
+    credentials: "include",
     body: JSON.stringify({ mfa_token: mfaToken }),
   })
   const body = (await res.json().catch(() => ({}))) as {
@@ -163,7 +165,8 @@ export async function mfaBootstrapVerify(
 ): Promise<string[]> {
   const res = await fetch(`${schoolUrl}/api/v1/auth/mfa/bootstrap/verify`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await csrfHeaders(schoolUrl)) },
+    credentials: "include",
     body: JSON.stringify({ mfa_token: mfaToken, code }),
   })
   const body = (await res.json().catch(() => ({}))) as {
@@ -189,7 +192,8 @@ export async function mfaLogin(
   const url = `${schoolUrl}/api/v1/auth/mfa/login`
   const res = await fetch(url, {
     method: "POST",
-    headers: NATIVE_JSON_HEADERS,
+    headers: { ...NATIVE_JSON_HEADERS, ...(await csrfHeaders(schoolUrl)) },
+    credentials: "include",
     body: JSON.stringify({ mfa_token: mfaToken, mfa_code: code }),
   })
   const body = (await res.json().catch(() => ({}))) as {

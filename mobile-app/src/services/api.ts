@@ -1,5 +1,8 @@
 import { bindStoredIdentity, getSessionSnapshot, isSessionCurrent, type SessionSnapshot } from "./storage"
 import { refreshSession } from "./auth"
+import { clearCsrfCache, getCsrfToken } from "./csrf"
+
+export { clearCsrfCache, getCsrfToken } from "./csrf"
 
 export class ApiError extends Error {
   status: number
@@ -82,28 +85,6 @@ export async function apiGet<T>(baseUrl: string, path: string): Promise<T> {
   return result
 }
 
-let csrfCache: { baseUrl: string; token: string; at: number } | null = null
-
-/**
- * Fetch a CSRF token from the school backend and remember the matching cookie
- * value. Required for every non-exempt mutating call under `/api/` (Gap A3).
- */
-export async function getCsrfToken(baseUrl: string): Promise<string | null> {
-  if (csrfCache && csrfCache.baseUrl === baseUrl && Date.now() - csrfCache.at < 60 * 60 * 1000) {
-    return csrfCache.token
-  }
-  try {
-    const res = await fetch(`${baseUrl}/api/v1/auth/csrf-token`)
-    if (!res.ok) return null
-    const body = (await res.json()) as { csrf_token?: string }
-    if (!body.csrf_token) return null
-    csrfCache = { baseUrl, token: body.csrf_token, at: Date.now() }
-    return body.csrf_token
-  } catch {
-    return null
-  }
-}
-
 /**
  * Authenticated POST with CSRF token + matching cookie and automatic refresh on
  * 401 (Gaps A1 + A3). Extra headers (e.g. `X-Idempotency-Key`) can be supplied.
@@ -167,6 +148,7 @@ async function apiSend<T>(
     const res = await fetch(`${baseUrl}/api/v1${path}`, {
       method,
       headers,
+      credentials: "include",
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (!await isSessionCurrent(snapshot)) throw new SessionExpiredError()
@@ -224,14 +206,11 @@ export async function logoutSession(baseUrl: string, accessToken: string): Promi
     await fetch(`${baseUrl}/api/v1/auth/logout`, {
       method: "POST",
       headers,
+      credentials: "include",
     })
   } catch {
     // Unreachable backend must not block sign-out.
   } finally {
     clearCsrfCache()
   }
-}
-
-export function clearCsrfCache(): void {
-  csrfCache = null
 }

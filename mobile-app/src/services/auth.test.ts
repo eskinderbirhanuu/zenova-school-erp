@@ -15,13 +15,14 @@ import {
   setStoredSession,
   type SessionSnapshot,
 } from "./storage.ts"
+import { clearCsrfCache } from "./csrf.ts"
 
 const SCHOOL = "https://school.test"
 const realFetch = globalThis.fetch
 
-type Init = { method?: string; headers?: Record<string, string>; body?: string }
+type Init = { method?: string; headers?: Record<string, string>; body?: string; credentials?: string }
 type Handler = (url: string, init?: Init) => Response | Promise<Response>
-type Call = { url: string; method: string; body?: string }
+type Call = { url: string; method: string; body?: string; headers: Record<string, string>; credentials?: string }
 
 let calls: Call[] = []
 
@@ -38,13 +39,24 @@ function cookies(access = "access-1", refresh: string | null = "refresh-1"): Res
 
 function resetStubs(): void {
   ;(globalThis as unknown as { __zenovaSecureStoreReset?: () => void }).__zenovaSecureStoreReset?.()
+  clearCsrfCache()
 }
 
 function stubFetch(handler: Handler): void {
   calls = []
+  clearCsrfCache()
   globalThis.fetch = (async (input: unknown, init?: Init) => {
     const url = String(input)
-    calls.push({ url, method: init?.method ?? "GET", body: init?.body })
+    // The CSRF token endpoint is plumbing, not a call under test: answer it
+    // without recording so `calls[0]` stays the call the test is about.
+    if (url.endsWith("/api/v1/auth/csrf-token")) return json({ csrf_token: "csrf-test" })
+    calls.push({
+      url,
+      method: init?.method ?? "GET",
+      body: init?.body,
+      headers: init?.headers ?? {},
+      credentials: init?.credentials,
+    })
     return handler(url, init)
   }) as unknown as typeof fetch
 }
@@ -232,6 +244,38 @@ test("a wrong MFA code fails with the backend's message", async () => {
   stubFetch(() => json({ detail: "Invalid MFA code" }, 401))
 
   await assert.rejects(() => mfaLogin(SCHOOL, "t", "000000"), /Invalid MFA code/)
+})
+
+test("MFA writes carry the double-submit CSRF token (web export can sign in)", async () => {
+  // The backend CSRF middleware guards /auth/mfa/login, /auth/mfa/bootstrap/setup
+  // and /auth/mfa/bootstrap/verify (only /auth/login is exempt). Without the
+  // token + matching cookie every MFA call fails with 403 on the web export.
+  stubFetch((url) => {
+    if (url.endsWith("/api/v1/auth/mfa/login")) {
+      return json({ role_name: "ADMIN" }, 200, {
+        "set-cookie": "access_token=mfa-access; Path=/, refresh_token=mfa-refresh; Path=/",
+      })
+    }
+    if (url.endsWith("/api/v1/auth/me")) return json({ id: "user-9", role_name: "ADMIN" })
+    return json({})
+  })
+  await setStoredSchoolUrl(SCHOOL)
+
+  await mfaLogin(SCHOOL, "mfa-token-1", "123456")
+  const loginCall = calls.find((c) => c.url.endsWith("/auth/mfa/login"))
+  assert.equal(loginCall?.headers["X-CSRF-Token"], "csrf-test")
+  assert.equal(loginCall?.headers["Cookie"], "csrf_token=csrf-test")
+  assert.equal(loginCall?.credentials, "include")
+
+  stubFetch(() => json({ secret: "S", qr_code_url: "otpauth://x" }))
+  await mfaBootstrapSetup(SCHOOL, "t")
+  assert.equal(calls[0].headers["X-CSRF-Token"], "csrf-test")
+  assert.equal(calls[0].headers["Cookie"], "csrf_token=csrf-test")
+
+  stubFetch(() => json({ backup_codes: [] }))
+  await mfaBootstrapVerify(SCHOOL, "t", "123456")
+  assert.equal(calls[0].headers["X-CSRF-Token"], "csrf-test")
+  assert.equal(calls[0].credentials, "include")
 })
 
 // ---------------------------------------------------------------------------

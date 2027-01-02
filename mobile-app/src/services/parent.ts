@@ -109,6 +109,8 @@ export interface MakePaymentResult {
   payment_method: string
   payment_date?: string | null
   status: string
+  receipt_id?: string | null
+  receipt_number?: string | null
 }
 
 export function makeParentPayment(

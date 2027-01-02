@@ -35,9 +35,9 @@ export default function PaymentSuccessScreen({ result, onDone }: PaymentSuccessS
         <Text style={[styles.amount, { color: ui.text }]} numberOfLines={1} adjustsFontSizeToFit>
           {formatMoney(result.amount)}
         </Text>
-        {result.payment_number ? (
+        {result.receipt_number || result.payment_number ? (
           <Text style={[styles.reference, { color: ui.textMuted }]}>
-            {t("receiptRef")} {result.payment_number}
+            {t("receiptRef")} {result.receipt_number ?? result.payment_number}
           </Text>
         ) : null}
 
@@ -57,7 +57,9 @@ export default function PaymentSuccessScreen({ result, onDone }: PaymentSuccessS
               message: [
                 t("paymentReceived"),
                 formatMoney(result.amount),
-                result.payment_number ? `${t("receiptRef")} ${result.payment_number}` : "",
+                result.receipt_number || result.payment_number
+                  ? `${t("receiptRef")} ${result.receipt_number ?? result.payment_number}`
+                  : "",
                 `${t("paidWith")}: ${result.payment_method}`,
                 formatPaidDate(result.payment_date, language),
               ]
