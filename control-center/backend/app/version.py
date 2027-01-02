@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 
 # Control Center version. Bump on a user-visible change (semantic versioning).
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 
 def version_info() -> dict:

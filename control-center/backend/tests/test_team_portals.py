@@ -18,6 +18,12 @@ ENDPOINTS = {
     "developer": "/api/v1/team/developer/summary",
     "director": "/api/v1/team/director/summary",
     "manager": "/api/v1/team/manager/summary",
+    # v1.3.0 departments: one workspace overview endpoint each.
+    "implementation": "/api/v1/workspace/implementation/overview",
+    "customer-success": "/api/v1/workspace/customer-success/overview",
+    "security": "/api/v1/workspace/security/overview",
+    "marketing": "/api/v1/workspace/marketing/overview",
+    "hardware": "/api/v1/workspace/hardware/overview",
 }
 
 TEAMS = list(ENDPOINTS)

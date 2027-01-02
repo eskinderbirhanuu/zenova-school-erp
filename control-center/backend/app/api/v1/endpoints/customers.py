@@ -35,10 +35,13 @@ def _with_license_status(customer: Customer, status_value: str) -> CustomerRespo
 
 
 @router.get("", response_model=CustomerListResponse)
-def list_customers(search: str = "", skip: int = 0, limit: int = 50, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
+def list_customers(search: str = "", skip: int = 0, limit: int = 50, include_test: bool = False, db: Session = Depends(get_db), _admin: dict = Depends(require_owner)):
+    """List schools. Test-flagged schools are hidden unless `include_test=true`."""
     query = db.query(Customer)
     if search:
-        query = query.filter(Customer.name.ilike(f"%{search}%") | Customer.domain.ilike(f"%{search}%"))
+        query = query.filter(Customer.name.ilike(f"%{search}%") | Customer.domain.ilike(f"%{search}%") | Customer.school_code.ilike(f"%{search}%"))
+    if not include_test:
+        query = query.filter(Customer.is_test.is_(False))
     total = query.count()
     items = query.order_by(Customer.created_at.desc()).offset(skip).limit(limit).all()
     # One query for every licence on the page, not one per school.

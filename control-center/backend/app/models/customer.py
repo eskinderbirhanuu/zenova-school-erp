@@ -30,6 +30,8 @@ class Customer(Base):
     # admin-only monitoring endpoint the school cannot reach.
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
     agent_server_id: Mapped[str] = mapped_column(String(64), default="")
+    # Seeded / audit / demo school. Hidden from default views, never deleted.
+    is_test: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # School-specific fields
     school_code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
     school_type: Mapped[str] = mapped_column(String(20), default="main")

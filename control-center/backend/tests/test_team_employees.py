@@ -125,7 +125,7 @@ def test_owner_edits_profile_and_bad_values_are_refused(client, db_session):
     unknown_team = client.patch(
         f"/api/v1/team/staff/{employee.id}",
         headers=_headers_for(owner),
-        json={"team": "marketing"},
+        json={"team": "not-a-team"},
     )
     assert unknown_team.status_code == 400
 

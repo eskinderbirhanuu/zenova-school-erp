@@ -16,3 +16,7 @@ class Update(Base):
     is_mandatory: Mapped[bool] = mapped_column(Boolean, default=False)
     min_version: Mapped[str] = mapped_column(String(50), default="0.0.0")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    # v1.3.0 release controls (additive columns)
+    rollout_percent: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
+    channel: Mapped[str] = mapped_column(String(20), nullable=False, default="stable")
+    released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)

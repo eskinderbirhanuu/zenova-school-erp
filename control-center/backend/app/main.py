@@ -5,8 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import init_db
-from app.version import VERSION
 from app.api.v1.router import router
+from app.version import VERSION
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

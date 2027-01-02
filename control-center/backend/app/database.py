@@ -30,10 +30,75 @@ def get_db():
         db.close()
 
 def init_db():
+    # Import the models package so every table is registered on Base.metadata
+    # before create_all runs (new v1.3.0 tables included).
+    import app.models  # noqa: F401
+
     Base.metadata.create_all(bind=engine)
     _ensure_customer_columns()
     _ensure_license_columns()
     _ensure_staff_columns()
+    _ensure_v13_columns()
+
+
+def _ensure_v13_columns():
+    """v1.3.0 additive columns on existing tables (idempotent, portable).
+
+    The Control Center database has no Alembic chain: schema changes follow the
+    same pattern as `_ensure_customer_columns` (create_all for new tables, an
+    idempotent ALTER ADD COLUMN for new fields). SQLite (tests/dev) and
+    PostgreSQL (production) both accept `ADD COLUMN name TYPE DEFAULT value`.
+    """
+    import logging
+    from sqlalchemy import inspect, text
+
+    logger = logging.getLogger("zenova.cc.db")
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    additions: dict[str, dict[str, str]] = {
+        "customers": {"is_test": "BOOLEAN DEFAULT FALSE"},
+        "sales_leads": {
+            "source": "VARCHAR(60) DEFAULT ''",
+            "owner": "VARCHAR(120) DEFAULT ''",
+            "value": "NUMERIC(14, 2) DEFAULT 0",
+            "next_follow_up": "DATE NULL",
+            "students_count": "INTEGER DEFAULT 0",
+            "region": "VARCHAR(80) DEFAULT ''",
+            "lost_reason": "VARCHAR(255) DEFAULT ''",
+            "last_contact_at": "TIMESTAMP NULL",
+        },
+        "support_tickets": {
+            "category": "VARCHAR(40) DEFAULT 'general'",
+            "channel": "VARCHAR(30) DEFAULT 'portal'",
+            "sla_due": "TIMESTAMP NULL",
+            "first_response_at": "TIMESTAMP NULL",
+            "resolved_at": "TIMESTAMP NULL",
+        },
+        "print_jobs": {
+            "item_type": "VARCHAR(40) DEFAULT 'id_card'",
+            "design_proof": "VARCHAR(500) DEFAULT ''",
+            "assigned_to": "VARCHAR(120) DEFAULT ''",
+            "due_at": "DATE NULL",
+        },
+        "operations_incidents": {
+            "owner": "VARCHAR(120) DEFAULT ''",
+            "postmortem_url": "VARCHAR(500) DEFAULT ''",
+        },
+        "updates": {
+            "rollout_percent": "INTEGER DEFAULT 100",
+            "channel": "VARCHAR(20) DEFAULT 'stable'",
+            "released_at": "TIMESTAMP NULL",
+        },
+    }
+    with engine.begin() as conn:
+        for table, columns in additions.items():
+            if table not in tables:
+                continue
+            existing = {col["name"] for col in inspector.get_columns(table)}
+            for col, ddl in columns.items():
+                if col not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
+                    logger.info("Added missing column %s.%s", table, col)
     _ensure_print_job_columns()
 
 

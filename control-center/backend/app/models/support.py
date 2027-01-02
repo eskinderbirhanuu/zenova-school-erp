@@ -27,6 +27,12 @@ class Ticket(Base):
     created_by: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+    # v1.3.0 ticket fields (additive columns, added by database._ensure_v13_columns)
+    category: Mapped[str] = mapped_column(String(40), nullable=False, default="general")
+    channel: Mapped[str] = mapped_column(String(30), nullable=False, default="portal")
+    sla_due: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    first_response_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
 
 
 class TicketNote(Base):

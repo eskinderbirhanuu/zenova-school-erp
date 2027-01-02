@@ -246,7 +246,7 @@ def test_version_endpoint_is_public_and_carries_no_secret(client):
     res = client.get("/api/v1/version")
     assert res.status_code == 200
     body = res.json()
-    assert body["version"] == "1.2.0"
+    assert body["version"] == "1.3.0"
     assert set(body) == {"service", "version", "git_sha", "git_sha_short", "built_at"}
     lowered = res.text.lower()
     for word in ("password", "secret", "token", "private"):

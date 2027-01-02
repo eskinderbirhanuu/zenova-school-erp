@@ -24,6 +24,13 @@ PERM_MGMT_ACT = "mgmt.act"
 # Partner feed management (Control Center partners page). Granted to the owner/
 # admin and the sales team only — see `can_manage_partners`.
 PERM_PARTNERS_MANAGE = "partners.manage"
+# New departments (v1.3.0). Each one is its own permission so the matrix test
+# keeps proving that no two teams share a capability.
+PERM_IMPL_VIEW = "impl.view"
+PERM_CS_VIEW = "cs.view"
+PERM_SECURITY_VIEW = "security.view"
+PERM_MARKETING_VIEW = "marketing.view"
+PERM_HARDWARE_VIEW = "hardware.view"
 
 ALL_PERMISSIONS = frozenset({
     PERM_FINANCE_VIEW,
@@ -36,6 +43,11 @@ ALL_PERMISSIONS = frozenset({
     PERM_MGMT_VIEW,
     PERM_MGMT_ACT,
     PERM_PARTNERS_MANAGE,
+    PERM_IMPL_VIEW,
+    PERM_CS_VIEW,
+    PERM_SECURITY_VIEW,
+    PERM_MARKETING_VIEW,
+    PERM_HARDWARE_VIEW,
 })
 
 TEAMS: dict[str, frozenset[str]] = {
@@ -49,6 +61,29 @@ TEAMS: dict[str, frozenset[str]] = {
     "director": frozenset({PERM_EXEC_VIEW}),
     # Manager reads the operations overview and may assign work (audited).
     "manager": frozenset({PERM_MGMT_VIEW, PERM_MGMT_ACT}),
+    # New departments (v1.3.0): honest first-version workspaces.
+    "implementation": frozenset({PERM_IMPL_VIEW}),
+    "customer-success": frozenset({PERM_CS_VIEW}),
+    "security": frozenset({PERM_SECURITY_VIEW}),
+    "marketing": frozenset({PERM_MARKETING_VIEW}),
+    "hardware": frozenset({PERM_HARDWARE_VIEW}),
+}
+
+# Permission required to open each team workspace (`/workspace/<team>/*`).
+WORKSPACE_PERMISSIONS: dict[str, str] = {
+    "finance": PERM_FINANCE_VIEW,
+    "printing": PERM_PRINT_VIEW,
+    "support": PERM_SUPPORT_VIEW,
+    "operations": PERM_OPS_VIEW,
+    "sales": PERM_SALES_VIEW,
+    "developer": PERM_DEV_VIEW,
+    "director": PERM_EXEC_VIEW,
+    "manager": PERM_MGMT_VIEW,
+    "implementation": PERM_IMPL_VIEW,
+    "customer-success": PERM_CS_VIEW,
+    "security": PERM_SECURITY_VIEW,
+    "marketing": PERM_MARKETING_VIEW,
+    "hardware": PERM_HARDWARE_VIEW,
 }
 
 # Who may see or copy the raw licence key (masked on every read path).
@@ -77,6 +112,11 @@ TEAM_TITLES: dict[str, str] = {
     "developer": "Developer",
     "director": "Director",
     "manager": "Manager",
+    "implementation": "Implementation",
+    "customer-success": "Customer Success",
+    "security": "Security",
+    "marketing": "Marketing",
+    "hardware": "Hardware",
 }
 
 # Ordered list used by the Teams hub, the menu and the owner's team screens.
@@ -89,6 +129,11 @@ TEAM_ORDER: tuple[str, ...] = (
     "developer",
     "director",
     "manager",
+    "implementation",
+    "customer-success",
+    "security",
+    "marketing",
+    "hardware",
 )
 
 
@@ -127,3 +172,8 @@ def can_manage_partners(team: str | None) -> bool:
     if is_owner(team):
         return True
     return normalise_team(team) in PARTNER_MANAGER_TEAMS
+
+
+def workspace_permission(team: str) -> str | None:
+    """The permission that opens a team workspace, or None for an unknown team."""
+    return WORKSPACE_PERMISSIONS.get((team or "").strip().lower())

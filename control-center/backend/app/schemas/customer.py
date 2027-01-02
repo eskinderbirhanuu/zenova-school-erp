@@ -45,6 +45,7 @@ class CustomerUpdate(BaseModel):
     school_type: Optional[str] = None
     country: Optional[str] = None
     city: Optional[str] = None
+    is_test: Optional[bool] = None
 
 class CustomerResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -78,6 +79,7 @@ class CustomerResponse(BaseModel):
     # deployment was last heard from instead of assuming it is online.
     last_seen_at: Optional[datetime] = None
     agent_server_id: str = ""
+    is_test: bool = False
 
     # The column stores naive UTC. A JSON timestamp with no offset is read as
     # *local* time by browsers and app runtimes, which shifted every "last seen"
