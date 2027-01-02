@@ -16,7 +16,6 @@
 
 - Absence notice, approval queue, assignment submission, homework creation.
 - Push relay with a school-scoped credential (one Firebase project for all schools).
-- Marksheet entry for teachers (currently view-only).
 
 ## Release 2.2
 
