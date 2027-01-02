@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0] - 2027-01-02
+
+### Control Center 2026 UI rebuild + 13 team workspaces
+- **New UI system**: rewritten Control Center frontend (Next 16 / React 19 / Tailwind 3) with a shared UI kit, Recharts chart set, `DataTable`, toasts and an app shell. Light / Dark / System themes plus Navy / Gold / Teal accent presets (`zenova-cc-theme`, `zenova-cc-accent`). Bundled Inter + Noto Sans Ethiopic fonts, no external CDN. Design reference: `docs/design/control-center-2026/DESIGN.md`, live at `/design`.
+- **13 team dashboards**: `/team/<team>` for Finance, Sales, Support, Operations, Developer, Printing, Manager (approvals + workload + SLA), Director (read-only), Implementation, Customer Success, Security, Marketing and Hardware (device register CRUD). Backed by new `/workspace/*/overview` endpoints and `team_permissions.py` `TEAM_ORDER` (13 teams).
+- **Owner pages rebuilt**: Overview, Schools (list, 3-step wizard, detail tabs, mark test data), Customers, Licences (list, generate, reveal, renew, suspend/activate/revoke/reissue, history), Monitoring, Updates, Partners, Teams hub, Employees (`/team-accounts`), Settings (general, security, locales, audit log with CSV export).
+- **Login**: single state machine for password → team selection → MFA → recovery code → first-login password change + MFA setup (QR) + recovery codes; team-branded `/team/<team>/login`.
+- **i18n**: `en`, `am`, `om`, `ti` complete and identical (864 keys), enforced by `npm run check:i18n`; enum values and dates are never shown raw.
+- **Version**: `1.3.0` single source of truth (`/api/v1/version`, login footer, sidebar footer, changelog).
+- **Schema**: idempotent `_ensure_v13_columns()` widening (no Alembic chain in the Control Center backend).
+- Tests: backend 334 passed; frontend `tsc --noEmit`, `check:i18n`, 9 unit tests and `next build` clean.
+
 ## [Unreleased] - 2026-12-31
 
 ### Registrar registration flow, printing-desk QR/NFC and school branding

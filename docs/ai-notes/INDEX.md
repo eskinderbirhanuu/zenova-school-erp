@@ -68,3 +68,9 @@ Freebuff's CC team pages (fast-forward on 2027-01-01; old main tagged
 `pre-main-merge-2027-01-01`, new main tagged `main-2027-01-01-consolidated`).
 Read `docs/ai-notes/capy/consolidate/MAIN_MERGE_REPORT.md` first, then `BRANCHING.md` at the
 repo root. `mobile-v2/capy-2027-01-01` is no longer "the newest line" — `main` is.
+
+## 2027-01-02 — Control Center v1.3.0 UI rebuild (Freebuff)
+
+Own branch `cc-ui/freebuff-2027-01-02` (commits `cb8e79c` backend, `9cf4384` frontend). Notes:
+`docs/ai-notes/freebuff/CC_UI_2027_01_02.md`; design system:
+`docs/design/control-center-2026/DESIGN.md`. 13 team dashboards + rebuilt owner pages.
