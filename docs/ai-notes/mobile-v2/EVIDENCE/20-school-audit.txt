@@ -1,0 +1,23 @@
+﻿CC: http://127.0.0.1:27001   directory size: 22   prefix: audit
+
+PASS - directory lists 20+ active schools :: n=22
+PASS - directory does not leak the inactive school AUDIT-21
+PASS - 20+ matching audit schools in the directory :: n=20
+PASS - all 20 schools resolve through the app module :: not found: none
+PASS - each school has a distinct name :: 20/20
+PASS - each school has a distinct api_url :: 20/20
+PASS - each school has a distinct primary colour :: 20/20
+PASS - each school has a distinct tagline :: 20/20
+PASS - features are per-school (not a single global map) :: variants=2
+PASS - resolution is deterministic (reverse-order re-run matches) :: mismatches=0
+PASS - AUDIT-20 still resolves (so the app can show the lock screen)
+PASS - AUDIT-20 is reported suspended + locked to the app :: status=suspended locked=true message="This school's licence is suspended. Contact the school office."
+PASS - lock carries an operator message
+PASS - an active-licence school is not locked and has no lock message :: school=Audit School 1 status=active
+PASS - inactive customer AUDIT-21 does not resolve :: kind=not_found
+PASS - lower-case code resolves to the same school
+PASS - e2etest local_url is preferred when reachable :: picked=http://127.0.0.1:27000 local=http://127.0.0.1:27000
+
+resolved 20 schools in 577 ms (28.9 ms/school)
+
+== audit-20-schools: 17/17 checks passed ==

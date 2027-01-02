@@ -63,7 +63,17 @@ app.add_middleware(
     ),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-CSRF-Token", "X-Zenova-Build"],
+    # X-Zenova-Client: the mobile app (incl. its web export) marks native requests so login
+    # returns tokens in the body. X-Idempotency-Key: offline attendance batches replay with it.
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Requested-With",
+        "X-CSRF-Token",
+        "X-Zenova-Build",
+        "X-Zenova-Client",
+        "X-Idempotency-Key",
+    ],
     # Frontend reads X-Total-Count for real totals; without this it is invisible cross-origin.
     expose_headers=["X-Total-Count"],
 )
